@@ -106,7 +106,7 @@ export function lookGenerationGate(actor: PersonRow, prompt: string): { status: 
 export function lookStyleGate(actor: PersonRow, style: LookStyleId): { status: 422; error: string } | null {
   const band = routeAudience(actor).band, cap = capOfStyle(style);
   const allowed = band === "adult" || (band === "teen" && cap !== "adult");
-  return allowed ? null : { status: 422, error: "Pick another style that is available for your age." };
+  return allowed ? null : { status: 422, error: "Pick another style that is available to you." };
 }
 
 export async function canGenerateLook(actor: PersonRow, companionId: string): Promise<{ can_generate: boolean; generate_reason?: string }> {

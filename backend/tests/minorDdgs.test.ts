@@ -65,7 +65,7 @@ describe("the setting", () => {
     expect(key.default).toBe("off");
     expect(key.range).toEqual({ options: ["off", "teens", "teens_and_children"] });
     expect(key.lives_in).toBe("household.search");
-    expect(key.help).toContain("DuckDuckGo's own filter is not guaranteed. Adult results may reach this age group. Leave this off unless you accept that.");
+    expect(key.help).toContain("DuckDuckGo's own filter is not guaranteed. Adult results may reach teens or children. Leave this off unless you accept that.");
   });
   test("the control is absent while DuckDuckGo search is not set up and its value is off", () => {
     delete process.env[DDGS_URL_ENV];

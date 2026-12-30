@@ -158,7 +158,7 @@ describe("request", () => {
     const child = await run({ action: "request", media_type: "movie", tmdb_id: 11 }, { id: "p1", band: "child" });
     expect(child.outcome.status).toBe("rejected");
     const teen = await run({ action: "request", media_type: "movie", tmdb_id: 11 }, { id: "teen", band: "teen" });
-    expect(teen.outcome.userMessage).toBe("That title is not for your age.");
+    expect(teen.outcome.userMessage).toBe("That title is not available to you.");
     expect(teen.parked).toBeUndefined();
   });
   test("when Overseerr refuses, nothing is journaled as done and the person is told", async () => {

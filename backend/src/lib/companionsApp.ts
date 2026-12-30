@@ -46,7 +46,7 @@ const FILLER: Record<Persona["filler_density"], string> = {
 // DYNAMIC-COMPANION-01: an "all" companion adapts to whoever it speaks to; only a teen or adult companion is a type of its own.
 const TYPE_LABEL: Record<Persona["audience"], string> = { all: "Companion for everyone", teen: "Teen companion", adult: "Adult companion" };
 const WHO_CAN_USE: Record<AgeBand, string> = {
-  child: "Anyone in the family, including kids. It adapts to their age.",
+  child: "Anyone in the family, including kids. It adapts to their role.",
   teen: "Teens and adults.",
   adult: "Adults only.",
 };

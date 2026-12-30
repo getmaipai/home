@@ -26,10 +26,10 @@ export const PICTURE_SETTINGS_KEYS: SettingsKey[] = [
     label: "Adult-only styles",
     help: "Hidden removes every adult-only style for all adults, admins too, until you switch it back. Nothing is deleted.",
     copy: {
-      does: "Decides if styles with an age limit can be used at all.",
+      does: "Decides if those styles can be used at all.",
       options: {
-        allowed: "Styles with an age limit can be picked.",
-        restricted: "Styles with an age limit stay hidden.",
+        allowed: "Those styles can be picked.",
+        restricted: "Those styles stay hidden.",
       },
     },
     level: "basic",

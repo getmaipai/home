@@ -191,7 +191,7 @@ export async function runMediaTool(input: HouseholdRunInput): Promise<HouseholdR
   if (args.media_type === undefined || args.tmdb_id === undefined) return refuse("Look the title up first, then request it by its type and tmdb number.", "bad_arguments");
   const details = await getJson(seerrConn, `/api/v1/${args.media_type}/${args.tmdb_id}`, seerrHeaders) as { title?: unknown; name?: unknown; releaseDate?: unknown; firstAirDate?: unknown; adult?: unknown } | null;
   if (details === null) return seerrDown();
-  if (!isAdultBand(input.band) && details.adult === true) return refuse("That title is not for your age.", "found_nothing");
+  if (!isAdultBand(input.band) && details.adult === true) return refuse("That title is not available to you.", "found_nothing");
   const title = `${cell(details.title ?? details.name)}${Number(String(details.releaseDate ?? details.firstAirDate ?? "").slice(0, 4)) ? ` (${String(details.releaseDate ?? details.firstAirDate).slice(0, 4)})` : ""}`;
   if (claimed === null) {
     parkHouseholdCall(MEDIA_TOOL_ID, input.actor.id, input.args, title, now());

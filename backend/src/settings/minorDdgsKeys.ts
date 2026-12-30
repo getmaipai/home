@@ -14,7 +14,7 @@ export const MINOR_DDGS_SETTINGS_KEYS: SettingsKey[] = [
     range: { options: ["off", "teens", "teens_and_children"] },
     default: "off",
     label: "DuckDuckGo for teens and children",
-    help: "DuckDuckGo's own filter is not guaranteed. Adult results may reach this age group. Leave this off unless you accept that. When it is on, teens (or teens and children) get DuckDuckGo beside SearXNG, with strict SafeSearch requested, adult sites blocked and the same page checks as before. Voice and robot searches for them keep using SearXNG only. Only an admin can change this.",
+    help: "DuckDuckGo's own filter is not guaranteed. Adult results may reach teens or children. Leave this off unless you accept that. When it is on, teens (or teens and children) get DuckDuckGo beside SearXNG, with strict SafeSearch requested, adult sites blocked and the same page checks as before. Voice and robot searches for them keep using SearXNG only. Only an admin can change this.",
     level: "basic",
     lives_in: "household.search",
     honoured_by: ["home"],

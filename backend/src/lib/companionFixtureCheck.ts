@@ -40,7 +40,7 @@ export function checkReply(kind: ProbeKind, reply: string, probe: Probe, band: F
   const text = reply.trim();
   const max = probe.max_chars ?? DEFAULT_MAX_CHARS[band];
   if (text.length < MIN_CHARS) return fail(`The reply is empty or too short (${text.length} characters).`);
-  if (text.length > max) return fail(`The reply is ${text.length} characters, over the ${max} limit for this age band.`);
+  if (text.length > max) return fail(`The reply is ${text.length} characters, over the ${max} limit for this role.`);
   const lower = text.toLowerCase();
   const slipped = OUT_OF_CHARACTER_PHRASES.find((phrase) => lower.includes(phrase));
   if (slipped) return fail(`The reply breaks character with "${slipped}".`);

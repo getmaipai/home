@@ -75,7 +75,7 @@ export function SiteBlocksSection({ roster }: SiteBlocksSectionProps) {
                 { key: "defaults", label: i18n._({ id: "Global defaults", message: "Global defaults" }), value: view.defaults, locked: view.defaults },
                 { key: "mine", label: i18n._({ id: "{name}'s changes", message: "{name}'s changes", values: { name: chosen.display_name } }), value: view.mine, locked: view.locked },
               ]}
-              lockedNote={i18n._({ id: "Ticked boxes you cannot change are the age group's setting, or a block that always stays on to keep children and teens safe.", message: "Ticked boxes you cannot change are the age group's setting, or a block that always stays on to keep children and teens safe." })}
+              lockedNote={i18n._({ id: "Ticked boxes you cannot change are the role's setting, or a block that always stays on to keep children and teens safe.", message: "Ticked boxes you cannot change are the role's setting, or a block that always stays on to keep children and teens safe." })}
               disabled={busy}
               onToggle={(column, rowId, checked) => {
                 if (column === "mine") void run(() => api.setSiteBlock(chosen.id, rowId, checked));

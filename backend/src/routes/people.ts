@@ -803,7 +803,7 @@ const siteBlocksResetRoute = createRoute({
   method: "post",
   path: "/{id}/site-blocks/reset",
   tags: ["People"],
-  summary: "Put one category, or all of them, back to the age group's setting",
+  summary: "Put one category, or all of them, back to the role's setting",
   middleware: [requireAuth] as const,
   request: {
     params: idParamSchema("id"),
