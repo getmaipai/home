@@ -2254,7 +2254,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/deadline.ts` | nodeSignal, replyIsUncapped, modelNodeDeadlineMs, turnTotalWaitMs, streamWatchdog, retryDeadlineMs |
 | `backend/src/lib/turnMachine/deepCheck.ts` | interimUncovered |
 | `backend/src/lib/turnMachine/documents.ts` | attachDocuments |
-| `backend/src/lib/turnMachine/effectClaim.ts` | EFFECTS, effectPrompt, receiptEffects, checkEffects, writeClaimPrompt, checkWriteClaims |
+| `backend/src/lib/turnMachine/effectClaim.ts` | EFFECTS, effectPrompt, receiptEffects, checkEffects, isReadOrQuestion, actionClaimShaped |
 | `backend/src/lib/turnMachine/effectNothingLines.ts` | EFFECT_NOTHING_LINES, MAIL_SEARCH_CAP_LINE |
 | `backend/src/lib/turnMachine/entityPin.ts` | __setEntityPinForTests, articleFromBlocks, articleFromExtract, defaultCandidateFinder, pickPrompt, parsePickDetail |
 | `backend/src/lib/turnMachine/fabrication.ts` | NOT_IN_SOURCES, withoutLabels, SENTENCE_BREAK, SENTENCE_OR_LINE_BREAK, squashText, namesIn |
@@ -2279,6 +2279,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/replyLinks.ts` | cleanReplyLinks |
 | `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, __setAutoDeepPromoteForTests, deepEligible, promoteToDeep |
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
+| `backend/src/lib/turnMachine/sendClaim.ts` | checkSendClaim |
 | `backend/src/lib/turnMachine/speaker.ts` | speakerIsAnonymous, robotMemoryOff, turnAgeBand, touchesMemory |
 | `backend/src/lib/turnMachine/supportVerdict.ts` | VERDICT_MAX_CLAIMS, VERDICT_MIN_QUOTE_CHARS, VERDICT_MAX_TOKENS, SUPPORT_VERDICT_FORMAT, SUPPORT_VERDICT_PROMPT, normalizeForQuote |
 | `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, narrowedToStudy, mailRoleOverride, calendarRoleOverride, browserMinorsOverride |
