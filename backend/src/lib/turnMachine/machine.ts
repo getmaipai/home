@@ -5,6 +5,7 @@
 // per row, invoke wraps the node call (runNode() below owns the
 // deadline and the trace entry, both section 11's own requirements),
 // and every transition matches the table's own "Exits" column.
+import { confirmedReceipt } from "./writeConfirm";
 import { isResearchStyle, researchNoNewRound, roundAddedNothing, deepEligible, promoteToDeep, claimDeepRun, budgetForStyle } from "./research";
 import { interimUncovered } from "./deepCheck";
 import { RESEARCH_SEARCHES_MAX } from "@/lib/researchBudget";
@@ -399,7 +400,10 @@ export const turnMachine = setup({
     toolProvidesOwnReply: ({ event }) => {
       const output = (event as unknown as { output: ToolOutput }).output;
       const last = output.outcomes.at(-1);
-      return last?.packageId === START_PROJECT_TOOL_ID && last.status === "succeeded";
+      if (last?.packageId === START_PROJECT_TOOL_ID && last.status === "succeeded") return true;
+      // A write the person confirmed with a card: its receipt is the whole answer. A phrasing round here has only "yes" to
+      // answer, and the model fills it with unrelated text.
+      return output.outcomes.length === 1 && last !== undefined && confirmedReceipt(last) !== null;
     },
     // FORM-CHAT-HUB-01: the tool node parked a typed form (TurnState.ask carries fields); the turn ends asking for it.
     toolParkedForm: ({ context }) => context.turnState.ask?.fields !== undefined,
@@ -808,7 +812,7 @@ function answerInputFrom(context: MachineContext): AnswerInput {
     // project_refused cases), throwing away a confirmed start_project's
     // real "Starting <title> now..." reply whenever this branch was
     // the one actually building the final text.
-    const lastText = outcomeText(outcomes.at(-1)!);
+    const lastText = confirmedReceipt(outcomes.at(-1)!) ?? outcomeText(outcomes.at(-1)!);
     return { kind: "from_outcomes", text: lastText, outcomes };
   }
   return { kind: "model_text", text: "" };

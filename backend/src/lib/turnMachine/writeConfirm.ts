@@ -25,6 +25,11 @@ function isWrite(outcome: ToolExecutionOutcome): boolean {
   return [...receiptEffects([outcome])].some((effect) => effect !== "code_ran");
 }
 
+/** The receipt's own sentence for a write the person confirmed with a card and that succeeded, else null. */
+export function confirmedReceipt(outcome: ToolExecutionOutcome): string | null {
+  return outcome.callId.startsWith("resumed:") && isWrite(outcome) ? outcome.result?.reply?.text?.trim() || null : null;
+}
+
 /** A turn that ran no tool but answered with an earlier write's own receipt, word for word, did nothing: the model copied it from
  * the conversation. The same text is kept, behind a line that says so. An exact match only, never a reading of the words. */
 export function markRepeatedReceipt(text: string, outcomes: readonly ToolExecutionOutcome[], earlier: readonly ToolExecutionOutcome[]): string {
