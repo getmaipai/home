@@ -334,6 +334,32 @@ describe("lib/tts.ts routed through a configured Stack", () => {
     __setOfferedVoicesForTests(undefined);
   });
 
+  test("a retry stays bound to the Stack client that started the synthesis", async () => {
+    let releasePrewarm!: () => void;
+    const prewarmGate = new Promise<void>((resolve) => { releasePrewarm = resolve; });
+    let firstCalls = 0;
+    const first = startStackFixture({ "POST /v1/audio/speech": async () => {
+      firstCalls++;
+      if (firstCalls === 2) await prewarmGate;
+      return new Response("failed", { status: 503 });
+    } });
+    const replacement = startStackFixture({ "POST /v1/audio/speech": async () => new Response(new Uint8Array(44)) });
+    fixture = first;
+    first.client.voices = async () => [{ id: "pocket-tts-voice-vera", name: "Vera", description: "", language: "en", country: "", gender: "unknown", source: "preset", engine: "pocket", onDisk: true, licence: null, revision: "test" }];
+    __setOfferedVoicesForTests(await first.client.voices());
+    setHouseholdSettingValue("engines.stack.url", first.url);
+    __setStackClientForTests(first.client);
+    const pending = synthesizeSpeech("hello", "vera");
+    while (firstCalls < 2) await new Promise((resolve) => setTimeout(resolve, 0));
+    __setStackClientForTests(replacement.client);
+    releasePrewarm();
+    await pending;
+    expect(replacement.calls).toEqual([]);
+    expect(first.calls).toHaveLength(3);
+    replacement.stop();
+    __setOfferedVoicesForTests(undefined);
+  });
+
   test("an unavailable listed voice falls back with one count-only log", async () => {
     fixture = startStackFixture({ "POST /v1/audio/speech": async (req) => {
       expect((await req.formData()).get("voice_url")).toBeNull();

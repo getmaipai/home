@@ -13,7 +13,7 @@ import { fillMissingVoiceText, householdVoiceSpeech, readClonedVoiceClip, whispe
 import { ensureDefaultWhisperSample, ensureWhisperSample } from "@/lib/whisperSample";
 import { fetchRecordedSpeech, recordedSpeechReferenceForTest, submitRecordedSpeech, waitForRecordedSpeech } from "@/lib/recordedSpeech";
 import { CONVERTED_SPEECH_TIMEOUT_MS } from "@/lib/stack/client";
-import { getStackClient, isStackConfigured, resolveStackOffline, stackFailureResult } from "@/lib/stackEngine";
+import { getStackClient, isStackConfigured, resolveStackOffline, stackEpoch, stackFailureResult } from "@/lib/stackEngine";
 import { transcribeClonedVoiceOnce } from "@/lib/clonedVoiceTranscript";
 import { classFolderMissing } from "@/lib/classFolders";
 import { clonedVoicesDir } from "@/lib/paths";
@@ -65,7 +65,7 @@ export async function plannedRecordedEngine(voiceUrl?: string): Promise<Recorded
  * already restricted by that setting key's own `select` options, not
  * anything this function re-checks. */
 /** The Stack's /v1/audio/speech accepts text and voice_url. */
-async function synthesizeViaStack(text: string, voiceUrl?: string, household?: { temperature?: number; pitchSemitones?: number; voiceText?: string; conversionUrl?: string; conversionIndexUrl?: string }): Promise<TtsOpResult> {
+async function synthesizeViaStack(client: ReturnType<typeof getStackClient>, text: string, voiceUrl?: string, household?: { temperature?: number; pitchSemitones?: number; voiceText?: string; conversionUrl?: string; conversionIndexUrl?: string }): Promise<TtsOpResult> {
   const form = new FormData();
   form.append("text", text);
   if (voiceUrl) form.append("voice_url", voiceUrl);
@@ -78,7 +78,6 @@ async function synthesizeViaStack(text: string, voiceUrl?: string, household?: {
   if (household?.conversionIndexUrl) form.append("conversion_index_url", household.conversionIndexUrl);
   form.append("model", "tts");
   try {
-    const client = getStackClient();
     const stackStarted = performance.now();
     const res = await client.speak(form, household?.conversionUrl ? { timeoutMs: CONVERTED_SPEECH_TIMEOUT_MS } : undefined);
     const tts_stack_ms = Math.max(0, Math.round(performance.now() - stackStarted));
@@ -90,8 +89,8 @@ async function synthesizeViaStack(text: string, voiceUrl?: string, household?: {
 }
 
 /** A short discarded utterance loads a selected voice after a speech engine restart. */
-async function prewarmVoice(voiceUrl: string): Promise<void> {
-  const result = await synthesizeViaStack("Hello.", voiceUrl);
+async function prewarmVoice(client: ReturnType<typeof getStackClient>, voiceUrl: string): Promise<void> {
+  const result = await synthesizeViaStack(client, "Hello.", voiceUrl);
   if (result.ok) await result.value.stream.cancel().catch(() => undefined);
 }
 
@@ -105,6 +104,9 @@ export function pronounceForHousehold(text: string): string {
 
 export async function synthesizeSpeech(rawText: string, voiceUrl?: string, opts: { normalize?: boolean; whisper?: boolean } = {}): Promise<TtsOpResult> {
   const resolveStarted = performance.now();
+  const startedAtStackEpoch = stackEpoch();
+  let client: ReturnType<typeof getStackClient> | undefined;
+  try { if (isStackConfigured()) client = getStackClient(); } catch { /* reported through the ordinary unavailable result below */ }
   // REG-02: a bracketed tag the active engine does not advertise is dropped here, the last step before the engine, so "[laugh]" is never read aloud.
   const taggedText = typeof rawText === "string" ? sanitizeSpeechTags(rawText, await getTtsTags()) : rawText;
   // COMP-16: the household's pronunciation fixes are the last change to the spoken text, after normalizing, so a replacement is never expanded again.
@@ -140,15 +142,19 @@ export async function synthesizeSpeech(rawText: string, voiceUrl?: string, opts:
         else void ensureDefaultWhisperSample();
       }
     }
+
+    if (!client || stackEpoch() !== startedAtStackEpoch) return { ok: false, status: 503, code: "unavailable", error: TTS_UNAVAILABLE_COPY };
     const offered = household ? null : await getOfferedVoices();
     const resolution = household ? null : resolveVoice(voiceUrl, offered);
     let result = household
-      ? await synthesizeViaStack(text, household.voiceUrl, household)
-      : await synthesizeViaStack(text, resolution?.voiceUrl);
+      ? await synthesizeViaStack(client, text, household.voiceUrl, household)
+      : await synthesizeViaStack(client, text, resolution?.voiceUrl);
     // A listed choice that fails to load must keep its identity. Warm it once, then retry once.
     if (!household && resolution?.voiceUrl && !resolution.unavailable && !result.ok) {
-      await prewarmVoice(resolution.voiceUrl);
-      result = await synthesizeViaStack(text, resolution.voiceUrl);
+      if (stackEpoch() !== startedAtStackEpoch) return { ok: false, status: 503, code: "unavailable", error: TTS_UNAVAILABLE_COPY };
+      await prewarmVoice(client, resolution.voiceUrl);
+      if (stackEpoch() !== startedAtStackEpoch) return { ok: false, status: 503, code: "unavailable", error: TTS_UNAVAILABLE_COPY };
+      result = await synthesizeViaStack(client, text, resolution.voiceUrl);
     }
     if (resolution?.unavailable) console.info(JSON.stringify({ event: "tts.voice_fallback", count: 1 }));
     return result.ok ? { ...result, value: { ...result.value, tts_resolve_ms: Math.max(0, Math.round(performance.now() - resolveStarted - (result.value.tts_stack_ms ?? 0))) } } : { ...result, error: TTS_UNAVAILABLE_COPY };
