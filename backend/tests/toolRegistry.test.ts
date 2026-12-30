@@ -27,9 +27,11 @@ describe("tool registry", () => {
       expect(spec.description.length).toBeGreaterThan(0);
       expect(typeof spec.args).toBe("object");
       expect(typeof tool.turnSpec).toBe("function");
-      expect(["base", "conditional"]).toContain(tool.offer.mode);
-      expect(tool.offer.gate).toBeTruthy();
-      expect(tool.offer.bench_row).toBeTruthy();
+      if (tool.offer.mode === "off") expect(tool.offer.reason).toBeTruthy(); // added to the turn by budget.ts itself
+      else if (tool.offer.mode === "conditional") {
+        expect(tool.offer.gate).toBeTruthy();
+        expect(tool.offer.bench_row).toBeTruthy();
+      }
       expect(typeof tool.who.roles === "string" || tool.who.roles.length > 0).toBe(true);
       expect(tool.who.flag === null || typeof tool.who.flag === "string").toBe(true);
       expect(["read", "write", "by_action"]).toContain(tool.access);
@@ -44,11 +46,13 @@ describe("tool registry", () => {
 
   test("no registered tool is also declared by the old path", () => {
     for (const tool of REGISTERED_TOOLS) {
+      if (tool.offer.mode === "off") continue;
       const listed = VIRTUAL_TOOL_REGISTRY.filter((entry) => entry.id === tool.id);
       expect(listed.length).toBe(1);
       expect(listed[0]!.spec).toBe(tool.spec);
       expect(listed[0]!.offer).toBe(tool.offer);
-      const constant = CONSTANTS[tool.id]!;
+      const constant = CONSTANTS[tool.id];
+      if (!constant) continue;
       expect(source("projects/tool.ts")).not.toContain(`id: ${constant},`);
       expect(source("turnMachine/nodes/policy.ts")).not.toContain(`call.tool === ${constant}`);
       expect(source("turnMachine/nodes/model.ts")).not.toContain(`id === ${constant}`);

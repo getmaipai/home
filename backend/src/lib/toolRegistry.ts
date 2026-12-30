@@ -24,6 +24,8 @@ import { browserToolSpec } from "@/lib/stack/browserTool";
 import { codeToolSpec } from "@/lib/coding/chatTool";
 import { householdToolFor } from "@/lib/household";
 import { assistantToolSpec } from "@/lib/assistant/tool";
+import { guidedStepToolSpec } from "@/lib/guidedSessionTool";
+import { hasRunningGuided } from "@/lib/guidedSessionStore";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -269,6 +271,14 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     offer: { mode: "conditional", gate: "assistantAllowed", bench_row: "ASSIST-BENCH-01", priority: 40 },
     who: { roles: "gate", flag: "assistantAllowed" },
     decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "none",
+  },
+  {
+    id: "guided_step",
+    spec: guidedStepToolSpec,
+    turnSpec: (state) => (state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null),
+    offer: { mode: "off", reason: "turnMachine/budget.ts adds it while a guided session runs in the chat" },
+    who: { roles: "any", flag: null },
+    decides: "own", access: "by_action", undo: "none", approval: "none", audit: "none",
   },
 ];
 
