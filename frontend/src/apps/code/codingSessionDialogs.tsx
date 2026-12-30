@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DestructiveConfirm } from "@maipai/ui/src/primitives/DestructiveConfirm";
 import { i18n } from "@lingui/core";
 import { codeApi } from "@/apps/code/codeApi";
+import { errorLine } from "@/lib/hubReachability";
+import { ApiError } from "@/lib/api";
 
 export const START_HELPER_EVENT = "maipai:start-helper";
 export type SessionAction = "end" | "delete" | null;
@@ -28,9 +30,10 @@ export function CodingSessionDialogs({ sessionId, action, onActionClose, onGone 
     return () => window.removeEventListener(START_HELPER_EVENT, onStart);
   }, [sessionId]);
 
+  // The hub's refusal says what to do (not signed in, not turned on, the helper limit), so it is shown; a missing route is an older hub.
   const run = async (work: () => Promise<unknown>, done: () => void, failure: string) => {
     setBusy(true); setError(null);
-    try { await work(); done(); } catch { setError(failure); } finally { setBusy(false); }
+    try { await work(); done(); } catch (error) { setError(error instanceof ApiError && error.status === 404 ? failure : errorLine(error, failure)); } finally { setBusy(false); }
   };
 
   return (

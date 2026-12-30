@@ -9,6 +9,7 @@ import { IncognitoProvider } from "@/shell/incognitoContext";
 import { AmbientRingProvider } from "@/shell/ambientRing";
 import { api, type Roster } from "@/lib/api";
 import { codeApi } from "@/apps/code/codeApi";
+import { resetPickStore, setPick } from "@/shell/composer/composerPick";
 
 const original = { list: api.conversationListPage, rename: api.renameConversation, pin: api.setConversationPinned };
 const asked: Array<Record<string, unknown>> = [];
@@ -27,10 +28,11 @@ const originalCode = { create: codeApi.create, setMode: codeApi.setMode, send: c
 const created: Array<{ title: string; tier: string; repo: unknown }> = [];
 const modes: string[] = [];
 const sent: string[] = [];
+const picks: unknown[] = [];
 
 beforeEach(() => {
-  stubMatchMedia(); asked.length = 0; created.length = 0; modes.length = 0; sent.length = 0;
-  codeApi.create = (async (title: string, tier: string, repo?: unknown) => { created.push({ title, tier, repo }); return { id: "csess-new123" } as never; }) as never;
+  stubMatchMedia(); asked.length = 0; created.length = 0; modes.length = 0; sent.length = 0; picks.length = 0; resetPickStore();
+  codeApi.create = (async (title: string, tier: string, repo?: unknown, _env?: string, _folder?: string, picked?: unknown) => { picks.push(picked); created.push({ title, tier, repo }); return { id: "csess-new123" } as never; }) as never;
   codeApi.setMode = (async (_id: string, mode: string) => { modes.push(mode); return {} as never; }) as never;
   codeApi.send = (async (_id: string, text: string) => { sent.push(text); return {} as never; }) as never;
   codeApi.conversation = (async () => ({ conversation_id: "c-fresh" })) as never;
@@ -114,6 +116,17 @@ test("code09-new-session: sending starts the session on the chosen mode and open
     await waitFor(() => expect(view.queryByText("What should we build?")).toBeNull());
     expect(window.location.pathname.startsWith("/apps/code")).toBe(false);
   } finally { restore(); }
+});
+
+test("code09-new-session: Codex picked in the composer starts a Codex session, not a local one (PREP-34)", async () => {
+  const { view } = renderChat("ready", "/chat?view=code");
+  fireEvent.click(await view.findByRole("button", { name: "New session" }));
+  const composer = await within(await view.findByRole("dialog")).findByRole("textbox");
+  setPick({ choice: { kind: "code", agent: "codex", model: "model-a", effort: "high" } });
+  fireEvent.change(composer, { target: { value: "Tidy the garage notes" } });
+  fireEvent.keyDown(composer, { key: "Enter" });
+  await waitFor(() => expect(sent).toEqual(["Tidy the garage notes"]));
+  expect(picks).toEqual([{ worker: "codex", modelId: "model-a", effort: "high" }]);
 });
 
 test("code09-new-session: no button when the hub says coding is not allowed for this person", async () => {

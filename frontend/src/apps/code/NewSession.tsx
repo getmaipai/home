@@ -174,7 +174,7 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
       if (!madeSession.current) {
         const made = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
           repoChoice,
-          environment, computerFolders ? computerFolder : undefined);
+          environment, computerFolders ? computerFolder : undefined, pickedWorkerFields());
         madeSession.current = { id: made.id, modeSet: false };
       }
       const session = { id: madeSession.current.id };
