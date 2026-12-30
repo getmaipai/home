@@ -1,0 +1,147 @@
+---
+title: "The Home chat becomes a quiet working transcript, desktop first"
+type: reference
+audience: developer
+status: proposed
+date: 2026-12-29
+---
+
+The chat becomes a calm, warm transcript with a centered reading column, a one-row composer, a live working line, folded steps, request cards and a session list. It is built from kit Elements and skin tokens, desktop first, without changing what chat does.
+
+## Scope
+
+Only the look and motion change. A queued message, denying with a reason and new shortcuts appear only where chat already behaves that way; anything that would change behavior is out of scope. Gates, the turn, the stream and tool behavior stay as they are (RULES rule 0, rules 1 to 10). There is one look and no setting for it. It lands in slices, and each slice leaves chat working.
+
+## What needs a ruling first
+
+RULES S2 gives every screen one shared Look, so a page draws no font, size, radius or color of its own. The type table and the color table below therefore wait for the owner's ruling and are not built before it. Layout, composer, rows, states and motion use today's Look and are built now.
+
+## Page and type
+
+| Part | Value |
+|---|---|
+| Reading column | 720 px, centered; the scroll area fills the pane |
+| Wide content | Diffs and tool output may reach the pane width minus 32 px |
+| Side padding, top, bottom | 16, 12, 24 |
+| Between turns; between rows of one turn | 24; 12 |
+| Message text | 17 px, line height 1.6 |
+| Tool and step lines; hints; captions | 13/1.38; 14/1.3; 12 medium |
+| Commands and code | Monospace 13/1.38 |
+| Header | 48 high row, 32 px buttons on desktop, text fades under it |
+
+## Color, shape and motion tokens
+
+If S2 is changed, a kit skin scoped to the chat holds these, so the rest of Home is unchanged. Motion durations and curves do not wait.
+
+| Role | Light | Dark |
+|---|---|---|
+| Page | #FBF3EA with a #FCF5EC to #F5E7D8 wash | #17130F with a #1C1713 to #120F0C wash |
+| Text; tertiary text | #2A211B; #86786E | #F6EBDD; #A89B8D |
+| Secondary and placeholder | text at 70% and 50% | same |
+| Accent ink | #0A6DF0 | #4FA8FF |
+| Waiting | #FF7A3D | #FF7A3D |
+| Danger; success; caution | #D9352B; #3F8F66; #E0903A | #F0645A; #6AB58A; #F0A860 |
+| Hover | text at 6% | #FFECD7 at 8% |
+| Hairline | text at 10% | #FFECD7 at 10% |
+| Border | #F0E2D2 | #3A2F26 |
+
+The user bubble is derived from the page color: a step toward the ink in the accent hue, at 5.5:1 contrast or better. Cards are frosted panels with a 1 px light rim, 22 px radius and a soft warm shadow. The bubble radius is 22 with an 8 px tail corner; the composer radius is 24.
+
+Durations are 150, 200, 260 and 300 ms. Entering uses `cubic-bezier(.215,.61,.355,1)`, leaving `(.55,.055,.675,.19)`, moving `(.645,.045,.355,1)`.
+
+| What moves | Trigger | Duration | Curve | Reduced motion |
+|---|---|---|---|---|
+| New words fade in | Streamed text | 300 ms | ease-out | none |
+| End of the page gives way | A row or text is added | spring, about 360 ms | spring | instant |
+| A new row fades and rises 8 px | Row arrives | 300 ms | enter | shown at once |
+| Working word crossfades | 7 s rule | 350 ms | move | instant |
+| Working mark loops | A run is active and visible | 1.6 to 3.2 s | per mark | one still shape |
+| Fold opens, chevron turns 90 degrees | Tap | 200 ms | enter | instant |
+| Request card opens or closes above the composer | Card appears or leaves | spring | spring | instant |
+| Jump button fades | Following stops or resumes | 200 ms | enter | instant |
+| Side panes show or hide | Toggle | 300 ms | move | instant |
+
+A reader who scrolled up is not moved. Following stops 60 px from the end and resumes within 24 px.
+
+## Parts and the Element for each
+
+Each part uses the kit Element named. "Gap" is a prop or variant to add in `commons` before Home uses it. Each gap is confirmed against the Element's source when its slice starts.
+
+| Part | Look | Element | Token, prop or gap |
+|---|---|---|---|
+| Transcript | Column above, no assistant bubble | `Thread`, `message-pair` | Skin; reading width |
+| User message | Right bubble, at least 48 px free on the left | `message-pair` bubble | Skin; tail corner gap |
+| Assistant text | Markdown, wide blocks scroll; code over 15 lines folds to 10 | `markdown-text`, `shiki-highlighter` | Fold gap |
+| Waiting message | Same bubble, dashed outline, reason line, take back | `message-queue` | Dashed variant gap |
+| Thought line | "Thought process, 12 steps, 2 min", closed; rule and entries when open | `reasoning`, `tool-timeline` | Summary-line variant gap |
+| Tool step | Glyph, label (monospace for commands), 3 lines, middle cut, "Failed" | `tool-group` summary, `tool-call` | Row variant gap |
+| Changed files | 44 px rows with added and removed counts, fold at 5 | `changed-files` | Skin |
+| Diff | One line-number column, sign, 13% row tint, no word marks | `code-diff` with wrap, or `inline-diff` | Skin |
+| Working line | Mark, word, elapsed time in a fixed slot, running step | `running-line`, `activity-glyph`, `thinking-indicator` | Word rotation and time props gap |
+| Question card | Numbered option tiles, at least 44 px | `question-flow`, `option-list` | Skin |
+| Approval card | Command block, two equal buttons, deny with a reason | `approval-card` | Skin |
+| Composer | One row: add, field 1 to 6 lines, mic, send or stop; radius 24 | `composer` | Single-row variant gap |
+| Attachments | 56 px tiles, progress veil, failed mark | `composer-attachments`, `attachment` | Skin |
+| Dictation | Box morphs to transcript, waveform, cancel, stop, send | `composer-voice` | Waveform size gap |
+| Command and mention list | Above the box, about 5 rows | `composer-trigger-popover` | Skin |
+| Scroll buttons | Round 44 px jump to latest; previous message under the header | `Thread` scroll button | Previous-message gap |
+| Greeting and empty | Centered greeting by time of day | `Thread` welcome slot | None |
+| Errors, lost link, stopped | A sentence with "Try again"; the composer stays | `error-state`, `connection-state`, `stopped-run` | Skin |
+
+Waiting, connection and queue states read the status sources that exist today (RULES S6). The override of the user message in `frontend/src/shell/tokens.css` is removed in the first slice, using today's tokens and kit props until the S2 ruling.
+
+## Desktop layout
+
+Two columns, the conversation list and the chat, with files and canvas in the one right pane. Chat keeps its companion control.
+
+- The list is 280 px, draggable from 200 to 640, with a double click to reset. It holds the conversations, a waiting line and a pinned "New chat" row.
+- A row shows a title, one quiet subline and a state at its right: needs you, working or done, each with its own glyph shape and words.
+- Elements: `thread-list`, `thread-list-sidebar`. State mark and shortcut number are a gap.
+- The composer takes focus after every open and switch. Return sends, Shift and Return makes a new line, Escape closes the top layer or stops the answer.
+- Typing after selecting text goes to the composer. Copy writes plain and formatted text.
+- Controls are 32 px with hover and a tooltip naming the shortcut. Small choices open a popover at the button.
+- Home binds only shortcuts a browser does not reserve, and lists them in a "?" sheet.
+- Below 900 px the list hides. Files sit beside the chat from 1280 px. Phone width keeps 44 px targets and sheets.
+
+## Home features in this look
+
+| Feature | Place |
+|---|---|
+| Boost and Max | `tier-segment` in the composer row; a queued state on the working line |
+| Chat, coding and agents | Labeled sections of one chat, as list labels and transcript dividers |
+| Role-aware states | A part a role may not use is absent, never locked (RULES C10) |
+| Media results | Existing job, image, video and music Elements on the skin's card |
+
+Icons come from the kit's set on tool rows, section labels, the tier control, session states and media cards, in the sizes and ink colors above.
+
+## Build order
+
+1. Reading column, user message without its override, `chatLook` test.
+2. Composer row, states, focus and keys.
+3. Working line, arrival and streaming motion, thought line.
+4. Tool rows, diffs, request cards.
+5. Conversation list and panes.
+6. Home features in the look.
+
+Each kit gap lands in `commons` with a test, is tagged and pinned, then used. A custom component is added only when neither the Element nor a new variant reaches the look. It must first be named as a gap in rule 9, which only the owner does; its row then goes here and in `ELEMENTS-DECISIONS.md`.
+
+## Custom parts
+
+None yet.
+
+## Open decision
+
+The target was described as a monospace transcript. The current target view sets prose in a rounded proportional face and uses monospace only for commands, code and diffs. This design follows the view.
+
+## Architect verdict
+
+APPROVED (PREP-06, 2026-12-29). Color, type, shape and radius stay unbuilt until the owner rules on S2. A first pass returned NEEDS-RULE-CHANGE for that and asked for a fuller Supersedes.
+
+## Supersedes
+
+These apply to the chat screen only, and the color and type parts only after the S2 ruling. The chat UI rules in `RULES.md` stand.
+
+- [PRO-LOOK-01.md](PRO-LOOK-01.md), its chat look and its section 5 for chat.
+- [STUDIO-LOOK-01.md](STUDIO-LOOK-01.md), its section G.
+- [chat-thinking-icon-2026-12-22.md](chat-thinking-icon-2026-12-22.md), the working mark.
+- `ELEMENTS-DECISIONS.md` rows ED-029, ED-031 and ED-032, as each slice removes the CSS they record.
