@@ -295,6 +295,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     decides: "own", access: "by_action", undo: "none", approval: "none", audit: "none",
   },
   notesEntry("notes_search", "read"),
+  notesEntry("notes_read", "read"),
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {
