@@ -32,7 +32,6 @@ import { registeredTool } from "@/lib/toolRegistry";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
-import { NOTES_TOOL_IDS, notesToolsFor } from "@/lib/notes/tools";
 import { BROWSER_TOOL_ID } from "@/lib/stack/browserTool";
 import { collapseSpaces, isBarePronoun, ownWordsQuery } from "@/lib/text";
 import { detectCsam } from "@maipai/spec/safety/ts/signals.js";
@@ -196,7 +195,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   const registered = registeredTool(id);
   if (registered) return registered.turnSpec(state);
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
-  if ((NOTES_TOOL_IDS as readonly string[]).includes(id)) return state ? notesToolsFor({ id: state.actor.id, role: state.actor.role }).find((tool) => tool.id === id) ?? null : null;
   if (id === "edit_picture") return editPictureSpec(id, state);
   // PROJECT-START-01: start_project is a virtual tool (tool.ts's own
   // header) - it never has a backend/packages/start_project manifest.json
