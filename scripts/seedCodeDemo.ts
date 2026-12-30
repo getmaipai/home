@@ -88,7 +88,7 @@ const DEMOS: Demo[] = [
   ] },
   { id: "csess-demopara3", title: "Dark theme for the gallery", folder: "clover-site", parent: "csess-demopara", agent: "local", state: "done", mode: "ask", minutesAgo: 8, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
     { role: "user", parts: [{ type: "text", text: "Add the dark theme to the gallery page." }] },
-    { role: "agent", parts: [{ type: "text", text: "Done. The gallery follows the site theme now." }, { type: "changes", files: [{ path: "src/gallery/gallery.css", additions: 6, deletions: 2 }], total: 1 }] },
+    { role: "agent", parts: [{ type: "text", text: "Done. The gallery follows the site theme now: the colors come from `--gallery-bg` in `src/gallery/gallery.css`." }, { type: "changes", files: [{ path: "src/gallery/gallery.css", additions: 6, deletions: 2 }], total: 1 }] },
   ] },
   { id: "csess-demoparb", title: "Prepare the notes release", folder: "bramble-notes", parent: undefined, agent: "claude_code", state: "working", mode: "ask", minutesAgo: 15, changes: { files: 1, additions: 6, deletions: 2 }, messages: [
     { role: "user", parts: [{ type: "text", text: "Get the notes app ready for a release: changelog, version bump and a smoke test." }] },
