@@ -88838,6 +88838,195 @@
                         "additionalProperties": false
                       }
                     },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "first_message",
+                                "generated"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "source",
+                            "at"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. What this session is for, in one line."
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rev": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "hlc": {
+                              "type": "string",
+                              "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "todo_tool",
+                                "acp_plan"
+                              ]
+                            },
+                            "tool_calls_since_update": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^cplan-[a-z0-9]{6,}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "running",
+                                      "done",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "set_by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agent",
+                                      "hub"
+                                    ]
+                                  },
+                                  "started_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "assignee_session_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^csess-[a-z0-9]{6,}$"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "state",
+                                  "set_by",
+                                  "started_at",
+                                  "ended_at",
+                                  "assignee_session_id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "rev",
+                            "updated_at",
+                            "hlc",
+                            "source",
+                            "tool_calls_since_update",
+                            "items"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -88941,26 +89130,6 @@
                       ],
                       "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
-                    "tests": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "exit": {
-                          "type": "integer"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "command": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "exit",
-                        "summary",
-                        "command"
-                      ]
-                    },
                     "parent_session_id": {
                       "type": "string",
                       "nullable": true
@@ -89026,11 +89195,11 @@
                     "network",
                     "usage",
                     "changes",
+                    "tests",
                     "created_at",
                     "last_activity_at",
                     "provenance",
                     "hlc",
-                    "tests",
                     "parent_session_id",
                     "agent_kind",
                     "usage_with_children",
@@ -89425,6 +89594,195 @@
                           "additionalProperties": false
                         }
                       },
+                      "goal": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "title",
+                                  "first_message",
+                                  "generated"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "source",
+                              "at"
+                            ],
+                            "additionalProperties": false,
+                            "description": "PREP-29. What this session is for, in one line."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "PREP-29. What this session is for, in one line."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "PREP-29. What this session is for, in one line."
+                      },
+                      "plan": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "rev": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "hlc": {
+                                "type": "string",
+                                "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "todo_tool",
+                                  "acp_plan"
+                                ]
+                              },
+                              "tool_calls_since_update": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "items": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^cplan-[a-z0-9]{6,}$"
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 120
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pending",
+                                        "running",
+                                        "done",
+                                        "failed",
+                                        "skipped"
+                                      ]
+                                    },
+                                    "set_by": {
+                                      "type": "string",
+                                      "enum": [
+                                        "agent",
+                                        "hub"
+                                      ]
+                                    },
+                                    "started_at": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        {
+                                          "nullable": true
+                                        }
+                                      ]
+                                    },
+                                    "ended_at": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        {
+                                          "nullable": true
+                                        }
+                                      ]
+                                    },
+                                    "assignee_session_id": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "pattern": "^csess-[a-z0-9]{6,}$"
+                                        },
+                                        {
+                                          "nullable": true
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "text",
+                                    "state",
+                                    "set_by",
+                                    "started_at",
+                                    "ended_at",
+                                    "assignee_session_id"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "maxItems": 50
+                              }
+                            },
+                            "required": [
+                              "rev",
+                              "updated_at",
+                              "hlc",
+                              "source",
+                              "tool_calls_since_update",
+                              "items"
+                            ],
+                            "additionalProperties": false,
+                            "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                      },
+                      "tests": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                          "exit": {
+                            "type": "integer"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "command": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "exit",
+                          "summary",
+                          "command"
+                        ]
+                      },
                       "created_at": {
                         "type": "string",
                         "format": "date-time"
@@ -89528,26 +89886,6 @@
                         ],
                         "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                       },
-                      "tests": {
-                        "type": "object",
-                        "nullable": true,
-                        "properties": {
-                          "exit": {
-                            "type": "integer"
-                          },
-                          "summary": {
-                            "type": "string"
-                          },
-                          "command": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "exit",
-                          "summary",
-                          "command"
-                        ]
-                      },
                       "parent_session_id": {
                         "type": "string",
                         "nullable": true
@@ -89613,11 +89951,11 @@
                       "network",
                       "usage",
                       "changes",
+                      "tests",
                       "created_at",
                       "last_activity_at",
                       "provenance",
                       "hlc",
-                      "tests",
                       "parent_session_id",
                       "agent_kind",
                       "usage_with_children",
@@ -90299,6 +90637,195 @@
                             "additionalProperties": false
                           }
                         },
+                        "goal": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "first_message",
+                                    "generated"
+                                  ]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "source",
+                                "at"
+                              ],
+                              "additionalProperties": false,
+                              "description": "PREP-29. What this session is for, in one line."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "PREP-29. What this session is for, in one line."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        "plan": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "rev": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "updated_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "hlc": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "todo_tool",
+                                    "acp_plan"
+                                  ]
+                                },
+                                "tool_calls_since_update": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^cplan-[a-z0-9]{6,}$"
+                                      },
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "running",
+                                          "done",
+                                          "failed",
+                                          "skipped"
+                                        ]
+                                      },
+                                      "set_by": {
+                                        "type": "string",
+                                        "enum": [
+                                          "agent",
+                                          "hub"
+                                        ]
+                                      },
+                                      "started_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "nullable": true
+                                          }
+                                        ]
+                                      },
+                                      "ended_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "nullable": true
+                                          }
+                                        ]
+                                      },
+                                      "assignee_session_id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "pattern": "^csess-[a-z0-9]{6,}$"
+                                          },
+                                          {
+                                            "nullable": true
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "text",
+                                      "state",
+                                      "set_by",
+                                      "started_at",
+                                      "ended_at",
+                                      "assignee_session_id"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 50
+                                }
+                              },
+                              "required": [
+                                "rev",
+                                "updated_at",
+                                "hlc",
+                                "source",
+                                "tool_calls_since_update",
+                                "items"
+                              ],
+                              "additionalProperties": false,
+                              "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        "tests": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "exit": {
+                              "type": "integer"
+                            },
+                            "summary": {
+                              "type": "string"
+                            },
+                            "command": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "exit",
+                            "summary",
+                            "command"
+                          ]
+                        },
                         "created_at": {
                           "type": "string",
                           "format": "date-time"
@@ -90401,26 +90928,6 @@
                             }
                           ],
                           "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
-                        },
-                        "tests": {
-                          "type": "object",
-                          "nullable": true,
-                          "properties": {
-                            "exit": {
-                              "type": "integer"
-                            },
-                            "summary": {
-                              "type": "string"
-                            },
-                            "command": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "exit",
-                            "summary",
-                            "command"
-                          ]
                         },
                         "parent_session_id": {
                           "type": "string",
@@ -90571,11 +91078,11 @@
                         "network",
                         "usage",
                         "changes",
+                        "tests",
                         "created_at",
                         "last_activity_at",
                         "provenance",
                         "hlc",
-                        "tests",
                         "parent_session_id",
                         "agent_kind",
                         "usage_with_children",
@@ -91392,6 +91899,195 @@
                         "additionalProperties": false
                       }
                     },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "first_message",
+                                "generated"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "source",
+                            "at"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. What this session is for, in one line."
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rev": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "hlc": {
+                              "type": "string",
+                              "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "todo_tool",
+                                "acp_plan"
+                              ]
+                            },
+                            "tool_calls_since_update": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^cplan-[a-z0-9]{6,}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "running",
+                                      "done",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "set_by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agent",
+                                      "hub"
+                                    ]
+                                  },
+                                  "started_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "assignee_session_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^csess-[a-z0-9]{6,}$"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "state",
+                                  "set_by",
+                                  "started_at",
+                                  "ended_at",
+                                  "assignee_session_id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "rev",
+                            "updated_at",
+                            "hlc",
+                            "source",
+                            "tool_calls_since_update",
+                            "items"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -91495,26 +92191,6 @@
                       ],
                       "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
-                    "tests": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "exit": {
-                          "type": "integer"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "command": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "exit",
-                        "summary",
-                        "command"
-                      ]
-                    },
                     "parent_session_id": {
                       "type": "string",
                       "nullable": true
@@ -91583,11 +92259,11 @@
                     "network",
                     "usage",
                     "changes",
+                    "tests",
                     "created_at",
                     "last_activity_at",
                     "provenance",
                     "hlc",
-                    "tests",
                     "parent_session_id",
                     "agent_kind",
                     "usage_with_children",
@@ -92016,6 +92692,195 @@
                         "additionalProperties": false
                       }
                     },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "first_message",
+                                "generated"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "source",
+                            "at"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. What this session is for, in one line."
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rev": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "hlc": {
+                              "type": "string",
+                              "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "todo_tool",
+                                "acp_plan"
+                              ]
+                            },
+                            "tool_calls_since_update": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^cplan-[a-z0-9]{6,}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "running",
+                                      "done",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "set_by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agent",
+                                      "hub"
+                                    ]
+                                  },
+                                  "started_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "assignee_session_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^csess-[a-z0-9]{6,}$"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "state",
+                                  "set_by",
+                                  "started_at",
+                                  "ended_at",
+                                  "assignee_session_id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "rev",
+                            "updated_at",
+                            "hlc",
+                            "source",
+                            "tool_calls_since_update",
+                            "items"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -92119,26 +92984,6 @@
                       ],
                       "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
-                    "tests": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "exit": {
-                          "type": "integer"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "command": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "exit",
-                        "summary",
-                        "command"
-                      ]
-                    },
                     "parent_session_id": {
                       "type": "string",
                       "nullable": true
@@ -92204,11 +93049,11 @@
                     "network",
                     "usage",
                     "changes",
+                    "tests",
                     "created_at",
                     "last_activity_at",
                     "provenance",
                     "hlc",
-                    "tests",
                     "parent_session_id",
                     "agent_kind",
                     "usage_with_children",
@@ -92632,6 +93477,195 @@
                         "additionalProperties": false
                       }
                     },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "first_message",
+                                "generated"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "source",
+                            "at"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. What this session is for, in one line."
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rev": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "hlc": {
+                              "type": "string",
+                              "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "todo_tool",
+                                "acp_plan"
+                              ]
+                            },
+                            "tool_calls_since_update": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^cplan-[a-z0-9]{6,}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "running",
+                                      "done",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "set_by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agent",
+                                      "hub"
+                                    ]
+                                  },
+                                  "started_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "assignee_session_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^csess-[a-z0-9]{6,}$"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "state",
+                                  "set_by",
+                                  "started_at",
+                                  "ended_at",
+                                  "assignee_session_id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "rev",
+                            "updated_at",
+                            "hlc",
+                            "source",
+                            "tool_calls_since_update",
+                            "items"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -92735,26 +93769,6 @@
                       ],
                       "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
-                    "tests": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "exit": {
-                          "type": "integer"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "command": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "exit",
-                        "summary",
-                        "command"
-                      ]
-                    },
                     "parent_session_id": {
                       "type": "string",
                       "nullable": true
@@ -92820,11 +93834,11 @@
                     "network",
                     "usage",
                     "changes",
+                    "tests",
                     "created_at",
                     "last_activity_at",
                     "provenance",
                     "hlc",
-                    "tests",
                     "parent_session_id",
                     "agent_kind",
                     "usage_with_children",
@@ -93248,6 +94262,195 @@
                         "additionalProperties": false
                       }
                     },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "first_message",
+                                "generated"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "source",
+                            "at"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. What this session is for, in one line."
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rev": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "hlc": {
+                              "type": "string",
+                              "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "todo_tool",
+                                "acp_plan"
+                              ]
+                            },
+                            "tool_calls_since_update": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^cplan-[a-z0-9]{6,}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "running",
+                                      "done",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "set_by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agent",
+                                      "hub"
+                                    ]
+                                  },
+                                  "started_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "assignee_session_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^csess-[a-z0-9]{6,}$"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "state",
+                                  "set_by",
+                                  "started_at",
+                                  "ended_at",
+                                  "assignee_session_id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "rev",
+                            "updated_at",
+                            "hlc",
+                            "source",
+                            "tool_calls_since_update",
+                            "items"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -93351,26 +94554,6 @@
                       ],
                       "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
-                    "tests": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "exit": {
-                          "type": "integer"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "command": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "exit",
-                        "summary",
-                        "command"
-                      ]
-                    },
                     "parent_session_id": {
                       "type": "string",
                       "nullable": true
@@ -93436,11 +94619,11 @@
                     "network",
                     "usage",
                     "changes",
+                    "tests",
                     "created_at",
                     "last_activity_at",
                     "provenance",
                     "hlc",
-                    "tests",
                     "parent_session_id",
                     "agent_kind",
                     "usage_with_children",
@@ -93864,6 +95047,195 @@
                         "additionalProperties": false
                       }
                     },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "first_message",
+                                "generated"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "source",
+                            "at"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. What this session is for, in one line."
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rev": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "hlc": {
+                              "type": "string",
+                              "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "todo_tool",
+                                "acp_plan"
+                              ]
+                            },
+                            "tool_calls_since_update": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^cplan-[a-z0-9]{6,}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "running",
+                                      "done",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "set_by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agent",
+                                      "hub"
+                                    ]
+                                  },
+                                  "started_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "assignee_session_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^csess-[a-z0-9]{6,}$"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "state",
+                                  "set_by",
+                                  "started_at",
+                                  "ended_at",
+                                  "assignee_session_id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "rev",
+                            "updated_at",
+                            "hlc",
+                            "source",
+                            "tool_calls_since_update",
+                            "items"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -93967,26 +95339,6 @@
                       ],
                       "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
-                    "tests": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "exit": {
-                          "type": "integer"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "command": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "exit",
-                        "summary",
-                        "command"
-                      ]
-                    },
                     "parent_session_id": {
                       "type": "string",
                       "nullable": true
@@ -94052,11 +95404,11 @@
                     "network",
                     "usage",
                     "changes",
+                    "tests",
                     "created_at",
                     "last_activity_at",
                     "provenance",
                     "hlc",
-                    "tests",
                     "parent_session_id",
                     "agent_kind",
                     "usage_with_children",
@@ -94462,6 +95814,195 @@
                         "additionalProperties": false
                       }
                     },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "title",
+                                "first_message",
+                                "generated"
+                              ]
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "source",
+                            "at"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. What this session is for, in one line."
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "rev": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "hlc": {
+                              "type": "string",
+                              "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "todo_tool",
+                                "acp_plan"
+                              ]
+                            },
+                            "tool_calls_since_update": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^cplan-[a-z0-9]{6,}$"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "running",
+                                      "done",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "set_by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "agent",
+                                      "hub"
+                                    ]
+                                  },
+                                  "started_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  },
+                                  "assignee_session_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^csess-[a-z0-9]{6,}$"
+                                      },
+                                      {
+                                        "nullable": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "state",
+                                  "set_by",
+                                  "started_at",
+                                  "ended_at",
+                                  "assignee_session_id"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "rev",
+                            "updated_at",
+                            "hlc",
+                            "source",
+                            "tool_calls_since_update",
+                            "items"
+                          ],
+                          "additionalProperties": false,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                    },
+                    "tests": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "exit": {
+                          "type": "integer"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "summary",
+                        "command"
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -94565,26 +96106,6 @@
                       ],
                       "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                     },
-                    "tests": {
-                      "type": "object",
-                      "nullable": true,
-                      "properties": {
-                        "exit": {
-                          "type": "integer"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "command": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "exit",
-                        "summary",
-                        "command"
-                      ]
-                    },
                     "parent_session_id": {
                       "type": "string",
                       "nullable": true
@@ -94650,11 +96171,11 @@
                     "network",
                     "usage",
                     "changes",
+                    "tests",
                     "created_at",
                     "last_activity_at",
                     "provenance",
                     "hlc",
-                    "tests",
                     "parent_session_id",
                     "agent_kind",
                     "usage_with_children",
@@ -101943,6 +103464,195 @@
                             "additionalProperties": false
                           }
                         },
+                        "goal": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "first_message",
+                                    "generated"
+                                  ]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "source",
+                                "at"
+                              ],
+                              "additionalProperties": false,
+                              "description": "PREP-29. What this session is for, in one line."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "PREP-29. What this session is for, in one line."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "description": "PREP-29. What this session is for, in one line."
+                        },
+                        "plan": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "rev": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "updated_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "hlc": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "todo_tool",
+                                    "acp_plan"
+                                  ]
+                                },
+                                "tool_calls_since_update": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^cplan-[a-z0-9]{6,}$"
+                                      },
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": [
+                                          "pending",
+                                          "running",
+                                          "done",
+                                          "failed",
+                                          "skipped"
+                                        ]
+                                      },
+                                      "set_by": {
+                                        "type": "string",
+                                        "enum": [
+                                          "agent",
+                                          "hub"
+                                        ]
+                                      },
+                                      "started_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "nullable": true
+                                          }
+                                        ]
+                                      },
+                                      "ended_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "nullable": true
+                                          }
+                                        ]
+                                      },
+                                      "assignee_session_id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "pattern": "^csess-[a-z0-9]{6,}$"
+                                          },
+                                          {
+                                            "nullable": true
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "text",
+                                      "state",
+                                      "set_by",
+                                      "started_at",
+                                      "ended_at",
+                                      "assignee_session_id"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 50
+                                }
+                              },
+                              "required": [
+                                "rev",
+                                "updated_at",
+                                "hlc",
+                                "source",
+                                "tool_calls_since_update",
+                                "items"
+                              ],
+                              "additionalProperties": false,
+                              "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "description": "PREP-29. The agent's plan, written only by Home. A task's state is the agent's claim."
+                        },
+                        "tests": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "exit": {
+                              "type": "integer"
+                            },
+                            "summary": {
+                              "type": "string"
+                            },
+                            "command": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "exit",
+                            "summary",
+                            "command"
+                          ]
+                        },
                         "created_at": {
                           "type": "string",
                           "format": "date-time"
@@ -102046,26 +103756,6 @@
                           ],
                           "description": "PHASE2-STREAM. Set on a sub-session: the session that started it. Absent or null on a top-level session. A child's state shows on the parent's card and its usage rolls up to the parent."
                         },
-                        "tests": {
-                          "type": "object",
-                          "nullable": true,
-                          "properties": {
-                            "exit": {
-                              "type": "integer"
-                            },
-                            "summary": {
-                              "type": "string"
-                            },
-                            "command": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "exit",
-                            "summary",
-                            "command"
-                          ]
-                        },
                         "parent_session_id": {
                           "type": "string",
                           "nullable": true
@@ -102131,11 +103821,11 @@
                         "network",
                         "usage",
                         "changes",
+                        "tests",
                         "created_at",
                         "last_activity_at",
                         "provenance",
                         "hlc",
-                        "tests",
                         "parent_session_id",
                         "agent_kind",
                         "usage_with_children",
