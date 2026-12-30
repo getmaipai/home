@@ -12,10 +12,6 @@ The chat becomes a calm, warm transcript with a centered reading column, a one-r
 
 Only the look and motion change. A queued message, denying with a reason and new shortcuts appear only where chat already behaves that way; anything that would change behavior is out of scope. Gates, the turn, the stream and tool behavior stay as they are (RULES rule 0, rules 1 to 10). There is one look and no setting for it. It lands in slices, and each slice leaves chat working.
 
-## What needs a ruling first
-
-RULES S2 gives every screen one shared Look, so a page draws no font, size, radius or color of its own. The type table and the color table below therefore wait for the owner's ruling and are not built before it. Layout, composer, rows, states and motion use today's Look and are built now.
-
 ## Page and type
 
 | Part | Value |
@@ -31,7 +27,7 @@ RULES S2 gives every screen one shared Look, so a page draws no font, size, radi
 
 ## Color, shape and motion tokens
 
-If S2 is changed, a kit skin scoped to the chat holds these, so the rest of Home is unchanged. Motion durations and curves do not wait.
+A kit skin scoped to the chat holds these, so the rest of Home is unchanged (RULES S2, Owner-approved 2026-12-29).
 
 | Role | Light | Dark |
 |---|---|---|
@@ -45,7 +41,7 @@ If S2 is changed, a kit skin scoped to the chat holds these, so the rest of Home
 | Hairline | text at 10% | #FFECD7 at 10% |
 | Border | #F0E2D2 | #3A2F26 |
 
-The user bubble is derived from the page color: a step toward the ink in the accent hue, at 5.5:1 contrast or better. Cards are frosted panels with a 1 px light rim, 22 px radius and a soft warm shadow. The bubble radius is 22 with an 8 px tail corner; the composer radius is 24.
+The user bubble is derived from the page color: a step toward the ink in the accent hue, at 5.5:1 contrast or better. Cards keep the kit's own card surface, edge and shadow, with a 22 px radius; frosted panels and their own shadow are not part of this design. The bubble radius is 22 with an 8 px tail corner; the composer radius is 24.
 
 Durations are 150, 200, 260 and 300 ms. Entering uses `cubic-bezier(.215,.61,.355,1)`, leaving `(.55,.055,.675,.19)`, moving `(.645,.045,.355,1)`.
 
@@ -88,7 +84,7 @@ Each part uses the kit Element named. "Gap" is a prop or variant to add in `comm
 | Greeting and empty | Centered greeting by time of day | `Thread` welcome slot | None |
 | Errors, lost link, stopped | A sentence with "Try again"; the composer stays | `error-state`, `connection-state`, `stopped-run` | Skin |
 
-Waiting, connection and queue states read the status sources that exist today (RULES S6). The override of the user message in `frontend/src/shell/tokens.css` is removed in the first slice, using today's tokens and kit props until the S2 ruling.
+Waiting, connection and queue states read the status sources that exist today (RULES S6). The override of the user message in `frontend/src/shell/tokens.css` is removed in the first slice.
 
 ## Desktop layout
 
@@ -117,11 +113,12 @@ Icons come from the kit's set on tool rows, section labels, the tier control, se
 ## Build order
 
 1. Reading column, user message without its override, `chatLook` test.
-2. Composer row, states, focus and keys.
-3. Working line, arrival and streaming motion, thought line.
-4. Tool rows, diffs, request cards.
-5. Conversation list and panes.
-6. Home features in the look.
+2. Skin tokens: color, type and radius.
+3. Composer row, states, focus and keys.
+4. Working line, arrival and streaming motion, thought line.
+5. Tool rows, diffs, request cards.
+6. Conversation list and panes.
+7. Home features in the look.
 
 Each kit gap lands in `commons` with a test, is tagged and pinned, then used. A custom component is added only when neither the Element nor a new variant reaches the look. It must first be named as a gap in rule 9, which only the owner does; its row then goes here and in `ELEMENTS-DECISIONS.md`.
 
@@ -135,11 +132,13 @@ The target was described as a monospace transcript. The current target view sets
 
 ## Architect verdict
 
-APPROVED (PREP-06, 2026-12-29). Color, type, shape and radius stay unbuilt until the owner rules on S2. A first pass returned NEEDS-RULE-CHANGE for that and asked for a fuller Supersedes.
+APPROVED (PREP-06, 2026-12-29), after the S2 change. Earlier passes returned NEEDS-RULE-CHANGE and then two fixes: the superseded S2 clause and the dropped frosted cards.
 
 ## Supersedes
 
-These apply to the chat screen only, and the color and type parts only after the S2 ruling. The chat UI rules in `RULES.md` stand.
+These apply to the chat screen only.
+
+- RULES S2, its clause "chat is ChatGPT's layout" (Owner-approved 2026-12-29). The chat UI rules in `RULES.md` stand.
 
 - [PRO-LOOK-01.md](PRO-LOOK-01.md), its chat look and its section 5 for chat.
 - [STUDIO-LOOK-01.md](STUDIO-LOOK-01.md), its section G.

@@ -544,9 +544,10 @@ S1. **The main navigation is permanent.** The column that lists the apps
     runs at that width too.
 S2. **Each app area emulates its native app.** Everything to the right of
     the rail looks and feels like the app it copies, with that app's own
-    layout intact: chat is ChatGPT's layout, including its own history
-    sidebar, slim title bar, centered message column and compact composer;
-    video is YouTube's; and so on. Only the rail is ours. Parts are kit
+    layout intact: chat is a quiet working transcript, with its own
+    conversation list, slim title bar, centered reading column, one-row
+    composer and live working line, as [chat-look.md](chat-look.md) sets
+    it out; video is YouTube's; and so on. Only the rail is ours. Parts are kit
     Elements and shipped primitives, restyled by tokens only (rule 9).
     Owner-approved 2026-11-11 (his words: "this look and feel needs to
     carry across every screen - home page, weather, settings, etc. we
@@ -558,6 +559,11 @@ S2. **Each app area emulates its native app.** Everything to the right of
     kit parts, so Home, Chat, Media, Library, Weather, News, Settings,
     Setup and Sign-in read as one product. A page draws no chrome, font,
     size, radius or color of its own.
+    Owner-approved 2026-12-29 (asked whether chat gets its own skin, the
+    whole app gets the new look, or only layout and motion change, he
+    answered "lets start with chat"): the chat area may carry its own
+    color, type, radius and motion, as tokens in the shared kit scoped to
+    chat, never as page CSS. Every other area keeps the shared Look.
     On every width, the selected app owns the screen beside the main
     navigation and copies its native app's phone layout and behaviour as
     well as its desktop one: its own top controls, tabs, composer and
