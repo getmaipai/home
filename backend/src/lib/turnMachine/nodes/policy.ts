@@ -48,7 +48,7 @@ import { LIST_ACTIONS } from "@/lib/listActions";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { mandatoryConfirm } from "@/lib/mandatoryConfirm";
 import { isAlarmActionCall, isRemindForOther } from "@/lib/alarmCalls";
-import { parseReminder } from "@/lib/reminderParsing";
+import { parseReminder, reminderTimePhrase, withoutRemindOpening } from "@/lib/reminderParsing";
 import { remindTarget } from "@/lib/remindFor";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
@@ -282,6 +282,12 @@ function groundingSourceTexts(utterance: string, context: TurnState["context"]):
     if (item.source === "window" && item.id.split("-")[1] === "user") texts.push(item.text);
   }
   return texts;
+}
+
+/** The card's question when no sharper one applies. A new reminder that is not for someone else is the speaker's own. */
+function cardPrompt(tool: string, action: string, display: string): string {
+  if (tool === "remind" && (action === "" || action === "create_reminder")) return "Set a reminder for yourself?";
+  return `Go ahead and ${display.toLowerCase()}?`;
 }
 
 function hasReminderTime(text: string): boolean {
@@ -1185,7 +1191,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         if (written === "ask" || (written === "allow" && mandatoryConfirm(action, brakeTool))) mode = "ask";
         // The model often leaves the time out of its call ("take out the bins" for "... at 6 pm"), and the reminder then fails after
         // the person said yes. When the call has no time the package's own parser can read and the person's words do, theirs are used.
-        if (call.tool === "remind" && (action === "" || action === "create_reminder") && typeof args.expression === "string" && !hasReminderTime(args.expression) && hasReminderTime(state.utterance)) args.expression = state.utterance;
+        if (call.tool === "remind" && (action === "" || action === "create_reminder") && typeof args.expression === "string") {
+          args.expression = withoutRemindOpening(args.expression, typeof args.for === "string" ? args.for : "");
+          const said = hasReminderTime(String(args.expression)) ? null : reminderTimePhrase(state.utterance);
+          if (said) args.expression = `${String(args.expression)} ${said}`;
+        }
         // REMIND-OTHER: a reminder for another member always asks the sender, whatever a stored "always allow" says.
         const other = call.tool === "remind" && isRemindForOther(args) && isAdultBand(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId)) ? remindTarget(state.actor, args.for) : undefined;
         const sendTo = other?.kind === "other" ? other.person.displayName : undefined;
@@ -1215,7 +1225,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
             ? "Delete this reminder?"
             : itemCount !== undefined && itemCount > 5
               ? `Change ${itemCount} items?`
-              : `Go ahead and ${manifest.display.toLowerCase()}?`;
+              : cardPrompt(call.tool, action, manifest.display);
           // FORM-CHAT-HUB-01: a form the person already submitted carries its own yes, so the same ask is not raised twice.
           if (resumedForm || grantedYes) {
             entries.push({ proposal, decision: { allow: true } });
@@ -1242,7 +1252,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
-        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Go ahead and ${manifest.display.toLowerCase()}?`, capabilities: manifest.permissions ?? [], consequential: manifest.consequential } } });
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: cardPrompt(call.tool, typeof args.action === "string" ? args.action : "", manifest.display), capabilities: manifest.permissions ?? [], consequential: manifest.consequential } } });
         continue;
       }
     }

@@ -59,6 +59,8 @@ export async function confirmWrites(text: string, outcomes: readonly ToolExecuti
   if (!receipts) return text;
   const rest = text.trim();
   if (!rest || rest === receipts) return receipts;
+  // A turn that is only the person's yes to a card asked nothing else, so whatever follows the receipt is unasked for.
+  if (writes.length === outcomes.length && writes.every((outcome) => outcome.callId.startsWith("resumed:"))) return receipts;
   const keep = writes.length < outcomes.length || await saysMore(rest, receipts, judge);
   return keep ? `${receipts}\n\n${rest}` : receipts;
 }

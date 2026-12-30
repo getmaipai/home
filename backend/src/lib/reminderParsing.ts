@@ -61,10 +61,17 @@ const TRAILING_CONNECTOR = /\s+(to|and|at|on|in|by|for)$/i;
 // ever glued to the match rather than typed by the household member.
 const STRAY_POSSESSIVE = /^'s\s*/;
 
+// What cutting the time out can leave behind: empty brackets and punctuation at either end.
+const EMPTY_BRACKETS = /\(\s*\)|\[\s*\]/g;
+const LEADING_MARKS = /^[\s,;:.!)\]-]+/;
+const TRAILING_MARKS = /[\s,;:.(\[-]+$/;
+
 function cleanTask(raw: string): string {
-  let text = raw.trim().replace(/\s{2,}/g, " ");
+  let text = raw.trim().replace(EMPTY_BRACKETS, " ").replace(/\s{2,}/g, " ");
   for (;;) {
-    const stripped = text.replace(LEADING_CONNECTOR, "").replace(TRAILING_CONNECTOR, "").trim();
+    let stripped = text.replace(LEADING_MARKS, "").replace(TRAILING_MARKS, "").replace(LEADING_CONNECTOR, "").replace(TRAILING_CONNECTOR, "").trim();
+    // A bracket whose other half went with the time.
+    if (stripped.endsWith(")") && !stripped.includes("(")) stripped = stripped.slice(0, -1).trim();
     if (stripped === text) return text;
     text = stripped;
   }
@@ -108,6 +115,19 @@ export function parseReminder(text: string, now: Date = new Date()): ParsedRemin
   }
   const date = match.start.date();
   return { task, when: date.toISOString(), when_text: formatWhenText(date) };
+}
+
+/** The time words in `text` as they were said ("at 6 pm"), or null when the parser finds none it can use. */
+export function reminderTimePhrase(text: string): string | null {
+  try { parseReminder(text); } catch { return null; }
+  return chrono.parse(text, new Date(), { forwardDate: true })[0]?.text ?? null;
+}
+
+/** A model often hands over the whole request ("remind Nova to water the plants") as the task: the opening words that say
+ * whom to remind are cut, only for the speaker or the person the call is for. */
+export function withoutRemindOpening(expression: string, forName: string): string {
+  const who = ["me", forName.trim()].filter(Boolean).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  return expression.replace(new RegExp(`^[\\s,;:.!-]*(?:(?:please|can you|could you)\\s+)*remind\\s+(?:${who})(?![\\p{L}\\p{N}'])\\s*`, "iu"), "");
 }
 
 /** REMIND-REPEAT-01: the repeating form of "remind me ...": daily, weekdays, weekends or named days. Null when the words
