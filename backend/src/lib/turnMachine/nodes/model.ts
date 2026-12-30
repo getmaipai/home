@@ -29,7 +29,7 @@ import { loadManifestOnly } from "@/lib/plugins";
 import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
 import { MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { registeredTool } from "@/lib/toolRegistry";
-import { MAIL_TOOL_ID, mailToolSpec } from "@/lib/accounts/mailTool";
+import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID, calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { householdToolFor } from "@/lib/household";
@@ -207,13 +207,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === GUIDED_STEP_TOOL_ID) return state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null;
   if ((NOTES_TOOL_IDS as readonly string[]).includes(id)) return state ? notesToolsFor({ id: state.actor.id, role: state.actor.role }).find((tool) => tool.id === id) ?? null : null;
   if (id === BROWSER_TOOL_ID) return state?.browserAllowed ? browserToolSpec() : null;
-  // MAIL-SEND-01b: draft and send join the schema only when this person has an
-  // active mail_send account to write from; reads stay offered on mail_read alone.
-  if (id === MAIL_TOOL_ID) {
-    if (!state?.mailAllowed) return null;
-    const owned = listAccounts(state.actor.id);
-    return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")), canWho: owned.some((account) => account.status === "active" && account.verbs.includes("contacts_read")) });
-  }
   if (id === MAIL_LISTS_TOOL_ID) return state?.mailListsAllowed ? mailListsToolSpec() : null;
   if (id === CALENDAR_TOOL_ID) return state?.calendarAllowed ? calendarToolSpec({ canWrite: listAccounts(state.actor.id).some((account) => account.verbs.includes("calendar_write") && account.status === "active"), calendars: [], familyFree: !state.pairedDevice && !state.deviceId }) : null;
   // HOUSEHOLD-TOOLS-00: a household service tool's spec exists only on a turn that was offered it.

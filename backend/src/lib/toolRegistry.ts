@@ -16,6 +16,8 @@ import { mayUse } from "@/lib/filter/pass";
 import { houseToolSpec } from "@/lib/house/tool";
 import { audienceBand } from "@/lib/audience";
 import { mealieToolSpec } from "@/lib/mealie/tool";
+import { mailToolSpec } from "@/lib/accounts/mailTool";
+import { listAccounts } from "@/lib/accounts/store";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -180,6 +182,21 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     offer: { mode: "conditional", gate: "mealieAllowed", bench_row: "mealie-tool", priority: 4 },
     who: { roles: "gate", flag: "mealieAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "none",
+  },
+  // MAIL-READ-01: the speaker's own linked mail accounts.
+  {
+    id: "mail",
+    spec: () => ({ id: "mail", description: "Search and read the person's own mail.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => {
+      // MAIL-SEND-01b: draft and send join the schema only when this person has an active mail_send account; reads stay offered on mail_read alone.
+      if (!state?.mailAllowed) return null;
+      const owned = listAccounts(state.actor.id);
+      return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")), canWho: owned.some((account) => account.status === "active" && account.verbs.includes("contacts_read")) });
+    },
+    offer: { mode: "conditional", gate: "mailAllowed", bench_row: "mail-tool", priority: 4 },
+    who: { roles: "gate", flag: "mailAllowed" },
+    decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
+    accountReads: ["search", "read", "who"], accountAsks: ["archive", "needs_action"],
   },
 ];
 
