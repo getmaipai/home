@@ -1073,9 +1073,9 @@ From [resource-tiers-2026-10-27.md](design/resource-tiers-2026-10-27.md): every 
 From [settings-redesign-2026-12-26.md](design/settings-redesign-2026-12-26.md). Supersedes the open rows SETTINGS-UX-03b, SETTINGS-UX-06 and SETTINGS-IA-02 to SETTINGS-IA-09 below; do not pick those up.
 
 - [ ] **SETTINGS-RD-01: broken text and states** (S, `home` and `commons`). Fix the list in section 7 of the record. Acceptance: a test per item fails first.
-- [ ] **SETTINGS-RD-02: one place for what Home may notice, one page per connection** (M, risky surface: camera and learning switches; after RD-01). The advanced settings leave the Home Assistant card; no default, scope or gate changes.
-- [ ] **SETTINGS-RD-03: the settings page check** (S, `commons` spec and `home`). Page named for every setting, at most 10 rows, no duplicate label or raw key; a shrink-only list of today's breaks.
-- [ ] **SETTINGS-RD-04: value rows and detail pages in the kit** (M, `commons` spec then ui, tagged, then the Home pin).
+- [x] **SETTINGS-RD-02: one place for what Home may notice, one page per connection** (M, risky surface: camera and learning switches; after RD-01). The advanced settings leave the Home Assistant card; no default, scope or gate changes. Landed 2026-12-30 (0e37421).
+- [x] **SETTINGS-RD-03: the settings page check** (S, `commons` spec and `home`). Page named for every setting, at most 10 rows, no duplicate label or raw key; a shrink-only list of today's breaks. Landed 2026-12-30 (0e37421).
+- [x] **SETTINGS-RD-04: value rows and detail pages in the kit** (M, `commons` spec then ui, tagged, then the Home pin). Landed 2026-12-30 (0e37421).
 - [x] **SETTINGS-RD-05: the ten-page menu** (L; after RD-03 and RD-04). Section 2 and 3 of the record, old paths redirected, the Stack menu copy removed. Landed 2026-12-26 (9731346).
 - [ ] **SETTINGS-RD-06: every screen reviewed** (S, last). 1440 and 402 as owner, adult, teen and child; user doc page and settings reference.
 - [x] **SETTINGS-RD-07: the design moves not yet built** (M). Devices becomes rows and detail pages; robot detail and Profile lose their tabs; Landed 2026-12-27 (2e425ce).
