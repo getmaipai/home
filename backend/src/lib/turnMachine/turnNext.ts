@@ -82,6 +82,7 @@ import { getPersonSettingValue, getDeviceSettingValue, setValue } from "@/lib/se
 import { planFor, countWords } from "@/lib/register";
 import { isWrittenAdultTurn, surfaceClassOf } from "@/lib/surfaceClass";
 import { getTranslationMode } from "@/lib/translationMode";
+import { companionLanguage } from "@/lib/companionLanguage";
 import { languageLineFor, replyLanguageLineFor, translationLineFor } from "@/lib/turnMachine/languageLine";
 import { learningLine } from "@/lib/learning/fastLoop";
 import { mentionLookupPrompt, scheduleMentionLookup } from "@/lib/learning/mentionLookup";
@@ -1030,7 +1031,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     persona,
     answerVia,
     topicBlock: topicBlockForTurn(actor, band),
-    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), isAdultBand(band) && !bare && !opts.background ? learningLine(actor.id, Date.now(), String(getHouseholdSettingValue("household.locale") ?? "en").split("-")[0]) : "", bare || opts.background ? "" : mentionLookupPrompt(temporary, conversation.id, actor.id, band), await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
+    languageLine: [replyLanguageLineFor(opts.replyLanguage, surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (!bare && !opts.background && !(codeOk && attachedCodeSessionId) ? translationLineFor(getTranslationMode(actor.id, conversation.id), surfaceClass, band) : "") || replyLanguageLineFor(companionLanguage(actor, persona.id, band), surfaceClass, band, { bare, background: Boolean(opts.background), code: Boolean(codeOk && attachedCodeSessionId) }) || (isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : ""), capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id)), isAdultBand(band) && !bare && !opts.background ? learningLine(actor.id, Date.now(), String(getHouseholdSettingValue("household.locale") ?? "en").split("-")[0]) : "", bare || opts.background ? "" : mentionLookupPrompt(temporary, conversation.id, actor.id, band), await liveSelfKnowledgeLine(text, actor, band).catch(() => "")].filter(Boolean).join("\n\n"),
     plan,
     planBasis,
     safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() },

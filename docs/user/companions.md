@@ -20,6 +20,16 @@ The card now says **Your companion**. Home uses this synth for new chats.
 1. Open a synth's page.
 2. Choose **Chat** to start or reopen a chat with that synth.
 
+## Choose the language
+
+Grown-ups can pick the language each synth replies in. It changes only your replies, not anyone else's.
+
+1. Open a synth's page.
+2. Choose **About**.
+3. Under **Language**, pick a language.
+
+**Auto** is the starting choice. The synth replies in the language you write or say. If the synth's voice can't speak the language you pick, a line under the list says so. The replies are still written in it.
+
 ## Ask for an impression
 
 Say "do an impression of Quill", "talk like a pirate" or "be Quill for a minute". It works in any language your home uses, in chat and on a robot. Say "stop the impression" to end it. It also ends after 30 quiet minutes.

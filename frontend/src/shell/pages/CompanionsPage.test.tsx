@@ -17,7 +17,7 @@ function card(overrides: Partial<CompanionCard> = {}): CompanionCard {
   };
 }
 function detail(overrides: Partial<CompanionDetail> = {}): CompanionDetail {
-  return { ...card(), about: "Sprout loves questions.", pronouns: "they/them", interests: ["animals"], examples: ["Wow, a slushie? What flavor?"], voice_value: "default", voice_is_own: false, voice_setting: null, speech_rate: null, used_by: null, ...overrides };
+  return { ...card(), about: "Sprout loves questions.", pronouns: "they/them", interests: ["animals"], examples: ["Wow, a slushie? What flavor?"], voice_value: "default", voice_is_own: false, voice_setting: null, language: null, speech_rate: null, used_by: null, ...overrides };
 }
 function open(path: string, preview = false, viewer = { id: "viewer" } as never) {
   api.stackVoices = async () => ({ voices: [] });
@@ -565,4 +565,33 @@ test("a person without the speech rate (a minor or a non-admin) sees no speech c
   fireEvent.mouseDown(view.getByRole("tab", { name: "About" }), { button: 0 });
   await view.findByText("Casual chatter");
   expect(view.queryByLabelText("How often Sprout adds speech sounds")).toBeNull();
+});
+
+const LANGUAGE = { scope: "person:viewer", key: "companion.language.lively_child", value: "auto", label: "Language", options: [
+  { value: "auto", label: "Auto", text: "Replies in the language you use.", voiced: true },
+  { value: "es", label: "Spanish", text: "Replies in Spanish.", voiced: true },
+  { value: "fr", label: "French", text: "Replies in French.", voiced: false },
+] };
+
+test("translateInCompanionSettings: an adult picks Language on the synth's page, saved for that person, and is told when the voice can't speak it", async () => {
+  let current = "auto";
+  api.companion = async () => detail({ language: { ...LANGUAGE, value: current } });
+  const saved: Array<[string, string, unknown]> = [];
+  api.setSetting = (async (scope: string, key: string, value: unknown) => { saved.push([scope, key, value]); current = String(value); return {} as never; }) as typeof api.setSetting;
+  const view = open("/companions/lively-child");
+  await waitFor(() => expect(view.getByRole("tab", { name: "Activity" })).toBeTruthy());
+  fireEvent.mouseDown(view.getByRole("tab", { name: "About" }), { button: 0 });
+  fireEvent.click(await view.findByLabelText("Language"));
+  fireEvent.click(await view.findByRole("option", { name: "French" }));
+  await waitFor(() => expect(saved).toEqual([["person:viewer", "companion.language.lively_child", "fr"]]));
+  await waitFor(() => expect(view.getByText(/This voice can't speak French/)).toBeTruthy());
+});
+
+test("translateInCompanionSettings: a child or teen sees no Language choice", async () => {
+  api.companion = async () => detail({ language: null });
+  const view = open("/companions/lively-child");
+  await waitFor(() => expect(view.getByRole("tab", { name: "Activity" })).toBeTruthy());
+  fireEvent.mouseDown(view.getByRole("tab", { name: "About" }), { button: 0 });
+  await view.findByRole("heading", { name: "Voice" });
+  expect(view.queryByLabelText("Language")).toBeNull();
 });

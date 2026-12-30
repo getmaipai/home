@@ -13,6 +13,8 @@ import { quickReaction, type QuickCue } from "@/lib/quickReaction";
 import { createCueEchoFilter } from "@/lib/cueEcho";
 import { getTtsTags } from "@/lib/ttsCapabilities";
 import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
+import { companionLanguage } from "@/lib/companionLanguage";
+import { currentCompanionId } from "@/lib/companionsApp";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import { readTurnRequest } from "@/lib/turnRequest";
 import { gateTurnRequest } from "@/lib/turnGate";
@@ -250,7 +252,8 @@ export function voiceForActiveChat(actor: PersonRow): string | undefined {
     ? (() => { const found = getConversation(actor, newest.conversationId); return found.ok ? found.value.companion_id : null; })()
     : db.select({ companionId: conversationsTable.companionId }).from(conversationsTable).where(and(eq(conversationsTable.personId, actor.id), eq(conversationsTable.surface, "chat"))).orderBy(desc(conversationsTable.updatedAt)).limit(1).get()?.companionId ?? null;
   const companionVoice = companionId ? companionOwnVoice(companionId) : undefined;
-  return companionVoice ? voiceForSpeech({ actor, companionVoice }) : undefined;
+  const language = companionLanguage(actor, companionId ?? currentCompanionId(actor));
+  return companionVoice || language ? voiceForSpeech({ actor, ...(companionVoice ? { companionVoice } : {}), ...(language ? { spoken: language } : {}) }) : undefined;
 }
 
 /** Voice selected for a turn, including a robot-bound ambient side chat. */
@@ -262,7 +265,8 @@ export function voiceForTurn(turnId: string, ownerId: string): string | undefine
   const conversation = session.deviceId ? null : getConversation(session.viewer, session.conversationId);
   const companionId = conversation?.ok ? conversation.value.companion_id : null;
   const companionVoice = companionId ? companionOwnVoice(companionId) : undefined;
-  return voiceForSpeech({ actor: session.viewer, ...(session.deviceId ? { deviceId: session.deviceId } : {}), ...(companionVoice ? { companionVoice } : {}) });
+  const language = session.deviceId ? undefined : companionLanguage(session.viewer, companionId ?? currentCompanionId(session.viewer));
+  return voiceForSpeech({ actor: session.viewer, ...(session.deviceId ? { deviceId: session.deviceId } : {}), ...(companionVoice ? { companionVoice } : {}), ...(language ? { spoken: language } : {}) });
 }
 
 /** SPEECH-STYLE-02: the companion in this turn's chat, or null (the default voice, a robot turn). */

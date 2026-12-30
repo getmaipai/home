@@ -7,6 +7,7 @@ import { noteVoiceActivity } from "@/lib/familyActivity";
 // memory as every other surface.
 import { languageHeardDetail } from "@/lib/stt";
 import { newLanguageFloor, nextSpokenLanguage } from "@/lib/languageFloor";
+import { companionLanguage } from "@/lib/companionLanguage";
 import { makeAmbientListener } from "@/lib/ambientListener";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -47,7 +48,7 @@ import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
 import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
-import { robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
+import { recentRobotTurnBand, robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { isSleepRequest, isVisualSeekRequest, type DuplexReplyOptions } from "@/lib/duplexSession";
 import { replyMoodFor, robotCue } from "@/lib/robotAddressedCue";
 import { unheardLineFor } from "@/lib/unheardLine";
@@ -251,7 +252,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;
   const languageFloor = newLanguageFloor();    // PERCEPT-53: noise and one word never flip the voice
-  const voiceOf = robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId, spoken }) : undefined;
+  const voiceOf = robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId, spoken: companionLanguage(actor, robotCompanionOf(robotDeviceId)?.id, recentRobotTurnBand(robotDeviceId) ?? "child") ?? spoken }) : undefined;
   const liveSynthesize = makeSynthesizer(synthesizeSpeechImpl, voiceOf);
   // COMPANION-PROMPT-01: a fixed holding line is played from audio kept for this voice (leading silence trimmed), so it costs no synthesis when spoken.
   // Anything else, or a line not warmed yet (first turn, voice just changed, engine restarted), is synthesized live as before.

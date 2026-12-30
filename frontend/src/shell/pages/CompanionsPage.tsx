@@ -381,6 +381,7 @@ function ProfileTabs({ companion, stills }: { companion: CompanionDetail; stills
           {companion.examples.map((line) => <li key={line}>{i18n._({ id: "“{line}”", message: "“{line}”", values: { line } })}</li>)}
         </ul>
       </Section>
+      {companion.language ? <Section heading={i18n._({ id: "Language", message: "Language" })}><LanguageRow companion={companion} /></Section> : null}
       <Section heading={i18n._({ id: "Voice", message: "Voice" })}><VoiceRow companion={companion} /></Section>
       {companion.used_by ? (
         <Section heading={i18n._({ id: "Who uses it", message: "Who uses it" })}>
@@ -411,6 +412,23 @@ function SpeechRateRow({ companion }: { companion: CompanionDetail }) {
         onValueChange={(value) => save.mutate(value)}
       />
       {current?.text ? <p className="text-body text-muted-foreground">{settingText(rate.key, `option.${current.value}`, current.text)}</p> : null}
+      {save.isError ? <Alert variant="destructive"><AlertDescription>{errorLine(save.error, i18n._({ id: "Could not save this setting. Check your connection and try again.", message: "Could not save this setting. Check your connection and try again." }))}</AlertDescription></Alert> : null}
+    </div>
+  );
+}
+
+/** PREP-24: the language this synth replies and speaks in for the signed-in adult. Auto follows what they write or say. */
+function LanguageRow({ companion }: { companion: CompanionDetail }) {
+  const language = companion.language!;
+  const queryClient = useQueryClient();
+  const save = useMutation({ mutationFn: (value: string) => api.setSetting(language.scope, language.key, value), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: [...listKey, companion.id] }); } });
+  const label = (value: string) => { const option = language.options.find((item) => item.value === value); return option ? settingText(language.key, `option_label.${value}`, option.label) : value; };
+  const current = language.options.find((option) => option.value === language.value);
+  return (
+    <div className="flex flex-col gap-1">
+      <Select aria-label={settingText(language.key, "label", language.label)} value={language.value} options={language.options.map((option) => option.value)} getLabel={label} disabled={save.isPending} onValueChange={(value) => save.mutate(value)} />
+      {current?.text ? <p className="text-body text-muted-foreground">{settingText(language.key, `option.${current.value}`, current.text)}</p> : null}
+      {current && !current.voiced ? <p className="text-body text-muted-foreground">{i18n._({ id: "This voice can't speak {language}. Replies are still written in it. To hear it, pick a voice that speaks {language}.", message: "This voice can't speak {language}. Replies are still written in it. To hear it, pick a voice that speaks {language}.", values: { language: label(current.value) } })}</p> : null}
       {save.isError ? <Alert variant="destructive"><AlertDescription>{errorLine(save.error, i18n._({ id: "Could not save this setting. Check your connection and try again.", message: "Could not save this setting. Check your connection and try again." }))}</AlertDescription></Alert> : null}
     </div>
   );

@@ -13,7 +13,7 @@ import { companionsAllowed } from "@/lib/companions";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
 import { companionSettingKey } from "@maipai/spec/voice/ts/speechSounds.js";
-import { voiceForSpeech } from "@/lib/voiceForSpeech";
+import { voiceForSpeech, voiceSpeaks } from "@/lib/voiceForSpeech";
 import { isBundledSynthId, getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds, listLinksFor, readLink } from "@/lib/householdCompanions";
 import type { PersonRow } from "@/types";
 import { readLook } from "@/lib/companionLook";
@@ -77,6 +77,7 @@ export interface CompanionDetail extends CompanionCard {
   voice_is_own: boolean;
   /** Admins only: the household voice setting for this companion ("default" when none). */
   voice_setting: string | null;
+  language: CompanionLanguageSetting | null;
   /** SPEECH-STYLE-03: the household's speech rate for this companion, with the spec's own copy for each option. Admin adults only; null for everyone else (a minor sees nothing). */
   speech_rate: { key: string; value: string; label: string; options: Array<{ value: string; label: string; text: string }> } | null;
   /** Admins only: the people and robots using this companion. */
@@ -249,8 +250,22 @@ export function companionDetail(person: PersonRow, persona: Persona, admin: bool
     voice_value: voiceValue,
     voice_is_own: Boolean(ownVoice),
     voice_setting: admin ? householdVoice ?? "default" : null,
+    language: speakerAgeBand(person, new Date()) === "adult" ? languageOf(person, persona, ownVoice) : null,
     speech_rate: admin && speakerAgeBand(person, new Date()) === "adult" ? speechRateOf(persona) : null,
     used_by: admin ? usersOf(persona.id) : null,
+  };
+}
+
+export type CompanionLanguageSetting = { scope: string; key: string; value: string; label: string; options: Array<{ value: string; label: string; text: string; voiced: boolean }> };
+
+/** PREP-24: this person's own reply language for this companion, with which choices its voice can also speak. */
+function languageOf(person: PersonRow, persona: Persona, ownVoice: string | undefined): CompanionLanguageSetting {
+  const def = companionSettingKey("companion.language", persona.id, persona.display_name);
+  const chosen = getPersonSettingValue(person, def.key);
+  const options = def.range?.options ?? [];
+  return {
+    scope: `person:${person.id}`, key: def.key, value: typeof chosen === "string" && options.includes(chosen) ? chosen : "auto", label: def.label,
+    options: options.map((value) => ({ value, label: def.copy?.option_labels?.[value] ?? value, text: def.copy?.options?.[value] ?? "", voiced: value === "auto" || voiceSpeaks(person, ownVoice, value) })),
   };
 }
 

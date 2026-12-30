@@ -2,6 +2,7 @@
 // person may use, one companion in full, and "Set as my default" (which writes `persona.active_id` for the person through the one
 // settings writer). A companion above the person's type is a 404, so its existence does not leak. Admins also get who uses each
 // companion and which companion each robot has.
+import { getOfferedVoices } from "@/lib/voiceResolve";
 import { companionStandingWork } from "@/lib/companionStandingWork";
 import { createRoute, z } from "@hono/zod-openapi";
 import { createHash } from "node:crypto";
@@ -107,6 +108,7 @@ const Card = z.object({
 const Detail = Card.extend({
   about: z.string(), pronouns: z.string().nullable(), interests: z.array(z.string()), examples: z.array(z.string()),
   voice_value: z.string().describe("The voice id the page previews through /api/voice/voices/{id}/preview."), voice_is_own: z.boolean(), voice_setting: z.string().nullable(),
+  language: z.object({ scope: z.string(), key: z.string(), value: z.string(), label: z.string(), options: z.array(z.object({ value: z.string(), label: z.string(), text: z.string(), voiced: z.boolean() })) }).nullable().describe("The signed-in adult's reply language for this companion; null for a child or teen."),
   used_by: z.object({ people: z.array(z.object({ id: z.string(), name: z.string() })), robots: z.array(z.object({ id: z.string(), name: z.string() })) }).nullable(),
   researching: z.boolean(),
 });
@@ -559,13 +561,14 @@ const detailRoute = createRoute({
     ...errorResponses({ 401: "Not signed in", 404: "No such companion for this person" }),
   },
 });
-companionsRoutes.openapi(detailRoute, (c) => {
+companionsRoutes.openapi(detailRoute, async (c) => {
   const person = c.get("person");
   const id = c.req.valid("param").id, found = PERSONAS.find((candidate) => candidate.id === id);
   const synth = synthById(id);
   if (synth && !maySeeSynth(person, synth)) return c.json({ error: "No such companion" }, 404);
   const persona = found && mayUseCompanion(person, found) ? found : found ? null : draftPersonaFor(person, id, isOwnerOrAdmin(person));
   if (!persona) return c.json({ error: "No such companion" }, 404);
+  await getOfferedVoices();
   const detail = companionDetail(person, persona, isOwnerOrAdmin(person));
   return c.json({ ...detail, ...companionCounts(person.id, detail.id), can_edit: detail.is_household && mayEdit(person, detail.id), can_copy: speakerAgeBand(person, new Date()) === "adult" || isOwnerOrAdmin(person), synth: synthSummary(person, detail.id), researching: !!synth && isResearchingSynth(synth.id) }, 200);
 });

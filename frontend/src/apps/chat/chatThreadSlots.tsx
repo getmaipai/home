@@ -19,7 +19,6 @@ import { usedMemorySources, useReplyMemoryUsed } from "@/apps/chat/chatMemoryUse
 import { ChatActorContext, rememberMessage } from "@/apps/chat/chatMemoryActions";
 import { RetryWithCurrentCompanionSetterContext } from "@/apps/chat/chatThreadContexts";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from "react";
-import { ReplyLanguageContext, replyLanguageChip, translateMenu } from "@/apps/chat/replyLanguage";
 import { ASK_MODE, pickedComposerMode, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
 import { GuardrailNotice } from "@maipai/ui/src/elements/guardrail-notice";
 import type { CrisisSupport } from "@maipai/home-backend/src/wire";
@@ -114,16 +113,12 @@ export const CompareIcon = getIcon("grid-2x2");
 export const DetailsIcon = getIcon("gauge");
 const QueueSendIcon = getIcon("arrow-up");
 
-/** `phone`: the phone box leaves out the reply-language chip and the translate control (PH3). */
-export function ComposerExtraControls({ phone = false }: { phone?: boolean } = {}) {
+export function ComposerExtraControls() {
   const engineDown = useEngineDownReason();
   const isRunning = useAuiState((s) => s.thread.isRunning && s.thread.voice === undefined && s.thread.capabilities.queue);
   const writtenTurnBusy = useAuiState((s) => s.thread.isRunning || s.composer.queue.length > 0);
-  const replyLanguage = useContext(ReplyLanguageContext);
   return (
     <>
-      {phone ? null : replyLanguageChip(replyLanguage)}
-      {phone ? null : translateMenu(replyLanguage)}
       <ComposerVoiceControls disabled={writtenTurnBusy} engineDown={engineDown} />
       {isRunning ? (
         <ComposerPrimitive.Send asChild>

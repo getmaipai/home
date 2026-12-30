@@ -12,10 +12,16 @@ import { dataDir, PACKAGES_DIR } from "@/lib/paths";
 
 export const COMPANION_VOICE_PREFIX = "companion.voice.";
 export const COMPANION_SPEECH_RATE_PREFIX = "companion.speech_rate.";
+export const COMPANION_LANGUAGE_PREFIX = "companion.language.";
 
 /** The settings key that holds one companion's voice. Setting keys cannot hold a hyphen, so `lively-child` becomes `lively_child`. */
 export function companionVoiceKey(companionId: string): string {
   return COMPANION_VOICE_PREFIX + companionId.replace(/-/g, "_");
+}
+
+/** The settings key that holds a person's reply language for one companion (PREP-24): `auto`, or a tag from lib/replyLanguages.ts. */
+export function companionLanguageKey(companionId: string): string {
+  return COMPANION_LANGUAGE_PREFIX + companionId.replace(/-/g, "_");
 }
 
 /** The settings key that holds one companion's speech rate (default, none, sparse, light, natural, lively). */

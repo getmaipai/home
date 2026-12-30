@@ -5,7 +5,7 @@ import { mayUseClipVoices } from "@/lib/access";
 import { companionLayersOf, recentRobotTurnBand } from "@/lib/robotCompanion";
 import { getHouseholdCompanion, linkBaseId } from "@/lib/householdCompanions";
 import { VOICE_ENGINE_DEFAULT, VOICE_PRESET_NAMES } from "@/settings/voiceKeys";
-import { getOfferedVoices, peekOfferedVoices, voicePresetName } from "@/lib/voiceResolve";
+import { getOfferedVoices, peekOfferedVoices, voiceMatchesLanguage, voiceMatchesStored, voicePresetName } from "@/lib/voiceResolve";
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
 import type { AgeBand } from "@/lib/ageBand";
 
@@ -26,6 +26,19 @@ function languageVoice(spoken?: string): string | undefined {
 
 export function isPresetVoice(id: string): boolean {
   return id === VOICE_ENGINE_DEFAULT || VOICE_PRESET_NAMES.some((name) => id === name || voicePresetName(id) === name);
+}
+
+/** Whether the voice this person would hear from a companion can speak `language`. Unknown (no voice list, a voice not on it) is true: no warning. */
+export function voiceSpeaks(actor: PersonRow, companionVoice: string | undefined, language: string): boolean {
+  const primary = language.split("-")[0]!;
+  if (primary === "en") return true;
+  const offered = peekOfferedVoices();
+  if (!offered) return true;
+  const voice = voiceForSpeech({ actor, ...(companionVoice ? { companionVoice } : {}), spoken: language });
+  if (voice === LANGUAGE_VOICES[primary]?.url) return true;
+  if (voice === VOICE_ENGINE_DEFAULT) return false;
+  const hit = offered.find((candidate) => voiceMatchesStored(candidate.id, voice));
+  return hit ? voiceMatchesLanguage(language, hit.language) : true;
 }
 
 /** The voice a synth or companion has chosen for itself: the household voice setting first, then the voice in its own details; undefined when it has none. */

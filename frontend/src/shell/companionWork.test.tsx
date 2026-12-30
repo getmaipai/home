@@ -30,7 +30,7 @@ test("a standing schedule is not busy, a finished one is done; done clears once 
 });
 
 function detail(): CompanionDetail {
-  return { id: "sprout", name: "Sprout", type: "child", type_label: "Child", tagline: "A friend", who_can_use: "Family", dials: [], voice: "Alba", is_default: false, is_household: false, status: "ready", chats: 0, can_edit: false, can_copy: false, about: "A friend", pronouns: null, interests: [], examples: [], voice_value: "default", voice_is_own: false, voice_setting: null, speech_rate: null, used_by: null } as CompanionDetail;
+  return { id: "sprout", name: "Sprout", type: "child", type_label: "Child", tagline: "A friend", who_can_use: "Family", dials: [], voice: "Alba", is_default: false, is_household: false, status: "ready", chats: 0, can_edit: false, can_copy: false, about: "A friend", pronouns: null, interests: [], examples: [], voice_value: "default", voice_is_own: false, voice_setting: null, language: null, speech_rate: null, used_by: null } as CompanionDetail;
 }
 function stubs(activity: unknown) {
   api.companion = async () => detail();
