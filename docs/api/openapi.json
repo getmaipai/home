@@ -147811,6 +147811,58 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "language": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "scope": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "voiced": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "value",
+                              "label",
+                              "text",
+                              "voiced"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "scope",
+                        "key",
+                        "value",
+                        "label",
+                        "options"
+                      ],
+                      "description": "The signed-in adult's reply language for this companion; null for a child or teen."
+                    },
                     "used_by": {
                       "type": "object",
                       "nullable": true,
@@ -147890,6 +147942,7 @@
                     "voice_value",
                     "voice_is_own",
                     "voice_setting",
+                    "language",
                     "used_by",
                     "researching"
                   ]
