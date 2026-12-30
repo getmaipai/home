@@ -9,11 +9,12 @@ import { mediaItems, mediaSources, people } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { allowedSources, readableIn } from "@/lib/media/appHost";
 import { readableItem } from "@/lib/media/access";
-import { setValue, __resetSettingsCacheForTests } from "@/lib/settings";
+import { listValues, getSettingValueForPerson, setValue, __resetSettingsCacheForTests } from "@/lib/settings";
+import { UNMETERED_LIMIT_KEYS } from "@/lib/settingsRegistry";
 import { stampSeededMedia } from "./support/stampSeeded";
 import { resetDb } from "./reset-db";
 
-let admin: PersonRow, teen: PersonRow, adult: PersonRow;
+let admin: PersonRow, teen: PersonRow, adult: PersonRow, child: PersonRow;
 const FEED = "msrc-feed00000001";
 const ITEM = "media-feedvideo01";
 
@@ -28,6 +29,7 @@ beforeEach(() => {
   admin = add("atlas", "owner", null);
   adult = add("marlow", "adult", null);
   teen = add("nova", "teen", "2011-03-01");
+  child = add("sprout", "child", "2018-03-01");
   // A household feed that names nobody: outside every allowlist.
   db.insert(mediaSources).values({ id: FEED, kind: "feed", scope: "household", visibleTo: '"household"', label: "Other feed", createdAt: now, hlc: "1:0:aaaaaa", provenance: "test" }).run();
   db.insert(mediaItems).values({ id: ITEM, sourceId: FEED, kind: "video", locUrl: "https://example.com/v.mp4", title: "Other feed video", bandOk: "child", mediaType: "video/mp4", playable: "original", addedAt: now, createdAt: now, hlc: "1:0:aaaaaa", provenance: "test" }).run();
@@ -52,14 +54,21 @@ test("an admin who turns on approved media only hides an unnamed feed from that 
 });
 
 // Every limit control a person's Limits tab draws is read by something; one that is not is left off the screen.
-test("each daily-minutes limit is either read by enforcement or not drawn", () => {
+test("each daily-minutes limit is either read by enforcement or left out of the settings list", () => {
   const src = resolve(import.meta.dir, "../src");
-  const hidden = readFileSync(resolve(import.meta.dir, "../../frontend/src/shell/pages/settings/personLimits.ts"), "utf8");
   const files = [...new Bun.Glob("**/*.ts").scanSync(src)].filter((file) => file !== "lib/allowance.ts");
   const readers = files.map((file) => readFileSync(resolve(src, file), "utf8")).join("\n");
   for (const category of ALLOWANCE_CATEGORIES) {
     const read = new RegExp(`dailyMinutesAllowed\\([^)]*"${category}"\\)`).test(readers);
-    const drawn = !hidden.includes(`"${allowanceKeyFor(category)}"`);
-    expect({ category, drawn }).toEqual({ category, drawn: read });
+    expect({ category, drawn: !UNMETERED_LIMIT_KEYS.has(allowanceKeyFor(category)) }).toEqual({ category, drawn: read });
   }
+});
+
+test("the list a child's Limits tab is drawn from has Media minutes only, and a stored value stays", () => {
+  const fun = allowanceKeyFor("Fun");
+  expect(setValue(admin, `person:${child.id}`, fun, 30).ok).toBe(true);
+  const listed = listValues(admin, `person:${child.id}`);
+  if (!listed.ok) throw new Error(listed.error);
+  expect(listed.value.map((row) => row.key).filter((key) => key.endsWith(".daily_minutes"))).toEqual([allowanceKeyFor("Media")]);
+  expect(getSettingValueForPerson(child.id, fun)).toBe(30);
 });

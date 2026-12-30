@@ -1,6 +1,8 @@
 // A limit control that does nothing misleads a parent. Only Media minutes are measured, so the other
 // daily-minutes limits are not drawn until their time is measured (their keys and values stay).
 import { afterEach, expect, mock, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
@@ -11,14 +13,17 @@ import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 const original = globalThis.fetch;
 afterEach(() => { cleanup(); globalThis.fetch = original; });
 
-const UNMETERED = ["family", "fun", "health", "home", "info", "learning", "robot_body", "utilities"];
+// The hub sends no value for these, and the kit draws nothing for a key without one.
+const hubSource = readFileSync(resolve(import.meta.dir, "../../../../backend/src/lib/settingsRegistry.ts"), "utf8");
+const UNMETERED = [...(/UNMETERED_LIMIT_KEYS[^\[]*\[([^\]]*)\]/.exec(hubSource)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((match) => match[1]!);
 
-test("none of the eight unmeasured daily-minutes limits is drawn; Media minutes still is", async () => {
+test("eight limits are unmeasured, and none of the eight unmeasured daily-minutes limits is drawn; Media minutes still is", async () => {
   const registry = [...UNMETERED, "media"].map((name) => ({
     key: `allowance.${name}.daily_minutes`, scope: "person", selector: "number", default: 0, label: `Daily ${name} minutes`,
     level: "basic", secret: false, lives_in: "person.allowance", honoured_by: ["home"], range: { min: 0, max: 1440 },
   } as SettingsKey));
-  const values = registry.map((key) => ({ key: key.key, value: 30, source: "user", label: key.label, level: "basic", secret: false }));
+  const values = registry.filter((key) => !UNMETERED.some((name) => key.key === `allowance.${name}.daily_minutes`)).map((key) => ({ key: key.key, value: 30, source: "user", label: key.label, level: "basic", secret: false }));
+  expect(UNMETERED).toHaveLength(8);
   globalThis.fetch = mock((input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("/api/settings/registry")) return Promise.resolve(Response.json(registry));

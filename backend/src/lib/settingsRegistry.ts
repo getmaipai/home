@@ -239,9 +239,16 @@ function noteMinorDdgsWhenUnconfigured(key: SettingsKey): SettingsKey {
   return { ...key, help: `${MINOR_DDGS_UNSET_NOTE} ${key.help}`, copy: key.copy ? { ...key.copy, does: `${MINOR_DDGS_UNSET_NOTE} ${key.copy.does}` } : key.copy };
 }
 
+/** Daily-minutes limits whose time nothing measures yet. The settings list leaves them out, so no screen or search draws a control that
+ * does nothing; the keys and stored values stay. Take one off in the change that starts measuring it (ALLOWANCE-METER-01). */
+export const UNMETERED_LIMIT_KEYS: ReadonlySet<string> = new Set(["home", "family", "info", "fun", "robot_body", "health", "learning", "utilities"].map((name) => `allowance.${name}.daily_minutes`));
+
 /** A key Home retired locally or whose spec group ends in `_retired` (parked in not_placed, AUDIT-DEAD-01): nothing reads it, no screen draws it.
  * It stays registered and writable so a stored value reads and a write answers 200, but a settings list leaves it out. */
 export const isRetiredKey = (key: SettingsKey): boolean => key.key === "generation.household_likeness" || key.lives_in.endsWith("_retired");
+
+/** Registered and writable, but not in a settings list. */
+export const isUnlistedKey = (key: SettingsKey): boolean => isRetiredKey(key) || UNMETERED_LIMIT_KEYS.has(key.key);
 
 export function getRegistryKey(key: string): SettingsKey | undefined {
   return getRegistry().find((k) => k.key === key);

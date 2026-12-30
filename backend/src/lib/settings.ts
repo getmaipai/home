@@ -16,7 +16,7 @@ import { eq, and, isNull, like } from "drizzle-orm";
 import { db } from "@/db";
 import { recordSettingsChange } from "@/lib/settingsAudit";
 import { settingsValues, people, entities, devices } from "@/db/schema";
-import { getRegistry, getRegistryKey, isRetiredKey, registerStoredHouseholdReader } from "@/lib/settingsRegistry";
+import { getRegistry, getRegistryKey, isRetiredKey, isUnlistedKey, registerStoredHouseholdReader } from "@/lib/settingsRegistry";
 import { calledAdminForOwnSettings } from "@/lib/relationships";
 import { nextHlc, compareHlc, seedHlc } from "@/lib/hlc";
 import { isOwnerOrAdmin, canAccessPerson, getPersonRole } from "@/lib/access";
@@ -572,7 +572,7 @@ export function listValues(actor: PersonRow, scope: string, onlyKey?: string): S
     .filter((k) => !(parsed.kind === "person" && parsed.id !== actor.id && k.selector === "location"))
     // FAMILY-CAL-01: only the person sees their sharing switch, and only where they could use it.
     .filter((k) => k.key !== SHARE_FREE_BUSY_KEY || (parsed.id === actor.id && mayShareFreeBusy(actor)))
-    .filter((k) => !isRetiredKey(k))
+    .filter((k) => !isUnlistedKey(k))
     .filter((k) => parsed.kind !== "person" || !parsed.id || isListedFor(actor, parsed.id, k.key))
     .map((k) => {
       const row = storedByKey.get(k.key);
