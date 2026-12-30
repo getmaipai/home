@@ -1717,6 +1717,7 @@ export const deviceCommands = sqliteTable("device_commands", {
   kind: text("kind").notNull(),
   payload: text("payload").notNull(),
   issuedAt: text("issued_at").notNull(),
+  expiresAt: text("expires_at"), // null on rows queued before the column: the kind's default life applies
   deliveredAt: text("delivered_at"),
   ackedAt: text("acked_at"),
 }, (table) => [index("device_commands_device_delivered_idx").on(table.deviceId, table.deliveredAt)]);

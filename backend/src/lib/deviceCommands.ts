@@ -38,6 +38,7 @@ interface CommandRow {
   kind: string;
   payload: string;
   issuedAt: string;
+  expiresAt: string | null;
   deliveredAt: string | null;
   ackedAt: string | null;
 }
@@ -64,6 +65,9 @@ interface ActiveConnection {
 const connections = new Map<string, ActiveConnection>();
 let heartbeatIntervalMs = DEVICE_HEARTBEAT_MS;
 
+/** (plan F6) The life the sender asked for; an older row has only its kind's default. */
+const expiryOf = (row: CommandRow): number => (row.expiresAt ? Date.parse(row.expiresAt) : Date.parse(row.issuedAt) + retentionFor(row.kind));
+
 function eventFromRow(row: CommandRow): DeviceCommandEvent {
   const parts = row.id.split(":");
   const hlc = parts.length >= 4 ? parts.slice(0, 3).join(":") : "0:0:abcdef";
@@ -72,7 +76,7 @@ function eventFromRow(row: CommandRow): DeviceCommandEvent {
     kind: row.kind,
     payload: JSON.parse(row.payload) as unknown,
     issued_at: row.issuedAt,
-    expires_at: new Date(Date.parse(row.issuedAt) + retentionFor(row.kind)).toISOString(),
+    expires_at: new Date(expiryOf(row)).toISOString(),
     hlc,
   }) as DeviceCommandShape;
   return { type: "device-command", ...command } as DeviceCommandEvent;
@@ -94,7 +98,7 @@ function commandRows(deviceId: string): CommandRow[] {
     .where(and(eq(deviceCommands.deviceId, deviceId), gte(deviceCommands.issuedAt, cutoff)))
     .orderBy(asc(deviceCommands.issuedAt), asc(deviceCommands.id))
     .all();
-  return (rows as CommandRow[]).filter((row) => Date.now() - Date.parse(row.issuedAt) <= retentionFor(row.kind));
+  return (rows as CommandRow[]).filter((row) => Date.now() <= expiryOf(row));
 }
 
 function replayRows(deviceId: string, lastEventId?: string): CommandRow[] {
@@ -140,7 +144,7 @@ export function issueDeviceCommand(
   deviceId: string,
   kind: DeviceCommandKind,
   payload: DeviceCommandPayload,
-  expiresInMs = DEVICE_COMMAND_RETENTION_MS,
+  expiresInMs = retentionFor(kind),
 ): DeviceCommandShape {
   pruneOldCommands();
   const issuedAt = new Date().toISOString();
@@ -160,6 +164,7 @@ export function issueDeviceCommand(
     kind,
     payload: JSON.stringify(payload),
     issuedAt,
+    expiresAt: command.expires_at,
     deliveredAt: null,
     ackedAt: null,
   }).run();

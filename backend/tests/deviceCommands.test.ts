@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { websocket } from "hono/bun";
@@ -10,7 +10,7 @@ import { storeRobotCredential } from "@/lib/robotCredentials";
 import { WAKEWORD_ALL_ASSETS, areWakewordAssetsInstalled, wakewordAssetPath } from "@/lib/wakewordAssets";
 import { wakewordDir } from "@/lib/paths";
 import { getRegistryKey } from "@/lib/settingsRegistry";
-import { __setDeviceHeartbeatIntervalForTests } from "@/lib/deviceCommands";
+import { __setDeviceHeartbeatIntervalForTests, issueDeviceCommand } from "@/lib/deviceCommands";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -360,6 +360,29 @@ describe("GET /api/devices/me/events", () => {
       expect(firstTime.id).toBeString();
       second.ws.close();
     } finally {
+      server.stop(true);
+    }
+  });
+
+  test("a short-lived command queued for an offline robot is not delivered after it expires (plan F6)", async () => {
+    const { personId } = await ownerSession();
+    const { client: robot, deviceId } = await robotSession(personId);
+    const cookie = robot.getCookie();
+    if (!cookie) throw new Error("robot session cookie missing");
+    const stale = issueDeviceCommand(deviceId, "announce", { text: "Dinner is ready" }, 60_000);
+    const fresh = issueDeviceCommand(deviceId, "announce", { text: "Still waiting" }, 600_000);
+    const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: app.fetch, websocket });
+    try {
+      setSystemTime(new Date(Date.now() + 120_000));
+      const socket = new DeviceSocket(`ws://127.0.0.1:${server.port}/api/devices/me/events`, { cookie });
+      await socket.open();
+      const first = await socket.next((message) => message.type === "device-command" && message.kind === "announce");
+      expect(first.id).toBe(fresh.id);
+      expect(first.expires_at).toBe(fresh.expires_at);
+      await expect(socket.next((message) => message.id === stale.id, 200)).rejects.toThrow("timed out");
+      socket.ws.close();
+    } finally {
+      setSystemTime();
       server.stop(true);
     }
   });
