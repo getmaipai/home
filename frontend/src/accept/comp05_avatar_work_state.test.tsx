@@ -29,7 +29,7 @@ test("real chat header avatar shows the ring the chat page computed for this cha
   await waitFor(() => expect(view.container.querySelector('[role="img"][data-ring="needs-you"]')).toBeTruthy());
   const avatar = view.container.querySelector('[role="img"][data-ring]');
   expect(avatar?.getAttribute("data-ring")).toBe("needs-you");
-  // The header band is about 48 px tall: the kit's xs size (size-7) leaves room for the state ring inside the 40 px pill, the 64 px "sm" size spilled over the top edge.
-  expect(avatar?.className).toContain("size-7");
+  // PREP-26: the picture stands over the name at the kit's 40 px header size, inside the 48 px slot that leaves room for the state ring.
+  expect(avatar?.className).toContain("size-10");
   expect(avatar?.className).not.toContain("size-16");
 });

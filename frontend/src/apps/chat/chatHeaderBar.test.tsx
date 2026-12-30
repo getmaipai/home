@@ -104,7 +104,8 @@ describe("ChatHeaderBar", () => {
       companionActivityLine: "Working on: library errand",
     }));
     expect(await view.findByText("What's 2 plus 2?")).toBeVisible();
-    expect(await view.findByText("Tessa · Working on: library errand")).toBeVisible();
+    expect(await view.findByText("Tessa")).toBeVisible();
+    expect(view.getByText("Working on: library errand")).toBeVisible();
     expect(view.container.querySelector(".size-16")).toBeNull();
     expect(view.container.querySelector(".size-40")).toBeNull();
   });
@@ -341,22 +342,23 @@ describe("ChatHeaderBar", () => {
       expect(await view.findByText("MaiPai")).toBeVisible();
       expect(view.queryByText("Working on: kettle errand")).toBeNull();
       view.rerender(<QueryClientProvider client={new QueryClient()}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><TestBridge data={baseData({ companionActivityLine: "Working on: kettle errand" })} /><ChatHeaderBar shells /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
-      expect(await view.findByText("MaiPai · Working on: kettle errand")).toBeVisible();
+      expect(await view.findByText("Working on: kettle errand")).toBeVisible();
     });
 
     // M1: the conversation's title comes first, the worker and state under it; the header leaves room for the capsule the shell floats at the end.
-    test("the title leads, the companion and its state sit under it, and the end reserve fits the Paused capsule", async () => {
+    test("the title stands at the left, the companion and its state in the middle, and the end reserve fits the Paused capsule", async () => {
       const view = renderShells(baseData({ title: "Sort the notes newest first", companionId: "tessa", companions: [{ id: "tessa", name: "Tessa" }], companionActivityLine: "Needs you" }));
       const pill = await view.findByRole("button", { name: "Companion settings" });
       const lines = Array.from(pill.querySelectorAll("span.truncate")).map((node) => node.textContent);
-      expect(lines).toEqual(["Sort the notes newest first", "Tessa · Needs you"]);
+      expect(lines).toEqual(["Tessa", "Needs you"]);
+      expect(view.getByRole("button", { name: "Sort the notes newest first" })).toBeTruthy();
       expect(view.container.querySelector("header")?.className).toContain("pe-28");
     });
 
     test("a coding chat's second line is the worker, project and state", async () => {
       const view = renderShells(baseData({ title: "Sort the notes newest first", codingSessionId: "s1", phoneSubline: "Local coder · bramble-notes · Needs you", companionId: "tessa", companions: [{ id: "tessa", name: "Tessa" }], companionActivityLine: "Needs you" }));
       const pill = await view.findByRole("button", { name: "Companion settings" });
-      expect(Array.from(pill.querySelectorAll("span.truncate")).map((node) => node.textContent)).toEqual(["Sort the notes newest first", "Local coder · bramble-notes · Needs you"]);
+      expect(Array.from(pill.querySelectorAll("span.truncate")).map((node) => node.textContent)).toEqual(["Tessa", "Local coder · bramble-notes · Needs you"]);
     });
 
     test("the companion pill is one button that opens the pane and has no picker menu", async () => {

@@ -23,7 +23,7 @@ Only the look and motion change. A queued message, denying with a reason and new
 | Message text | 17 px, line height 1.6 |
 | Tool and step lines; hints; captions | 13/1.38; 14/1.3; 12 medium |
 | Commands and code | Monospace 13/1.38 |
-| Header | 48 high row, 32 px buttons on desktop, text fades under it |
+| Header | The companion once, centered: 40 px picture with the name under it, the title at the left, actions at the right; 32 px buttons on desktop; it stays put while the transcript scrolls |
 
 ## Color, shape and motion tokens
 
@@ -84,6 +84,7 @@ Each part uses the kit Element named. "Gap" is a prop or variant to add in `comm
 
 | Part | Look | Element | Token, prop or gap |
 |---|---|---|---|
+| Companion | Picture over name at the top; replies carry no face, name or divider. A reply is labeled only where the speaker changes or a mention joins | `chat-header` `identityLayout="stacked"` with `start` for the title; `Thread` `speakerMarker.changesOnly` | Done (PREP-26) |
 | Transcript | Column above, no assistant bubble | `Thread`, `message-pair` | Skin; reading width |
 | User message | Right bubble, at least 48 px free on the left | `message-pair` bubble | Skin; tail corner gap |
 | Assistant text | Markdown, wide blocks scroll; code over 15 lines folds to 10 | `markdown-text`, `shiki-highlighter` | Fold gap |

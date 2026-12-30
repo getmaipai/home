@@ -41,13 +41,34 @@ export function headerRoom(width: number | null, present: readonly HeaderAction[
     inline.push(action);
   }
   const titleSpace = Math.max(0, width - CHROME_PX - used);
-  let kept = subline;
-  if (subline) {
-    const parts = subline.split(" · ");
-    while (parts.length > 1 && parts.join(" · ").length * SUBLINE_CHAR_PX > titleSpace) parts.pop();
-    kept = parts.join(" · ");
+  return { inline, overflow: wanted.filter((action) => !inline.includes(action)), subline: cutSegments(subline, titleSpace), titleChars: Math.floor(titleSpace / TITLE_CHAR_PX) };
+}
+
+/** Drops whole trailing " · " segments until the line fits, never a cut word. */
+function cutSegments(line: string | undefined, space: number): string | undefined {
+  if (!line) return line;
+  const parts = line.split(" · ");
+  while (parts.length > 1 && parts.join(" · ").length * SUBLINE_CHAR_PX > space) parts.pop();
+  return parts.join(" · ");
+}
+
+// PREP-26: the companion sits in the middle, so the actions have one side only: half of what the middle and the two ends leave, less the Call button.
+const MIDDLE_PX = 200;
+const RESERVED_PX = 224;
+const PLAIN_ENDS_PX = 32;
+const CALL_PX = 44;
+
+export function stackedRoom(width: number | null, present: readonly HeaderAction[], reserved: boolean, subline?: string): Pick<HeaderRoom, "inline" | "overflow" | "subline"> {
+  const wanted = STAY_ORDER.filter((action) => present.includes(action));
+  const budget = width === null ? Infinity : (width - (reserved ? RESERVED_PX : PLAIN_ENDS_PX) - MIDDLE_PX) / 2 - CALL_PX;
+  let used = MORE_PX;
+  const inline: HeaderAction[] = [];
+  for (const action of wanted) {
+    if (used + ACTION_PX[action] > budget) break;
+    used += ACTION_PX[action];
+    inline.push(action);
   }
-  return { inline, overflow: wanted.filter((action) => !inline.includes(action)), subline: kept, titleChars: Math.floor(titleSpace / TITLE_CHAR_PX) };
+  return { inline, overflow: wanted.filter((action) => !inline.includes(action)), subline: cutSegments(subline, width === null ? Infinity : MIDDLE_PX) };
 }
 
 /** The content width of the element this probe sits in (null until measured). Render the probe as a hidden child of the row's parent; it may mount after the first render. */

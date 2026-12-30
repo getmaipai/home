@@ -12,7 +12,7 @@ import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } fro
 // I3: the desktop header keeps its action slots in fixed places. A plain chat holds the Helper and Show workspace slots hidden (visibility, not removal),
 // so the title and the "..." button sit at the same spot in every chat.
 const TITLE = "Sort the notes newest first";
-const width = 760;
+const width = 1100;
 const OriginalObserver = globalThis.ResizeObserver;
 const original = window.matchMedia;
 beforeEach(() => {
@@ -30,10 +30,10 @@ function mount(data: ChatHeaderData) {
 const slots = (root: HTMLElement) => Array.from(root.querySelectorAll("header [data-header-slot]")).map((node) => `${node.getAttribute("data-header-slot")}:${node.classList.contains("invisible") ? "hidden" : "shown"}`);
 
 describe("stable header action slots", () => {
-  test("a plain chat keeps the Helper and workspace slots, hidden", async () => {
+  test("a plain chat draws no hidden stand-ins: the companion is centered, so there is nothing to hold still", async () => {
     const view = mount({ ...base, codingSessionId: undefined, phoneSubline: undefined });
     await view.findByRole("button", { name: "Conversation actions" });
-    expect(slots(view.container)).toEqual(["workspace:hidden", "helper:hidden"]);
+    expect(slots(view.container)).toEqual([]);
     expect(within(view.container).queryByRole("button", { name: "Start a helper" })).toBeNull();
   });
   test("a coding chat has the same slots in the same order, shown", async () => {

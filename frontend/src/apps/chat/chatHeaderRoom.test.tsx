@@ -5,7 +5,7 @@ import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
 import { MemoryRouter } from "react-router-dom";
 import { ChatHeaderBar } from "@/apps/chat/chatHeaderBar";
 import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } from "@/apps/chat/chatHeaderData";
-import { headerRoom, TITLE_FLOOR_CHARS, type HeaderAction } from "@/apps/chat/chatHeaderRoom";
+import { headerRoom, stackedRoom, TITLE_FLOOR_CHARS, type HeaderAction } from "@/apps/chat/chatHeaderRoom";
 
 // The desktop chat header: the title always wins over the secondary actions. When the centre column is narrow the actions move into the "..." menu,
 // Helper first, then Show folder, then Chat settings; the bell and the activity dot are the shell's and stay. The sub-line drops whole segments, never a cut word.
@@ -62,7 +62,7 @@ describe("the rendered header follows the plan", () => {
     width = w;
     const view = render(<QueryClientProvider client={new QueryClient()}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><Bridge data={base} /><ChatHeaderBar chatSettings /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
     const trigger = await view.findByRole("button", { name: "Conversation actions" });
-    const plan = headerRoom(w, FULL, TITLE.length, base.phoneSubline);
+    const plan = stackedRoom(w, FULL, false, base.phoneSubline);
     const header = view.container.querySelector("header")!;
     for (const action of FULL) expect(Boolean(within(header).queryByRole(action === "settings" ? "link" : "button", { name: NAMES[action] }))).toBe(plan.inline.includes(action));
     expect(view.getByText(plan.subline!)).toBeTruthy();

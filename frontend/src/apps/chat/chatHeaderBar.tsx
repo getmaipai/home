@@ -69,7 +69,7 @@ import { i18n } from "@lingui/core";
 // much busier header slot is ever built here) - not re-litigated in
 // this comment a second time, see git history for the original.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { headerRoom, useParentWidth, type HeaderAction } from "@/apps/chat/chatHeaderRoom";
+import { headerRoom, stackedRoom, useParentWidth, type HeaderAction } from "@/apps/chat/chatHeaderRoom";
 import { CHAT_SETTINGS_PATH } from "@/shell/pages/ChatColumn";
 import { useIsPhoneLayout } from "@maipai/ui/src/dashboard/layouts/full/FullLayout";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@maipai/ui/src/ui/sheet";
@@ -182,7 +182,7 @@ function ChatHeaderRename({ title, onRename, onDone, commitOnBlur = true }: { ti
  * `trailing` (the agent/task activity toggle's slot, when there is one)
  * sit on the right. */
 /** DOTS-CHAT-01: reads the companion for the kit header. Its own component so the presence hooks (runtime and router) run only when the preview switch is on. */
-function WithCompanion({ companionId, fallbackName, portrait, speaking, ring, children }: { companionId: string | null; fallbackName?: string; portrait?: string | null; speaking?: boolean; ring?: PresenceRing; children: (name: string, media: ReactNode) => ReactNode }) {
+function WithCompanion({ companionId, fallbackName, portrait, speaking, ring, size = "xs", children }: { size?: "xs" | "header"; companionId: string | null; fallbackName?: string; portrait?: string | null; speaking?: boolean; ring?: PresenceRing; children: (name: string, media: ReactNode) => ReactNode }) {
   // The header draws in the shell bar, outside the chat runtime: a still and the name by query only, never a player.
   const { avatar, clips } = useCompanionAvatar(companionId);
   const stills = useCompanionStills(companionId ? [companionId] : []);
@@ -191,9 +191,9 @@ function WithCompanion({ companionId, fallbackName, portrait, speaking, ring, ch
   // A companion with only a portrait still gets the kit avatar (a one-frame idle clip), so its state ring shows too.
   const stillClips = useMemo(() => imageUrl ? { idle: { still: imageUrl, loop: true } } : null, [imageUrl]);
   const media = avatar && clips
-    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring ?? null} size="xs" />
-    : stillClips ? <CompanionAvatar name={name} clips={stillClips} state="idle" ring={ring ?? null} size="xs" />
-    : <SeededAvatar name={name} seed={companionId ?? "default"} />;
+    ? <CompanionAvatar name={avatar.name} clips={clips} state={speaking ? "speaking" : "idle"} ring={ring ?? null} size={size} />
+    : stillClips ? <CompanionAvatar name={name} clips={stillClips} state="idle" ring={ring ?? null} size={size} />
+    : <SeededAvatar name={name} seed={companionId ?? "default"} {...(size === "header" ? { className: "size-10" } : {})} />;
   return children(name, media);
 }
 
@@ -294,7 +294,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   );
 
   // PRESENCE-01: the companion fronts every coding chat too, even one that was never given its own companion.
-  const companionId = data.conversationExists && !data.codingSessionId ? data.companionId : data.companionId ?? data.defaultCompanionId ?? null;
+  const companionId = data.companionId ?? data.defaultCompanionId ?? null;
   // The New screen carries the companion large in the page itself, so its header stays a quiet title.
   const newScreen = data.conversationExists !== true && !data.codingSessionId;
   const selectedName = data.companions.find(({ id }) => id === companionId)?.name ?? data.companionName;
@@ -307,10 +307,13 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   // I3: the Helper and Show workspace slots always hold their place (hidden, not removed) so the header never shifts between chats.
   const helperActive = Boolean(data.codingSessionId);
   const workspaceActive = Boolean(data.codingSessionId) && !workspacePaneOpen;
-  present.push("helper");
-  if (!onPhone) present.push("workspace");
+  // PREP-26: the stacked header holds only live actions: they sit at its right end, so none appearing or leaving moves anything else.
+  const stacked = !onPhone && Boolean(shells || companionId);
+  if (!stacked || helperActive) present.push("helper");
+  if (!onPhone && (!stacked || workspaceActive)) present.push("workspace");
   if (chatSettings) present.push("settings");
-  const room = headerRoom(rowWidth, present, title.length, data.codingSessionId ? data.phoneSubline : undefined);
+  const subline = data.codingSessionId ? data.phoneSubline : undefined;
+  const room = stacked ? stackedRoom(rowWidth, present, reserveEnd, subline) : headerRoom(rowWidth, present, title.length, subline);
   const helperItems = HELPER_KINDS.map((kind) => <DropdownMenuItem key={kind.id} onSelect={() => window.dispatchEvent(new CustomEvent("maipai:start-helper", { detail: { sessionId: data.codingSessionId, kind: kind.id } }))}>{kind.label()}</DropdownMenuItem>);
   const settingsButton = <Button asChild variant="ghost" size="icon" className="text-muted-foreground"><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><SettingsGlyph className="size-[18px]" aria-hidden="true" /></Link></Button>;
   const hasOverflow = room.overflow.some((action) => action === "settings" || (action === "helper" ? helperActive : workspaceActive));
@@ -413,7 +416,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     return (
       <>
         <span ref={probe} hidden />
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader reserveEnd={reserveEnd} name={newScreen ? "" : data.title || name} media={newScreen ? null : media} mediaSize="md" activityLine={newScreen ? data.companionActivityLine : data.codingSessionId && data.phoneSubline ? room.subline : [name, data.companionActivityLine].filter(Boolean).join(" · ")} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} actions={<>{actions}{onCall ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Call {name}", message: "Call {name}", values: { name } })} onClick={onCall}><PhoneGlyph aria-hidden="true" /></Button> : null}</>} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion size="header" companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader identityLayout="stacked" reserveEnd={reserveEnd} name={newScreen ? "" : name} media={newScreen ? null : media} mediaSize="md" activityLine={newScreen ? data.companionActivityLine : data.codingSessionId && data.phoneSubline ? room.subline : data.companionActivityLine} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} start={newScreen ? undefined : <Button type="button" variant="ghost" size="sm" align="start" data-chat-header-title className="min-w-0 max-w-full shrink" onClick={() => setRenaming(true)}><span className="truncate">{title}</span></Button>} actions={<>{actions}{onCall ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Call {name}", message: "Call {name}", values: { name } })} onClick={onCall}><PhoneGlyph aria-hidden="true" /></Button> : null}</>} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>

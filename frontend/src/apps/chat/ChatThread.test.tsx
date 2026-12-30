@@ -30,23 +30,22 @@ const MESSAGES: ThreadMessageLike[] = [
   },
 ];
 
-test("history reply faces use the retained portrait and finished replies contain no video", async () => {
-  const speaker = { companion_id: "rivet", name: "Rivet", look: "look-old", portrait: "rivet/look1", via: "conversation" };
+test("a speaker change is marked with the turn's retained portrait and finished replies contain no video", async () => {
+  const said = (companion_id: string, name: string, portraitKey: string, text: string): ThreadMessageLike => ({ role: "assistant", content: [{ type: "text", text }], status: { type: "complete", reason: "stop" }, metadata: { custom: { answered_by: { companion_id, name, look: "look-old", portrait: portraitKey, via: "conversation" } } } });
   // A data URI does not need the network, so the test DOM does not raise an image error (the kit falls back to the seeded face on an error).
   const PORTRAIT_URL = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
   const portrait = spyOn(api, "companionPortrait").mockReturnValue(PORTRAIT_URL);
-  const messages: ThreadMessageLike[] = [{ role: "assistant", content: [{ type: "text", text: "A saved reply." }], status: { type: "complete", reason: "stop" }, metadata: { custom: { answered_by: speaker } } }];
+  const messages = [said("sprout", "Sprout", "sprout/look1", "First."), said("rivet", "Rivet", "rivet/look1", "A saved reply.")];
   const view = renderWithQueryClient(<MemoryRouter><ToastProvider><Harness admin={false} band="adult" messages={messages} /></ToastProvider></MemoryRouter>);
   expect(await view.findByText("A saved reply.")).toBeTruthy();
-  await waitFor(() => expect(view.container.querySelector(`img[src="${PORTRAIT_URL}"]`)).toBeTruthy());
+  await waitFor(() => expect(view.container.querySelector(`[data-slot="aui_speaker-marker"] img[src="${PORTRAIT_URL}"]`)).toBeTruthy());
   expect(portrait).toHaveBeenCalledWith("rivet/look1");
   expect(view.container.querySelector("video")).toBeNull();
   portrait.mockRestore();
 });
 
-// COMPANION-FACE-01: a response activity never shows without the companion's face. Each state below is one way the assistant side
-// can be "doing something" before or beside a finished reply; every one must draw the same reply-face row a finished reply draws.
-test("every assistant activity state draws the companion face row", async () => {
+// PREP-26: the header carries the companion's face, so no state of a reply (waiting, thinking, a tool step, streaming, finished) draws one.
+test("no assistant activity state draws a face of its own", async () => {
   const speaker = { companion_id: "rivet", name: "Rivet", look: null, portrait: null, via: "conversation" };
   const running = { type: "running" } as const;
   const states: Array<[string, ThreadMessageLike["content"], ThreadMessageLike["status"]]> = [
@@ -63,8 +62,7 @@ test("every assistant activity state draws the companion face row", async () => 
     ];
     const view = renderWithQueryClient(<MemoryRouter><ToastProvider><Harness admin={false} band="adult" messages={messages} /></ToastProvider></MemoryRouter>);
     await waitFor(() => expect(view.container.querySelectorAll('[data-slot="aui_assistant-message-root"]').length).toBe(1), { timeout: 3000 });
-    expect(view.container.querySelectorAll('[data-slot="aui_reply-face-row"]').length, name).toBe(1);
-    expect(view.container.querySelector('[data-slot="aui_reply-face-row"]')?.textContent, name).toContain("Rivet");
+    expect(view.container.querySelector('[data-slot="aui_reply-face-row"], [data-slot="aui_speaker-marker"]'), name).toBeNull();
     view.unmount();
   }
 });

@@ -26,7 +26,7 @@ import { messageForTurn } from "./chatTurnDeepLinkModel";
 import { chatWindowsVersion, earlierState, loadOlderTurns, subscribeChatWindows, windowOldestTurnId } from "@/apps/chat/chatHistoryWindow";
 import { useLiveChatFollow } from "@/apps/chat/useLiveChatFollow";
 import { useEarlierMessages } from "@/apps/chat/useEarlierMessages";
-import { useReplyFace } from "@/apps/chat/useReplyFace";
+import { useSpeakerMarker } from "@/apps/chat/useSpeakerMarker";
 import { ASK_MODE, pickedComposerMode, setComposerPick, subscribeComposerMode } from "@/apps/chat/chatComposerHint";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { useComposerModes, useComposerState } from "@/shell/composer/composerModes";
@@ -143,7 +143,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const usableSkills = useUsableSkills();
   const skillCommands = useMemo<ThreadSlashCommand[]>(() => usableSkills.map((skill) => ({ id: skill.id, label: `/${skill.name.toLowerCase().replace(/\s+/g, "-")}`, description: skill.when_to_use, execute: () => setSkillPick({ id: skill.id, name: skill.name }) })), [usableSkills]);
   const allSlashCommands = useMemo(() => (workspaceCommands || composerCommands || skillCommands.length ? [...(workspaceCommands ?? []), ...(composerCommands ?? []), ...skillCommands] : undefined), [workspaceCommands, composerCommands, skillCommands]);
-  const replyFace = useReplyFace();
+  const speakerMarker = useSpeakerMarker();
   // A new or switched chat (also from a menu item, which closes after the click) is an arrival too.
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
   useComposerFocus(rootRef, `${focusKey ?? ""}:${mainThreadId}`);
@@ -436,7 +436,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             onEditSend,
             sendHeld,
             engineDown,
-            replyFace,
+            speakerMarker,
             find: findOpen ? { query: findQuery, onQueryChange: setFindQuery } : undefined,
             // CHAT-ACTION-ROW-01: copy, listen, rate, refresh and more sit under every reply, as in ChatGPT, not only the last.
             assistantActionBarAutohide: "never",

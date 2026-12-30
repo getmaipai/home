@@ -25,7 +25,7 @@ test("Chat has one companion pill that opens its pane, with a header sized avata
   const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={{ id: "viewer" } as never}><TooltipProvider><MemoryRouter initialEntries={["/chat"]}><ChatHeaderDataProvider><Publish /><Routes><Route path="/chat" element={<ChatHeaderBar shells />} /><Route path="/other" element={<AmbientOtherRoute />} /></Routes></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></WakeWordPersonContext.Provider></QueryClientProvider>);
   const header = await view.findByRole("banner");
   const pill = await view.findByRole("button", { name: "Companion settings" });
-  expect(header.querySelectorAll("button")).toHaveLength(2); // companion pill and conversation actions
+  expect(header.querySelectorAll("button")).toHaveLength(3); // the title, the companion pill and conversation actions
   expect(view.queryByRole("combobox")).toBeNull();
   expect(view.queryByRole("menu")).toBeNull();
   let opened = 0;
@@ -34,10 +34,10 @@ test("Chat has one companion pill that opens its pane, with a header sized avata
   fireEvent.click(pill);
   window.removeEventListener("maipai:open-companion-pane", onOpen);
   expect(opened).toBe(1);
-  const avatar = pill.querySelector(".size-7");
+  const avatar = pill.querySelector(".size-10");
   expect(avatar).not.toBeNull();
   expect(avatar?.classList.contains("size-16")).toBe(false);
-  expect(pill.className).toContain("me-2");
+  expect(pill.className).toContain("flex-col");
   view.rerender(<QueryClientProvider client={client}><TooltipProvider><MemoryRouter initialEntries={["/other"]}><ChatHeaderDataProvider><AmbientOtherRoute /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
   await waitFor(() => expect(view.getByRole("button", { name: "Sprout ambient avatar" })).toBeTruthy());
   api.companionAvatar = originalAvatar;
