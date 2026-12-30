@@ -24,7 +24,6 @@ import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypePar
 import { start as startProject } from "./runner";
 import { READ_ITEM_TOOL_ID, readItemToolSpec } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
-import { MAKE_INSPIRED_VOICE_TOOL_ID, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
@@ -71,7 +70,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: WRITE_PROMPT_TOOL_ID, offer: { mode: "conditional", gate: "mediaWriterAllowed", bench_row: "write-prompt-tool", priority: 4 }, spec: writePromptToolSpec },
   // VIDEO-FRAME-TO-PICTURE-01: the Home engine's native frame extraction tool shares the finished-video gate.
   { id: FRAME_TO_PICTURE_TOOL_ID, offer: { mode: "conditional", gate: "videoFrameToPictureAllowed", bench_row: "video-frame-to-picture-tool", priority: 3 }, spec: frameToPictureToolSpec },
-  { id: MAKE_INSPIRED_VOICE_TOOL_ID, offer: { mode: "conditional", gate: "inspiredVoiceAllowed", bench_row: "make-inspired-voice-tool", priority: 3 }, spec: makeInspiredVoiceToolSpec },
+  fromRegistry("make_inspired_voice"),
   { id: HOUSE_TOOL_ID, offer: { mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 }, spec: () => ({ id: HOUSE_TOOL_ID, description: "Find or control permitted home devices.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // AGENT-SVC-01: read-only service status over the household's Uptime Kuma instances; adults only (lib/uptime/tool.ts).
   fromRegistry("uptime"),

@@ -206,7 +206,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   const registered = registeredTool(id);
   if (registered) return registered.turnSpec(state);
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
-  if (id === MAKE_INSPIRED_VOICE_TOOL_ID && !state?.inspiredVoiceAllowed) return null;
   if (id === WRITE_PROMPT_TOOL_ID && !state?.writePromptAllowed) return null;
   if (id === HOUSE_TOOL_ID) return state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null;
   if (id === MEALIE_TOOL_ID) return state?.mealieAllowed ? mealieToolSpec() : null;

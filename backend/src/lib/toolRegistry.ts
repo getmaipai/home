@@ -8,7 +8,7 @@ import { runTaint } from "@/lib/accounts/taint";
 import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
 import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
-import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceoverToolSpec } from "@/lib/voiceTools";
+import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceoverToolSpec, MAKE_INSPIRED_VOICE_TOOL_ID, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
 
 export interface RegisteredTool {
   name: string;
@@ -74,6 +74,14 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
     turnSpec: (state) => (state?.voiceoverAllowed ? changeVoiceToolSpec() : null),
     offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "change-voice-tool", priority: 3 },
     who: { roles: "any", flag: "voiceoverAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+  },
+  {
+    name: MAKE_INSPIRED_VOICE_TOOL_ID,
+    listSpec: makeInspiredVoiceToolSpec,
+    turnSpec: (state) => (state?.inspiredVoiceAllowed ? makeInspiredVoiceToolSpec() : null),
+    offer: { mode: "conditional", gate: "inspiredVoiceAllowed", bench_row: "make-inspired-voice-tool", priority: 3 },
+    who: { roles: "any", flag: "inspiredVoiceAllowed" },
     access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
 ];
