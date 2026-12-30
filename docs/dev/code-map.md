@@ -715,7 +715,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, stampAccountRead, flagFromRecalled |
 | `backend/src/lib/accounts/toolFix.ts` | FIX_LINES, fixLine, withFix, markBlocked, isBlocked |
 | `backend/src/lib/accounts/triggerAuth.ts` | normalizeSenders, senderMatches, checkTriggerAuth |
-| `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityForViewer |
+| `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityItemsFor |
 | `backend/src/lib/addModelRecord.ts` | addedModelId, recordFor |
 | `backend/src/lib/addedModels.ts` | listAddedModels, saveAddedModel, removeAddedModel |
 | `backend/src/lib/addressFallback.ts` | ADDRESS_ATTEMPT_MS, ipv4First, isConnectFailure, fetchTryingEachAddress |
@@ -918,6 +918,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personHomeRoot, personAgentEnv, disconnectPersonLogin, personHomeFor |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, MAX_UNATTENDED_APPROVAL_ASKS, SANDBOX_PROMPT, PROJECT_FILE_CAP, MAX_TEST_FIX_ROUNDS |
 | `backend/src/lib/codingPiLaunch.ts` | PI_EXTENSION, piArgv, PI_EXTENSION_FILES |
+| `backend/src/lib/codingPlan.ts` | acceptPlan, clearRunningPlanItems, currentPlanTaskId |
 | `backend/src/lib/codingProjectGit.ts` | ProjectGitError, validBranch, CHECKPOINT_REF_PREFIX, git, isRepoRoot, hasCommits |
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
 | `backend/src/lib/codingProjectNotes.ts` | NOTE_MAX, NOTE_LABEL, saveProjectNote, getProjectNote, undoProjectNote, removeProjectNote |
@@ -1275,7 +1276,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/hubShutdown.ts` | SHUTDOWN_DEADLINE_MS, shutdownEngines, __resetHubShutdownForTests |
 | `backend/src/lib/i18nServer.ts` | notificationLanguage, renderNotification, renderNotificationFor, spokenNotificationLine |
 | `backend/src/lib/icuPlaceholders.ts` | placeholderOccurrences, placeholdersOf, requiredPlaceholdersOf |
-| `backend/src/lib/id.ts` | newPersonId, newApiKeyId, newGitConnectionId, newLinkedAccountId, newCodingSessionId, newCodingEventId |
+| `backend/src/lib/id.ts` | newPersonId, newApiKeyId, newGitConnectionId, newLinkedAccountId, newCodingSessionId, newCodingPlanItemId |
 | `backend/src/lib/identifyThing.ts` | identifyThingDefaultDeps, sortVerdict, runIdentifyThing, identifyThingAllowed, hasVideoInChat, identifyThingInChat |
 | `backend/src/lib/identifyVideo.ts` | runIdentifyVideo |
 | `backend/src/lib/imageApp.ts` | imageAppData |
@@ -2419,6 +2420,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceWait.ts` | parseVoiceWaitMs, withVoiceWait |
 | `backend/src/lib/voiceover.ts` | voicesFor, makeVoiceover, speakToBytes, speakAndStore |
 | `backend/src/lib/waitedFor.ts` | waitedFor, waitingLine |
+| `backend/src/lib/waitingCard.ts` | waitingCard |
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
 | `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone, instantAtLocal |
 | `backend/src/lib/watchDraft.ts` | WATCH_SOURCES, DEFAULT_EVERY_HOURS, DEFAULT_DAILY_CAP, watchFields, parseWatchDraft, draftWatch |
@@ -2437,6 +2439,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/wholeMachine.ts` | WHOLE_MACHINE |
 | `backend/src/lib/widgets.ts` | widgetCardBlock, listWidgets, widgetKey, orderHomeCards, arrangeHomeCards, arrangeHomeSections |
 | `backend/src/lib/wikimediaLive.ts` | WIKIMEDIA_LIVE_RATE_LIMIT_KEY, WIKIMEDIA_LIVE_RATE_LIMIT, wikimediaLiveBaseUrl |
+| `backend/src/lib/workStatus/chat.ts` | chatStatus |
+| `backend/src/lib/workStatus/clip.ts` | clipLine |
+| `backend/src/lib/workStatus/codingSteps.ts` | OTHER_WORK, codingSteps |
+| `backend/src/lib/workStatus/index.ts` | workStatus |
+| `backend/src/lib/workStatus/job.ts` | jobTask, jobResults, jobStatus |
+| `backend/src/lib/workStatus/page.ts` | TASK_PAGE, pageTasks |
+| `backend/src/lib/workStatus/project.ts` | projectStatus, projectIdsOfChat |
 | `backend/src/lib/workspace/saveDecision.ts` | decideSave, decideUndo |
 | `backend/src/lib/workspaceFs.ts` | WorkspacePathError, resolveInsideWorkspace, __setWorkspaceReadHooksForTests, readWorkspaceFile, listWorkspaceDir |
 | `backend/src/lib/worldPlaces.ts` | listWorldPlaces, createWorldPlace, updateWorldPlace, deleteWorldPlace |
