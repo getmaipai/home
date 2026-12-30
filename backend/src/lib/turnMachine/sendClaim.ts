@@ -37,7 +37,8 @@ export async function checkSendClaim(text: string, input: SendClaimInput, judge:
     return text;
   }
   const ask = `ask me to set a reminder for them, for example: "Remind ${name} in 5 minutes that dinner is ready."`;
-  if (claim.sends === true) {
+  // A judge often reads a promised reminder as a message too; asked to remind, the person is answered about the reminder.
+  if (claim.sends === true && !(claim.reminds === true && /\bremind/i.test(input.utterance))) {
     if (input.mailAllowed) return `Nothing was sent to ${name}. To send it, ask me to email ${name}, or ${ask}`;
     return `Nothing was sent to ${name}. I can't send messages from chat.${input.adult ? ` To reach them, ${ask}` : ""}`;
   }

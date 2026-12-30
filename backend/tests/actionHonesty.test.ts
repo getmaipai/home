@@ -71,6 +71,13 @@ for (const reply of ["I'll send NAME a message: dinner is ready.", "Done. NAME's
   }, 60_000);
 }
 
+test("a reminder request with no tool run is told no reminder was set, never that messages cannot be sent", async () => {
+  __setClaimJudgeForTests(async (prompt: string) => (prompt.includes('"sends"') ? '{"sends": true, "reminds": true}' : '{"effects": []}'));
+  const name = people.child.displayName;
+  const answered = await say(`Remind ${name} to feed the cat tomorrow at 9 am.`, { reply: `I'll remind ${name} to feed the cat.` });
+  expect(answered.value.reply.text).toStartWith(`No reminder was set for ${name}.`);
+}, 60_000);
+
 test("talk that names a person and claims no send is left as written", async () => {
   __setClaimJudgeForTests(async () => '{"sends": false, "reminds": false}');
   const name = people.child.displayName;
