@@ -66,6 +66,14 @@ test("pushing the base branch, a non-session branch, a tag, a delete or a force 
   expect(remoteBranches().filter((r) => r !== "refs/heads/main")).toEqual([]);
 });
 
+test("a rejected push reads as newer changes even when a folder name holds 401 or 403", async () => {
+  base = mkdtempSync(join(tmpdir(), "git-host-401-403-")); remote = join(base, "remote.git"); ws = join(base, "work", "session");
+  makeRemote(); await open(); commit(); await push();
+  const other = join(base, "other"); git(base, "clone", remote, other); git(other, "checkout", BRANCH); writeFileSync(join(other, "theirs.txt"), "x"); git(other, "add", "-A"); git(other, "commit", "-m", "theirs"); git(other, "push", "origin", BRANCH);
+  git(ws, "reset", "--hard", "HEAD~1"); commit("mine.txt");
+  expect(String((await push().catch((e) => e)).message)).toContain("newer changes");
+});
+
 test("a push the host would only take by force is rejected, not forced", async () => {
   makeRemote(); await open(); commit(); await push();
   const other = join(base, "other"); git(base, "clone", remote, other); git(other, "checkout", BRANCH); writeFileSync(join(other, "theirs.txt"), "x"); git(other, "add", "-A"); git(other, "commit", "-m", "theirs"); git(other, "push", "origin", BRANCH);

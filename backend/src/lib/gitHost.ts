@@ -162,12 +162,16 @@ export async function cloneIntoWorkspace(input: CloneInput): Promise<{ baseBranc
   }
 }
 
+/** The sign-in shapes git reports for a bad token or a repository the token does not cover. */
+const SIGN_IN_FAILURE = /authentication failed|invalid credentials|(?:error|status|code)(?::|\s|=)\s*(?:http\s*)?(?:401|403)\b|\b(?:http|https)\s+(?:401|403)\b|denied|permission|could not read username|not authorized/i;
+
 export function failure(personId: string, credential: GitCredential, stderr: string, what: "clone" | "push"): GitHostError {
-  if (/authentication failed|invalid credentials|401|403|denied|permission|could not read username|not authorized/i.test(stderr)) {
+  // A rejected push comes first: porcelain output names the branch and its commits, which can hold digits that look like an HTTP status.
+  if (/non-fast-forward|\[rejected\]|fetch first|stale info|failed to store some refs/i.test(stderr)) return new GitHostError("The host already has newer changes on that branch, so Home did not overwrite them. Pull the branch, resolve the difference and try again.");
+  if (SIGN_IN_FAILURE.test(stderr)) {
     markGitConnectionFailing(personId, credential.id);
     return new GitHostError(`The host refused the ${what}. The token may have expired or may not cover this repository: replace the connection in Settings, AI and media, Coding, then try again.`);
   }
-  if (/non-fast-forward|\[rejected\]|fetch first|stale info/i.test(stderr)) return new GitHostError("The host already has newer changes on that branch, so Home did not overwrite them. Pull the branch, resolve the difference and try again.");
   if (/not found|does not exist|repository .* not found/i.test(stderr)) return new GitHostError("The host does not have that repository. Check the name and that your token covers it, then try again.");
   return new GitHostError(`The ${what} did not finish. Check your connection to the host and try again.`);
 }
