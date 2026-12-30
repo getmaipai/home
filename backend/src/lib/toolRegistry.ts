@@ -6,6 +6,7 @@ import type { TurnState } from "@/lib/turnMachine/contract";
 import type { PersonRow } from "@/types";
 import { runTaint } from "@/lib/accounts/taint";
 import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
+import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
 
 export interface RegisteredTool {
   name: string;
@@ -38,6 +39,15 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
     offer: { mode: "conditional", gate: "selfKnowledgeAllowed", bench_row: "self-knowledge-tool", priority: 7 },
     who: { roles: "any", flag: null },
     access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+  },
+  // AGENT-SVC-01: read-only service status; a tainted run (search results or a page in view) never reaches a service.
+  {
+    name: UPTIME_TOOL_ID,
+    listSpec: () => ({ id: UPTIME_TOOL_ID, description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => (state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null),
+    offer: { mode: "conditional", gate: "uptimeAllowed", bench_row: "uptime-tool", priority: 4 },
+    who: { roles: ["owner", "admin", "adult"], flag: "uptimeAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
   },
 ];
 

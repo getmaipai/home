@@ -26,7 +26,6 @@ import { READ_ITEM_TOOL_ID, readItemToolSpec } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
 import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, voiceoverToolSpec, changeVoiceToolSpec, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
-import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
@@ -76,7 +75,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: MAKE_INSPIRED_VOICE_TOOL_ID, offer: { mode: "conditional", gate: "inspiredVoiceAllowed", bench_row: "make-inspired-voice-tool", priority: 3 }, spec: makeInspiredVoiceToolSpec },
   { id: HOUSE_TOOL_ID, offer: { mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 }, spec: () => ({ id: HOUSE_TOOL_ID, description: "Find or control permitted home devices.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // AGENT-SVC-01: read-only service status over the household's Uptime Kuma instances; adults only (lib/uptime/tool.ts).
-  { id: UPTIME_TOOL_ID, offer: { mode: "conditional", gate: "uptimeAllowed", bench_row: "uptime-tool", priority: 4 }, spec: () => ({ id: UPTIME_TOOL_ID, description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
+  fromRegistry("uptime"),
   { id: PAPERLESS_TOOL_ID, offer: { mode: "conditional", gate: "paperlessAllowed", bench_row: "paperless-tool", priority: 4 }, spec: () => ({ id: PAPERLESS_TOOL_ID, description: "Search household documents or read one document.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   { id: MEALIE_TOOL_ID, offer: { mode: "conditional", gate: "mealieAllowed", bench_row: "mealie-tool", priority: 4 }, spec: () => ({ id: MEALIE_TOOL_ID, description: "Read the meal plan or search household recipes.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // MAIL-READ-01: read-only search and read over the speaker's own linked mail accounts; allowed roles plus a linked account (lib/accounts/mailTool.ts).

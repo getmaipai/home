@@ -32,7 +32,6 @@ import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID, houseToolSpec } from "@/lib/house/tool";
 import { registeredTool } from "@/lib/toolRegistry";
-import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
 import { MEALIE_TOOL_ID, mealieToolSpec } from "@/lib/mealie/tool";
 import { MAIL_TOOL_ID, mailToolSpec } from "@/lib/accounts/mailTool";
@@ -212,7 +211,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === MAKE_INSPIRED_VOICE_TOOL_ID && !state?.inspiredVoiceAllowed) return null;
   if (id === WRITE_PROMPT_TOOL_ID && !state?.writePromptAllowed) return null;
   if (id === HOUSE_TOOL_ID) return state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null;
-  if (id === UPTIME_TOOL_ID) return state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null;
   if (id === PAPERLESS_TOOL_ID) return state?.paperlessAllowed ? paperlessToolSpec() : null;
   if (id === MEALIE_TOOL_ID) return state?.mealieAllowed ? mealieToolSpec() : null;
   if (id === CODE_TOOL_ID) return state?.codeAllowed ? codeToolSpec(!!state.codeAttachedSessionId) : null;

@@ -53,7 +53,6 @@ import { mandatoryConfirm } from "@/lib/mandatoryConfirm";
 import { isAlarmActionCall, isRemindForOther } from "@/lib/alarmCalls";
 import { remindTarget } from "@/lib/remindFor";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
-import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { planMealieShopping } from "@/lib/mealie/tool";
@@ -704,18 +703,6 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       if (args.action !== "current" && runTaint(state.context, state.conversationTaint).untrusted) {
         noteRefusal("guided_step_locked");
         entries.push({ proposal, decision: { allow: false, reason: "guided_step_locked" } });
-      } else entries.push({ proposal, decision: { allow: true } });
-      continue;
-    }
-
-    // AGENT-SVC-01: read-only, so no confirmation or brake; a tainted run (search results or a page in view) never reaches a service.
-    if (call.tool === UPTIME_TOOL_ID) {
-      const args = (call.args ?? {}) as Record<string, unknown>;
-      const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
-      const tainted = runTaint(state.context, state.conversationTaint).untrusted;
-      if (!state.uptimeAllowed || tainted) {
-        noteRefusal("format_not_here");
-        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
