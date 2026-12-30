@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { areaText } from "@/lib/settingCopy";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { NotFoundPage } from "@/shell/pages/NotFoundPage";
@@ -113,6 +113,13 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const [params, setParams] = useSearchParams();
   const desktop = useBreakpoint().atLeast(DESKTOP_MIN_WIDTH);
   const query = params.get("q") ?? "";
+  // The shell stays mounted from page to page and keeps its scroll: a new page starts at its top (a `#key` link scrolls to its row instead).
+  useLayoutEffect(() => {
+    if (location.hash) return;
+    const content = document.querySelector<HTMLElement>('[data-slot="settings-content"]');
+    if (content) content.scrollTop = 0;
+    window.scrollTo(0, 0); // a phone scrolls the window, not the content column
+  }, [location.pathname, location.hash]);
   const registryQuery = useQuery<SettingsKey[]>({ queryKey: ["settings-registry"], queryFn: () => api.settingsRegistry(), staleTime: Infinity });
   const robotQuery = useQuery<DeviceInfo[]>({ queryKey: ["robot-devices"], queryFn: () => api.robotDevices(), enabled: area.id === "settings" && sectionId === "devices" && Boolean(routeDetailId) });
   const { capabilities, ready } = useSettingsCapabilities(person, true);
@@ -234,7 +241,8 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       pageValues={pageValues}
       honouredBy="home"
       activeSection={active?.id}
-      activePage={activePage?.id}
+      // A robot's page belongs to Robots: saying so keeps the section's page rows from being drawn under it.
+      activePage={activePage?.id ?? (detailId && active?.id === "devices" ? "robots" : undefined)}
       onOpenPage={(id) => { if (confirmRouteLeave()) navigate(`${pagePath(active?.id)}${active?.id ? `/${encodeURIComponent(id)}` : ""}`); }}
       tabs={tabs}
       tab={tab}

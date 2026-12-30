@@ -206,6 +206,21 @@ describe("the settings route", () => {
     expect(view.queryByRole("tab")).toBeNull();
   });
 
+  test("a robot's page does not draw the Devices menu under it", async () => {
+    const view = open(makePerson("owner"), "/settings/devices/d1", { robots: true });
+    await view.findByRole("link", { name: "Behavior" });
+    for (const name of ["Robots", "Computers", "Places", "Connectors"]) expect(pageRow(view, name)).toBeNull();
+  });
+
+  test("a new settings page opens at its top, not where the last one was scrolled", async () => {
+    const view = open(makePerson("owner"), "/settings/devices", { robots: true });
+    await waitFor(() => expect(pageRow(view, "Computers")).not.toBeNull());
+    document.body.querySelector<HTMLElement>('[data-slot="settings-content"]')!.scrollTop = 160;
+    fireEvent.click(pageRow(view, "Computers")!);
+    await waitFor(() => expect(where(view)).toBe("/settings/devices/computers"));
+    expect(document.body.querySelector<HTMLElement>('[data-slot="settings-content"]')!.scrollTop).toBe(0);
+  });
+
   test("an old robot tab address redirects to its page", async () => {
     const view = open(makePerson("owner"), "/settings/devices/d1?tab=behaviour", { robots: true });
     await waitFor(() => expect(where(view)).toBe("/settings/devices/d1/behavior"));
