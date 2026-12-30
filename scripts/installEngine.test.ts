@@ -377,6 +377,7 @@ main ${args.join(" ")}`]);
         restore_snapshot() { t "restore_snapshot $2"; }
         find_free_port() { echo "$1"; }; previous_home_port() { :; }; ensure_bun_system_wide() { :; }; clear_quarantine_and_sign() { :; }
         build_app() { :; }; run_install_preflight() { :; }
+        ensure_deno() { :; }; ensure_bot_host() { :; }
         setup_stack() { :; }; install_launchd_daemon() { :; }; install_log_rotation() { :; }; install_app_helper() { :; }
         wait_for_url() { :; }; print_reboot_note() { :; }
       `;

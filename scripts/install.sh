@@ -570,7 +570,7 @@ clear_quarantine_and_sign() {
       local entry
       for entry in "$dir"/* "$dir"/.[!.]*; do
         [ -e "$entry" ] || continue
-        case "$(basename "$entry")" in node_modules|.deno|.bun|data|data.rolled-back-*|backups|received-backups|upgrade-backups|data-scratch) continue ;; esac
+        case "$(basename "$entry")" in node_modules|.deno|.coding|.bun|data|data.rolled-back-*|backups|received-backups|upgrade-backups|data-scratch) continue ;; esac
         # The Stack folder is skipped only when it stays as it is (STACK_KEEP=yes); a rebuilt Stack is cleared again by install_stack_service.
         [ "$(basename "$entry")" != "stack" ] || [ "${STACK_KEEP:-no}" != "yes" ] || continue
         xattr -dr com.apple.quarantine "$entry" 2>/dev/null || true
@@ -1374,6 +1374,24 @@ ensure_deno() {
   return 0
 }
 
+# The coding component (PREP-37): the Stack owns it (rules E1, E3): which programs, which versions, their checksums and downloads are all
+# in the Stack's scripts/coding-component/. This only runs that step from the Stack source just fetched, into <install_root>/.coding
+# (root-owned, kept across upgrades), and the service definitions point Home there. Never fatal: without it Home says what is missing.
+install_stack_coding() {
+  local install_root="$1" source_dir="$2" bun_bin="$3" dry_run="${4:-no}"
+  local step="${source_dir}/scripts/coding-component/install.sh"
+  if [ "$dry_run" = "yes" ]; then log "[dry-run] would run the Stack's coding component step into ${install_root}/.coding"; return 0; fi
+  # A Stack pinned before PREP-37 (a rollback) has no such step: leave whatever is there.
+  [ -f "$step" ] || return 0
+  if bash "$step" "${install_root}/.coding" "$bun_bin"; then
+    rm -f "${install_root}/.coding.failed"
+  else
+    : >"${install_root}/.coding.failed" 2>/dev/null || true  # makes the next run build the Stack again, so the step is retried
+    log "Codex and Claude Code stay off until the coding component installs. Run the installer again."
+  fi
+  return 0
+}
+
 fetch_release_source() {
   local tag="$1" dest="$2"
   if [[ "$tag" == sha-* ]]; then
@@ -1603,13 +1621,14 @@ After=network.target
 Type=simple
 User=${SERVICE_USER}
 WorkingDirectory=${dir}/backend
-Environment=PATH=$(dirname "$bun_bin"):${dir}/.deno/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=$(dirname "$bun_bin"):${dir}/.coding/bin:${dir}/.deno/bin:/usr/local/bin:/usr/bin:/bin
 Environment=NODE_ENV=production
 Environment=MAIPAI_SUPERVISED=1
 Environment=PORT=${port}
 Environment=MAIPAI_STACK_PORT=${stack_port}
 Environment=DENO_DIR=${dir}/data/deno
 $(bot_host_env_line "$dir" unit)
+Environment=MAIPAI_ACP_DIR=${dir}/.coding
 ExecStart=${bun_bin} run start
 Restart=on-failure
 RestartSec=5
@@ -1681,13 +1700,14 @@ install_launchd_daemon() {
   <key>WorkingDirectory</key><string>${dir}/backend</string>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>PATH</key><string>$(dirname "$bun_bin"):${dir}/.deno/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>PATH</key><string>$(dirname "$bun_bin"):${dir}/.coding/bin:${dir}/.deno/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>NODE_ENV</key><string>production</string>
     <key>MAIPAI_SUPERVISED</key><string>1</string>
     <key>PORT</key><string>${port}</string>
     <key>MAIPAI_STACK_PORT</key><string>${stack_port}</string>
     <key>DENO_DIR</key><string>${dir}/data/deno</string>
 $(bot_host_env_line "$dir" plist)
+    <key>MAIPAI_ACP_DIR</key><string>${dir}/.coding</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -3267,7 +3287,7 @@ setup_stack() {
   local source_root source_dir
   # DIRECT-FAST-03: the fetch, Commons download and build (about 48 s) are skipped when the Stack already built here came from this
   # same STACK_TAG (the marker is written only after a published build) and its binary is there. The service step still runs.
-  if [ "$dry_run" != "yes" ] && [ "$reuse_ok" = "reuse" ] && stack_build_current "$stack_dir" "$os" "$arch"; then
+  if [ "$dry_run" != "yes" ] && [ "$reuse_ok" = "reuse" ] && stack_build_current "$stack_dir" "$os" "$arch" && [ ! -f "${install_root}/.coding.failed" ]; then
     log "The Stack at ${STACK_TAG:0:7} is already built here; skipping the rebuild."
     if [ "${STACK_KEEP:-no}" = "yes" ] && stack_answers_on "$(read_marker "${stack_dir}/.port")"; then
       log "The Stack service is unchanged and answering; leaving it running."
@@ -3297,8 +3317,10 @@ setup_stack() {
   build_stack_binary "$source_dir" "$build_dir" "$bun_bin" "$dry_run" || { log "Could not build the Stack binary. The MaiPai Stack is required; installation cannot continue."; [ "$dry_run" = "yes" ] || rm -rf "$source_root"; return 1; }
   if [ "$dry_run" = "yes" ]; then
     log "[dry-run] would copy the built files into ${stack_dir} (the Stack's data/ is not touched)"
+    install_stack_coding "$install_root" "$source_dir" "$bun_bin" yes
   else
     rm -f "${stack_dir}/.stack-tag" # a failed or partial publish must not leave a marker that vouches for the old build
+    install_stack_coding "$install_root" "$source_dir" "$bun_bin"
     publish_engine_stack_binary "$build_dir" "$stack_dir" "$(render_stack_binary_name "$os" "$arch")" \
       || { log "Could not copy the built Stack files into ${stack_dir}. The MaiPai Stack is required; installation cannot continue."; rm -rf "$source_root"; return 1; }
     rm -rf "$source_root"
@@ -3893,7 +3915,7 @@ main() {
     # goes for the Bun runtime, the upgrade copies and the version markers.
     rsync -a --delete \
       --exclude=/data --exclude=/data.rolled-back-* --exclude=/backups --exclude=/received-backups \
-      --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/upgrade-backups \
+      --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/.coding --exclude=/.coding.failed --exclude=/upgrade-backups \
       --exclude=/node_modules --exclude=/backend/node_modules --exclude=/frontend/node_modules --exclude=/.deps-hash \
       --exclude=/.installed-tag --exclude=/.previous-tag --exclude=/.migrations-started --exclude=/.stack-port-base --exclude=/.port-chosen --exclude=/.install-user \
       --exclude=/.install.lock --exclude=/.upgrade-replaced --exclude=/known-good.jsonl --exclude=/.keeper \

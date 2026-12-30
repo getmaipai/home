@@ -9,6 +9,12 @@ Type: dev reference. Summary: the Stack installs the coding component (the Codex
 - **Refusals.** A missing secret scanner refuses a folder upload with a 503 and a hub-folder session start with a notice in the session, both with `GITLEAKS_MISSING_LINE` (reasons `secret_check_unavailable` and `secret_check_failed`).
 - **Not here:** names, descriptions, package paths and versions of the Stack's parts, version verdicts and Repairs items. Those are the Stack's; when it serves the coding component's state and health (`listStackComponents()`, `stackHealthSync`), read them instead of this lookup.
 
+## How a hub gets it (PREP-37)
+
+The Stack holds the programs, versions, checksums and downloads in its `scripts/coding-component/`. Home's installer runs that step from the Stack source it has just fetched, into `<install_root>/.coding` with the hub's Bun, and both service definitions set `MAIPAI_ACP_DIR` to that folder. A Stack already built from the same pin is built once more after a failed step, so a failed download is retried. Nobody's sign-in is installed: each person signs in from Home.
+
+After a ship, on the hub and without a sign-in: `/usr/local/maipai-home/.coding/node_modules/.bin/codex-acp` and `.../codex` exist, and the Code readiness item for agents reads installed.
+
 ## Why there is no Home installer
 
 Home first built its own pinned installer. It was removed: rules E1 and E3 of `docs/design/RULES.md` make install, update and every download link and checksum the Stack's, and the owner ruled that the Stack installs these programs as part of the coding component. The Stack's part list has no part for them today, and no part type that installs a Node package; that is Stack-side work.
