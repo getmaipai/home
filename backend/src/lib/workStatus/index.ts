@@ -5,6 +5,7 @@ import { chatStatus } from "@/lib/workStatus/chat";
 import { jobStatus } from "@/lib/workStatus/job";
 import { projectStatus } from "@/lib/workStatus/project";
 import type { TaskRead } from "@/lib/workStatus/page";
+import { isGuestRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 
 export interface WorkStatusSupplier {
@@ -19,6 +20,6 @@ const SUPPLIERS: Record<string, WorkStatusSupplier> = {
 };
 
 export function workStatus(person: PersonRow, ref: { kind: string; id: string }, read?: TaskRead): WorkStatus | null {
-  if (person.role === "guest") return null;
+  if (isGuestRole(person.role)) return null;
   return Object.hasOwn(SUPPLIERS, ref.kind) ? SUPPLIERS[ref.kind]!.status(person, ref.id, read) : null;
 }

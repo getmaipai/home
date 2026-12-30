@@ -4,13 +4,14 @@ import { WorkStatusStep } from "@maipai/spec/gen/ts/work-status-step.js";
 import { getCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { clipLine } from "@/lib/workStatus/clip";
+import { isGuestRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 
 /** The task id that asks for the steps no task was running for. */
 export const OTHER_WORK = "other";
 
 export function codingSteps(person: PersonRow, sessionId: string, taskId: string): WorkStatusStep[] | null {
-  if (person.role === "guest") return null;
+  if (isGuestRole(person.role)) return null;
   const session = getCodingSession(person, sessionId);
   if (!session) return null;
   const known = new Set(session.plan?.items.map((item) => item.id));

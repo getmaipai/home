@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { artifacts, conversations, conversationTurns, musicJobs, pictureJobs, videoJobs } from "@/db/schema";
 import { WorkStatus } from "@maipai/spec/gen/ts/work-status.js";
 import { activityItemsFor } from "@/lib/activity";
-import { getConversation } from "@/lib/conversationHistory";
+import { getConversation, hasRunningTurn } from "@/lib/conversationHistory";
 import { compareHlc } from "@/lib/hlc";
 import { waitingCard } from "@/lib/waitingCard";
 import { clipLine } from "@/lib/workStatus/clip";
@@ -28,8 +28,7 @@ export function chatStatus(person: PersonRow, id: string, read?: TaskRead): Work
   const ref = { kind: "chat", id };
   const stored = db.select({ pendingAsk: conversations.pendingAsk }).from(conversations).where(eq(conversations.id, id)).get();
   const card = chat.mode === "temporary" ? null : waitingCard(stored?.pendingAsk ?? null, person.id);
-  const running = db.select({ id: conversationTurns.id }).from(conversationTurns)
-    .where(and(eq(conversationTurns.conversationId, id), eq(conversationTurns.status, "running"))).limit(1).get();
+  const running = hasRunningTurn(id);
   const made = db.select().from(artifacts).where(and(eq(artifacts.conversationId, id), eq(artifacts.isCurrent, true))).orderBy(asc(artifacts.createdAt)).all();
   const jobs = jobsOfChat(person, id);
   const started = projectIdsOfChat(person, id).flatMap((projectId) => projectStatus(person, projectId) ?? []);

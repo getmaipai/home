@@ -544,6 +544,11 @@ export function insertProvisionalTurn(actor: PersonRow, surface: Surface, conver
     .run();
 }
 
+/** Whether a reply is being written in this chat right now: the live work state, not the history (readers of history skip that row). */
+export function hasRunningTurn(conversationId: string): boolean {
+  return sqlite.query("SELECT 1 FROM conversation_turns WHERE conversation_id = ? AND status = 'running' LIMIT 1").get(conversationId) !== null;
+}
+
 /** CHAT-RESUME-01: a turn still "running" when the hub starts was cut off by the restart (its reply buffer and its model call lived in the
  * old process's memory), so it can never finish. It becomes a "failed" turn, which the thread keeps with its retry, instead of a "running" row
  * that every reader skips for ever. Counts only: no id, person or text is read or logged. */

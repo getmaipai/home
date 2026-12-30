@@ -22,7 +22,7 @@ describe("settings registry and the spec's areas", () => {
   });
 
   test("Civitai is off by default and says nothing leaves until an admin switches it on", () => {
-    expect(getRegistry().find((entry) => entry.key === "generation.styles.civitai")).toMatchObject({ default: false, help: expect.stringContaining("Off until") });
+    expect({ ...getRegistry().find((entry) => entry.key === "generation.styles.civitai") }).toMatchObject({ default: false, help: expect.stringContaining("Off until") });
   });
 
   test("every key's group is the one the pinned spec's keys.json carries", () => {

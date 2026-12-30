@@ -50,6 +50,7 @@ export function getSettingsAreas(): AreasFile {
       { scope: "person", group: "weather", reason: "Drawn by the Weather app's own settings." },
       { scope: "household", group: "household.weather", reason: "Drawn by the Weather app's own settings." },
       { scope: "person", group: "news", reason: "Drawn by the News app's own settings." },
+      { scope: "person", group: "companions", reason: "Written only by adding or removing a companion in Yours." },
       { scope: "person", group: "maps", reason: "Maps has no app yet (PLACE-MAPS-01); there is nothing to draw its two keys with." },
     ];
     // ACCT-UI-02, MAIL-SEND-ALLOWLIST-01: Home-owned cards on the Apps integrations tab until a shared spec tag carries them.

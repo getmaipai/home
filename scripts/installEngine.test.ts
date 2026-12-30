@@ -104,6 +104,8 @@ describe("main() step order (Mac Studio install audit, 2026-10-16)", () => {
       find_free_port() { t find_free_port; echo "$1"; }
       previous_home_port() { :; }
       ensure_bun_system_wide() { t ensure_bun_system_wide; }
+      ensure_deno() { :; }  # downloads Deno; covered by the ensure_deno tests below
+      ensure_bot_host() { :; }  # downloads uv, Python and the robot gateway; covered by the ensure_bot_host tests below
       build_app() { t "build_app $1 $2"; }
       run_install_preflight() { t "run_install_preflight $1 $2 $3"; }
       setup_stack() { t setup_stack; mkdir -p "$1/stack"; echo 8771 > "$1/stack/.port"; }
