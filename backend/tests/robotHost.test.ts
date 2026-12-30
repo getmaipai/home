@@ -140,6 +140,23 @@ describe("createRobotHost", () => {
     delete process.env.MAIPAI_BOT_HOST_COMMAND;
   });
 
+  test("a self-reported camera adds no vision role to a gateway host (plan F5)", async () => {
+    const { id } = await owner();
+    process.env.MAIPAI_BOT_HOST_COMMAND = "/usr/local/bin/maipai-bot-host";
+    const { deviceId } = await createRobotHost({ label: "Gateway", personId: id, serve: "gateway", capabilities: ["mic"] });
+    const roles = () => { const command = getSidecarCommand(`robot-host:${deviceId}`)!; return command[command.indexOf("--roles") + 1]!.split(","); };
+    const before = roles();
+    expect(before).not.toContain("vision");
+    const { mergeReportedCapabilities } = await import("@/lib/devices");
+    mergeReportedCapabilities(deviceId, ["camera"]);
+    await stopRobotHosts();
+    __resetSidecarsForTests();
+    __resetRobotHostsForTests();
+    await startRobotHosts();
+    expect(roles()).toEqual(before);
+    delete process.env.MAIPAI_BOT_HOST_COMMAND;
+  });
+
   test("gateway host returns a one-use code and never writes a pairing-secret file", async () => {
     const { id } = await owner();
     process.env.MAIPAI_BOT_HOST_COMMAND = "/usr/local/bin/maipai-bot-host";

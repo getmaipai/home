@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, rmSync, chmodSync
 import { join } from "node:path";
 import { dirname } from "node:path";
 import { dataDir } from "@/lib/paths";
-import { createHostedRobot, deleteDevice, getDeviceById, listDevicesByKind } from "@/lib/devices";
+import { createHostedRobot, deleteDevice, getDeviceById, listDevicesByKind, grantedCapabilitiesOf } from "@/lib/devices";
 import { deviceHasToken } from "@/lib/deviceTokens";
 import { ensureBotRelease } from "@/lib/botRelease";
 import { getSidecar, getSidecarCommand, registerSidecar, startSidecar, stopSidecar, unregisterSidecar } from "@/lib/sidecars";
@@ -155,8 +155,8 @@ async function holdHostPorts(host: HostRecord): Promise<void> {
   }
 }
 function rolesFor(deviceId: string, serve: "gateway" | "translating"): string[] {
-  const device = getDeviceById(deviceId);
-  const roles = new Set((device?.capabilities ?? []).flatMap((capability) => (ROBOT_CAPABILITY_ROLES as Record<string, readonly string[]>)[capability] ?? []));
+  // Granted only (plan F5): a role starts a model and opens a port, so a body's own report never adds one.
+  const roles = new Set(grantedCapabilitiesOf(deviceId).flatMap((capability) => (ROBOT_CAPABILITY_ROLES as Record<string, readonly string[]>)[capability] ?? []));
   if (serve === "translating") for (const role of ["voice", "avatar", "vision"]) roles.add(role);
   if (serve === "gateway") roles.add("control");
   return [...roles].sort();
