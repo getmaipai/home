@@ -10,7 +10,8 @@
 //   lease.sh acquire|release <id> | check <id> | beat <id> | status | mode      (job.sh takes and returns it for everything it runs)
 //
 // Return is automatic, never on the honour system: when the holder's job ends (job.sh and `run` release it), when the holder's process is
-// gone (its session ended or crashed), or after 10 minutes with no activity (`beat`, or the work using CPU; MAIPAI_LEASE_IDLE_MIN). A
+// gone (its session ended or crashed), or after 10 minutes with no activity (`beat`, or the work using CPU; MAIPAI_LEASE_IDLE_MIN). Under
+// `run`, CPU stops counting after 30 minutes without output (MAIPAI_LEASE_SILENT_MIN), so a looping run cannot keep the checkout. A
 // manual hold ignores idleness and ends at its timer. Nobody kills anybody: a hub whose checkout was returned keeps running.
 // Two classes remain. `family` is an end-user request (the hub's running chat turns count as one): in GATED mode (the family is on the hub)
 // a family turn in progress has priority: the checkout waits, a held one is told to yield (`check` exits 10). DIRECT mode: dev work runs.
@@ -220,9 +221,24 @@ if (import.meta.main) {
     if (opts.includes("--slots")) process.exit(await runInSlot(opts, cmd)); // a counting slot for full suites, not the dev checkout (slots.ts)
     const r = await acquire([...opts, "--pid", String(process.pid)]); if (r.code) process.exit(r.code);
     const timeout = opts.indexOf("--timeout") >= 0 ? opts[opts.indexOf("--timeout") + 1]! : "4h";
-    const child = Bun.spawn(["bun", join(import.meta.dir, "job.ts"), "run", "--type", "other", "--timeout", timeout, "--", ...cmd], { stdio: ["inherit", "inherit", "inherit"], env: { ...process.env, MAIPAI_CHECKOUT_ID: r.id } });
-    // The work using CPU is a sign of life; a quiet job that is still working calls `lease.sh beat <id>` itself.
-    const pulse = setInterval(() => { if (treeActive(child.pid)) beat(r.id); }, Number(process.env.MAIPAI_LEASE_PULSE_MS) || 15_000);
-    const code = await child.exited; clearInterval(pulse); release(r.id); process.exit(code);
+    // Without a terminal the output passes through here, so a run that has gone silent can be told from one that is working: a loop burns CPU too.
+    const watched = !process.stdout.isTTY;
+    const child = Bun.spawn(["bun", join(import.meta.dir, "job.ts"), "run", "--type", "other", "--timeout", timeout, "--", ...cmd], { stdio: ["inherit", watched ? "pipe" : "inherit", watched ? "pipe" : "inherit"], env: { ...process.env, MAIPAI_CHECKOUT_ID: r.id } });
+    let spoke = Date.now(), muted = false;
+    const forward = async (from: ReadableStream<Uint8Array>, to: NodeJS.WriteStream) => { for await (const chunk of from) { spoke = Date.now(); to.write(chunk); } };
+    const drained = watched ? Promise.all([forward(child.stdout as ReadableStream<Uint8Array>, process.stdout), forward(child.stderr as ReadableStream<Uint8Array>, process.stderr)]) : Promise.resolve([]);
+    const silentS = Number(process.env.MAIPAI_LEASE_SILENT_MIN || 30) * 60;
+    // The work using CPU is a sign of life, unless it has printed nothing for too long; a quiet job that is still working calls `lease.sh beat <id>` itself.
+    const pulse = setInterval(() => {
+      if (watched && (Date.now() - spoke) / 1000 > silentS) {
+        if (!muted) console.error(`lease: no output for ${Math.round(silentS / 60)} minutes, so CPU use no longer keeps the checkout; \`lease.sh beat ${r.id}\` does`);
+        muted = true; return;
+      }
+      muted = false;
+      if (treeActive(child.pid)) beat(r.id);
+    }, Number(process.env.MAIPAI_LEASE_PULSE_MS) || 15_000);
+    const code = await child.exited; clearInterval(pulse);
+    await Promise.race([drained, sleep(2000)]); // a process the job left behind can hold the pipe open
+    release(r.id); process.exit(code);
   } else { console.error("usage: lease.sh run|take|extend|acquire|release|check|beat|status|mode (see lease.ts)"); process.exit(2); }
 }

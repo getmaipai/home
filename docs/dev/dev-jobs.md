@@ -75,6 +75,8 @@ free). Owner ruling: one checkout, like a library book. Those mechanisms are gon
 - **Return is automatic, never on the honour system:** the moment the holder's job ends; when the holder's process is gone (its session
   ended or crashed); or after 10 minutes with no activity (`lease.sh beat <id>`, or the job's processes using CPU;
   `MAIPAI_LEASE_IDLE_MIN`). A hub whose checkout was returned keeps running; its work is not killed.
+- Under `lease.sh run` without a terminal, CPU use stops counting after 30 minutes with no output (`MAIPAI_LEASE_SILENT_MIN`), so a
+  looping run loses the checkout. Nothing is killed.
 - **A manual hold** (the holder waits for Jesse to test by hand): `lease.sh take --manual [--minutes 30] --what "..."`. It ignores
   idleness and the holder process, shows a timer, and returns by itself at the timer. `lease.sh extend <id> --owner-asked
   [--minutes 30]` only when Jesse says so in that turn.

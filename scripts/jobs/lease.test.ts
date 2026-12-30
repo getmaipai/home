@@ -243,3 +243,19 @@ describe("family priority with the live data folder closed", () => {
     } finally { chmodSync(data, 0o755); server?.stop(true); }
   }, 20000);
 });
+
+describe("a silent run", () => {
+  test("a busy run that prints nothing for too long loses the checkout; one that keeps printing keeps it", async () => {
+    const e = env({ MAIPAI_LEASE_PULSE_MS: "200", MAIPAI_LEASE_IDLE_MIN: "0.05", MAIPAI_LEASE_SILENT_MIN: "0.02" });
+    const spin = (body: string) => Bun.spawn(["bun", LEASE, "run", "--session", "spin", "--", process.execPath, "-e", `const end = Date.now() + 9000; let t = 0; while (Date.now() < end) { ${body} }`], { env: e, stdout: "pipe", stderr: "pipe" });
+    const loud = spin("if (Date.now() - t > 200) { console.log('still here'); t = Date.now(); }");
+    await Bun.sleep(7000);
+    expect(out(lease(e, "status"))).toContain("spin");
+    loud.kill(); await loud.exited;
+    const quiet = spin("");
+    await Bun.sleep(7000);
+    expect(out(lease(e, "status"))).not.toContain("held");
+    expect(await quiet.exited).toBe(0);
+    expect(await new Response(quiet.stderr).text()).toContain("no output for");
+  }, 40000);
+});
