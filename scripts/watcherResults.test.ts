@@ -57,8 +57,10 @@ describe("main watcher", () => {
     const f = fixture();
     expect(run(f, "watcher.sh", ["run-once"]).status).toBe(0);
     const sha = commit(f, "break tests", { RED: "red\n" });
-    const out = run(f, "watcher.sh", ["run-once"]);
+    const started = join(f.scratch, "fixer.calls");
+    const out = run(f, "watcher.sh", ["run-once"], { ...f.env, MAIPAI_WATCH_FIXER_CMD: `echo >>"${started}"` });
     expect(out.status).toBe(0);
+    expect(readFileSync(started, "utf8").trim()).toBe(sha); // RED-FIXER-01: a red starts the fixer on that commit
     const last = records(f).at(-1);
     expect(last.result).toBe("red");
     expect(last.culprit).toBe(sha);

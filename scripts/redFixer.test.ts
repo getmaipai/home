@@ -139,8 +139,7 @@ describe("red-fixer.sh", () => {
     expect(calls()).toBe("");
     expect(fixer({}, "status").out).toContain("running");
   }, 60_000);
-  test("the watcher starts it on a red and pipeline.sh status shows it", () => {
-    expect(read(join(import.meta.dir, "watcher.sh"))).toContain('start_red_fixer "$head"');
+  test("pipeline.sh status shows the fixer (the watcher's start is proved in watcherResults.test.ts)", () => {
     expect(read(join(import.meta.dir, "pipeline.sh"))).toContain("red-fixer.sh");
   });
 });
