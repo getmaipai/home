@@ -42,5 +42,5 @@ export function ChatDateDivider() {
   if (at < 0) return null;
   const when = new Date(at);
   if (!needsDateDivider(previous < 0 ? undefined : new Date(previous), when)) return null;
-  return <DayDivider label={dateDividerLabel(when)} className="mx-auto w-full max-w-xs" />;
+  return <DayDivider variant="plain" label={dateDividerLabel(when)} />;
 }

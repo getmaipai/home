@@ -160,7 +160,10 @@ None. Every part above is a kit Element, a prop or a variant.
 - Session state: the row mark is a shape per state (needs you, failed), because a dot differed by color only. Working keeps the activity mark.
 - Level control: `tier-segment` option `icon`; the header menu draws the same icons.
 
-Not matched: an agents section (no chat row carries an agent kind apart from coding), transcript dividers between sections, a done mark on a row, a role label (a part a role may not use is absent), the 56 px bar, 36 px buttons and 17 px field (the owner's smaller composer sizes, COMPOSER-SIZE-01, stay), the running step's file or command, and the typing bubble beside the working line. Media cards use the kit's job, image, video and music Elements on the skin's card.
+- Section line: `DayDivider` `variant="plain"`, the label alone, at the start of a chat, on a new day and after an hour away. The default draws two hairlines.
+- Finished session: the row mark `done` in the success color, read out as "Done". A plain chat has no finished state.
+
+Not matched: an agents section (no chat row carries an agent kind apart from coding), a role label (a part a role may not use is absent), the 56 px bar, 36 px buttons and 17 px field (the owner's smaller composer sizes, COMPOSER-SIZE-01, stay), the running step's file or command, and the typing bubble beside the working line. Media cards use the kit's job, image, video and music Elements on the skin's card.
 
 ## Open decision
 

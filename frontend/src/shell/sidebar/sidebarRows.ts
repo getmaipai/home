@@ -108,7 +108,7 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
       icon: workerIconOfKind(s.agent_kind),
       ...(line ? { line } : {}),
       ...(running(s) ? { running: true } : {}),
-      ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : {}),
+      ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : s.state === "done" ? { badge: "done" as const } : {}),
       ...(lifted && since ? { waited: compactWaited(since, now) } : {}),
       ...(lifted && !nested ? { attention: true } : {}),
       ...(nested && parentThread ? { parentId: parentThread } : {}),
