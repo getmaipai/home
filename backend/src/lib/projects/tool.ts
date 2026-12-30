@@ -22,7 +22,6 @@ import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
 import { start as startProject } from "./runner";
-import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { registeredTool, type VirtualToolOffer } from "@/lib/toolRegistry";
@@ -65,7 +64,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   fromRegistry("mail"),
   fromRegistry("mail_lists"),
   // CAL-TOOL-01: read and edit over the speaker's own linked calendar account; allowed roles plus a linked account (lib/accounts/calendarTool.ts).
-  { id: CALENDAR_TOOL_ID, offer: { mode: "conditional", gate: "calendarAllowed", bench_row: "calendar-tool", priority: 4 }, spec: () => ({ id: CALENDAR_TOOL_ID, description: "Read and edit the person's own calendar.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
+  fromRegistry("calendar"),
   // BROWSER-TOOL-01b: one browser session per conversation and person on written chat; the gate and the tool live in lib/stack/browserTool.ts.
   { id: BROWSER_TOOL_ID, offer: { mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 }, spec: browserToolSpec },
   // PC-CHATCODE-01: coding agents from chat (lib/coding/chatTool.ts, gate codeAllowed); the real spec comes from the tool on an offered turn.

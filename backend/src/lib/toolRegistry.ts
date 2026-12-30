@@ -19,6 +19,7 @@ import { mealieToolSpec } from "@/lib/mealie/tool";
 import { mailToolSpec } from "@/lib/accounts/mailTool";
 import { listAccounts } from "@/lib/accounts/store";
 import { mailListsToolSpec } from "@/lib/accounts/mailListsTool";
+import { calendarToolSpec } from "@/lib/accounts/calendarTool";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -207,6 +208,16 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     who: { roles: "gate", flag: "mailListsAllowed" },
     decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "self",
     accountReads: ["senders", "vips", "rules_list"], accountAsks: ["unsubscribe"],
+  },
+  // CAL-TOOL-01: the speaker's own linked calendar account.
+  {
+    id: "calendar",
+    spec: () => ({ id: "calendar", description: "Read and edit the person's own calendar.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => (state?.calendarAllowed ? calendarToolSpec({ canWrite: listAccounts(state.actor.id).some((account) => account.verbs.includes("calendar_write") && account.status === "active"), calendars: [], familyFree: !state.pairedDevice && !state.deviceId }) : null),
+    offer: { mode: "conditional", gate: "calendarAllowed", bench_row: "calendar-tool", priority: 4 },
+    who: { roles: "gate", flag: "calendarAllowed" },
+    decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
+    accountReads: ["list", "free"],
   },
 ];
 

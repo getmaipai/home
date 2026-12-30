@@ -31,7 +31,7 @@ import { MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceToo
 import { registeredTool } from "@/lib/toolRegistry";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID } from "@/lib/accounts/mailListsTool";
-import { CALENDAR_TOOL_ID, calendarToolSpec } from "@/lib/accounts/calendarTool";
+import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeToolSpec } from "@/lib/coding/chatTool";
 import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
@@ -39,7 +39,6 @@ import { NOTES_TOOL_IDS, notesToolsFor } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID, guidedStepToolSpec } from "@/lib/guidedSessionTool";
 import { hasRunningGuided } from "@/lib/guidedSessionStore";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
-import { listAccounts } from "@/lib/accounts/store";
 import { collapseSpaces, isBarePronoun, ownWordsQuery } from "@/lib/text";
 import { detectCsam } from "@maipai/spec/safety/ts/signals.js";
 import { asksForMedia, asksForSong, claimsMedia, lyricsInsteadOfSong, MEDIA_NOT_STARTED_LINE, MEDIA_REASK_INSTRUCTION, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, SONG_LYRICS_ONLY_NOTE, SONG_LYRICS_REASK_INSTRUCTION } from "@/lib/mediaClaims";
@@ -207,7 +206,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === GUIDED_STEP_TOOL_ID) return state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null;
   if ((NOTES_TOOL_IDS as readonly string[]).includes(id)) return state ? notesToolsFor({ id: state.actor.id, role: state.actor.role }).find((tool) => tool.id === id) ?? null : null;
   if (id === BROWSER_TOOL_ID) return state?.browserAllowed ? browserToolSpec() : null;
-  if (id === CALENDAR_TOOL_ID) return state?.calendarAllowed ? calendarToolSpec({ canWrite: listAccounts(state.actor.id).some((account) => account.verbs.includes("calendar_write") && account.status === "active"), calendars: [], familyFree: !state.pairedDevice && !state.deviceId }) : null;
   // HOUSEHOLD-TOOLS-00: a household service tool's spec exists only on a turn that was offered it.
   const household = householdToolFor(id);
   if (household !== undefined) return state?.householdAllowed?.includes(id) ? household.spec({ actor: state.actor, band: audienceBand(state.actor) }) : null;
