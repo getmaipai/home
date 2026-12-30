@@ -256,7 +256,8 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   // HEADER-BAND-01: past a phone the shell floats the bell and avatar over the top right of the page. The tablet row and the
   // companion-shells bar run edge to edge, so they leave room for it; the desktop header already reserves it (pe-28).
   // M1: the floating control is the bell, or the wider Paused capsule in its place, so the full band is kept (the capsule is about 6rem).
-  const reserveEnd = !onPhone && !inBar && (shells || phoneRow) ? true : false;
+  // The desktop page's own header (chatSettings) leaves this to the kit too, so both sides of the centered companion stay equal.
+  const reserveEnd = !onPhone && !inBar && (shells || phoneRow || chatSettings) ? true : false;
   if (inBar) phoneRow = true;
   const workspaceAllowed = data.person?.age_band !== undefined && !isMinor(data.person) && data.codingAllowed !== false && data.conversationExists === true && Boolean(data.conversationId) && Boolean(data.onWorkspaceChange);
   const selectWorkspace = async (sessionId: string | null) => {

@@ -62,7 +62,7 @@ describe("the rendered header follows the plan", () => {
     width = w;
     const view = render(<QueryClientProvider client={new QueryClient()}><TooltipProvider><MemoryRouter><ChatHeaderDataProvider><Bridge data={base} /><ChatHeaderBar chatSettings /></ChatHeaderDataProvider></MemoryRouter></TooltipProvider></QueryClientProvider>);
     const trigger = await view.findByRole("button", { name: "Conversation actions" });
-    const plan = stackedRoom(w, FULL, false, base.phoneSubline);
+    const plan = stackedRoom(w, FULL, true, base.phoneSubline);
     const header = view.container.querySelector("header")!;
     for (const action of FULL) expect(Boolean(within(header).queryByRole(action === "settings" ? "link" : "button", { name: NAMES[action] }))).toBe(plan.inline.includes(action));
     expect(view.getByText(plan.subline!)).toBeTruthy();

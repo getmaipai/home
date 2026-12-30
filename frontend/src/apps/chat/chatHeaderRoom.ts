@@ -52,15 +52,15 @@ function cutSegments(line: string | undefined, space: number): string | undefine
   return parts.join(" · ");
 }
 
-// PREP-26: the companion sits in the middle, so the actions have one side only: half of what the middle and the two ends leave, less the Call button.
+// PREP-26: the companion sits in the middle, so the actions have one side only: half of what the middle and the two ends leave, less the Call button and the room the shell takes there.
 const MIDDLE_PX = 200;
-const RESERVED_PX = 224;
-const PLAIN_ENDS_PX = 32;
+const RESERVED_PX = 100;
+const ENDS_PX = 32;
 const CALL_PX = 44;
 
 export function stackedRoom(width: number | null, present: readonly HeaderAction[], reserved: boolean, subline?: string): Pick<HeaderRoom, "inline" | "overflow" | "subline"> {
   const wanted = STAY_ORDER.filter((action) => present.includes(action));
-  const budget = width === null ? Infinity : (width - (reserved ? RESERVED_PX : PLAIN_ENDS_PX) - MIDDLE_PX) / 2 - CALL_PX;
+  const budget = width === null ? Infinity : (width - ENDS_PX - MIDDLE_PX) / 2 - CALL_PX - (reserved ? RESERVED_PX : 0);
   let used = MORE_PX;
   const inline: HeaderAction[] = [];
   for (const action of wanted) {
