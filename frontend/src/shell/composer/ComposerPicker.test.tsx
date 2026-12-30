@@ -108,6 +108,15 @@ describe("Auto picker", () => {
   });
 });
 
+describe("Picker position (K5)", () => {
+  test("the hook asks the kit to open the menu below the control, so it leaves the greeting uncovered", () => {
+    const seen: Array<string | undefined> = [];
+    function Probe() { seen.push((useComposerPickerProps(true, false) as { side?: string }).side); return null; }
+    renderWithQueryClient(<MemoryRouter><Probe /></MemoryRouter>);
+    expect(seen[seen.length - 1]).toBe("below");
+  });
+});
+
 describe("Picker label stays on one line (M2)", () => {
   test("the hook asks the kit to truncate and hands over the real label, with no non-breaking spaces or length cut", () => {
     const seen: Array<{ truncate?: boolean; label: string }> = [];

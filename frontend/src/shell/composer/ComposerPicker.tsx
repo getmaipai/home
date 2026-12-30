@@ -57,7 +57,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
   return {
     label, truncate: !belowInput, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
     // Wide rows, hung from the composer box; the locked sheet's one-line header already names the worker, so its detail title is left out.
-    menuWidth: "wide" as const, anchor: "composer" as const, hideTitle: locked,
+    menuWidth: "wide" as const, anchor: "composer" as const, side: "below" as const, hideTitle: locked,
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? (agents.find((a) => a.id === choice.agent)?.name ?? "") : "" } }) } : {}),
     groups: buildPickerGroups({
       codingOn, agents, usage, choice, chat,
