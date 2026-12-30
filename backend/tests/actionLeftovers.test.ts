@@ -1,5 +1,5 @@
-// Four faults left after the action-honesty work: the card's words, the reminder's task text, an unasked paragraph after a
-// confirmed write, and a messaging account that does not exist.
+// Faults left after the action-honesty work: the card's words, the reminder's task text, and an unasked paragraph after a
+// confirmed write.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -13,7 +13,6 @@ import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
 import { confirmWrites } from "@/lib/turnMachine/writeConfirm";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
-import { capabilityNote } from "@/lib/accounts/integrationReady";
 import { jobLabel } from "@/lib/alarmChat";
 import { withStub } from "./turnMachine/toolHarness";
 
@@ -58,9 +57,4 @@ for (const [label, said, expression, task] of cases) {
 test("after a card yes, only the receipt is said, whatever the judge makes of the model's extra words", async () => {
   const yes: ToolExecutionOutcome = { callId: "resumed:remind", packageId: "remind", args: { action: "create_reminder" }, status: "succeeded", result: { reply: { text: "I'll remind Nova." }, actions: [] } };
   expect(await confirmWrites("In other news, the markets rose today.", [yes], async () => '{"more": true}')).toBe("I'll remind Nova.");
-});
-
-test("the account note says no account adds texting or chat messages", () => {
-  const note = capabilityNote({ actor: { id: people.owner.id, role: "adult" }, band: "adult", surface: "chat", surfaceClass: "written", spoken: false, bare: false });
-  expect(note).toContain("Home cannot send texts or chat messages, and no account can be linked to add that.");
 });

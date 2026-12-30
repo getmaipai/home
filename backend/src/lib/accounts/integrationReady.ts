@@ -105,7 +105,7 @@ const WORDS: Record<IntegrationKind, { not_set_up: string; needs_reconnect: stri
 const NOT_CONNECTED_WORDS = "That account did not answer. Open Settings, Account, Connected accounts to reconnect it.";
 
 /** The one closing instruction of the capability note; fixed text, no dates, counts or randomness. */
-const NOTE_CLOSING = "If the request needs one of these, say in your own words that it is not set up, or that it expired and which account, point to Settings, Account, Connected accounts, never guess its content and never pretend to search it. Home cannot send texts or chat messages, and no account can be linked to add that.";
+const NOTE_CLOSING = "If the request needs one of these, say in your own words that it is not set up, or that it expired and which account, point to Settings, Account, Connected accounts, never guess its content and never pretend to search it.";
 
 /** Collapse all whitespace to single spaces, one line, capped. Used for stored account names so a label can never carry an instruction. */
 function sanitizeOneLine(text: string, max = 60): string {
