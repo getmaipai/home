@@ -24,7 +24,7 @@ import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypePar
 import { start as startProject } from "./runner";
 import { READ_ITEM_TOOL_ID, readItemToolSpec } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
-import { CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, changeVoiceToolSpec, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
+import { MAKE_INSPIRED_VOICE_TOOL_ID, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
@@ -66,7 +66,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   // WRITING-FORMATS-03: offered on a written, non-bare turn when an installed format fits the person's role (lib/writingFormats.ts).
   { id: WRITING_FORMAT_TOOL_ID, offer: { mode: "conditional", gate: "writingFormatAllowed", bench_row: "writing-format", priority: 3 }, spec: writingFormatToolSpec },
   fromRegistry("voiceover"),
-  { id: CHANGE_VOICE_TOOL_ID, offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "change-voice-tool", priority: 3 }, spec: changeVoiceToolSpec },
+  fromRegistry("change_voice"),
   // WRITE-PROMPT-CHAT-01: offered with the picture or video tool (gate: either is on); the newest tool, so it gives way first past the cap.
   { id: WRITE_PROMPT_TOOL_ID, offer: { mode: "conditional", gate: "mediaWriterAllowed", bench_row: "write-prompt-tool", priority: 4 }, spec: writePromptToolSpec },
   // VIDEO-FRAME-TO-PICTURE-01: the Home engine's native frame extraction tool shares the finished-video gate.

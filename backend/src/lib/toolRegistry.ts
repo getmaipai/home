@@ -8,7 +8,7 @@ import { runTaint } from "@/lib/accounts/taint";
 import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
 import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
-import { VOICEOVER_TOOL_ID, voiceoverToolSpec } from "@/lib/voiceTools";
+import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceoverToolSpec } from "@/lib/voiceTools";
 
 export interface RegisteredTool {
   name: string;
@@ -65,6 +65,14 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
     listSpec: voiceoverToolSpec,
     turnSpec: (state) => (state?.voiceoverAllowed ? voiceoverToolSpec() : null),
     offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "voiceover-tool", priority: 3 },
+    who: { roles: "any", flag: "voiceoverAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+  },
+  {
+    name: CHANGE_VOICE_TOOL_ID,
+    listSpec: changeVoiceToolSpec,
+    turnSpec: (state) => (state?.voiceoverAllowed ? changeVoiceToolSpec() : null),
+    offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "change-voice-tool", priority: 3 },
     who: { roles: "any", flag: "voiceoverAllowed" },
     access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
