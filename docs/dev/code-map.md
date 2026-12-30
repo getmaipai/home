@@ -2288,7 +2288,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/turnNext.ts` | isTypedRefusal, reportedServedModel, answeredByFor, conversationPersona, mentionedConversationPersona, runTurnNext |
 | `backend/src/lib/turnMachine/warmup.ts` | turnWarmupPrompt, turnWarmupRequest |
 | `backend/src/lib/turnMachine/whisperLine.ts` | WHISPER_LINE, WHISPER_MODE_LINE, whisperLineFor |
-| `backend/src/lib/turnMachine/writeConfirm.ts` | markRepeatedReceipt, confirmWrites |
+| `backend/src/lib/turnMachine/writeConfirm.ts` | confirmedReceipt, markRepeatedReceipt, confirmWrites |
 | `backend/src/lib/turnRequest.ts` | evidenceSchema, presentSchema, askAnswerSchema, parseTurnExtras, parseSourceDirection, turnRequestSchema |
 | `backend/src/lib/turnShape.ts` | buildTurnShape |
 | `backend/src/lib/turnShared.ts` | generatedCompanionPromptOn, validateTurnInput, judgeStatusAtInsert, deriveCrisisResources, identityLine, PRIVACY_SENTENCE |
