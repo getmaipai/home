@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T16:41:11.465Z",
-  "kitTag": "ui-v0.5.1059",
+  "generatedAt": "2026-12-30T17:15:01.177Z",
+  "kitTag": "ui-v0.5.1060",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -983,6 +983,14 @@
       "verdict": "wire-now",
       "verdictReason": "Selected for current Home UI adoption because the shipped Element fits a current or accepted Home feature.",
       "implemented": true
+    },
+    {
+      "file": "context-bar.tsx",
+      "name": "context-bar",
+      "group": "context",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1060; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "context-breakdown.tsx",
@@ -2236,6 +2244,14 @@
       "group": "thread",
       "verdict": "no-fit",
       "verdictReason": "Not an Element: kit documentation or data added in ui-v0.5.1054 (verdict set automatically by the pin).",
+      "implemented": false
+    },
+    {
+      "file": "thread-composer-under.css",
+      "name": "thread-composer-under",
+      "group": "thread",
+      "verdict": "no-fit",
+      "verdictReason": "Not an Element: kit documentation or data added in ui-v0.5.1060 (verdict set automatically by the pin).",
       "implemented": false
     },
     {

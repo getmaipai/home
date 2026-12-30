@@ -6011,6 +6011,40 @@
       "batch": null,
       "replacesHandBuilt": [],
       "realTurnToday": null
+    },
+    {
+      "file": "context-bar.tsx",
+      "name": "context-bar",
+      "group": "context",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1060; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "backendNeeded": null,
+      "effort": null,
+      "specTagNeeded": false,
+      "newDependency": false,
+      "bindings": [],
+      "size": "S",
+      "showcaseScenario": null,
+      "batch": null,
+      "replacesHandBuilt": [],
+      "realTurnToday": null
+    },
+    {
+      "file": "thread-composer-under.css",
+      "name": "thread-composer-under",
+      "group": "thread",
+      "verdict": "no-fit",
+      "verdictReason": "Not an Element: kit documentation or data added in ui-v0.5.1060 (verdict set automatically by the pin).",
+      "backendNeeded": null,
+      "effort": null,
+      "specTagNeeded": false,
+      "newDependency": false,
+      "bindings": [],
+      "size": "S",
+      "showcaseScenario": null,
+      "batch": null,
+      "replacesHandBuilt": [],
+      "realTurnToday": null
     }
   ]
 }
