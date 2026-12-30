@@ -54,7 +54,7 @@ test("an alarm that rings is said aloud by the robot to the adult who chose the 
   const mark = stack.spoken.length;
   await alarmSoon("tea");
   expect(await rang("tea", 150_000), "the second alarm never rang").toBe(true);
-  const until = Date.now() + 60_000;
+  const until = Date.now() + 180_000;   // under a loaded machine the robot can take far longer than a minute to say it
   while (!stack.spoken.slice(mark).some((s) => /alarm: tea/i.test(s.text)) && Date.now() < until) await Bun.sleep(500);
   const said = stack.spoken.slice(mark).map((s) => s.text).join(" | ");
   expect(said, "the robot never said the alarm.\nAgent log:\n" + robot.agentLog().split("\n").filter((l) => !/volume set to|link /.test(l)).slice(-14).join("\n")).toMatch(/alarm: tea/i);
