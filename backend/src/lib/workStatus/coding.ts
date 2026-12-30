@@ -2,6 +2,7 @@
 // facts the hub observed: a restore point, tests the hub ran, a push, a pull request, an Apply.
 import { WorkStatus } from "@maipai/spec/gen/ts/work-status.js";
 import { pendingRequestsFor } from "@/lib/codingBridge";
+import { childIdsOf } from "@/lib/codingChildLinks";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { codingSessionRefusal, getCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
@@ -16,6 +17,11 @@ const APPROVAL_LINES: Record<string, string> = { command: "Allow a command?", fi
 export const STALE_AFTER_CALLS = 12;
 
 export function codingStatus(person: PersonRow, id: string, read?: TaskRead): WorkStatus | null {
+  return statusOf(person, id, read);
+}
+
+/** One session read with its helpers. Helpers have none of their own (one level), so the recursion ends there. Nothing here is stored: the sums are made at read. */
+function statusOf(person: PersonRow, id: string, read: TaskRead | undefined): WorkStatus | null {
   if (codingSessionRefusal(person)) return null;
   const session = getCodingSession(person, id);
   if (!session) return null;
@@ -25,17 +31,26 @@ export function codingStatus(person: PersonRow, id: string, read?: TaskRead): Wo
   const events = listCodingEvents(person.id, id);
   const lastOf = (kind: string) => events.filter((event) => event.kind === kind).at(-1);
 
-  const needs: WorkStatus["needs_you"] = [
+  const helpers = childIdsOf(person.id, id).flatMap((childId) => statusOf(person, childId, undefined) ?? []);
+
+  const own: WorkStatus["needs_you"] = [
     ...pendingRequestsFor(person.id, id).map((ask) => ({ id: ask.request_id, line: APPROVAL_LINES[ask.effect] ?? "Allow what it asks to do?", ref, action: "show" as const })),
     ...parts.flatMap(({ part }) => (part.type === "question" && part.answered === undefined ? [{ id: part.request_id, line: clipLine(part.question, 300) || "A question for you", ref, action: "show" as const }] : [])),
     ...parts.flatMap(({ part }) => (part.type === "review" && part.done !== true ? [{ id: part.request_id, line: clipLine(part.summary, 300) || "A review for you", ref, action: "show" as const }] : [])),
   ];
+  // A helper's approval is answered on the parent's own card; its question and review are answered in the helper.
+  const needs: WorkStatus["needs_you"] = [...own];
+  for (const item of helpers.flatMap((helper) => helper.needs_you)) {
+    const held = needs.findIndex((mine) => mine.id === item.id);
+    if (held >= 0) needs[held] = { ...needs[held]!, ref: item.ref };
+    else needs.push({ ...item, action: "open" });
+  }
 
   const plan = session.plan ?? null;
   const items = plan?.items ?? [];
   const steps = new Map<string, number>();
   for (const { part } of parts) if (part.type === "tool" && part.task_id) steps.set(part.task_id, (steps.get(part.task_id) ?? 0) + 1);
-  const tasks: WorkStatus["tasks"] = items.map((item) => ({ id: item.id, text: item.text, state: item.state, steps: steps.get(item.id) ?? 0, helper: null, ...(item.about ? { about: item.about } : {}), ...(item.group ? { group: item.group } : {}) }));
+  const tasks: WorkStatus["tasks"] = items.map((item) => ({ id: item.id, text: item.text, state: item.state, steps: steps.get(item.id) ?? 0, helper: item.assignee_session_id ? { kind: "coding", id: item.assignee_session_id } : null, ...(item.about ? { about: item.about } : {}), ...(item.group ? { group: item.group } : {}) }));
   const done = items.filter((item) => item.state === "done").length;
   const stale = !!plan && done < items.length && plan.tool_calls_since_update >= STALE_AFTER_CALLS;
 
@@ -69,17 +84,19 @@ export function codingStatus(person: PersonRow, id: string, read?: TaskRead): Wo
       : null);
 
   const goal = session.goal ?? (session.title ? { text: clipLine(session.title, 120), source: "title" as const } : null);
-  const progress = items.length ? { done, total: items.length } : null;
+  const ownProgress = items.length ? { done, total: items.length } : null;
+  const planned = [ownProgress, ...helpers.map((helper) => helper.own_progress)].filter((p) => p !== null);
+  const progress = planned.length ? planned.reduce((sum, p) => ({ done: sum.done + p.done, total: sum.total + p.total }), { done: 0, total: 0 }) : null;
   return WorkStatus.parse({
     ref,
     goal: goal && messages.length ? { text: goal.text, source: goal.source, ...("about" in goal && goal.about ? { about: goal.about } : {}) } : null,
     state,
     line,
     progress: progress ? { ...progress, stale } : null,
-    own_progress: progress,
+    own_progress: ownProgress,
     needs_you: needs,
     ...pageTasks(tasks, read),
-    helpers: [],
+    helpers: helpers.map((helper) => ({ ref: helper.ref, title: clipLine(getCodingSession(person, helper.ref.id)?.title ?? "", 120) || "A helper", state: helper.state, line: helper.line, progress: helper.progress, ...(helper.goal?.about ? { about: helper.goal.about } : {}) })),
     results,
     claim_gap: claimGap,
     provenance: "Read from the coding session",

@@ -922,7 +922,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personHomeRoot, personAgentEnv, disconnectPersonLogin, personHomeFor |
 | `backend/src/lib/codingPi.ts` | MAX_ARG_CHARS, MAX_APPROVAL_ASKS, MAX_UNATTENDED_APPROVAL_ASKS, SANDBOX_PROMPT, PROJECT_FILE_CAP, MAX_TEST_FIX_ROUNDS |
 | `backend/src/lib/codingPiLaunch.ts` | PI_EXTENSION, piArgv, PI_EXTENSION_FILES |
-| `backend/src/lib/codingPlan.ts` | acceptPlan, clearRunningPlanItems, currentPlanTaskId |
+| `backend/src/lib/codingPlan.ts` | acceptPlan, assignPlanItem, clearRunningPlanItems, currentPlanTaskId |
 | `backend/src/lib/codingProjectGit.ts` | ProjectGitError, validBranch, CHECKPOINT_REF_PREFIX, git, isRepoRoot, hasCommits |
 | `backend/src/lib/codingProjectKey.ts` | projectKeyOf |
 | `backend/src/lib/codingProjectNotes.ts` | NOTE_MAX, NOTE_LABEL, saveProjectNote, getProjectNote, undoProjectNote, removeProjectNote |

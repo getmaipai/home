@@ -50,6 +50,13 @@ export function acceptPlan(sessionId: string, entries: readonly PlanEntry[], sou
   return plan;
 }
 
+/** A task was handed to a helper: it shows the helper's word and stays the parent's task. Its state does not change. */
+export function assignPlanItem(sessionId: string, itemId: string, helperSessionId: string): void {
+  const plan = planOf(sessionId)?.plan;
+  if (!plan?.items.some((item) => item.id === itemId)) return;
+  write(sessionId, { ...plan, rev: plan.rev + 1, updated_at: new Date().toISOString(), hlc: nextHlc(), items: plan.items.map((item) => (item.id === itemId ? { ...item, assignee_session_id: helperSessionId } : item)) });
+}
+
 /** Turn end, Stop, the watchdog and startup: nothing is running, so an item that says so goes back to pending. */
 export function clearRunningPlanItems(sessionId: string): void {
   const plan = planOf(sessionId)?.plan;

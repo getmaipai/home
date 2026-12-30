@@ -14,6 +14,7 @@ import { codingProjects, codingSessions } from "@/db/schema";
 import { CodingSessionError, createCodingSession, getCodingSession, getSessionRow, markSessionDeleted, requireCodingAccess, type CodingSessionWire } from "@/lib/codingSessions";
 import { isSessionTainted, markSessionTainted } from "@/lib/codingBridge";
 import { stopCountOf } from "@/lib/codingLocalChildren";
+import { assignPlanItem, currentPlanTaskId } from "@/lib/codingPlan";
 import { childAggregates, childIdsOf } from "@/lib/codingChildLinks";
 import { createWorktree, removeWorktreeFor, type WorktreeWire } from "@/lib/codingProjects";
 import { submitTurn } from "@/lib/codingTurns";
@@ -50,6 +51,8 @@ export const SpawnChildInput = z.object({
   effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
   /** delegate: part of the work. review: a read-only check of the parent's changes. (helper is the worker's own sub-agent, never started here.) */
   kind: z.enum(["delegate", "review"]).default("delegate"),
+  /** PREP-31: the parent's plan item this helper takes on. */
+  task_id: z.string().max(80).optional(),
 }).strict();
 export type SpawnChildInput = z.input<typeof SpawnChildInput>;
 
@@ -93,6 +96,9 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
   }
   if (isSessionTainted(parent.id)) markSessionTainted(child.id); // a brief written after reading outside content carries that with it
   try {
+    // PREP-31: the helper takes on the plan item its call names; an agent that knows no ids hands over the one it was working on.
+    const taskId = body.task_id ?? (opts.via === "agent" ? currentPlanTaskId(parentId) : null);
+    if (taskId) assignPlanItem(parentId, taskId, child.id);
     const turn = submitTurn(person, child.id, body.brief);
     appendLogLine(`coding child_spawned parent=${parent.id} child=${child.id} via=${opts.via ?? "person"}`);
     return { child: getCodingSession(person, child.id) ?? child, turn_id: turn.turn_id, worktree, worktree_error: worktreeError };
