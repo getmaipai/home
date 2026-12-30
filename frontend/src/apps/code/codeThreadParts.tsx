@@ -9,7 +9,10 @@ import { InlineDiff } from "@maipai/ui/src/elements/inline-diff";
 import { CompanionAvatar } from "@maipai/ui/src/elements/companion-avatar";
 import { Button } from "@maipai/ui/src/ui/button";
 import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
-import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { ErrorState } from "@maipai/ui/src/elements/error-state";
+import { ToolFallback } from "@maipai/ui/src/elements/tool-fallback.aui";
+import { EmptyState, EmptyStateGreeting } from "@maipai/ui/src/elements/empty-state";
+import { starterGreeting } from "@/apps/chat/starterGreeting";
 import { useCompanionAvatar } from "@/apps/chat/useCompanionAvatar";
 import { getIcon } from "@maipai/ui/src/icons";
 import { workerIconOfKind } from "@/shell/composer/workerIcons";
@@ -36,22 +39,44 @@ export function toolBurstNode(tools: readonly { name: string; summary: string; f
   const burst = <ToolGroup variant="burst" items={items} />;
   const failed = items.filter((i) => i.state === "failed");
   if (failed.length === 0) return burst;
-  // I11, something-happened level: a failed step is a red card (the kit's problem level) with its icon; the burst stays under it for the list and the output.
+  // I11, something-happened level: a failed step is said in the kit's one error line, as chat says it; the burst stays under it for the list and the output.
   const commands = failed.every((i) => i.kind === "command");
   const title = commands
     ? failed.length === 1 ? i18n._({ id: "A command failed", message: "A command failed" }) : i18n._({ id: "{n} commands failed", message: "{n} commands failed", values: { n: failed.length } })
     : failed.length === 1 ? i18n._({ id: "A step failed", message: "A step failed" }) : i18n._({ id: "{n} steps failed", message: "{n} steps failed", values: { n: failed.length } });
   return <div data-slot="code-tool-failed" className="flex flex-col gap-1">
-    <StatusCard kind="problem" icon={<AlertIcon aria-hidden className="size-6" />} title={title} line={failed.map((i) => i.label).join(", ")} />
+    <ErrorState layout="inline" retrying={false} title={title} detail={failed.map((i) => i.label).join(", ")} />
     {burst}
   </div>;
 }
 
-const AlertIcon = getIcon("circle-alert");
-
-/** The red "The agent stopped" card, with its icon (the kit leaves the lead empty without one). */
+/** "The agent stopped", in the kit's error line with the same action (Resume or Retry). */
 export function agentStoppedNode(line: string, action: { label: string; onSelect: () => void } | undefined): ReactNode {
-  return <StatusCard kind="problem" icon={<AlertIcon aria-hidden className="size-6" />} title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={line} {...(action ? { action } : {})} />;
+  return <ErrorState layout="inline" retrying={false} title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} detail={line} {...(action ? { onRetry: action.onSelect, retryLabel: action.label } : {})} />;
+}
+
+/** One step as chat's quiet tool row: the kit's glyph for its kind and the step's own words. With more to read it opens. */
+export function codeStepRow(kind: string, label: string, body?: ReactNode, failed?: boolean): ReactNode {
+  const status = failed ? { type: "incomplete" as const, reason: "error" as const } : undefined;
+  if (body === undefined) return <ToolFallback.Trigger variant="row" toolName={kind} label={label} expandable={false} {...(status ? { status } : {})} />;
+  return <ToolFallback.Root data-testid={`code-step-${kind}`}>
+    <ToolFallback.Trigger variant="row" toolName={kind} label={label} {...(status ? { status } : {})} />
+    <ToolFallback.Content>{body}</ToolFallback.Content>
+  </ToolFallback.Root>;
+}
+
+/** An empty coding thread greets as an empty chat does (the lines are English only, so other languages keep the plain ask). */
+export function CodeWelcome({ name, hour, pick }: { name?: string | undefined; hour: number; pick: number }) {
+  const ask = i18n._({ id: "Tell the agent what to do.", message: "Tell the agent what to do." });
+  const greeting = name !== undefined && i18n.locale.startsWith("en") ? starterGreeting(name, hour, pick) : undefined;
+  // The same shape as chat's welcome slot: the greeting, then room before the composer.
+  return <>
+    <EmptyState>
+      <EmptyStateGreeting size="lg" className="text-title text-foreground">{greeting ?? ask}</EmptyStateGreeting>
+      {greeting === undefined ? null : <p className="text-center text-supporting text-muted-foreground">{ask}</p>}
+    </EmptyState>
+    <div aria-hidden className="h-8" />
+  </>;
 }
 
 /** The ToolGroup slot of the thread: reads its own calls from the message and draws the burst; the full output stays one fold away. */
@@ -67,9 +92,9 @@ export function CodeToolGroup({ group, children }: { group: { indices: readonly 
   </div>;
 }
 
-/** The running line under the thread while the agent works: glyph, the stage word and a ticking timer. */
+/** The running line under the thread while the agent works, drawn as chat draws its own: the ring, the stage word and a ticking timer. */
 export function runningNode(label: string, startedAt?: number, action?: string): ReactNode {
-  return <RunningLine word={label} {...(action ? { action } : {})} {...(startedAt !== undefined ? { startedAt } : {})} />;
+  return <RunningLine tone="accent" glyph="ring" announce={i18n._({ id: "Working…", message: "Working…" })} word={label} {...(action ? { action } : {})} {...(startedAt !== undefined ? { startedAt } : {})} />;
 }
 
 /** The session's one quiet activity fact (Working 1:53, or turns, tokens and when it was last active). It lives in a status row, never as a line in the footer's middle and never floating. */

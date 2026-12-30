@@ -1,15 +1,4 @@
 {
-  "apps/chat/chatDateDivider.tsx": {
-    "DayDivider": {
-      "tokens": [
-        "max-w-xs",
-        "mx-auto",
-        "w-full"
-      ],
-      "ed": "ED-035",
-      "reason": "NO REASON: to be removed (cleanup item 6, chat className overrides)."
-    }
-  },
   "apps/chat/chatHeaderBar.tsx": {
     "Input": {
       "tokens": [

@@ -1,6 +1,6 @@
 // Thread body gaps S5, S7, S8, S9, S13: what the live Code thread draws for the activity line, command notices, unknown parts, compaction and a timed-out ask.
 import { afterEach, expect, test } from "bun:test";
-import { act, cleanup, waitFor as baseWait } from "@testing-library/react";
+import { act, cleanup, waitFor as baseWait, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { CodeThread, type CodeThreadState } from "./CodeThread";
@@ -50,16 +50,17 @@ test("S7 a compact asked for another session is ignored", async () => {
 test("S9 a compaction part is its own quiet line with the summary one click away", async () => {
   const view = render([msg(1, [{ type: "tool", tool: "read", status: "done", summary: "a.txt" }, { type: "compaction", label: "x", text: "We fixed the sensor and left two notes.", keep_from_seq: 1 }, { type: "tool", tool: "read", status: "done", summary: "b.txt" }])]);
   await waitFor(() => expect(view.getByText("Conversation compacted")).toBeTruthy());
-  const summary = view.getByText("Conversation compacted").closest("details");
-  expect(summary).not.toBeNull();
-  expect(summary!.textContent).toContain("We fixed the sensor and left two notes.");
+  const row = view.getByText("Conversation compacted").closest("button")!;
+  expect(row.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(row);
+  await waitFor(() => expect(view.getByText("We fixed the sensor and left two notes.")).toBeTruthy());
 });
 
 test("S8 an unknown part kind is a collapsed Details row with its kind, and does not crash", async () => {
   const part = { type: "mystery_kind", note: "later" } as unknown as CodePart;
   const view = render([msg(1, [{ type: "text", text: "Before." }, part])]);
   await waitFor(() => expect(view.getByText("Details: mystery kind")).toBeTruthy());
-  expect(view.getByText("Details: mystery kind").closest("details")?.hasAttribute("open")).toBe(false);
+  expect(view.getByText("Details: mystery kind").closest("button")?.getAttribute("aria-expanded")).toBe("false");
   await waitFor(() => expect(view.getByText("Before.")).toBeTruthy());
 });
 
@@ -94,7 +95,6 @@ test("S13 a timed-out ask says nobody answered, and a real no still says you sai
 test("a plan line reads at the thread's own size, in the UI face", async () => {
   const view = render([msg(1, [{ type: "text", text: "Looking." }, { type: "plan", items: [{ text: "a", done: true }, { text: "b", done: false }] }])]);
   const line = await waitFor(() => view.getByText("Plan updated: 1 of 2 steps done."));
-  expect(line.className).toContain("text-supporting");
-  expect(line.className).not.toContain("text-body");
+  expect(line.closest("[data-slot=tool-fallback-trigger]")?.getAttribute("data-variant")).toBe("row");
   expect(line.className).not.toContain("font-mono");
 });

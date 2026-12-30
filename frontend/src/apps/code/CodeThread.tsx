@@ -52,7 +52,7 @@ import { setPick } from "@/shell/composer/composerPick";
 import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
-import { ActivityFact, StatusLevelDot, agentStoppedNode, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, AttachedTurn, fileDiffNode, runningNode, workerWords } from "./codeThreadParts";
+import { ActivityFact, StatusLevelDot, agentStoppedNode, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, AttachedTurn, fileDiffNode, runningNode, workerWords, codeStepRow, CodeWelcome } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
@@ -277,14 +277,17 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "attached": return <AttachedTurn agent={workerWords(s.session.agent_kind)} project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</AttachedTurn>;
     case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
     case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
-    case "read": case "fetch": return <p className="truncate font-mono text-supporting text-muted-foreground">{String(args.summary ?? "")}</p>;
-    case "search": return <p className="break-words text-supporting text-muted-foreground">{i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } })}</p>;
-    case "subagent": return <div className="text-supporting text-muted-foreground"><p className="whitespace-pre-wrap break-words">{String(args.task ?? "")}</p><p>{Number(args.steps ?? 0) === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps: Number(args.steps ?? 0) } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>;
-    case "plan": return <p className="text-supporting text-muted-foreground">{i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } })}</p>;
+    case "read": case "fetch": return codeStepRow(name, String(args.summary ?? ""));
+    case "search": return codeStepRow(name, i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } }));
+    case "subagent": {
+      const steps = Number(args.steps ?? 0);
+      return codeStepRow("agent", String(args.task ?? ""), <div className="text-supporting text-muted-foreground"><p>{steps === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>, args.ok === false);
+    }
+    case "plan": return codeStepRow("plan", i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } }));
     // S9: its own quiet line (never folded into a tool burst); the summary the agent kept opens on a click.
-    case "compaction": return <details data-slot="code-compaction" className="text-body text-muted-foreground"><summary>{i18n._({ id: "Conversation compacted", message: "Conversation compacted" })}</summary><p className="whitespace-pre-wrap">{String(args.text ?? "") || String(args.label ?? "")}</p></details>;
+    case "compaction": return codeStepRow("compaction", i18n._({ id: "Conversation compacted", message: "Conversation compacted" }), <p className="whitespace-pre-wrap text-supporting text-muted-foreground">{String(args.text ?? "") || String(args.label ?? "")}</p>);
     // S8: a part kind this screen has no card for.
-    case "details": return <details data-slot="code-details" className="text-body text-muted-foreground"><summary>{i18n._({ id: "Details: {kind}", message: "Details: {kind}", values: { kind: String(args.kind ?? "").replace(/_/g, " ") } })}</summary><pre className="whitespace-pre-wrap break-words text-supporting">{String(args.body ?? "")}</pre></details>;
+    case "details": return codeStepRow("details", i18n._({ id: "Details: {kind}", message: "Details: {kind}", values: { kind: String(args.kind ?? "").replace(/_/g, " ") } }), <pre className="whitespace-pre-wrap break-words text-supporting text-muted-foreground">{String(args.body ?? "")}</pre>);
     case "approval": {
       const words = approvalWords(String(args.effect ?? ""));
       const status = String(result?.status ?? "pending");
@@ -321,7 +324,11 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
 
 const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => { const s = useState_(); return <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, s)}</>; };
 const AuthorMarkSlot = () => { const s = useState_(); return <CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} {...(s.session.agent_kind ? { agentKind: s.session.agent_kind } : {})} />; };
-const Welcome = () => <p className="p-6 text-center text-body text-muted-foreground">{i18n._({ id: "Nothing yet. Tell the agent what to do.", message: "Nothing yet. Tell the agent what to do." })}</p>;
+const Welcome = () => {
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
+  const [pick] = useState(() => Math.random());
+  return <CodeWelcome name={me.data?.display_name} hour={new Date().getHours()} pick={pick} />;
+};
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
 const Queue = () => {
