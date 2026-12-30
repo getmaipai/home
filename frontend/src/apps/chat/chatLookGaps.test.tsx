@@ -22,14 +22,14 @@ describe("chat look: the last three gaps", () => {
     expect(THREAD_SLOTS.userBubble).toBe("accent");
   });
 
-  test("the composer is 56px high with 36px controls and a 10px inset", () => {
+  test("the composer is 42px high with 28px controls, 26px Send and an 8px inset", () => {
     const block = tokens.slice(tokens.indexOf('[data-slot="chat-pane"] {\n  --composer-compact-row-height'));
     const desktop = block.slice(0, block.indexOf("}"));
-    expect(desktop).toContain("--composer-compact-row-height: 3.5rem;");
-    expect(desktop).toContain("--composer-compact-control-size: 36px;");
-    expect(desktop).toContain("--composer-compact-send-size: 36px;");
-    expect(desktop).toContain("--composer-compact-inset-start: 10px;");
-    expect(desktop).toContain("--composer-compact-inset-end: 10px;");
+    expect(desktop).toContain("--composer-compact-row-height: 2.625rem;");
+    expect(desktop).toContain("--composer-compact-control-size: 28px;");
+    expect(desktop).toContain("--composer-compact-send-size: 26px;");
+    expect(desktop).toContain("--composer-compact-inset-start: 8px;");
+    expect(desktop).toContain("--composer-compact-inset-end: 8px;");
   });
 
   test("while the working line shows there are no typing dots, and the line keeps the topic mark", async () => {

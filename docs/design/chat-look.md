@@ -6,7 +6,7 @@ status: proposed
 date: 2026-12-29
 ---
 
-The chat becomes a calm, warm transcript with a centered reading column, a one-row composer, a live working line, folded steps, request cards and a session list. It is built from kit Elements and skin tokens, desktop first, without changing what chat does.
+The chat becomes a calm, warm transcript with a centered reading column, a one-row input box with a row of controls under it, a live working line, folded steps, request cards and a session list. It is built from kit Elements and skin tokens, desktop first, without changing what chat does.
 
 ## Scope
 
@@ -41,7 +41,7 @@ A kit skin scoped to the chat holds these, so the rest of Home is unchanged (RUL
 | Hairline | text at 10% | #FFECD7 at 10% |
 | Border | #F0E2D2 | #3A2F26 |
 
-The user bubble is derived from the page color: a step toward the ink in the accent hue, at 5.5:1 contrast or better. Cards keep the kit's own card surface, edge and shadow, with a 22 px radius; frosted panels and their own shadow are not part of this design. The bubble radius is 22 with an 8 px tail corner; the one-row composer is a capsule and the taller box is 24.
+The user bubble is derived from the page color: a step toward the ink in the accent hue, at 5.5:1 contrast or better. Cards keep the kit's own card surface, edge and shadow, with a 22 px radius; frosted panels and their own shadow are not part of this design. The bubble radius is 22 with an 8 px tail corner; the one-row input box has a 14 px radius and the taller Picture or Video box is 24.
 
 Durations are 150, 200, 260 and 300 ms. Entering uses `cubic-bezier(.215,.61,.355,1)`, leaving `(.55,.055,.675,.19)`, moving `(.645,.045,.355,1)`.
 
@@ -72,7 +72,7 @@ The look is the `console` look in the kit's `tokens.css`. It applies while the c
 | Hairline; border | `--hairline`; `--border`, `--input` |
 | Danger; waiting | `--destructive`; `--status-attention-ink` |
 | Rounded face | `--font-sans` |
-| Card radius; composer box; one-row capsule | `--radius-card`; `--composer-radius`, `--composer-unified-radius`; `--composer-compact-radius` |
+| Card radius; composer box; one-row box | `--radius-card`; `--composer-radius`, `--composer-unified-radius`; `--composer-compact-radius` |
 | Message size and line height | `--aui-message-font-size`, `--aui-message-line-height` |
 | Durations 150, 200, 260, 300 ms | `--motion-duration-quick`, `-base`, `-move`, `-slow` |
 | Enter, leave, move curves | `--motion-ease-enter`, `-leave`, `-move` |
@@ -96,7 +96,8 @@ Each part uses the kit Element named. "Gap" is a prop or variant to add in `comm
 | Working line | Mark, word, elapsed time in a fixed slot, running step | `running-line`, `activity-glyph`, `thinking-indicator` | Word rotation and time props gap |
 | Question card | Numbered option tiles, at least 44 px | `question-flow`, `option-list` | Skin |
 | Approval card | Command block, two equal buttons, deny with a reason | `approval-card` | Skin |
-| Composer | One row: add, field 1 to 6 lines, mic, send or stop; capsule | `composer` | Disc controls |
+| Composer | One row: add, field 1 to 6 lines, mic, voice, send or stop; 42 px box | `composer` | `composerUnderRow`, disc controls |
+| Row under the box | Left: project folder, then where it runs ("Home"). Right: model and effort, permissions, context bar | `composer`, `composer-agent-picker`, `context-bar` | `composerContext` |
 | Attachments | 56 px tiles, progress veil, failed mark | `composer-attachments`, `attachment` | Skin |
 | Dictation | Box morphs to transcript, waveform, cancel, stop, send | `composer-voice` | Waveform size gap |
 | Command and mention list | Above the box, about 5 rows | `composer-trigger-popover` | Skin |
@@ -154,7 +155,11 @@ None. Every part above is a kit Element, a prop or a variant.
 - Diffs: `inline-diff` `wrap` (`code-diff` already had it).
 - Jump to latest: the kit button fades in and out (it used to appear at once). Home's reserved row follows the follow-up chips down.
 
-- Composer buttons: `Thread` `composerControls="disc"`, because the default Add and mic are bare glyphs. One row is a capsule (`--composer-compact-radius`); the taller new-chat box takes `--composer-unified-radius`.
+- Composer buttons: `Thread` `composerControls="disc"`, because the default Add and mic are bare glyphs. The one-row box takes `--composer-compact-radius`; a Picture or Video box takes `--composer-unified-radius`.
+
+## Box and row (wide screens)
+
+The box holds only add, the text, mic, voice and send. It is 42 px high with 14 px text, 16 px icons, a 26 px send and a 14 px radius. The row under it has no box: 13 px text, 15 px icons, 8 px above, 14 px between items. The context bar is about 24 by 10 px; hover or focus says "Context 100.5K / 400K (25%)" directly above it, right aligned. Status sentences sit in one slim line above the box and take no room when there is nothing to say. A plain chat has no folder, permission modes or context figure, so those are absent. A phone keeps its own box and 44 px targets.
 - Status line: `status-footer` `variant="line"`, a dot-separated footnote with no rule or meter.
 - Thought line: the step count is `thoughtProcessLabel`'s second argument.
 - List sections: `thread-list` row `section`, because the list grouped only by day.
@@ -164,7 +169,7 @@ None. Every part above is a kit Element, a prop or a variant.
 - Section line: `DayDivider` `variant="plain"`, the label alone, at the start of a chat, on a new day and after an hour away. The default draws two hairlines.
 - Finished session: the row mark `done` in the success color, read out as "Done". A plain chat has no finished state.
 
-Not matched: an agents section (no chat row carries an agent kind apart from coding), a role label (a part a role may not use is absent), the 56 px bar, 36 px buttons and 17 px field (the owner's smaller composer sizes, COMPOSER-SIZE-01, stay), the running step's file or command, and the typing bubble beside the working line. Media cards use the kit's job, image, video and music Elements on the skin's card.
+Not matched: an agents section (no chat row carries an agent kind apart from coding), a role label (a part a role may not use is absent), the 56 px bar, 36 px buttons and 17 px field (the owner's smaller composer sizes above stay), the running step's file or command, and the typing bubble beside the working line. Media cards use the kit's job, image, video and music Elements on the skin's card.
 
 ## Open decision
 

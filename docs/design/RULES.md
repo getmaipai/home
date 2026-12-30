@@ -546,8 +546,8 @@ S2. **Each app area emulates its native app.** Everything to the right of
     the rail looks and feels like the app it copies, with that app's own
     layout intact: chat is a quiet working transcript, with its own
     conversation list, slim title bar, centered reading column, one-row
-    composer and live working line, as [chat-look.md](chat-look.md) sets
-    it out; video is YouTube's; and so on. Only the rail is ours. Parts are kit
+    input box with a row of controls under it, and live working line, as
+    [chat-look.md](chat-look.md) sets it out; video is YouTube's; and so on. Only the rail is ours. Parts are kit
     Elements and shipped primitives, restyled by tokens only (rule 9).
     Owner-approved 2026-11-11 (his words: "this look and feel needs to
     carry across every screen - home page, weather, settings, etc. we

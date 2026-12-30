@@ -202,7 +202,7 @@ describe("the Code app page", () => {
     open("/apps/code/csess-abc123");
     await waitFor(() => expect(document.querySelector('[data-slot="aui_composer-shell"]')).toBeTruthy());
     await waitFor(() => expect(document.querySelector('button[aria-label^="Level"]')).toBeTruthy());
-    await waitFor(() => expect(document.querySelector('[data-slot="code-context"]')?.getAttribute("title")).toBe("52K of 64K tokens used"));
+    await waitFor(() => expect(document.querySelector('[data-slot="context-bar"]')?.getAttribute("aria-label")).toBe("Context 52K / 64K (81%)"));
     expect(document.querySelector('[data-slot="composer-mode-pill"]')!.textContent).toContain("Asks first");
     expect(document.querySelector('[data-slot="composer-input"], textarea.aui-composer-input')).toBeTruthy();
     // CODE-UI-04: the Stack's name for the running model sits beside the context figure.
@@ -214,7 +214,7 @@ describe("the Code app page", () => {
     expect(left.querySelector('[data-slot="code-computer"]')?.textContent).toBe("rover");
     expect(left.querySelector('[data-slot="code-branch"]')?.textContent).toBe("maipai/fix");
     const right = row.querySelector('[data-slot="aui_composer-footer-end"]')!;
-    expect([...right.querySelectorAll('[data-slot="code-model"], [data-slot="composer-quality"], [data-slot="composer-mode-pill"], [data-slot="code-context"]')].map((el) => el.getAttribute("data-slot"))).toEqual(["code-model", "composer-quality", "composer-mode-pill", "code-context"]);
+    expect([...right.querySelectorAll('[data-slot="code-model"], [data-slot="composer-quality"], [data-slot="composer-mode-pill"], [data-slot="context-bar"]')].map((el) => el.getAttribute("data-slot"))).toEqual(["code-model", "composer-quality", "composer-mode-pill", "context-bar"]);
   });
 
   test("the composer has Chat's density, with the mode, level and context ring in the footer row below it, not in the pill", async () => {

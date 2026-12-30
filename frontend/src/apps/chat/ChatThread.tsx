@@ -1,3 +1,6 @@
+import { ComposerExtraControls } from "./chatThreadSlots";
+import { ComposerRowPicker } from "@/shell/composer/ComposerSlot";
+import { RunsOnFacts } from "@/apps/code/CodeThread";
 import { useChatDraft } from "./chatDrafts";
 import { useJumpOffset } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
@@ -88,6 +91,9 @@ const BoundToolFallbackGuard: ToolCallMessagePartComponent = (props) => {
 const OPENING_HOLD_MS = 15_000;
 
 let lastWrittenWarmAt = 0;
+
+/** PREP-21: where a plain chat runs: this Home. A plain chat has no project folder to name. */
+const ChatWhere = () => <RunsOnFacts computer={i18n._({ id: "Home", message: "Home" })} />;
 
 export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", originNonce = 0, pageSlots, projectFolderId, focusKey, viewerIsOwner = true }: {
   /** Who is typing: keeps a half-written message per person and chat. */
@@ -379,9 +385,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const roomyComposer = composerModes !== undefined && ((pickedKitMode?.references?.length ?? 0) > 0 || Boolean(pickedKitMode?.presets));
   // CHAT-18: older turns of a long chat (the kit's "Show earlier messages", pressed on reaching the top).
   const isStreaming = useAuiState((s) => s.thread.isRunning);
-  // The New screen: a taller box with its controls on a bottom row (the kit's unified panel); once a message is sent it is the slim row.
-  const threadIsEmpty = useAuiState((s) => s.thread.isEmpty);
-  // PH3: a phone keeps the one-row rounded box on New too; only a wider screen gets the taller unified box.
+  // PH3: a phone keeps its own one-row box; the row under the box is the wide screens'.
   const phoneBox = useIsPhoneLayout();
   const rebuildThread = useCallback(() => aui.threads.reloadMainThread(), [aui]);
   const earlier = useEarlierMessages(mainRemoteId, rootRef, isStreaming, originMessages.length, rebuildThread);
@@ -453,7 +457,9 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             ...(thinkingModeVisible || codingOn ? { ComposerExtraEnd: MODEL_TRAILING_SLOT } : {}),
             ...(composerModes ? { composerModes } : {}),
             ...pageSlots,
-            ...(roomyComposer || (composerModes && threadIsEmpty && !phoneBox) ? { composerDensity: undefined } : {}),
+            ...(roomyComposer ? { composerDensity: undefined } : {}),
+            // PREP-21: on a wide screen every chooser sits in the row under the box, and the box keeps Add, the text, mic, voice and Send.
+            ...(phoneBox ? {} : { composerUnderRow: true, ComposerFooterStart: ChatWhere, ComposerExtraEnd: ComposerExtraControls, ...(thinkingModeVisible || codingOn ? { ComposerFooterLead: ComposerRowPicker } : {}) }),
           }}
         />
         </ComposerModeOverrideContext.Provider>

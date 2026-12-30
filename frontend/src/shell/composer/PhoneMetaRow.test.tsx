@@ -145,36 +145,12 @@ describe("ChatWorkspaceFooter on a phone", () => {
     expect(view.container.querySelector("[data-slot=phone-meta-row]")).toBeNull();
     expect(view.container.querySelector("[data-slot=status-footer]")).toBeNull();
   });
-  test("desktop keeps the status footer", async () => {
+  test("PREP-21: desktop draws no strip under the composer; the composer's own row holds the facts", async () => {
     const view = mount(true, false);
-    await waitFor(() => expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull());
+    await waitFor(() => expect(view.container.querySelector("[data-slot=chat-workspace-footer]")).not.toBeNull());
+    expect(view.container.querySelector("[data-slot=status-footer]")).toBeNull();
     expect(view.container.querySelector("[data-slot=phone-meta-row]")).toBeNull();
-  });
-  test("N3: desktop shows the mode once at most: neither a mode line above the footer nor a permission fact inside it (the composer's own pill owns it)", async () => {
-    const view = mount(true, false);
-    await waitFor(() => expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull());
-    expect(view.container.querySelector("[data-slot=chat-workspace-mode]")).toBeNull();
-    expect(view.container.querySelector("[data-slot=status-footer] [data-fact=permission]")).toBeNull();
     expect(view.container.textContent ?? "").not.toContain("Asks first");
-  });
-});
-
-describe("ChatWorkspaceFooter on desktop", () => {
-  test("neither a coding nor a coding-off person gets a mode control here (the composer's pill is the one)", async () => {
-    const person = { id: "p1" } as unknown as Roster;
-    codeApi.view = (async () => ({ session: { id: "s1", mode: "ask", changes: { files: 3, additions: 1, deletions: 0 }, repo: { kind: "hub_folder", path: "projects/bramble-notes" }, agent_kind: "codex" } })) as never;
-    codeApi.context = (async () => ({ used_tokens: 10, window_tokens: 100, source: "engine" })) as never;
-    for (const allowed of [true, false]) {
-      window.matchMedia = media(false);
-      api.codingAccess = (async () => ({ allowed, can_create: allowed })) as never;
-      setChatWorkspace("s1", "c1");
-      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      const view = render(<QueryClientProvider client={client}><WakeWordPersonContext.Provider value={person}><ChatAgeBandContext.Provider value="adult"><ChatWorkspaceFooter /></ChatAgeBandContext.Provider></WakeWordPersonContext.Provider></QueryClientProvider>);
-      await waitFor(() => expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull());
-      await new Promise((resolve) => setTimeout(resolve, 30));
-      expect(view.queryByRole("button", { name: /session mode/i })).toBeNull();
-      cleanup();
-    }
   });
 });
 

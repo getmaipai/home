@@ -186,19 +186,29 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
  * the kit's compact density (`composerDensity: "compact"` in
  * apps/chat/elementBindings.ts, ui-v0.5.114): row height, control sizes,
  * insets, radius, 48px hit areas and the wrapped-text row all live in the
- * kit. Home only sets the tokens the kit reads. PREP-13 (owner, 2026-12-30):
- * a 56px row with 36px controls and Send, 10px side insets, 16px text. */
+ * kit. Home only sets the tokens the kit reads. PREP-21 (owner, 2026-12-30):
+ * a 42px box with 28px controls, 26px Send, 14px text and a 14px radius, and a
+ * bare 13px row under it; a phone keeps 44px controls and 16px text. */
 [data-slot="chat-pane"] {
-  --composer-compact-row-height: 3.5rem;
-  --composer-compact-control-size: 36px;
-  --composer-compact-send-size: 36px;
-  --composer-compact-text-size: 1rem;
+  --composer-compact-row-height: 2.625rem;
+  --composer-compact-control-size: 28px;
+  --composer-compact-send-size: 26px;
+  --composer-compact-text-size: 0.875rem;
+  --composer-compact-text-line: 1.25rem;
+  --composer-compact-radius: 14px;
   --composer-compact-inset-y: 0px;
-  --composer-compact-inset-start: 10px;
-  --composer-compact-inset-end: 10px;
+  --composer-compact-inset-start: 8px;
+  --composer-compact-inset-end: 8px;
   --composer-compact-bg: var(--shell-composer-bg);
   --composer-compact-border: var(--shell-composer-border);
   --composer-compact-border-focus: var(--shell-composer-border-focus);
+}
+
+/* PREP-21: the radius, group height and icon size outrank the chat skin's own values (a doubled selector, no structural rule). */
+[data-slot="chat-pane"][data-slot] {
+  --composer-compact-radius: 14px;
+  --composer-compact-group-height: 40px;
+  --composer-compact-icon-size: 16px;
 }
 
 /* PH3: a phone's composer is one rounded box with round mic, voice and send buttons at the 44px touch size (the kit's compact density reads these tokens). */
@@ -207,7 +217,16 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
   --composer-compact-row-height: 3.5rem;
   --composer-compact-control-size: 44px;
   --composer-compact-send-size: 44px;
+  --composer-compact-text-size: 1rem;
+  --composer-compact-text-line: 1.375rem;
+  --composer-compact-radius: 20px;
+  --composer-compact-inset-start: 10px;
   --composer-compact-inset-end: 6px;
+  }
+  [data-slot="chat-pane"][data-slot] {
+  --composer-compact-radius: 20px;
+  --composer-compact-group-height: 48px;
+  --composer-compact-icon-size: 18px;
   }
 }
 

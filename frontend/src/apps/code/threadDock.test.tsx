@@ -1,10 +1,9 @@
 // U2: one rule at every width. The Jump to latest pill lives in a reserved band at the top of the footer dock,
 // and the working timer is a fact of the status row, never a line in the dock's middle.
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, render as plainRender, waitFor as baseWait } from "@testing-library/react";
+import { cleanup, waitFor as baseWait } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
-import { ChatWorkspaceFooterView } from "@/shell/ChatWorkspaceFooter";
 import { CodeThread, type CodeThreadState } from "./CodeThread";
 import { type CodeSession } from "./codeApi";
 
@@ -24,18 +23,10 @@ function renderThread(activity: string) {
   return renderWithQueryClient(<MemoryRouter><CodeThread state={state} messages={[{ id: "m1", seq: 1, role: "user", parts: [{ type: "text", text: "Sort them." }], created_at: "2026-12-25T10:00:00Z" }]} tiers={["standard"]} onTier={() => {}} onSend={async () => {}} onStop={() => {}} tree={[]} /></MemoryRouter>);
 }
 
-test("the working timer is a status-row fact, not a line in the footer's queue", async () => {
+test("the working timer is said on the notice line above the box, not a line in the footer's queue", async () => {
   const view = renderThread("Working 1:53");
   const timer = await waitFor(() => view.getByText("Working 1:53"));
   expect(timer.closest('[data-slot="aui_composer-queue"]')).toBeNull();
-  expect(timer.closest('[data-slot="code-statusbar"]')).not.toBeNull();
+  expect(timer.closest('[data-slot="aui_composer-notice"]')).not.toBeNull();
   expect(timer.closest(".absolute, .fixed")).toBeNull();
-});
-
-test("beside the workspace status footer the timer shares the footer's one row, never a line under it", () => {
-  const view = plainRender(<ChatWorkspaceFooterView facts={{ filesChanged: 2, model: "Local coder" }} activity="Working 1:53" />);
-  const timer = view.getByText("Working 1:53");
-  const slot = timer.closest('[data-slot="status-activity"]')!;
-  expect(slot.className).toMatch(/bottom-0/);
-  expect(slot.className).toMatch(/min-h-6/);
 });

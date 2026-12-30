@@ -3167,8 +3167,8 @@ describe("ChatPage (ELT-MODE-01: model names stay out of chat)", () => {
   });
 });
 
-describe("ChatPage (ELT-MODE-01: the mode label sits just left of the mic)", () => {
-  test("one mode selector, in the trailing group before voice and Send", async () => {
+describe("ChatPage (ELT-MODE-01 / PREP-21: the answer style sits in the row under the box)", () => {
+  test("one mode selector, in the row under the box and not inside it", async () => {
     const original = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -3180,12 +3180,8 @@ describe("ChatPage (ELT-MODE-01: the mode label sits just left of the mic)", () 
       const view = renderPage(<MemoryRouter initialEntries={["/chat"]}><ChatPage person={makePerson()} /></MemoryRouter>);
       const trigger = await view.findByRole("combobox", { name: /^Answer style/ });
       expect(document.querySelectorAll('[aria-label^="Answer style"]').length).toBe(1);
-      const groups = document.querySelectorAll(".aui-composer-action-wrapper > div");
-      expect(groups.length).toBe(2);
-      expect(groups[0]!.contains(trigger)).toBe(false);
-      expect(groups[1]!.contains(trigger)).toBe(true);
-      const send = view.getByRole("button", { name: "Send message" });
-      expect(trigger.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(document.querySelector('[data-slot="aui_composer-footer"][data-row="under"]')!.contains(trigger)).toBe(true);
+      expect(document.querySelector('[data-slot="aui_composer-shell"]')!.contains(trigger)).toBe(false);
     } finally { globalThis.fetch = original; }
   });
 });

@@ -6,7 +6,7 @@ import { useDictationProblemCard } from "@/apps/chat/useDictationProblemCard";
 import { useJumpBand, useJumpOffset } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
-import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, createContext, type ComponentType, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
@@ -47,7 +47,8 @@ import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
-import { ComposerSlot } from "@/shell/composer/ComposerSlot";
+import { ComposerExtraControls } from "@/apps/chat/chatThreadSlots";
+import { ComposerRowPicker, ComposerSlot } from "@/shell/composer/ComposerSlot";
 import { setPick } from "@/shell/composer/composerPick";
 import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
@@ -363,7 +364,7 @@ const Queue = () => {
 export function noticeLine(statusLine: string, state: string, stage: unknown): string {
   return stage && (statusLine === stateWord(state as CodeState) || statusLine === (stage as { label?: string }).label) ? "" : statusLine;
 }
-const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{noticeLine(s.statusLine, s.session.state, s.stage) ? <StatusLevelDot state={s.session.state} /> : null}{noticeLine(s.statusLine, s.session.state, s.stage)}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
+const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); const phone = useIsPhoneLayout(); if (readiness) return <ChatComposerNotice />; const activity = phone ? null : s.activity; if (!activity && !noticeLine(s.statusLine, s.session.state, s.stage)) return s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null; return <span data-slot="code-status"><ActivityFact text={activity} />{noticeLine(s.statusLine, s.session.state, s.stage) ? <StatusLevelDot state={s.session.state} /> : null}{noticeLine(s.statusLine, s.session.state, s.stage)}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
 /** CODE-UI-04: the computer and the branch in the row under the box, each with its icon; the branch is left out when the workspace has none. */
 export function RunsOnFacts({ computer, branch }: { computer?: string | undefined; branch?: string | null | undefined }) {
   return <>
@@ -434,15 +435,25 @@ export function phoneComposerModes<T extends { modes: readonly { id: string; lab
   return { ...rest, modes: data.modes.filter((m) => m.id === mode).map((m) => ({ ...m, label: "" })) } as unknown as T;
 }
 
-export function threadComponents(embedded: boolean, phone = false): typeof THREAD_COMPONENTS_ALL & { ComposerFooterLead?: typeof ModelLead; ComposerFooterEnd?: typeof ExtraEnd; ComposerFooterStart?: typeof WhereStart } {
-  if (!embedded) return THREAD_COMPONENTS_ALL;
+export function threadComponents(embedded: boolean, phone = false): typeof THREAD_COMPONENTS_ALL & { composerUnderRow?: boolean; ComposerFooterLead?: ComponentType; ComposerFooterEnd?: ComponentType; ComposerFooterStart?: typeof WhereStart } {
   const rest: Record<string, unknown> = { ...THREAD_COMPONENTS_ALL };
-  delete rest.ComposerFooterLead;
-  delete rest.ComposerFooterEnd;
-  // On a phone the one quiet meta row under the composer carries the folder, the mode chooser, the files and the context, so the composer draws no row of its own.
-  if (phone) delete rest.ComposerFooterStart;
-  // The one composer picker (the same ComposerSlot Chat uses): worker, model, effort and mode, with the worker locked once the session has started.
-  rest.ComposerExtraEnd = ComposerSlot;
+  if (!phone) {
+    // PREP-21: the box holds Add, the text, mic, voice and Send; everything else is the row under it.
+    rest.composerUnderRow = true;
+    // The kit draws the context bar at the right end of the row from the figures the thread passes; the activity words go above the box.
+    delete rest.ComposerFooterEnd;
+    if (embedded) {
+      // The chat page's coding chat uses Chat's one picker (worker, model, effort), the worker locked once the session has started.
+      rest.ComposerFooterLead = ComposerRowPicker;
+      rest.ComposerExtraEnd = ComposerExtraControls;
+    }
+  } else if (embedded) {
+    // On a phone the one quiet meta row under the composer carries the folder, the mode chooser, the files and the context, so the composer draws no row of its own.
+    delete rest.ComposerFooterStart;
+    delete rest.ComposerFooterLead;
+    delete rest.ComposerFooterEnd;
+    rest.ComposerExtraEnd = ComposerSlot;
+  }
   return rest as typeof THREAD_COMPONENTS_ALL;
 }
 
@@ -464,6 +475,13 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
   const quality: ComposerQualityData = { value: tier, onValueChange: (v) => onTier(v as CodeTier), options: tiers.map((t) => ({ value: t, label: tierWord(t) })), band: "adult", label: i18n._({ id: "Level", message: "Level" }) };
   // CODE-UI-04: the row spans the box; one tier on offer shows as plain words (the kit draws it), never hidden.
   return { modes, mode, placement: "footer" as const, footerAlign: "split" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), quality, ...(facts ? { facts } : {}) };
+}
+
+/** The picker beside the mode already holds the level, so the row draws no second level control. */
+function pickerComposerModes(data: ThreadComposerModes): ThreadComposerModes {
+  const rest = { ...data };
+  delete rest.quality;
+  return rest;
 }
 
 /** S12: what one composer send carries: the typed text, and the uploaded files as attachments (never appended as text). A files-only message gets a plain line, since the hub needs some text. */
@@ -610,7 +628,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section></InThreadTop> : null}
-        <Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), composerModes: embedded && phone ? phoneComposerModes(composerModes, session.mode) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
+        <Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), ...(!phone && state.context ? { composerContext: { used: state.context.used_tokens, window: state.context.window_tokens } } : {}), composerModes: embedded ? (phone ? phoneComposerModes(composerModes, session.mode) : pickerComposerModes(composerModes)) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
         </div>
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>

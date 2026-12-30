@@ -94,13 +94,16 @@ describe("helpers and the attached line", () => {
 });
 
 describe("one place for status in the coding chat", () => {
-  test("embedded in the chat page the composer row draws no model name and no context ring (the status footer has them); the Code app keeps both", () => {
-    const embedded = threadComponents(true);
-    expect("ComposerFooterLead" in embedded).toBe(false);
-    expect("ComposerFooterEnd" in embedded).toBe(false);
-    const standalone = threadComponents(false);
-    expect(typeof standalone.ComposerFooterLead).toBe("function");
-    expect(typeof standalone.ComposerFooterEnd).toBe("function");
+  test("PREP-21: a wide screen draws the row under the box in both places; an embedded phone leaves it to its meta row", () => {
+    for (const components of [threadComponents(true), threadComponents(false)]) {
+      expect(components.composerUnderRow).toBe(true);
+      expect(typeof components.ComposerFooterLead).toBe("function");
+      expect("ComposerFooterEnd" in components).toBe(false);
+    }
+    const phone = threadComponents(true, true);
+    expect("composerUnderRow" in phone).toBe(false);
+    expect("ComposerFooterLead" in phone).toBe(false);
+    expect("ComposerFooterEnd" in phone).toBe(false);
   });
 });
 

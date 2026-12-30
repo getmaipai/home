@@ -313,7 +313,7 @@ const ALWAYS_THINKS_REASON = "This model thinks before every reply, so there is 
 
 /** The composer's one answer-style control (owner design, 2026-11-01): icon-only when closed, icon + word + one plain line per choice when open.
  * Instant and Thinking are the conversation's mode (Thinking stays for the rest of the chat); Max is one message only and asks first. */
-export function ComposerTrailingWithThinkingMode() {
+export function ComposerTrailingWithThinkingMode({ extras = true }: { extras?: boolean } = {}) {
   const { mode, setMode } = useContext(ThinkingModeContext);
   const capability = useContext(ThinkingModeCapabilityContext);
   const adult = useContext(ChatAgeBandContext) === "adult";
@@ -326,7 +326,7 @@ export function ComposerTrailingWithThinkingMode() {
   // INSTANT-01: a model that reasons on every turn has no Instant, so with nothing else to choose the control is a plain "Thinking" chip.
   const onlyThinking = adult && capability === "always";
   // ONE-COMPOSER-2026-11-13: the answer style is the Quality chip of plain chat. In Picture, Video or Song the Quality chip is that mode's own tiers (the kit draws it).
-  if (pickedMode !== ASK_MODE) return <ComposerExtraControls />;
+  if (pickedMode !== ASK_MODE) return extras ? <ComposerExtraControls /> : null;
   return (
     <>
       {onlyThinking ? (
@@ -348,7 +348,7 @@ export function ComposerTrailingWithThinkingMode() {
           }}
         />
       ) : null}
-      <ComposerExtraControls />
+      {extras ? <ComposerExtraControls /> : null}
     </>
   );
 }

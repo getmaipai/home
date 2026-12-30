@@ -44,6 +44,8 @@ describe("composer in Home (ELT-COMPOSER-KIT-01)", () => {
       "--composer-compact-control-size",
       "--composer-compact-send-size",
       "--composer-compact-text-size",
+      "--composer-compact-text-line",
+      "--composer-compact-radius",
       "--composer-compact-inset-y",
       "--composer-compact-inset-start",
       "--composer-compact-inset-end",
@@ -54,13 +56,13 @@ describe("composer in Home (ELT-COMPOSER-KIT-01)", () => {
     expect(block).not.toMatch(/(^|\n)\s*(width|height|min-height|padding|display|border-radius|grid-template-areas)\s*:/);
   });
 
-  test("PREP-13 and CHAT-24: the empty row is 56px (3.5rem) at the standard text size, with 36px controls and Send and 16px text; the row and the text are rem so large text grows them", () => {
+  test("PREP-21 and CHAT-24: the empty row is 42px (2.625rem) at the standard text size, with 28px controls, 26px Send and 14px text; the row and the text are rem so large text grows them", () => {
     const px = (name: string) => tokens.match(new RegExp(`${name}:\\s*(\\d+)px`))?.[1];
     const rem = (name: string) => Number(tokens.match(new RegExp(`${name}:\\s*([\\d.]+)rem`))?.[1]) * 16;
-    expect(rem("--composer-compact-row-height")).toBe(56);
-    expect(px("--composer-compact-control-size")).toBe("36");
-    expect(px("--composer-compact-send-size")).toBe("36");
-    expect(rem("--composer-compact-text-size")).toBe(16);
+    expect(rem("--composer-compact-row-height")).toBe(42);
+    expect(px("--composer-compact-control-size")).toBe("28");
+    expect(px("--composer-compact-send-size")).toBe("26");
+    expect(rem("--composer-compact-text-size")).toBe(14);
     expect(px("--composer-compact-inset-y")).toBe("0");
   });
 

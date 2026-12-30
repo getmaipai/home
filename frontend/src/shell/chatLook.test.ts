@@ -14,9 +14,10 @@ describe("chat look", () => {
   });
 });
 
-test("Home leaves the chat look's type and composer radius alone", () => {
+// PREP-21 (owner, 2026-12-30): the composer radius is now Home's 14px token.
+test("Home leaves the chat look's type alone", () => {
   const css = ["tokens.css", "pages/chatReplyMarkdown.css"].map((f) => readFileSync(join(import.meta.dir, f), "utf8")).join("\n");
-  for (const token of ["--aui-message-font-size:", "--aui-message-line-height:", "--composer-compact-radius:"]) expect(css).not.toContain(token);
+  for (const token of ["--aui-message-font-size:", "--aui-message-line-height:"]) expect(css).not.toContain(token);
 });
 
 test("the chat pane's surfaces come from the look, not from the body tones", () => {

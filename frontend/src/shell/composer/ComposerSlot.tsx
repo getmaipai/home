@@ -11,8 +11,6 @@ import { useQuery } from "@tanstack/react-query";
 import { codeApi } from "@/apps/code/codeApi";
 import { composerSlashCommands, loadPick, requestMenu, setPick, useComposerPick, type ComposerSlash } from "@/shell/composer/composerPick";
 import { useCodingOn } from "@/shell/composer/useCodingOn";
-import { usePickerHost } from "@/shell/composer/pickerHost";
-import { createPortal } from "react-dom";
 
 /** One main worker per session (decision 26): the worker is a choice until the session's first coding turn, fixed after it. Model and effort stay changeable.
  * Same query key as the thread's own transcript read, so the answer is shared, not fetched twice; no interval here. */
@@ -23,26 +21,37 @@ export function useWorkerLocked(codingOn: boolean): boolean {
   return codingOn && choice.kind === "code" && (turns.data?.length ?? 0) > 0;
 }
 
-/** The composer's trailing slot. Coding on: the one Auto picker plus the collapsed permission control. Coding off: only today's Answer style
- * control, unchanged, so a chat-only person sees no coding control. In Picture, Video or Song the mode's own chips show instead (the kit draws them). */
-export function ComposerSlot() {
+function useLoadedPick() {
   const codingOn = useCodingOn();
-  const phone = useIsPhoneLayout();
   const person = useContext(WakeWordPersonContext);
   const pickedMode = useSyncExternalStore(subscribeComposerMode, pickedComposerMode);
   const { sessionId } = useChatWorkspace();
   const locked = useWorkerLocked(codingOn);
-  // Wide with the workspace footer on screen: the picker is drawn in the row under the input (I5). Otherwise it stays in the input row.
-  const host = usePickerHost();
-  const below = Boolean(host) && !phone;
-  const picker = useComposerPickerProps(codingOn, locked, below);
   useEffect(() => { if (person?.id) loadPick(person.id, codingOn); }, [person?.id, codingOn]);
+  return { codingOn, pickedMode, sessionId, locked };
+}
+
+/** PREP-21, wide screens: who answers (worker, model and effort, or the Answer style with coding off), as the one control in the row under the
+ * box. The box keeps only Add, the text, mic, voice and Send. In Picture, Video or Song the mode's own chips show instead (the kit draws them). */
+export function ComposerRowPicker() {
+  const { codingOn, pickedMode, locked } = useLoadedPick();
+  const picker = useComposerPickerProps(codingOn, locked, true);
+  if (!codingOn) return <ComposerTrailingWithThinkingMode extras={false} />;
+  return pickedMode === ASK_MODE ? <ComposerAgentPicker {...picker} /> : null;
+}
+
+/** A phone's trailing slot in the input row. Coding on: the one Auto picker plus the collapsed permission control. Coding off: the Answer style
+ * control, so a chat-only person sees no coding control. */
+export function ComposerSlot() {
+  const { codingOn, pickedMode, sessionId, locked } = useLoadedPick();
+  const phone = useIsPhoneLayout();
+  const picker = useComposerPickerProps(codingOn, locked);
   if (!codingOn) return <ComposerTrailingWithThinkingMode />;
   if (pickedMode !== ASK_MODE) return <ComposerExtraControls />;
   if (phone) return <PhoneComposerTrailing picker={picker} sessionOpen={Boolean(sessionId)} />;
   return (
     <>
-      {below && host ? createPortal(<ComposerAgentPicker {...picker} />, host) : <ComposerAgentPicker {...picker} />}
+      <ComposerAgentPicker {...picker} />
       <ComposerExtraControls />
     </>
   );

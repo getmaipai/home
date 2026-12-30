@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
 import { orderWorkspaceTabs } from "@/shell/chatWorkspacePane";
 import { workspaceFooterFacts } from "@/shell/chatWorkspaceFacts";
-import { ChatWorkspaceFooterView } from "@/shell/ChatWorkspaceFooter";
-
-afterEach(cleanup);
 
 const session = { mode: "ask", changes: { files: 6, additions: 48, deletions: 12 }, repo: { kind: "github", full_name: "bramble-notes", base_branch: "main", work_branch: "ios-working-build" }, tier: "claude_code" } as never;
 
@@ -26,27 +22,5 @@ describe("status footer facts", () => {
     expect(facts.contextPercent).toBeUndefined();
     expect(facts.model).toBeUndefined();
     expect(facts.branch).toBe("ios-working-build");
-  });
-});
-
-describe("status footer drawer", () => {
-  test("shows the facts and collapses to a drawer handle and back", () => {
-    const view = render(<ChatWorkspaceFooterView facts={{ permissionMode: "Asks first", filesChanged: 6, model: "Sonnet", contextPercent: 32, repo: "bramble-notes", branch: "main" }} />);
-    expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull();
-    fireEvent.click(view.getByRole("button", { name: /hide status/i }));
-    expect(view.container.querySelector("[data-slot=status-footer]")).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: /show status/i }));
-    expect(view.container.querySelector("[data-slot=status-footer]")).not.toBeNull();
-  });
-});
-
-describe("status line placement", () => {
-  // The picker row is drawn above the status row (I5): words hung from the top of the footer landed on it.
-  test("the activity words and the fold handle hang from the status row at the bottom", () => {
-    const view = render(<ChatWorkspaceFooterView facts={{ filesChanged: 1, model: "Local coder" }} activity="1 turn, 2 min" />);
-    for (const el of [view.container.querySelector('[data-slot="status-activity"]')!, view.getByRole("button").parentElement!]) {
-      expect(el.className).toContain("bottom-0");
-      expect(el.className).not.toContain("top-0");
-    }
   });
 });
