@@ -24,8 +24,10 @@ const roots = join(dataDir, "robots");
 const releases: string[] = [];
 const listeners: Array<{ stop(force?: boolean): void }> = [];
 
+/** Home leaves a robot program running on purpose, so a killed test run never stops a stand-in: it must watch the run that owns it. */
+const exitWithOwner = (pid: number): string => `setInterval(()=>{try{process.kill(${pid},0)}catch{process.exit(0)}},200)`;
 /** A stand-in for the Bot app: listens on --voice-port, or exits 75 / crashes once when a marker file in the data dir says so. */
-function standIn(): string {
+function standIn(ownerPid: number = process.pid): string {
   const dir = mkdtempSync(join(tmpdir(), "maipai-home-test-bothost-"));
   releases.push(dir);
   mkdirSync(join(dir, "bot/bin"), { recursive: true });
@@ -35,7 +37,7 @@ D="$3"
 V="$7"
 if [ -f "$D/exit75" ]; then echo "Port $V is in use by another program" >&2; exit 75; fi
 if [ -f "$D/crash-once" ]; then rm -f "$D/crash-once"; exec ${process.execPath} -e "Bun.listen({hostname:'127.0.0.1',port:$V,socket:{data(){}}});setTimeout(()=>process.exit(1),700)" -- "$0" "$D"; fi
-exec ${process.execPath} -e "Bun.listen({hostname:'127.0.0.1',port:$V,socket:{data(){}}});setInterval(()=>{},1000)" -- "$0" "$D"
+exec ${process.execPath} -e "Bun.listen({hostname:'127.0.0.1',port:$V,socket:{data(){}}});${exitWithOwner(ownerPid)}" -- "$0" "$D"
 `);
   chmodSync(script, 0o755);
   return dir;
@@ -87,6 +89,26 @@ afterEach(async () => {
   for (const l of listeners.splice(0)) l.stop(true);
   for (const dir of releases.splice(0)) rmSync(dir, { recursive: true, force: true });
   rmSync(roots, { recursive: true, force: true });
+});
+
+describe("the stand-in Bot app", () => {
+  test("exits when the test run that owns it is gone, so a killed run leaves no program on a robot port", async () => {
+    const owner = Bun.spawn([process.execPath, "-e", "setInterval(()=>{},1000)"]);
+    const dir = standIn(owner.pid);
+    const probe = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
+    const port = probe.port;
+    probe.stop(true);
+    const app = Bun.spawn([join(dir, "bot/bin/maipai-bot-host"), "run", "--data-dir", dir, "--hub-url", "none", "--voice-port", String(port)]);
+    try {
+      await waitUntil(() => connects(port), 8000, "the stand-in to listen");
+      owner.kill();
+      await owner.exited;
+      await waitUntil(async () => !(await connects(port)), 8000, "the orphaned stand-in to exit");
+    } finally {
+      owner.kill();
+      app.kill();
+    }
+  });
 });
 
 describe("createRobotHost", () => {
@@ -665,7 +687,7 @@ describe("review fixes", () => {
     rmSync(join(roots, deviceId, "host.pid"), { force: true });
     // What the live hub showed: python3 -m maipai_body.app from the robots/releases folder, parent 1, holding the voice port.
     const python = join(roots, "releases", "0.0.0-test-arm64", "bot", "python", "bin", "python3");
-    const orphan = Bun.spawn([process.execPath, "-e", `Bun.listen({hostname:'127.0.0.1',port:${ports.voice!},socket:{data(){}}});setInterval(()=>{},1000)`, "--", python, "-m", "maipai_body.app"]);
+    const orphan = Bun.spawn([process.execPath, "-e", `Bun.listen({hostname:'127.0.0.1',port:${ports.voice!},socket:{data(){}}});${exitWithOwner(process.pid)}`, "--", python, "-m", "maipai_body.app"]);
     await waitUntil(() => connects(ports.voice!), 8000, "the stand-in to listen");
     await startRobotHosts();
     await orphan.exited;
