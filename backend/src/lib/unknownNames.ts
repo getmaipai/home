@@ -333,7 +333,8 @@ function notAName(text: string, word: string, at: number, tags: ReadonlySet<stri
 
 /** A model code, letters then a digit ("p1s", "X1C", "MK4"): after a name it names a
  * product, never a person. A time or an ordinal ("5pm", "3rd") starts with the digit. */
-const MODEL_CODE_RE = /^\p{L}+\d[\p{L}\d]*$/u;
+// The same pattern takes a bare number after a name ("Rover 2", "Tab 5a"): one check, "this word numbers the name".
+const MODEL_CODE_RE = /^(?:\d+[a-z]?|\p{L}+\d[\p{L}\d]*)$/iu;
 
 /** The proper nouns the tagger finds, plus a sentence-initial
  * capitalized word it left as a plain noun (the tagger cannot tell
@@ -363,7 +364,7 @@ function candidatesIn(text: string, known: ReadonlySet<string> = new Set(), rece
     // A model number after a name is the name's ("Rivet 3", "Cosmo 7"),
     // LOOKUP-02's subjects; never after a name the household knows ("I
     // told Nadia 3 times", a review).
-    if (open && (/^\d+[a-z]?$/i.test(word) || MODEL_CODE_RE.test(word)) && !known.has(open.name.toLowerCase()) && !/[,.;:!?]/.test(text.slice(open.at, term.offset.start))) {
+    if (open && MODEL_CODE_RE.test(word) && !known.has(open.name.toLowerCase()) && !/[,.;:!?]/.test(text.slice(open.at, term.offset.start))) {
       open = { name: `${open.name} ${word}`, at: open.at, tokens: open.tokens + 1, tags: new Set([...open.tags, ...tags]) };
       continue;
     }
