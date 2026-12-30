@@ -22,6 +22,7 @@ import { mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { browserToolSpec } from "@/lib/stack/browserTool";
 import { codeToolSpec } from "@/lib/coding/chatTool";
+import { householdToolFor } from "@/lib/household";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -68,6 +69,18 @@ export interface PolicyByBranch extends ToolRecord {
 }
 
 export type RegisteredTool = PolicyByRecord | PolicyByBranch;
+
+/** A household service tool (lib/household). Its real spec is read from the tool on an offered turn, never when this file loads (import cycle). */
+function householdEntry(id: string, benchRow: string, undoable: { approval?: "confirm" } = {}): RegisteredTool {
+  return {
+    id,
+    spec: () => ({ id, description: id, args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => (state?.householdAllowed?.includes(id) ? (householdToolFor(id)?.spec({ actor: state.actor, band: audienceBand(state.actor) }) ?? null) : null),
+    offer: { mode: "conditional", gate: `household:${id}`, bench_row: benchRow, priority: 5 },
+    who: { roles: "gate", flag: null },
+    decides: "own", access: "by_action", undo: "none", approval: undoable.approval ?? "none", audit: "self",
+  };
+}
 
 export const REGISTERED_TOOLS: RegisteredTool[] = [
   // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing a search result could steer.
@@ -239,6 +252,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     who: { roles: "gate", flag: "codeAllowed" },
     decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "none",
   },
+  householdEntry("photos", "photos-tool"),
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {
