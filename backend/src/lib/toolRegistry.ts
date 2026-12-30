@@ -7,6 +7,7 @@ import type { PersonRow } from "@/types";
 import { runTaint } from "@/lib/accounts/taint";
 import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
 import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
+import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
 
 export interface RegisteredTool {
   name: string;
@@ -47,6 +48,15 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
     turnSpec: (state) => (state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null),
     offer: { mode: "conditional", gate: "uptimeAllowed", bench_row: "uptime-tool", priority: 4 },
     who: { roles: ["owner", "admin", "adult"], flag: "uptimeAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
+  },
+  // Read-only search over household documents; a tainted run never reaches them.
+  {
+    name: PAPERLESS_TOOL_ID,
+    listSpec: () => ({ id: PAPERLESS_TOOL_ID, description: "Search household documents or read one document.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => (state?.paperlessAllowed ? paperlessToolSpec() : null),
+    offer: { mode: "conditional", gate: "paperlessAllowed", bench_row: "paperless-tool", priority: 4 },
+    who: { roles: ["owner", "admin", "adult"], flag: "paperlessAllowed" },
     access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
   },
 ];

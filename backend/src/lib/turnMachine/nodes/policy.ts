@@ -53,7 +53,6 @@ import { mandatoryConfirm } from "@/lib/mandatoryConfirm";
 import { isAlarmActionCall, isRemindForOther } from "@/lib/alarmCalls";
 import { remindTarget } from "@/lib/remindFor";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
-import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { planMealieShopping } from "@/lib/mealie/tool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
@@ -707,11 +706,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       continue;
     }
 
-    if (call.tool === PAPERLESS_TOOL_ID || call.tool === MEALIE_TOOL_ID) {
+    if (call.tool === MEALIE_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       const tainted = runTaint(state.context, state.conversationTaint).untrusted;
-      const allowed = call.tool === PAPERLESS_TOOL_ID ? state.paperlessAllowed : state.mealieAllowed;
+      const allowed = state.mealieAllowed;
       if (!allowed || tainted) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
