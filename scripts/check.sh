@@ -621,6 +621,10 @@ NODE
   if [ "$SCOPE" = "frontend" ] || [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
     tc_args+=("pre: frontend typecheck" "cd frontend && bunx tsc --noEmit")
   fi
+  # PREP-03: counts that may only go down (docs/dev/ratchets.md); a raise needs a Ratchet-raise commit trailer and a committed baseline.
+  if [ "$SCOPE" != "docs" ]; then
+    tc_args+=("pre: ratchets" "bash scripts/ratchets.sh --no-write")
+  fi
   if [ "${#tc_args[@]}" -gt 0 ]; then
     preflight_stage "pre: typechecks (running at once)"
     run_parallel_stages "${tc_args[@]}" || return 1
