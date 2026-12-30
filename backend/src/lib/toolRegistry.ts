@@ -257,6 +257,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   householdEntry("camera_events", "camera-events-tool"),
   householdEntry("family_files", "family-files-tool"),
   householdEntry("places", "places-tool"),
+  householdEntry("printer", "printer-tool", { approval: "confirm" }),
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {
