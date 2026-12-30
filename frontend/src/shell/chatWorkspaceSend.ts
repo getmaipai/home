@@ -3,11 +3,16 @@
 // false, so the caller sends the message the usual way. PREP-34: a plain chat with an outside agent (Codex, Claude) picked starts that
 // agent's session in this chat with the message, so the local model never answers in its place; a refusal is shown, never swallowed.
 import type { QueryClient } from "@tanstack/react-query";
+import { i18n } from "@lingui/core";
 import { api } from "@/lib/api";
 import { codeApi } from "@/apps/code/codeApi";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
 import { getPick, pickToCreateFields } from "@/shell/composer/composerPick";
 import { getChatWorkspace } from "./chatWorkspacePane";
+
+/** PREP-40: what the person attached. No `file` means an agent cannot take it (a recording or a video). */
+export interface ChatAttachment { name: string; file?: File }
+const UNSUPPORTED_LINE = () => i18n._({ id: "The coding agent cannot take recordings or videos. Remove it, or attach a picture or a document instead.", message: "The coding agent cannot take recordings or videos. Remove it, or attach a picture or a document instead." });
 
 export const workspaceQueueKey = (conversationId: string | null) => ["workspace-queue", conversationId];
 
@@ -17,25 +22,40 @@ async function outsideSession(sessionId: string): Promise<boolean> {
   return Boolean(kind && kind !== "local");
 }
 
-export function createWorkspaceSend(client: QueryClient): (text: string, conversation?: () => Promise<string>) => Promise<boolean> {
-  return async (text, conversation) => {
+export function createWorkspaceSend(client: QueryClient): (text: string, conversation?: () => Promise<string>, attachments?: readonly ChatAttachment[]) => Promise<boolean> {
+  return async (text, conversation, attachments = []) => {
     const { sessionId, conversationId } = getChatWorkspace();
-    if (!sessionId || !conversationId) return startPickedAgent(client, text, conversation);
-    if (!(await outsideSession(sessionId))) {
+    if (!sessionId || !conversationId) return startPickedAgent(client, text, conversation, attachments);
+    const outside = await outsideSession(sessionId);
+    if (!outside) {
+      // A local-coder workspace takes attachments the way it always has: with the chat turn.
+      if (attachments.length) return false;
       const readiness = await client.fetchQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, staleTime: 5_000 }).catch(() => null);
       if (readiness?.ready !== true) return false;
     }
-    await api.workspaceSend(conversationId, text);
+    if (attachments.length) {
+      await sendWithAttachments(sessionId, text, attachments);
+    } else await api.workspaceSend(conversationId, text);
     await Promise.all([client.invalidateQueries({ queryKey: workspaceQueueKey(conversationId) }), client.invalidateQueries({ queryKey: ["code-session", sessionId] }), client.invalidateQueries({ queryKey: ["code-messages", sessionId] })]);
     return true;
   };
 }
 
-async function startPickedAgent(client: QueryClient, text: string, conversation: (() => Promise<string>) | undefined): Promise<boolean> {
+async function startPickedAgent(client: QueryClient, text: string, conversation: (() => Promise<string>) | undefined, attachments: readonly ChatAttachment[]): Promise<boolean> {
   const fields = pickToCreateFields(getPick());
   if (!fields.worker || !conversation) return false;
   const conversationId = await conversation();
-  await codeApi.createForConversation(conversationId, { title: text.split("\n")[0]!.slice(0, 100), tier: "standard", mode: fields.mode, allowed: fields.mode === "auto_edit", firstTask: text, worker: fields.worker, ...(fields.model_id ? { modelId: fields.model_id } : {}), ...(fields.effort ? { effort: fields.effort } : {}) });
+  // Refuse before anything is made, so a refused message leaves no empty session behind.
+  if (attachments.some((a) => !a.file)) throw new Error(UNSUPPORTED_LINE());
+  const made = await codeApi.createForConversation(conversationId, { title: text.split("\n")[0]!.slice(0, 100), tier: "standard", mode: fields.mode, allowed: fields.mode === "auto_edit", ...(attachments.length ? {} : { firstTask: text }), worker: fields.worker, ...(fields.model_id ? { modelId: fields.model_id } : {}), ...(fields.effort ? { effort: fields.effort } : {}) });
+  if (attachments.length) await sendWithAttachments(made.coding_session_id, text, attachments);
   await Promise.all([client.invalidateQueries({ queryKey: ["conversation", conversationId] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]);
   return true;
+}
+
+/** The Code screen's own two steps: each file is uploaded into the session's folder, then the message names them. */
+async function sendWithAttachments(sessionId: string, text: string, attachments: readonly ChatAttachment[]): Promise<void> {
+  if (attachments.some((a) => !a.file)) throw new Error(UNSUPPORTED_LINE());
+  const uploaded = await Promise.all(attachments.map(async (a) => ({ kind: "file" as const, name: a.name, path: (await codeApi.upload(sessionId, a.file!)).path })));
+  await codeApi.send(sessionId, text, uploaded);
 }

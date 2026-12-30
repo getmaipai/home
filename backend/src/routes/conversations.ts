@@ -704,7 +704,7 @@ conversationsRoutes.openapi(workspaceRoute, (c) => {
 });
 
 const createWorkspaceRoute = createRoute({ method: "post", path: "/{id}/workspace/create", tags: ["Conversations"], summary: "Start a workspace in this conversation", middleware: [requireAuth] as const,
-  request: { params: idParamSchema("id", "conv-example123"), body: { required: true, content: { "application/json": { schema: z.object({ session: CreateCodingSessionInput, first_task: z.string().trim().min(1).max(200_000) }).strict() } } } },
+  request: { params: idParamSchema("id", "conv-example123"), body: { required: true, content: { "application/json": { schema: z.object({ session: CreateCodingSessionInput, first_task: z.string().trim().min(1).max(200_000).optional() }).strict() } } } },
   responses: { 201: { content: { "application/json": { schema: z.object({ coding_session_id: z.string() }) } }, description: "The workspace created and attached to this conversation." }, ...errorResponses({ 400: "Invalid or temporary conversation", 401: "Sign in first", 403: "Coding is not available to this person", 404: "Conversation not found", 409: "Coding is not ready or this conversation already has a workspace" }) },
 });
 conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
@@ -728,12 +728,13 @@ conversationsRoutes.openapi(createWorkspaceRoute, async (c) => {
       const current = db.select().from(conversations).where(eq(conversations.id, id)).get();
       if (!current || current.personId !== actor.id || current.status === "deleted" || current.codingSessionId) throw new CodingSessionError("busy", "This conversation changed while starting the workspace. Try again.");
       const session = createCodingSession(actor, sessionInput);
-      queueFirstCodingMessage(actor.id, session.id, first_task);
+      // PREP-40: a first message with attachments is sent after the session exists (the upload needs it), so it carries no first task here.
+      if (first_task) queueFirstCodingMessage(actor.id, session.id, first_task);
       db.update(conversations).set({ codingSessionId: session.id, untrusted: true, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
       bumpTranscriptGeneration();
       return session.id;
     });
-    startFirstCodingMessage(actor.id, result);
+    if (first_task) startFirstCodingMessage(actor.id, result);
     return c.json({ coding_session_id: result }, 201);
   } catch (e) {
     if (e instanceof CodingSessionError) return c.json({ error: e.message }, e.code === "not_allowed" ? 403 : e.code === "not_found" ? 404 : e.code === "busy" ? 409 : 400);

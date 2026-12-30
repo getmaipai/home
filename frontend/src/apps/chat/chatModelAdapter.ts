@@ -13,7 +13,7 @@ import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js"
 import { TurnStreamEvent as ToolTurnStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 import { messageText } from "@/apps/chat/chatMessageText";
 import { cancelReply, forgetDispatched, noteRunningTurn, noteTurnEnded } from "@/apps/chat/chatQueueStore";
-import { stagedDocumentPayload, stagedAudioFile, clearStagedAudioFile, stagedVideoFile, clearStagedVideoFile, clearStagedImageAttachment } from "@/apps/chat/localImageAttachmentAdapter";
+import { stagedDocumentFile, stagedDocumentPayload, stagedAudioFile, clearStagedAudioFile, stagedVideoFile, clearStagedVideoFile, clearStagedImageAttachment } from "@/apps/chat/localImageAttachmentAdapter";
 import { textWithAnswerParts } from "@/apps/chat/chatAnswerBlocks";
 import { toolCallPart } from "@/apps/chat/chatToolCallPart";
 import { sourceMessageParts } from "@/apps/chat/chatSources";
@@ -98,7 +98,7 @@ function lastUserText(messages: ChatModelRunOptions["messages"], includeQuote = 
 
 export interface ChatModelAdapterDeps {
   /** CODE-STEP6B: in a conversation that holds a coding workspace, plain text goes straight to the workspace queue. True means it was sent there, so the model turn never runs. */
-  workspaceSend?(text: string, conversation?: () => Promise<string>): Promise<boolean>;
+  workspaceSend?(text: string, conversation?: () => Promise<string>, attachments?: readonly { name: string; file?: File }[]): Promise<boolean>;
   onDraftSent?(): void;
   onConnection?(state: { phase: "online" | "dropped" | "reconnecting" | "resumed"; attempt?: number; resumedTokens?: number }): void;
   onReplyState?(state: "waiting" | "responding" | "ready" | "error" | "idle"): void;
@@ -296,7 +296,15 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
         : undefined;
       const text = typedText || (documentPayloads.length > 0 ? "Please read the attached document." : audioAttachments.length > 0 ? "Please listen to the attached audio." : videoAttachment ? "What is in this video?" : undefined);
       if (!text && !imageAttached && documentPayloads.length === 0 && audioAttachments.length === 0) return;
-      if (typedText && !quote && !imageAttached && documentPayloads.length === 0 && audioAttachments.length === 0 && !videoAttachment && await deps.workspaceSend?.(typedText, deps.getConversationId)) {
+      // PREP-40: what an outside agent would get with this message. A recording or a video carries no file, so the send path refuses it.
+      const outgoing = [
+        ...newPictures.map((a) => ({ name: a.name, file: a.file })),
+        ...(lastMessage?.role === "user" ? lastMessage.attachments.filter((a) => a.type === "file" || a.type === "document") : []).flatMap((a) => { const file = stagedDocumentFile(a.id) ?? a.file; return file ? [{ name: a.name, file }] : []; }),
+        ...audioAttachments.map(({ attachment }) => ({ name: attachment.name })),
+        ...(videoAttachment ? [{ name: videoAttachment.name }] : []),
+      ];
+      const forAgent = typedText || (outgoing.length ? "Please look at the attached files." : "");
+      if (!quote && forAgent && await deps.workspaceSend?.(forAgent, deps.getConversationId, outgoing)) {
         // CODE-09 voice: a spoken line sent to the workspace queue uses up its one-shot voice marks here, so the next typed message is not read as spoken.
         deps.consumeVoiceTiming?.();
         deps.consumeSpoken?.();

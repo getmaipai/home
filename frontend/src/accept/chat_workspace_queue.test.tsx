@@ -26,8 +26,9 @@ beforeEach(() => {
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
     const method = init?.method ?? "GET";
-    calls.push({ path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    calls.push({ path, method, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
     if (path.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: codingAllowed, can_create: codingAllowed }));
+    if (path.endsWith("/upload")) return Promise.resolve(Response.json({ path: "uploads/plan.png", bytes: 3 }));
     if (path.endsWith("/workspace/create")) return Promise.resolve(Response.json({ coding_session_id: "csess-new123" }, { status: 201 }));
     if (path.endsWith("/api/code/sessions/session-a")) return Promise.resolve(Response.json({ session: { id: "session-a", agent_kind: sessionAgent } }));
     if (path.endsWith("/api/code/readiness")) return Promise.resolve(Response.json({ ready, line: null, can_fix: false }));
@@ -41,10 +42,10 @@ beforeEach(() => {
 afterEach(() => { cleanup(); act(() => setChatWorkspace(null)); globalThis.fetch = realFetch; });
 
 const userMessage = (text: string): ThreadMessage => ({ id: "m1", createdAt: new Date(0), role: "user", content: [{ type: "text", text }], attachments: [], metadata: { custom: {} } }) as ThreadMessage;
-async function send(text: string) {
+async function send(text: string, attachments: ThreadMessage["attachments"] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const adapter = createChatModelAdapter({ consumeThinking: () => false, consumeSupersedes: () => undefined, turnSchedulerRef: { current: null }, getConversationId: async () => "conv-a", workspaceSend: createWorkspaceSend(client) });
-  const messages = [userMessage(text)];
+  const messages = [{ ...userMessage(text), attachments }];
   const options = { messages, runConfig: {}, abortSignal: new AbortController().signal, context: {}, unstable_getMessage: () => messages[0] } as unknown as ChatModelRunOptions;
   try { for await (const r of adapter.run(options) as AsyncGenerator) void r; } catch { /* the model path has no server here */ }
 }
@@ -70,6 +71,22 @@ describe("sending in a workspace conversation", () => {
     expect(made).toHaveLength(1);
     expect(made[0]!.body).toMatchObject({ first_task: "add a test", session: { worker: "codex", model_id: "model-a", effort: "high", mode: "ask" } });
     expect(modelCalls()).toHaveLength(0);
+  });
+  test("an attached picture with Codex picked is uploaded and sent to the session, never to the local model", async () => {
+    setPick({ choice: { kind: "code", agent: "codex", model: "model-a", effort: "high" } });
+    const file = new File([new Uint8Array([1, 2, 3])], "plan.png", { type: "image/png" });
+    await send("Review this", [{ id: "a1", type: "image", name: "plan.png", contentType: "image/png", file, content: [], status: { type: "complete" } }] as never);
+    expect(calls.some((c) => c.path === "/api/code/sessions/csess-new123/upload" && c.method === "POST")).toBe(true);
+    expect(calls.some((c) => c.path === "/api/code/sessions/csess-new123/messages" && c.method === "POST")).toBe(true);
+    // The words are sent once, with the file: the session is made with no first task of its own.
+    expect(calls.find((c) => c.path === "/api/conversations/conv-a/workspace/create")!.body).not.toHaveProperty("first_task");
+    expect(calls.find((c) => c.path === "/api/code/sessions/csess-new123/messages")!.body).toEqual({ text: "Review this", attachments: [{ kind: "file", name: "plan.png", path: "uploads/plan.png" }] });
+    expect(modelCalls()).toHaveLength(0);
+  });
+  test("a recording with Codex picked is refused and reaches no one", async () => {
+    setPick({ choice: { kind: "code", agent: "codex", model: "model-a", effort: "high" } });
+    await expect(createWorkspaceSend(new QueryClient())("Listen", async () => "conv-a", [{ name: "memo.m4a" }])).rejects.toThrow("cannot take recordings or videos");
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
   });
   test("a Codex session does not wait for the local coder to be ready", async () => {
     ready = false; sessionAgent = "codex";

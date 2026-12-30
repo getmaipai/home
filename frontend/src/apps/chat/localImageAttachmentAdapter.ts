@@ -188,6 +188,7 @@ export function clearStagedVideoFile(id: string): void { stagedVideo.delete(id);
 export function stagedAudioFile(id: string): File | undefined { return stagedAudio.get(id); }
 export function clearStagedAudioFile(id: string): void { stagedAudio.delete(id); }
 
+export function stagedDocumentFile(id: string): File | undefined { return stagedDocuments.get(id); }
 export async function stagedDocumentPayload(id: string): Promise<{ name: string; mediaType: string; data: string } | undefined> {
   const file = stagedDocuments.get(id);
   if (!file) return undefined;

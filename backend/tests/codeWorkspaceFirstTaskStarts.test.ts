@@ -35,4 +35,15 @@ describe("the first task of a workspace started from chat", () => {
     setOutsideCredentialCheck(null); notReady.mockRestore();
     await settled();
   });
+  test("PREP-40: a workspace can be made with no first task, so a message with attachments is sent once, afterwards", async () => {
+    const sage = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+    setValue(sage as never, `person:${sage.id}`, "coding.person.outside_workers", ["codex"]);
+    setOutsideCredentialCheck(() => true);
+    const created = createConversation(sage as never, { surface: "chat" }); if (!created.ok) throw new Error("chat create failed");
+    const res = await client.post(`/api/conversations/${created.value.id}/workspace/create`, { session: { title: "Fix it", worker: "codex", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: "cenv-default", mode: "ask" } });
+    expect(res.status).toBe(201);
+    await settled();
+    expect(rig.agent.calls).toHaveLength(0);
+    expect(db.select().from(codingQueuedMessages).all()).toHaveLength(0);
+  });
 });
