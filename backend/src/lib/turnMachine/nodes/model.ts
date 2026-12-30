@@ -32,7 +32,6 @@ import { registeredTool } from "@/lib/toolRegistry";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
-import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
 import { NOTES_TOOL_IDS, notesToolsFor } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID, guidedStepToolSpec } from "@/lib/guidedSessionTool";
 import { hasRunningGuided } from "@/lib/guidedSessionStore";
@@ -199,7 +198,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   const registered = registeredTool(id);
   if (registered) return registered.turnSpec(state);
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
-  if (id === ASSISTANT_TOOL_ID && !state?.assistantAllowed) return null;
   if (id === GUIDED_STEP_TOOL_ID) return state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null;
   if ((NOTES_TOOL_IDS as readonly string[]).includes(id)) return state ? notesToolsFor({ id: state.actor.id, role: state.actor.role }).find((tool) => tool.id === id) ?? null : null;
   if (id === "edit_picture") return editPictureSpec(id, state);

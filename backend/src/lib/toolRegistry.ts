@@ -23,6 +23,7 @@ import { calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { browserToolSpec } from "@/lib/stack/browserTool";
 import { codeToolSpec } from "@/lib/coding/chatTool";
 import { householdToolFor } from "@/lib/household";
+import { assistantToolSpec } from "@/lib/assistant/tool";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -260,6 +261,15 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   householdEntry("printer", "printer-tool", { approval: "confirm" }),
   householdEntry("storage", "storage-tool"),
   householdEntry("money", "money-tool", { approval: "confirm" }),
+  // CHAT-ASSIST-01: errands, scheduled tasks, price watches, screen handoff and permission rules; identified adults only.
+  {
+    id: "assistant",
+    spec: assistantToolSpec,
+    turnSpec: (state) => (state?.assistantAllowed ? assistantToolSpec() : null),
+    offer: { mode: "conditional", gate: "assistantAllowed", bench_row: "ASSIST-BENCH-01", priority: 40 },
+    who: { roles: "gate", flag: "assistantAllowed" },
+    decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "none",
+  },
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {

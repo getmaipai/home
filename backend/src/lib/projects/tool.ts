@@ -17,7 +17,6 @@
 // carries its own for policy.ts to read.
 import Ajv2020 from "ajv/dist/2020.js";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
-import { ASSISTANT_TOOL_ID, assistantToolSpec } from "@/lib/assistant/tool";
 import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
@@ -77,7 +76,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   fromRegistry("storage"),
   fromRegistry("money"),
   // CHAT-ASSIST-01 (RULES rule 1, third amendment): errands, scheduled tasks, price watches, screen handoff and permission rules.
-  { id: ASSISTANT_TOOL_ID, offer: { mode: "conditional", gate: "assistantAllowed", bench_row: "ASSIST-BENCH-01", priority: 40 }, spec: assistantToolSpec },
+  fromRegistry("assistant"),
 ];
 export const START_PROJECT_TOOL_ID = VIRTUAL_TOOL_REGISTRY[0]!.id;
 
