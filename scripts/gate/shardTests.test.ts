@@ -2,7 +2,7 @@ import { describe, expect, test, beforeAll, afterAll } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount, TEST_TIMEOUT_MS, planSize, MAX_FILES_PER_PROCESS } from "./shardTests";
+import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount, TEST_TIMEOUT_MS, planSize, MAX_FILES_PER_PROCESS, slowFilesLine } from "./shardTests";
 
 describe("balance", () => {
   test("every file lands in exactly one shard", () => {
@@ -682,4 +682,11 @@ test("no test process takes more than the file cap, however few workers there ar
   const files = Array.from({ length: 2237 }, (_, i) => `tests/f${i}.test.ts`);
   const plan = balance(files, {}, planSize(files.length, 2));
   expect(Math.max(...plan.map((shard) => shard.length))).toBeLessThanOrEqual(MAX_FILES_PER_PROCESS);
+});
+
+test("a worker names its slow files and their minutes, so a long quiet stretch is not read as hung", () => {
+  const timings = { "tests/a.test.ts": 3, "tests/accept/posture_care.test.ts": 600, "tests/accept/b.test.ts": 150 };
+  expect(slowFilesLine(["./tests/a.test.ts", "tests/accept/b.test.ts", "tests/accept/posture_care.test.ts"], timings))
+    .toBe("slow, quiet files (expected minutes): tests/accept/posture_care.test.ts 10, tests/accept/b.test.ts 3");
+  expect(slowFilesLine(["tests/a.test.ts", "tests/new.test.ts"], timings)).toBeNull();
 });

@@ -117,6 +117,12 @@ export function planSize(files: number, workers: number): number {
  * (a new file is an average file until `--record` measures it). Within a shard
  * the heaviest files run first, so a shard never ends on its biggest file.
  */
+/** One line for a worker's slow files (2 minutes and up), printed when it starts: some accept tests mostly wait, printing nothing, and were read as hung. */
+export function slowFilesLine(files: string[], timings: Timings, minSeconds = 120): string | null {
+  const slow = files.map((f) => f.replace(/^\.\//, "")).filter((f) => (timings[f] ?? 0) >= minSeconds).sort((a, b) => timings[b]! - timings[a]!);
+  return slow.length ? `slow, quiet files (expected minutes): ${slow.map((f) => `${f} ${Math.ceil(timings[f]! / 60)}`).join(", ")}` : null;
+}
+
 export function balance(files: string[], timings: Timings, n: number): string[][] {
   const known = files.map((f) => timings[f]).filter((t): t is number => typeof t === "number").sort((a, b) => a - b);
   const median = known.length ? (known[Math.floor(known.length / 2)] as number) : 1;
@@ -622,6 +628,8 @@ export async function run(opts: RunOptions): Promise<number> {
     const tmp = join(scratch, `s${index}`);
     Bun.spawnSync([sysTool("mkdir", "/bin"), "-p", tmp]);
     const logPath = join(scratch, `s${index}.log`);
+    const slowLine = slowFilesLine(shardFiles, allTimings[label] ?? {});
+    if (slowLine) console.log(`shard: worker ${index + 1}: ${slowLine}`);
     const junit = join(scratch, `s${index}.xml`);
     const args = ["test", "--timeout", String(TEST_TIMEOUT_MS), ...(opts.record ? [`--reporter=junit`, `--reporter-outfile=${junit}`] : []), ...(opts.extraArgs ?? []), ...shardFiles.map((f) => (f.startsWith("./") ? f : `./${f}`))];
     const proc = Bun.spawn(niceWrap(capWrap(["bun", ...args])), {
