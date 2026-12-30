@@ -539,6 +539,10 @@ run_parallel_stages() {
 
 preflight_stage() { stage "$1"; }
 run_preflight() {
+  if [ "$SCOPE" != "docs" ]; then
+    preflight_stage "pre: dependencies match the lockfiles"
+    ( . scripts/lib/deps.sh && deps_preflight "$PWD" ) || return 1
+  fi
   if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
     preflight_stage "pre: settings registry generated files"
     # Generated into a private scratch directory, never into the shared commons checkout (2026-11-02). The generators also get a private

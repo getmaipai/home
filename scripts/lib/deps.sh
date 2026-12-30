@@ -102,6 +102,16 @@ deps_ensure() {
   install_deps "$dir" --force
 }
 
+# deps_preflight <root>: before a long check, bring each workspace whose install stamp no longer matches its lockfile up to date, and say so.
+deps_preflight() {
+  local root="$1" ws
+  for ws in backend frontend; do
+    deps_current "$root/$ws" && continue
+    echo "$ws dependencies are stale (the lockfile changed since the last install); installing them now"
+    deps_ensure "$root/$ws" || { echo "$ws dependencies could not be installed: ${DEPS_ERROR:-see the lines above}; fix the install and run the check again" >&2; return 1; }
+  done
+}
+
 install_deps() {
   local dir="$1" force="" attempt rc=0 bad label secs input
   [[ "${2:-}" == --force ]] && force="--force"
