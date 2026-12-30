@@ -847,7 +847,7 @@ run_once_body() {
   set -e
   if (( watcher_lock_held )); then bash "$gate_lock" release "watcher-$$" || true; watcher_lock_held=0; fi
   seconds=$(( $(date +%s) - started ))
-  stopped_legs="$(tr '\n' ' ' < "$output.stopped" 2>/dev/null | sed 's/ *$//')"
+  stopped_legs="$(cat -- "$output.stopped" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//')"
   # A leg the sharder deferred for memory pressure (exit 75) is neither green nor red: nothing is recorded and the next tick retries.
   if grep -qE '^== leg: [a-z]+ \(exit 75,' "$output"; then
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (memory) at $head: $(grep -E '^shard: deferred' "$output" | tail -n 1 | sed 's/^shard: deferred (memory): //')" >> "$data/watcher.log"
