@@ -1,0 +1,56 @@
+// The tool registry: a chat tool is declared here once, with what the model sees, who may call it and what running it needs.
+// The offer list (lib/projects/tool.ts) and the turn (turnMachine/nodes/model.ts, policy.ts) read these entries. See docs/dev/tool-registry.md.
+import type { VirtualToolOffer } from "@/lib/projects/tool";
+import type { ToolSpec } from "@/lib/llm";
+import type { TurnState } from "@/lib/turnMachine/contract";
+import type { PersonRow } from "@/types";
+import { runTaint } from "@/lib/accounts/taint";
+import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
+
+export interface RegisteredTool {
+  name: string;
+  /** The spec in the offer list and the benches. */
+  listSpec: () => ToolSpec;
+  /** The spec one turn sends; null when the turn may not have the tool. */
+  turnSpec: (state: TurnState | undefined) => ToolSpec | null;
+  offer: VirtualToolOffer;
+  /** `flag` is the TurnState boolean the offer gate (toolGates.ts) sets. */
+  who: { roles: "any" | readonly PersonRow["role"][]; flag: keyof TurnState | null };
+  /** "read" runs with no confirmation and no brake. */
+  access: "read" | "write";
+  undo: "none" | "tool_undo";
+  approval: "none" | "confirm" | "spend";
+  /** "self": the tool writes its own tool_audit row. */
+  audit: "self" | "none";
+  /** "refuse": never runs while untrusted text is in view. */
+  taint: "allow" | "refuse";
+  refusal: "format_not_here" | "video_not_here" | "item_not_here";
+  /** A further per-call rule; false refuses. It may tidy `args`. */
+  check?: (state: TurnState, args: Record<string, unknown>) => boolean;
+}
+
+export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
+  // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing a search result could steer.
+  {
+    name: SELF_KNOWLEDGE_TOOL_ID,
+    listSpec: selfKnowledgeToolSpec,
+    turnSpec: () => selfKnowledgeToolSpec(),
+    offer: { mode: "conditional", gate: "selfKnowledgeAllowed", bench_row: "self-knowledge-tool", priority: 7 },
+    who: { roles: "any", flag: null },
+    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+  },
+];
+
+export function registeredTool(name: string): RegisteredTool | undefined {
+  return REGISTERED_TOOLS.find((tool) => tool.name === name);
+}
+
+/** Why this call may not run, or null when it may. */
+export function registeredRefusal(tool: RegisteredTool, state: TurnState, args: Record<string, unknown>): RegisteredTool["refusal"] | null {
+  const { flag, roles } = tool.who;
+  if (flag && !state[flag]) return tool.refusal;
+  if (roles !== "any" && !roles.includes(state.actor.role as PersonRow["role"])) return tool.refusal;
+  if (tool.taint === "refuse" && runTaint(state.context, state.conversationTaint).untrusted) return tool.refusal;
+  if (tool.check && !tool.check(state, args)) return tool.refusal;
+  return null;
+}

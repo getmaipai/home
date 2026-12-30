@@ -31,11 +31,11 @@ import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsTool";
-import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
+import { registeredTool } from "@/lib/toolRegistry";
 import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
 
 export interface VirtualToolOffer {
@@ -52,10 +52,17 @@ export interface VirtualToolRegistration {
   spec: () => ToolSpec;
 }
 
+/** A tool declared in lib/toolRegistry.ts, at its place in this list. */
+function fromRegistry(name: string): VirtualToolRegistration {
+  const tool = registeredTool(name);
+  if (!tool) throw new Error(`No registered tool is named ${name}.`);
+  return { id: tool.name, offer: tool.offer, spec: tool.listSpec };
+}
+
 export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: "start_project", offer: { mode: "base", priority: 6 }, spec: startProjectToolSpec },
   // PERCEPT-54: a question about the companion itself (languages, abilities, setup), answered from Home's own pages and live settings (lib/selfKnowledgeTool.ts).
-  { id: SELF_KNOWLEDGE_TOOL_ID, offer: { mode: "conditional", gate: "selfKnowledgeAllowed", bench_row: "self-knowledge-tool", priority: 7 }, spec: selfKnowledgeToolSpec },
+  fromRegistry("self_knowledge"),
   // NEWS-DISCUSS-TOOL-2026-10-27: offered only on a turn whose message holds a reference the person can read (items/tool.ts).
   { id: READ_ITEM_TOOL_ID, offer: { mode: "conditional", gate: "itemReferenceAllowed", bench_row: "read-item", priority: 3 }, spec: readItemToolSpec },
   // WRITING-FORMATS-03: offered on a written, non-bare turn when an installed format fits the person's role (lib/writingFormats.ts).

@@ -31,6 +31,7 @@ import type { Node, ActionProposal, PolicyDecision, ToolCall, TurnState } from "
 import { speakerIsAnonymous, turnAgeBand } from "../speaker";
 import { parkAskForRobotTurn } from "@/lib/socialAsk";
 import { runTaint } from "@/lib/accounts/taint";
+import { registeredRefusal, registeredTool } from "@/lib/toolRegistry";
 import { getConversationTaint, markConversationTaint } from "@/lib/accounts/taintConversation";
 import { modelFacingArgs } from "./tool";
 import { OWN_WORDS_CALL_ID } from "./model";
@@ -56,7 +57,6 @@ import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { PAPERLESS_TOOL_ID } from "@/lib/paperless/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { planMealieShopping } from "@/lib/mealie/tool";
-import { SELF_KNOWLEDGE_TOOL_ID } from "@/lib/selfKnowledgeTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
@@ -613,6 +613,19 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       continue;
     }
 
+    // A registered tool (lib/toolRegistry.ts) declares who may call it and what running it needs.
+    const registered = registeredTool(call.tool);
+    if (registered) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const proposal: ActionProposal = { kind: registered.access === "read" ? "read_only" : "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      const reason = registeredRefusal(registered, state, args);
+      if (reason) {
+        noteRefusal(reason);
+        entries.push({ proposal, decision: { allow: false, reason } });
+      } else entries.push({ proposal, decision: { allow: true } });
+      continue;
+    }
+
     // NEWS-DISCUSS-TOOL-2026-10-27: `read_item` reads only a reference the person typed in this very message, and only on a turn
     // that was offered it; a guessed or invented reference is refused here, before any reader runs.
     if (call.tool === READ_ITEM_TOOL_ID) {
@@ -692,11 +705,6 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         noteRefusal("guided_step_locked");
         entries.push({ proposal, decision: { allow: false, reason: "guided_step_locked" } });
       } else entries.push({ proposal, decision: { allow: true } });
-      continue;
-    }
-
-    if (call.tool === SELF_KNOWLEDGE_TOOL_ID) {
-      entries.push({ proposal: { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } }, decision: { allow: true } });
       continue;
     }
 
