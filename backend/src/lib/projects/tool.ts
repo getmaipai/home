@@ -23,7 +23,6 @@ import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
 import { start as startProject } from "./runner";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
-import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { registeredTool, type VirtualToolOffer } from "@/lib/toolRegistry";
 export type { VirtualToolOffer };
 
@@ -66,7 +65,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   // CAL-TOOL-01: read and edit over the speaker's own linked calendar account; allowed roles plus a linked account (lib/accounts/calendarTool.ts).
   fromRegistry("calendar"),
   // BROWSER-TOOL-01b: one browser session per conversation and person on written chat; the gate and the tool live in lib/stack/browserTool.ts.
-  { id: BROWSER_TOOL_ID, offer: { mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 }, spec: browserToolSpec },
+  fromRegistry("browser"),
   // PC-CHATCODE-01: coding agents from chat (lib/coding/chatTool.ts, gate codeAllowed); the real spec comes from the tool on an offered turn.
   { id: "code", offer: { mode: "conditional", gate: "codeAllowed", bench_row: "code-tool", priority: 4 }, spec: () => ({ id: "code", description: "Coding agents: start, watch and stop coding sessions.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // HOUSEHOLD-TOOLS-00: one entry per household service tool (lib/household/offers.ts); the real spec comes from the tool itself on an offered turn.

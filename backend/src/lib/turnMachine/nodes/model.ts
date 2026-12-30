@@ -38,7 +38,7 @@ import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
 import { NOTES_TOOL_IDS, notesToolsFor } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID, guidedStepToolSpec } from "@/lib/guidedSessionTool";
 import { hasRunningGuided } from "@/lib/guidedSessionStore";
-import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
+import { BROWSER_TOOL_ID } from "@/lib/stack/browserTool";
 import { collapseSpaces, isBarePronoun, ownWordsQuery } from "@/lib/text";
 import { detectCsam } from "@maipai/spec/safety/ts/signals.js";
 import { asksForMedia, asksForSong, claimsMedia, lyricsInsteadOfSong, MEDIA_NOT_STARTED_LINE, MEDIA_REASK_INSTRUCTION, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, SONG_LYRICS_ONLY_NOTE, SONG_LYRICS_REASK_INSTRUCTION } from "@/lib/mediaClaims";
@@ -205,7 +205,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === ASSISTANT_TOOL_ID && !state?.assistantAllowed) return null;
   if (id === GUIDED_STEP_TOOL_ID) return state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null;
   if ((NOTES_TOOL_IDS as readonly string[]).includes(id)) return state ? notesToolsFor({ id: state.actor.id, role: state.actor.role }).find((tool) => tool.id === id) ?? null : null;
-  if (id === BROWSER_TOOL_ID) return state?.browserAllowed ? browserToolSpec() : null;
   // HOUSEHOLD-TOOLS-00: a household service tool's spec exists only on a turn that was offered it.
   const household = householdToolFor(id);
   if (household !== undefined) return state?.householdAllowed?.includes(id) ? household.spec({ actor: state.actor, band: audienceBand(state.actor) }) : null;

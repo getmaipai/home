@@ -20,6 +20,7 @@ import { mailToolSpec } from "@/lib/accounts/mailTool";
 import { listAccounts } from "@/lib/accounts/store";
 import { mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { calendarToolSpec } from "@/lib/accounts/calendarTool";
+import { browserToolSpec } from "@/lib/stack/browserTool";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -218,6 +219,15 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     who: { roles: "gate", flag: "calendarAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
     accountReads: ["list", "free"],
+  },
+  // BROWSER-TOOL-01b: one browser session per conversation and person.
+  {
+    id: "browser",
+    spec: browserToolSpec,
+    turnSpec: (state) => (state?.browserAllowed ? browserToolSpec() : null),
+    offer: { mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 },
+    who: { roles: "gate", flag: "browserAllowed" },
+    decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "self",
   },
 ];
 
