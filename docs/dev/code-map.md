@@ -387,7 +387,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/BrowserAlerts.tsx` | shouldShowBrowserAlert, requestBrowserAlertPermission, BrowserAlerts |
 | `frontend/src/shell/ChatWorkspaceCards.tsx` | ChatWorkspaceCards |
 | `frontend/src/shell/ChatWorkspaceControls.tsx` | ChatWorkspaceControls |
-| `frontend/src/shell/ChatWorkspaceFooter.tsx` | ChatWorkspaceFooterView, ChatWorkspaceFooter |
+| `frontend/src/shell/ChatWorkspaceFooter.tsx` | ChatWorkspaceFooter |
 | `frontend/src/shell/ChatWorkspaceQueue.tsx` | ChatWorkspaceQueue |
 | `frontend/src/shell/ChatWorkspaceTabs.tsx` | ChatWorkspaceTabs |
 | `frontend/src/shell/CodeRoute.tsx` | CodeRoute, CodeMovedNotice |
@@ -431,7 +431,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/components/SearchTestResultBody.tsx` | SearchResultIcon, SearchTestResultBody |
 | `frontend/src/shell/components/dataTableModel.tsx` | useDataTableModel, tableColumns |
 | `frontend/src/shell/composer/ComposerPicker.tsx` | AGENT_ACCOUNTS_PATH, useComposerPickerProps |
-| `frontend/src/shell/composer/ComposerSlot.tsx` | useWorkerLocked, ComposerSlot, useComposerSlashCommands |
+| `frontend/src/shell/composer/ComposerSlot.tsx` | useWorkerLocked, ComposerRowPicker, ComposerSlot, useComposerSlashCommands |
 | `frontend/src/shell/composer/LevelControl.tsx` | LevelControl |
 | `frontend/src/shell/composer/ModeControl.tsx` | ModeControl |
 | `frontend/src/shell/composer/PhoneComposerBox.tsx` | PhoneComposerTrailing |
