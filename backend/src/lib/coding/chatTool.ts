@@ -1,6 +1,7 @@
 // PC-CHATCODE-01 (docs/plans/chat-code-2026-12-16.md): the one `code` tool chat offers. It starts (only behind a tap), reads, sends and stops
 // Code sessions through the same functions the Code routes call. It has no path to any approval: it imports nothing that allows, denies, answers,
 // applies, undoes, pushes, changes a mode or removes an allowance (a test keeps it so). Those are buttons on the cards.
+import { codingNeedsWord } from "@/lib/workStatus/codingWords";
 import Ajv2020 from "ajv/dist/2020.js";
 import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
@@ -92,7 +93,7 @@ function placeLine(actor: PersonRow): string {
 
 /** Counts and states only: never a question's words, command output, file text or a diff. */
 function statusLine(actor: PersonRow, s: CodingSessionWire): string {
-  const needs = s.state !== "needs_you" ? "" : readQuestionPartsFromParts(actor.id, s.id, actor).some((q) => q.part.answered === undefined) ? "; needs you: a question" : pendingRequestsFor(actor.id, s.id).length > 0 ? "; needs you: an approval" : "; needs you";
+  const needs = s.state !== "needs_you" ? "" : codingNeedsWord({ question: readQuestionPartsFromParts(actor.id, s.id, actor).some((q) => q.part.answered === undefined), approval: pendingRequestsFor(actor.id, s.id).length > 0 });
   const place = computerOfEnvironment(s.environment_id)?.name ?? "this hub";
   return `${s.id} "${s.title}": ${s.state}${needs}; on ${place}; ${s.changes.files} files changed (+${s.changes.additions} -${s.changes.deletions})`;
 }

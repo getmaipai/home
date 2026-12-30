@@ -316,7 +316,7 @@ export const codingSessions = sqliteTable("coding_sessions", {
   checkpoints: text("checkpoints", { mode: "json" }).$type<{ id: string; at: string; label: string; files: number; /** P2 rewind: a git restore point taken at the end of a turn (lib/codingCheckpoints.ts); absent on a sandbox snapshot. */ git?: { tree: string; /** A paired computer's turn: the tree it started from (lib/codingComputerHistory.ts). */ before?: string; head: string | null; message_id: string | null; turn_id: string; previous_id: string | null; pinned?: boolean; hidden?: boolean } }[]>(),
   usage: text("usage", { mode: "json" }).$type<{ input_tokens: number; output_tokens: number }>().notNull(),
   changes: text("changes", { mode: "json" }).$type<{ files: number; additions: number; deletions: number }>().notNull(),
-  tests: text("tests", { mode: "json" }).$type<{ exit: number; summary: string; command: string } | null>(),
+  tests: text("tests", { mode: "json" }).$type<{ exit: number; summary: string; command: string; at?: string } | null>(),
   /** PREP-31: spec coding-session.goal, written only by lib/codingGoal.ts. */
   goal: text("goal", { mode: "json" }).$type<{ text: string; source: "title" | "first_message" | "generated"; at: string; about?: string }>(),
   /** PREP-29: spec coding-session.plan, written only by lib/codingPlan.ts. */

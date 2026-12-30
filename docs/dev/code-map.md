@@ -2447,7 +2447,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/wikimediaLive.ts` | WIKIMEDIA_LIVE_RATE_LIMIT_KEY, WIKIMEDIA_LIVE_RATE_LIMIT, wikimediaLiveBaseUrl |
 | `backend/src/lib/workStatus/chat.ts` | chatStatus |
 | `backend/src/lib/workStatus/clip.ts` | clipLine |
+| `backend/src/lib/workStatus/coding.ts` | STALE_AFTER_CALLS, codingStatus |
 | `backend/src/lib/workStatus/codingSteps.ts` | OTHER_WORK, codingSteps |
+| `backend/src/lib/workStatus/codingWords.ts` | codingSentence, codingWord, codingNeedsWord |
 | `backend/src/lib/workStatus/index.ts` | workStatus |
 | `backend/src/lib/workStatus/job.ts` | jobTask, jobResults, jobStatus |
 | `backend/src/lib/workStatus/page.ts` | TASK_PAGE, pageTasks |

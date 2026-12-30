@@ -1,5 +1,6 @@
 // CODE-ATTACH-01 (handoff copy): "Continue on your computer". The person takes a redacted transcript and the committed patch of the session's work branch and carries on in
 // their own Pi with their own coding key. Nothing syncs back, and the sandbox is never exposed. Gated like every Code call, and only the person's own session.
+import { codingSentence } from "@/lib/workStatus/codingWords";
 import { CodingSessionError, codingSessionRefusal, getSessionRow, waitingReason } from "@/lib/codingSessions";
 import { codingWorkspace } from "@/lib/codingShare";
 import type { CodingPart } from "@/lib/codingTranscript";
@@ -11,17 +12,6 @@ import type { PersonRow } from "@/types";
 
 export interface Handoff { transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary: string }
 
-const STANDS: Record<string, string> = {
-  queued: "The agent has not started yet; the session is queued.",
-  starting: "The agent is getting ready to start.",
-  working: "The agent is working on it right now.",
-  idle: "The agent finished its last turn and is waiting for your next message.",
-  paused: "The session is paused. Resume it to carry on.",
-  done: "The session is finished.",
-  failed: "The last turn stopped with an error. Send a message to try again.",
-  blocked: "The session stopped after repeated failing test cycles and needs a person to look.",
-  archived: "The session is archived.",
-};
 const oneLine = (text: string, max: number): string => { const flat = redactCredentials(text.replace(/\s+/g, " ").trim()).text; return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}...` : flat; };
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -29,7 +19,7 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 function whereItStands(row: NonNullable<ReturnType<typeof getSessionRow>>, messages: { role: string; parts: CodingPart[] }[]): string {
   const lines: string[] = [];
   const waiting = row.state === "needs_you" ? waitingReason(row) : null;
-  lines.push(row.state === "needs_you" ? `The agent is waiting for you${waiting ? `: ${oneLine(waiting, 200)}` : " (a question or an approval)"}. Nothing carries on until that is answered.` : STANDS[row.state] ?? "The session has no state to report.");
+  lines.push(row.state === "needs_you" ? `The agent is waiting for you${waiting ? `: ${oneLine(waiting, 200)}` : " (a question or an approval)"}. Nothing carries on until that is answered.` : codingSentence(row.state));
   const c = row.changes;
   lines.push(c.files > 0 ? `${plural(c.files, "file", "files")} changed (${c.additions} added, ${c.deletions} removed).` : "No files have changed yet.");
   lines.push(row.tests ? `Tests ${row.tests.exit === 0 ? "passed" : "failed"}: ${oneLine(row.tests.summary, 160)}.` : "No tests have run yet.");

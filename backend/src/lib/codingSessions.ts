@@ -342,6 +342,8 @@ export function getCodingSession(person: Pick<PersonRow, "id">, id: string): Cod
 
 /** The one writer of a session's state and counters; every change stamps the clock. */
 export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "tier" | "mode" | "modelId" | "usage" | "lastActivityAt" | "changes" | "tests" | "unattendedCycles" | "title" | "pinnedAt" | "archivedAt" | "lastOpenedAt">>): void {
+  // PREP-31: a test stamp says when it ran, so a later write can mark it stale.
+  if (patch.tests && !patch.tests.at) patch = { ...patch, tests: { ...patch.tests, at: new Date().toISOString() } };
   const at = new Date().toISOString();
   db.update(codingSessions).set({ ...patch, updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
   // PREP-29: every way a turn ends (finished, stopped, watchdog, restart) comes through here.
