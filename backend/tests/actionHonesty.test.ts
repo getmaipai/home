@@ -29,7 +29,7 @@ async function say(text: string, opts: { expression?: string; reply?: string; co
 }
 
 test("a confirmed action that fails is told to the model as not done, never as a lookup to answer from memory", async () => {
-  const asked = await say(`Remind ${people.child.displayName} to take out the bins at 6 pm.`, { expression: "take out the bins" });
+  const asked = await say(`Remind ${people.child.displayName} to take out the bins.`, { expression: "take out the bins" });
   expect(asked.value.source).toBe("confirm");
   const answered = await say("yes", { conversationId: asked.value.conversation_id });
   expect(jobs()).toHaveLength(0);
@@ -48,4 +48,12 @@ test("a repeated request answered with the earlier receipt and no tool call says
   expect(jobs()).toHaveLength(1);
   expect(again.value.reply.text).toStartWith("I didn't do anything new just now.");
   expect(again.value.reply.text).toContain(receipt);
+}, 60_000);
+
+test("a time the person said and the model's call left out still reaches the reminder", async () => {
+  const asked = await say(`Remind ${people.child.displayName} to take out the bins at 6 pm.`, { expression: "take out the bins" });
+  expect(asked.value.source).toBe("confirm");
+  await say("yes", { conversationId: asked.value.conversation_id });
+  expect(jobs()).toHaveLength(1);
+  expect(new Date(jobs()[0]!.nextRunAt).getHours()).toBe(18);
 }, 60_000);

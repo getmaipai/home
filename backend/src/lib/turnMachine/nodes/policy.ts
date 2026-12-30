@@ -48,6 +48,7 @@ import { LIST_ACTIONS } from "@/lib/listActions";
 import { plainRuleDecision, type PlainRule } from "@/lib/plainRuleDecision";
 import { mandatoryConfirm } from "@/lib/mandatoryConfirm";
 import { isAlarmActionCall, isRemindForOther } from "@/lib/alarmCalls";
+import { parseReminder } from "@/lib/reminderParsing";
 import { remindTarget } from "@/lib/remindFor";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
@@ -281,6 +282,10 @@ function groundingSourceTexts(utterance: string, context: TurnState["context"]):
     if (item.source === "window" && item.id.split("-")[1] === "user") texts.push(item.text);
   }
   return texts;
+}
+
+function hasReminderTime(text: string): boolean {
+  try { parseReminder(text); return true; } catch { return false; }
 }
 
 function rosterNames(contextItems: readonly { source: string; text: string }[]): string[] {
@@ -1178,6 +1183,9 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         }
         // STEER-09: a stored "always allow" is not honored for a mandatory-confirm action; read at call time, the stored row stays.
         if (written === "ask" || (written === "allow" && mandatoryConfirm(action, brakeTool))) mode = "ask";
+        // The model often leaves the time out of its call ("take out the bins" for "... at 6 pm"), and the reminder then fails after
+        // the person said yes. When the call has no time the package's own parser can read and the person's words do, theirs are used.
+        if (call.tool === "remind" && (action === "" || action === "create_reminder") && typeof args.expression === "string" && !hasReminderTime(args.expression) && hasReminderTime(state.utterance)) args.expression = state.utterance;
         // REMIND-OTHER: a reminder for another member always asks the sender, whatever a stored "always allow" says.
         const other = call.tool === "remind" && isRemindForOther(args) && isAdultBand(turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId)) ? remindTarget(state.actor, args.for) : undefined;
         const sendTo = other?.kind === "other" ? other.person.displayName : undefined;
