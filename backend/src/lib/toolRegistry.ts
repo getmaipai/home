@@ -297,6 +297,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   notesEntry("notes_search", "read"),
   notesEntry("notes_read", "read"),
   notesEntry("notes_list", "read"),
+  notesEntry("notes_create", "write"),
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {
