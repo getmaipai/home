@@ -22,7 +22,7 @@ export type CodingPart =
   /** A picture a companion shared into the thread. `src` is a site path of an existing asset; `action` names the button the screen may offer under it. */
   | { type: "image"; src: string; alt: string; author?: CodingPartAuthor; action?: "add_to_project" }
   | { type: "plan"; items: { text: string; done: boolean }[] }
-  | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
+  | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string; /** PREP-29: the plan item running when it started. */ task_id?: string }
   | { type: "search"; pattern: string; matches: number }
   | { type: "subagent"; task: string; ok: boolean; steps: number }
   /** W2-G: `detail` names the exact command, path or host behind the ask (redacted on the way in like every other string). */

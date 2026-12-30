@@ -28,12 +28,13 @@ import { fullAccessBrake, fullAccessRefusal } from "@/lib/codingFullAccess";
 import { codingWorkspace } from "@/lib/codingShare";
 import type { ApprovalChange } from "@/lib/codingApprovalChange";
 import { isReadOnlyCommand } from "@/lib/codingReadOnlyCommand";
+import { acceptPlan, currentPlanTaskId } from "@/lib/codingPlan";
 import type { PersonRow } from "@/types";
 
 /** What the agent reports while it works. The Pi adapter maps its own event stream onto these. */
 export type AgentEvent =
   | { kind: "text"; text: string }
-  | { kind: "plan"; items: { text: string; done: boolean }[] }
+  | { kind: "plan"; items: { text: string; done: boolean; about?: string; group?: string }[] }
   | { kind: "command"; command: string; exit_code: number; duration_ms: number; output?: string }
   | { kind: "file_write"; path: string }
   | { kind: "external_read" }
@@ -51,6 +52,7 @@ export type AgentEvent =
 /** One thing the agent asks to do. `detail` is what the approval card names; it stays in the person's own records. */
 /** The last part of a command's output the transcript keeps (the stored copy is redacted again on the way in). */
 export const OUTPUT_KEEP = 20_000;
+const PLAN_STATE = { pending: "pending", in_progress: "running", completed: "done" } as const;
 const tailOf = (text: string): string => (text.length > OUTPUT_KEEP ? `[earlier output cut]\n${text.slice(-OUTPUT_KEEP)}` : text);
 
 /** PC-GRANTS-01: an action on a paired computer. `approval` is the grant's; the rest names where it would happen, on the card. */
@@ -258,6 +260,9 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
   /** AV7: set once this run has read content from outside the house, so the next note save waits for the person instead of going straight in. */
   let readOutside = isSessionTainted(sessionId); // inherited taint counts: a helper of a session that read outside content, or a cloned repository
   const parts: CodingPart[] = [];
+  // PREP-29: a command lists under the task that was running when it started; an adapter with no start event takes the task running now.
+  let taskAtStart: string | null = null;
+  const taskLink = (): { task_id?: string } => { const id = taskAtStart ?? currentPlanTaskId(sessionId); taskAtStart = null; return id ? { task_id: id } : {}; };
   const flush = (): void => {
     if (!messageId) messageId = appendCodingMessage({ sessionId, personId, role: "agent", parts }).id;
     else {
@@ -275,6 +280,9 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       if (event.kind === "helper_start" || event.kind === "helper_end") recordHelperEvent(personId, sessionId, { kind: event.kind, detail: event.detail });
       // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds. Reasoning text is shown nowhere and not kept.
       if (event.kind === "text_delta") { if ((event.detail as { channel?: string }).channel !== "reasoning") this.emit({ kind: "text", text: String((event.detail as { text: string }).text) }); return; }
+      // PREP-29: the plan record, and the task a command belongs to as it starts.
+      if (event.kind === "plan_update") acceptPlan(sessionId, (event.detail as { entries: { text: string; status: "pending" | "in_progress" | "completed" }[] }).entries.map((e) => ({ text: e.text, state: PLAN_STATE[e.status] })), "acp_plan");
+      if (event.kind === "tool_start") taskAtStart = currentPlanTaskId(sessionId);
       recordCodingEvent({ sessionId, personId, kind: event.kind, detail: event.detail });
     },
     emit(event) {
@@ -285,17 +293,18 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           return;
         }
         case "plan": {
+          acceptPlan(sessionId, event.items.map((item) => ({ text: item.text, state: item.done ? "done" : "pending", about: item.about, group: item.group })), "todo_tool");
           const at = parts.findIndex((p) => p.type === "plan");
           if (at >= 0) { parts[at] = { type: "plan", items: event.items }; flush(); }
           else write({ type: "plan", items: event.items });
           return;
         }
         case "command":
-          write({ type: "tool", tool: "command", status: event.exit_code === 0 ? "done" : "failed", summary: event.command, exit_code: event.exit_code, ...(event.output ? { output: tailOf(event.output) } : {}) });
+          write({ type: "tool", ...taskLink(), tool: "command", status: event.exit_code === 0 ? "done" : "failed", summary: event.command, exit_code: event.exit_code, ...(event.output ? { output: tailOf(event.output) } : {}) });
           recordCodingEvent({ sessionId, personId, kind: "command", detail: { command: event.command, exit_code: event.exit_code, duration_ms: event.duration_ms } });
           return;
         case "file_write":
-          write({ type: "tool", tool: "file_write", status: "done", summary: event.path });
+          write({ type: "tool", ...taskLink(), tool: "file_write", status: "done", summary: event.path });
           recordCodingEvent({ sessionId, personId, kind: "file_write", detail: { path: event.path } });
           return;
         case "external_read":

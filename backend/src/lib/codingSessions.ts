@@ -2,6 +2,7 @@
 // spec `coding-session`. Its `tier` is the person's stored wish: it survives a restart, and every turn clamps it again and writes the corrected value
 // back (`correctStoredTier`). `model_id` is provenance written from the agent's reply, never a choice, and Home never maps a tier to a model (rule E).
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
+import { clearRunningPlanItems } from "@/lib/codingPlan";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -203,7 +204,7 @@ function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, Child
   const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier, ...(row.worker ? { worker: row.worker } : {}), ...(row.workerModel && /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/.test(row.workerModel) ? { model: row.workerModel } : {}), ...(row.effort && (EFFORT_LEVELS as readonly string[]).includes(row.effort) ? { effort: row.effort as (typeof EFFORT_LEVELS)[number] } : {}),
     ...(link.parent ? { parent: link.parent } : {}),
-    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null,
+    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null, ...(row.plan ? { plan: row.plan } : {}),
     created_at: row.createdAt, last_activity_at: row.lastActivityAt, ...(row.deletedAt ? { deleted_at: row.deletedAt, trash_until: row.trashUntil } : {}),
     provenance: row.provenance, hlc: row.hlc,
   });
@@ -335,6 +336,8 @@ export function getCodingSession(person: Pick<PersonRow, "id">, id: string): Cod
 export function updateSession(id: string, patch: Partial<Pick<Row, "state" | "tier" | "mode" | "modelId" | "usage" | "lastActivityAt" | "changes" | "tests" | "unattendedCycles" | "title" | "pinnedAt" | "archivedAt" | "lastOpenedAt">>): void {
   const at = new Date().toISOString();
   db.update(codingSessions).set({ ...patch, updatedAt: at, hlc: nextHlc() }).where(eq(codingSessions.id, id)).run();
+  // PREP-29: every way a turn ends (finished, stopped, watchdog, restart) comes through here.
+  if (patch.state && !["queued", "starting", "working", "needs_you"].includes(patch.state)) clearRunningPlanItems(id);
 }
 
 /** Append in one SQLite write: the JSON array length and insertion are evaluated under the same write lock. */

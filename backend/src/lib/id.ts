@@ -31,6 +31,11 @@ export function newCodingSessionId(): string {
   return `csess-${randomSuffix(10)}`;
 }
 
+/** Matches spec coding-session.plan.items[].id `^cplan-[a-z0-9]{6,}$`. */
+export function newCodingPlanItemId(): string {
+  return `cplan-${randomSuffix(10)}`;
+}
+
 /** Matches spec/schemas/coding-event.schema.json's `^cevt-[a-z0-9]{6,}$`. */
 export function newCodingEventId(): string {
   return `cevt-${randomSuffix(10)}`;

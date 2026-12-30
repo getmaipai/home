@@ -2164,6 +2164,13 @@
       "when": 1798540107950,
       "tag": "0309_pale_prodigy",
       "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "6",
+      "when": 1798652779119,
+      "tag": "0310_fancy_salo",
+      "breakpoints": true
     }
   ]
 }
