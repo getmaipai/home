@@ -1087,7 +1087,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/deviceId.ts` | getDeviceId6 |
 | `backend/src/lib/deviceStates.ts` | ROBOT_STATE_STALE_MS, recordRobotSocketAddress, getRobotSocketAddress, forgetRobotSocketAddress, resolveRequestDevice, latchedRebootOffer |
 | `backend/src/lib/deviceTokens.ts` | hashDeviceToken, issueDeviceToken, deviceHasToken, redeemDeviceToken, pruneExpiredDeviceTokens, hasRedeemedDeviceToken |
-| `backend/src/lib/devices.ts` | createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability, CAPABILITIES_REPORTED |
+| `backend/src/lib/devices.ts` | grantedCapabilitiesOf, createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability |
 | `backend/src/lib/diagnostics.ts` | generateDiagnostics |
 | `backend/src/lib/dirtyBoot.ts` | osBootTimeMs, windowsEventIndicatesUncleanBoot, macosPanicReportsIndicateUncleanBoot, linuxPreviousBootLogIndicatesUncleanShutdown, bootFollowedUncleanShutdown, initCrashBootHold |
 | `backend/src/lib/diskPlan.ts` | homeDirections, shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting |
@@ -1100,7 +1100,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence, framesOf |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
 | `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, reportTurn |
-| `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport |
+| `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport, registerDuplexSocket, closeDuplexSockets |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
 | `backend/src/lib/editSummary.ts` | editSummary |
 | `backend/src/lib/effortLevels.ts` | parseEffortLevels, effortLevels, effortLevel, effortLevelsKnown, sizeLevel, refreshEffortLevels |
