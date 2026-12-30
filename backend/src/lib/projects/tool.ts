@@ -75,6 +75,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   fromRegistry("family_files"),
   fromRegistry("places"),
   fromRegistry("printer"),
+  fromRegistry("storage"),
   ...HOUSEHOLD_OFFERS.map((tool) => ({ id: tool.id, offer: { mode: "conditional" as const, gate: `household:${tool.id}`, bench_row: tool.benchRow, priority: 5 }, spec: () => ({ id: tool.id, description: tool.id, args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) })),
   // CHAT-ASSIST-01 (RULES rule 1, third amendment): errands, scheduled tasks, price watches, screen handoff and permission rules.
   { id: ASSISTANT_TOOL_ID, offer: { mode: "conditional", gate: "assistantAllowed", bench_row: "ASSIST-BENCH-01", priority: 40 }, spec: assistantToolSpec },

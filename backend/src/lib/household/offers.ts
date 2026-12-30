@@ -3,6 +3,5 @@
 // would find the registry half built (an import cycle through settings). This file has no imports, so it can never be in a cycle.
 // household/registry.test.ts proves the rows match HOUSEHOLD_TOOLS exactly.
 export const HOUSEHOLD_OFFERS: readonly { id: string; benchRow: string }[] = [
-  { id: "storage", benchRow: "storage-tool" },
   { id: "money", benchRow: "money-tool" },
 ];
