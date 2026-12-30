@@ -15,6 +15,7 @@ import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
 import { newCodingRequestId, randomSuffix } from "@/lib/id";
 import { redactDeep } from "@/lib/codingRedact";
+import { cleanOutput, storeCommandOutput } from "@/lib/codingOutputStore";
 import { appendCodingMessage, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
 import { readReviewPartsFromParts } from "@/lib/codingReadFromParts";
 import { projectKeyOf } from "@/lib/codingProjectKey";
@@ -299,10 +300,14 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           else write({ type: "plan", items: event.items });
           return;
         }
-        case "command":
-          write({ type: "tool", ...taskLink(), tool: "command", status: event.exit_code === 0 ? "done" : "failed", summary: event.command, exit_code: event.exit_code, ...(event.output ? { output: tailOf(event.output) } : {}) });
+        case "command": {
+          // PREP-31: redacted whole first, so the tail cut cannot split a credential past the detector; a cut tail keeps the full text in a file.
+          const output = event.output ? cleanOutput(event.output).text : "";
+          const full = output.length > OUTPUT_KEEP ? storeCommandOutput(sessionId, output) : null;
+          write({ type: "tool", ...taskLink(), tool: "command", status: event.exit_code === 0 ? "done" : "failed", summary: event.command, exit_code: event.exit_code, ...(output ? { output: tailOf(output) } : {}), ...(full ? { output_ref: full.ref, output_bytes: full.bytes } : {}) });
           recordCodingEvent({ sessionId, personId, kind: "command", detail: { command: event.command, exit_code: event.exit_code, duration_ms: event.duration_ms } });
           return;
+        }
         case "file_write":
           write({ type: "tool", ...taskLink(), tool: "file_write", status: "done", summary: event.path });
           recordCodingEvent({ sessionId, personId, kind: "file_write", detail: { path: event.path } });

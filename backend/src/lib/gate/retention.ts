@@ -34,6 +34,7 @@ export const RETENTION_POINTS: readonly RetentionPoint[] = [
   // reach these writers. The move's audit row is the admin's counts-only record, never message content.
   { id: "code_transcript", class: "transcript", guard: "lib/codingTranscriptImport.ts", writers: ["lib/codingTranscriptImport.ts", "lib/codingTurnRows.ts"] },
   // Pictures and files attached to a Code message wait on disk for a queued message, Retry or Resume; saved only through mayRetain("attachment"), removed with the session purge and the person.
+  { id: "code_command_output", class: "transcript", guard: "lib/codingOutputStore.ts", writers: [] },
   { id: "code_attachment", class: "attachment", guard: "lib/codingAttachmentStore.ts", writers: [] },
   { id: "code_transcript_audit", class: "tool_audit", guard: "lib/codingTranscriptMove.ts", writers: ["lib/codingTranscriptMove.ts"] },
   // A worker's own helper (helper_start, helper_end) kept as one summary row on the Code session (P2-T8). Same reach as the Code transcript: an admitted adult's own session, never a temporary chat.

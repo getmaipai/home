@@ -14,6 +14,7 @@ import { attachmentBlocks } from "@/lib/codingAttachments";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult, type CodingWorker } from "@/lib/codingTurns";
 import { listCodingEvents, recordCodingEvent } from "@/lib/codingEvents";
 import { appendLogLine } from "@/lib/log";
+import { redactCredentials } from "@/lib/codingRedact";
 import { acpChoicesOf, recordAcpChoices, recordContextMeter } from "@/lib/codingOutside";
 import { closeAfterAbort, quietWatch } from "@/lib/codingWatchdog";
 import { FENCE_UNAVAILABLE_LINE, assertConfigAllowed, assertModeAllowed, fenceRefusalOf, type CodingFence } from "@/lib/codingFence";
@@ -128,7 +129,7 @@ function toolEnd(update: Record<string, any>, id: string, open: Set<string>): Co
   const output = (Array.isArray(update.content) ? update.content : []).map((c: any) => c?.content?.type === "text" ? String(c.content.text ?? "") : "").filter(Boolean).join("\n");
   const changed = diffs.map((d) => `edited ${d.path} (+${d.added} -${d.removed})`).join("\n");
   const shown = [changed, output].filter(Boolean).join("\n");
-  return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(finalTitle ? { title: finalTitle } : {}), ...(shown ? { output: shown.slice(-4000) } : {}) } };
+  return { kind: "tool_end", detail: { tool_call_id: id.slice(0, 200), status: update.status === "failed" ? "error" : "ok", ...(finalTitle ? { title: finalTitle } : {}), ...(shown ? { output: redactCredentials(shown).text.slice(-4000) } : {}) } };
 }
 
 /** Claude Code reports its limit windows inside a usage update (`_meta["_claude/rateLimit"].unifiedWindows`); seconds since the epoch become an ISO time. Empty when it reported none, so the meter hides. */

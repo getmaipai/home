@@ -6,6 +6,9 @@ import { constants, promises as fs } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import * as tar from "tar";
+import { db } from "@/db";
+import { eq } from "drizzle-orm";
+import { codingSessions } from "@/db/schema";
 import { FILES_ALWAYS_EXCLUDED } from "@/lib/household/familyFiles";
 import { codingWorkspace, codingWorkspaceRoot, type SecretFinding, type SecretScanner } from "@/lib/codingShare";
 import { createGitleaksScanner, secretCheckTrouble } from "@/lib/codingGitleaks";
@@ -17,6 +20,7 @@ import { appendLogLine } from "@/lib/log";
 import { DEFAULT_MAX_REPO_BYTES, GitHostError, gitChildConfig, gitChildEnv, scanTree, SUBMODULE_REFUSAL } from "@/lib/gitHost";
 import { openZip } from "@/lib/media/parsers/zip";
 import { getSessionRow } from "@/lib/codingSessions";
+import { sessionOutputBytes } from "@/lib/codingOutputStore";
 import { makeDirAsync } from "@/lib/classFolders";
 
 /** Rule 12: the limits every import runs under. A limit passed in replaces the default for that one import. */
@@ -58,7 +62,8 @@ function storageCap(): number {
 export async function heldBytes(personId: string, exceptWorkspace: string): Promise<number> {
   const base = path.dirname(path.dirname(codingWorkspace(personId, "_"))); // the person's folder, wherever the workspace root points
   const sessions = await fs.readdir(base, { withFileTypes: true }).catch(() => []);
-  let total = 0;
+  // PREP-31: kept command output counts too, by the record, since a session may hold some without a workspace folder here.
+  let total = db.select({ id: codingSessions.id }).from(codingSessions).where(eq(codingSessions.personId, personId)).all().reduce((sum, row) => sum + sessionOutputBytes(row.id), 0);
   const walk = async (dir: string): Promise<void> => {
     for (const entry of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
       const full = path.join(dir, entry.name);
