@@ -1,7 +1,10 @@
 // PERCEPT-32 and PERCEPT-61: a bark in the robot's microphone earns one offer for the robot's adult owner, and the robot's Home session says it.
 // The hub is a real process with a stand-in Stack that classifies sound and speaks; the robot is the whole MaiPai Agent against a stand-in robot
 // library. With the robot's ambient listening off the same bark is not heard and nothing is said.
+import { Database } from "bun:sqlite";
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { FakeStack, wavWithBursts } from "./fakeStack";
 import { HomeProcess, pairRobot, zoneInDaytime, type Session } from "./homeProcess";
 import { RobotProcess } from "./robotProcess";
@@ -36,41 +39,65 @@ beforeAll(async () => {
 
 afterAll(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
 
-/** One robot session: the robot listens, a bark sounds at BARK_AT; returns what the Stack was asked to say during it. */
-async function barkAndListen(): Promise<string> {
-  const before = stack.spoken.length;
+/** Waits for the event itself: a loaded machine starts the robot and the hub many times slower than a quiet one. */
+async function until(done: () => boolean, ms: number): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (!done() && Date.now() < deadline) await Bun.sleep(250);
+}
+
+/** How many offers the hub has queued for a sound, read from its own database. */
+function soundOffers(): number {
+  const file = (readdirSync(home.dataDir, { recursive: true }) as string[]).find((name) => /\.(db|sqlite)$/.test(name))!;
+  const db = new Database(join(home.dataDir, file), { readonly: true });
+  try {
+    return (db.query("select count(*) as n from robot_offers where provenance = 'notice:sound'").get() as { n: number }).n;
+  } finally { db.close(); }
+}
+
+/** One robot session: the robot listens and a bark sounds BARK_AT seconds into its microphone. */
+async function bark(): Promise<RobotProcess> {
   robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, mic: wavWithBursts(40, [{ at: BARK_AT, seconds: 0.6 }]) });
   robot.faceAt(null);
   robot.wake();
-  await Bun.sleep(40_000);
-  robot.stop();
-  return stack.spoken.slice(before).map((s) => s.text).join(" | ");
+  return robot;
 }
 
 /** The whole agent starting later in a quiet room: whatever it says first is what Home queued for it. */
-async function quietSession(): Promise<string> {
+async function quietSession(saidEnough: (said: string) => boolean, ms: number): Promise<string> {
   const before = stack.spoken.length;
+  const said = () => stack.spoken.slice(before).map((s) => s.text).join(" | ");
   robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, mic: wavWithBursts(90, []), full: true });
   robot.faceAt(null);
-  await Bun.sleep(90_000);
+  await until(() => saidEnough(said()), ms);
   trail = robot.agentLog().split("\n").filter((l) => !/volume set to/.test(l)).slice(-20).join(" // ");
   robot.stop();
-  return stack.spoken.slice(before).map((s) => s.text).join(" | ");
+  return said();
 }
+
+const OFFER = /something at home|something for you/i;
 
 test("with ambient listening off a bark is not heard and the next session says no offer", async () => {
   expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "device.ambient", value: "none" })).status).toBe(200);
   const barksBefore = stack.barks;
-  await barkAndListen();
+  const listening = await bark();
+  const micOpen = () => listening.lines.some((line) => line.startsWith("MIC "));
+  await until(micOpen, 150_000);
+  expect(micOpen(), "the robot never opened its microphone; " + listening.lines.join(" // ")).toBe(true);
+  await Bun.sleep(40_000);                                        // no event to wait for: the point is that none comes while the whole recording, bark included, plays
+  listening.stop();
   expect(stack.barks, "the bark was classified with ambient listening off").toBe(barksBefore);
-  expect(await quietSession()).not.toMatch(/something at home|something for you/i);
-}, 300_000);
+  expect(await quietSession(() => false, 90_000)).not.toMatch(OFFER);
+}, 600_000);
 
 test("with ambient listening on a bark earns an offer and the robot's next session says it", async () => {
   expect((await owner.put("/api/settings", { scope: `device:${robotId}`, key: "device.ambient", value: "continual" })).status).toBe(200);
   const barksBefore = stack.barks;
-  await barkAndListen();
-  expect(stack.barks, "the hub never heard the bark").toBeGreaterThan(barksBefore);
-  const said = await quietSession();
-  expect(said, "the robot never said the offer; " + trail).toMatch(/something at home|something for you/i);
-}, 300_000);
+  const listening = await bark();
+  await until(() => stack.barks > barksBefore, 150_000);
+  expect(stack.barks, "the hub never heard the bark; " + listening.lines.join(" // ")).toBeGreaterThan(barksBefore);
+  await until(() => soundOffers() > 0, 60_000);
+  listening.stop();
+  expect(soundOffers(), "the hub heard the bark and queued no offer").toBeGreaterThan(0);
+  const said = await quietSession((text) => OFFER.test(text), 180_000);
+  expect(said, "the robot never said the offer; " + trail).toMatch(OFFER);
+}, 600_000);
