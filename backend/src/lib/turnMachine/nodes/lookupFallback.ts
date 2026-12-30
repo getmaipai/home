@@ -18,6 +18,9 @@ import { modelFacingArgs } from "./tool";
 import { usableReply } from "@/lib/composer";
 import { sayFields } from "@/lib/sayEvidence";
 import { EMPTY_LOOKUP_MISS_PACKAGES } from "@/lib/lookupPackages";
+import { lookupFailureKind } from "@/lib/lookupFailureKind";
+
+export { lookupFailureKind };
 
 /** UNSEEN-01 (C10, chat rule 6): `nothing_suitable` is a search whose rows a filter removed; the model is told that, never "found nothing". */
 export type LookupFailureKind = FailureKind | "nothing_suitable";
@@ -52,16 +55,6 @@ export function lookupMissKind(outcome: ToolExecutionOutcome): LookupFailureKind
   // SEARCH-RATING-02: the search marks a list the filter emptied with `filtered_empty`.
   if (outcome.status === "succeeded" && (data?.filtered_empty === true || Number(data?.floor_dropped) > 0)) return "nothing_suitable";
   return lookupFailureKind(outcome);
-}
-
-/** The failure kind of a missed lookup, read from the outcome's status and
- * fixed code only, never from its error text. */
-export function lookupFailureKind(outcome: ToolExecutionOutcome): FailureKind {
-  if (outcome.status === "succeeded") return "found_nothing";
-  if (outcome.failureKind) return outcome.failureKind;
-  if (outcome.errorCode === "search_unavailable") return "unavailable";
-  if (outcome.errorCode === "deadline_exceeded") return "timed_out";
-  return "errored";
 }
 
 const KIND_PHRASE: Record<LookupFailureKind, string> = {

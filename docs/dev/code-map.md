@@ -1393,6 +1393,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/longform/stages.ts` | treatmentSchema, bibleSchema, outlineSchema, __setStageCompleterForTests, spoiledReply, askStage |
 | `backend/src/lib/longform/structure.ts` | SCENE_TARGET_SECONDS, SCENE_MIN_SECONDS, SCENE_MAX_SECONDS, AVG_SHOT_SECONDS, MAX_SHOTS_PER_RUN, MIN_PRODUCTION_SECONDS |
 | `backend/src/lib/longform/tool.ts` | MAKE_PRODUCTION_TOOL_ID, FILM_MAX_SECONDS, isProductionCall, makeProductionArgs, runMakeProduction |
+| `backend/src/lib/lookupFailureKind.ts` | lookupFailureKind |
 | `backend/src/lib/lookupPackages.ts` | EMPTY_LOOKUP_MISS_PACKAGES |
 | `backend/src/lib/loras/access.ts` | isAdult, availableTo, loraAccess, runsOnBases, runsOn, isUnofferedOldBase |
 | `backend/src/lib/loras/baseFamilies.ts` | BASE_FAMILIES, ALL_BASE_IDS, BROWSE_BASES, installableBaseIds, mediaOfBase, setInstalledBasesProvider |
@@ -2264,7 +2265,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, GUIDED_STEP_LOCKED_LINE, policyRefusalLine, PICTURE_STARTED_LINE |
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
-| `backend/src/lib/turnMachine/nodes/lookupFallback.ts` | lookupMissed, lookupMissKind, lookupFailureKind, lookupMissedClause, lookupMissedInstruction, retryEligible |
+| `backend/src/lib/turnMachine/nodes/lookupFallback.ts` | lookupMissed, lookupMissKind, lookupMissedClause, lookupMissedInstruction, retryEligible, retryTools |
 | `backend/src/lib/turnMachine/nodes/model.ts` | NOT_AVAILABLE_NOTE, toolSpecFor, replyMaxTokensFor, rememberCeilingSpentInvisibly, __resetLearnedCeilingsForTests, __setLookupClaimAnyBucketForTests |
 | `backend/src/lib/turnMachine/nodes/noVolunteer.ts` | withoutQuoted, volunteerGate |
 | `backend/src/lib/turnMachine/nodes/outputGate.ts` | gateGrainFor, StreamGate, outputGateNode |

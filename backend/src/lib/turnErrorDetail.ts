@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { conversationTurns } from "@/db/schema";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
-import { lookupFailureKind } from "@/lib/turnMachine/nodes/lookupFallback";
+import { lookupFailureKind } from "@/lib/lookupFailureKind";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { PersonRow } from "@/types";
 import type { FailureAdviceDetail, GenerationFailureDetail, ToolFailureDetail, TurnErrorDetail, TurnGeneration, TurnStats, TurnStreamEvent, TurnValue } from "@/wire";
