@@ -127,16 +127,6 @@
       "ed": "ED-033",
       "reason": "Kit has no permanent rail variant (RULES S1); cleanup item 8."
     },
-    "[data-slot=\"chat-pane\"] .aui-user-message-content": {
-      "properties": [
-        "background",
-        "border-radius",
-        "max-width",
-        "padding"
-      ],
-      "ed": "ED-032",
-      "reason": "NO REASON: to be removed (cleanup item 4, chat surfaces)."
-    },
     "html.incognito [data-slot=\"input\"]": {
       "properties": [
         "border-color"

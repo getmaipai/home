@@ -155,11 +155,10 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
   --composer-bg: var(--shell-composer-bg) !important;
 }
 
-/* CHAT-LAYOUT-01 / I14: the shipped Thread Element's own max-width token is
- * 44rem (704px); Home sets it through the token to about 750px, without
- * changing the kit's message or composer markup. */
+/* Chat look: the reading column is 720px, set through the shipped Thread
+ * Element's own max-width token (its default is 44rem). */
 .aui-root.aui-thread-root {
-  --thread-max-width: 47rem !important;
+  --thread-max-width: 45rem !important;
 }
 
 /* I14 thread type system: body 15px at 1.5, the action bar sits inside the 24px turn gap,
@@ -271,7 +270,6 @@ body {
   --shell-composer-bg: var(--background);
   --shell-composer-border: color-mix(in srgb, var(--background), var(--foreground) 14%);
   --shell-composer-border-focus: color-mix(in srgb, var(--background), var(--foreground) 26%);
-  --shell-user-bubble: color-mix(in srgb, var(--primary) 4%, color-mix(in srgb, var(--background), var(--foreground) 7%));
   --app-rail-bg: var(--shell-rail);
 }
 html.dark body {
@@ -282,7 +280,6 @@ html.dark body {
   --shell-composer-bg: color-mix(in srgb, var(--background), var(--foreground) 18.3%);
   --shell-composer-border: color-mix(in srgb, var(--background), var(--foreground) 23.3%);
   --shell-composer-border-focus: color-mix(in srgb, var(--background), var(--foreground) 34%);
-  --shell-user-bubble: color-mix(in srgb, var(--primary) 6%, color-mix(in srgb, var(--background), var(--foreground) 12%));
 }
 @media (prefers-color-scheme: dark) {
   html:not(.light) body {
@@ -293,7 +290,6 @@ html.dark body {
     --shell-composer-bg: color-mix(in srgb, var(--background), var(--foreground) 18.3%);
     --shell-composer-border: color-mix(in srgb, var(--background), var(--foreground) 23.3%);
     --shell-composer-border-focus: color-mix(in srgb, var(--background), var(--foreground) 34%);
-    --shell-user-bubble: color-mix(in srgb, var(--primary) 6%, color-mix(in srgb, var(--background), var(--foreground) 12%));
   }
 }
 
@@ -404,13 +400,6 @@ html:not(.light) body {
   font-size: 0.9375rem;
   line-height: 1.375rem;
 }
-[data-slot="chat-pane"] .aui-user-message-content {
-  max-width: min(560px, 100%);
-  padding: 8px 14px;
-  border-radius: 18px;
-  background: var(--shell-user-bubble);
-}
-
 /* CHAT-QUIET-01: the shipped spec sheet uses the mono token for labels;
  * Home's result-card rows read more naturally in the body face. */
 [data-slot="spec-sheet"] {

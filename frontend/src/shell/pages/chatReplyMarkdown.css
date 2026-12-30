@@ -21,7 +21,6 @@ html[data-pro-look] .aui-root.aui-thread-root {
 }
 
 html[data-pro-look] [data-slot="chat-pane"] {
-  --shell-user-bubble: color-mix(in oklab, var(--foreground) 8%, var(--background));
   --shell-composer-bg: var(--surface-1);
   --shell-composer-border: transparent;
   --shell-composer-border-focus: color-mix(in oklab, var(--foreground) 18%, transparent);
@@ -38,10 +37,6 @@ html[data-pro-look] [data-slot="chat-pane"] {
   html[data-pro-look] [data-slot="chat-pane"] {
     --composer-compact-radius: var(--radius-card);
   }
-}
-
-html.dark[data-pro-look] [data-slot="chat-pane"] {
-  --shell-user-bubble: color-mix(in oklab, var(--foreground) 13%, var(--background));
 }
 
 /* EmptyStateSuggestion's shipped `paper` surface reads --background. Scope
