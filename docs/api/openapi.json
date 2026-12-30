@@ -21656,8 +21656,7 @@
                   }
                 },
                 "required": [
-                  "session",
-                  "first_task"
+                  "session"
                 ],
                 "additionalProperties": false
               }
