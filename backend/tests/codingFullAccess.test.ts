@@ -10,6 +10,7 @@ import { pendingRequestsFor } from "@/lib/codingBridge";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { setHubFence, FENCE_UNAVAILABLE_LINE } from "@/lib/codingFence";
 import { __setFullAccessPolicyForTests, FULL_ACCESS_ADULT_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WARNING, FULL_ACCESS_WORKER_LINE } from "@/lib/codingFullAccess";
+import { markReplayServing } from "@/lib/codingReplay";
 import { codexModeFor } from "@/lib/codingAcpCodex";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { getRegistryKey } from "@/lib/settingsRegistry";
@@ -100,6 +101,19 @@ describe("hidden until it can work", () => {
     const client = new TestClient();
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     setHouseholdSettingValue("coding.allow_full_access", false);
+    expect(await listed(client)).not.toContain("full_access");
+  });
+
+  test("the demo workbench lists it for an adult so its menu can be seen; choosing it is still refused without a fence", async () => {
+    const client = new TestClient();
+    await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const made = (await (await client.post("/api/code/sessions", { title: "Fix it", repo: { kind: "none", base_branch: "main", work_branch: "code/fix" }, environment_id: ENV, worker: "codex" })).json()) as { id: string };
+    setHubFence({ unavailable: () => FENCE_UNAVAILABLE_LINE, wrap: () => { throw new Error("no"); } });
+    markReplayServing(true);
+    try {
+      expect(await listed(client)).toContain("full_access");
+      expect((await client.put(`/api/code/sessions/${made.id}/mode`, { mode: "full_access", confirm: "allow" })).status).toBe(400);
+    } finally { markReplayServing(false); }
     expect(await listed(client)).not.toContain("full_access");
   });
 });
