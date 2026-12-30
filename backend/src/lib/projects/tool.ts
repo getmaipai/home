@@ -22,7 +22,6 @@ import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
 import { start as startProject } from "./runner";
-import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
@@ -60,7 +59,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   // NEWS-DISCUSS-TOOL-2026-10-27: offered only on a turn whose message holds a reference the person can read (items/tool.ts).
   fromRegistry("read_item"),
   // WRITING-FORMATS-03: offered on a written, non-bare turn when an installed format fits the person's role (lib/writingFormats.ts).
-  { id: WRITING_FORMAT_TOOL_ID, offer: { mode: "conditional", gate: "writingFormatAllowed", bench_row: "writing-format", priority: 3 }, spec: writingFormatToolSpec },
+  fromRegistry("writing_format"),
   fromRegistry("voiceover"),
   fromRegistry("change_voice"),
   // WRITE-PROMPT-CHAT-01: offered with the picture or video tool (gate: either is on); the newest tool, so it gives way first past the cap.

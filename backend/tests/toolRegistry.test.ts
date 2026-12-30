@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
 import { REGISTERED_TOOLS, registeredRefusal, registeredTool } from "@/lib/toolRegistry";
 
-const MINIMUM = 1;
+const MINIMUM = 10;
 /** The constant each tool's id goes by, so the old hand-written branches can be searched for. */
 const CONSTANTS: Record<string, string> = {
   self_knowledge: "SELF_KNOWLEDGE_TOOL_ID", uptime: "UPTIME_TOOL_ID", paperless: "PAPERLESS_TOOL_ID", voiceover: "VOICEOVER_TOOL_ID",

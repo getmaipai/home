@@ -21,7 +21,6 @@ import { approvedConnectorTools } from "@/lib/mcp/registry";
 import { speakerNamedAny } from "@/lib/subjects";
 import { tokenize, wordsOf, isBarePronoun } from "@/lib/text";
 import { itemRefsIn, trimItemQuoting } from "@/lib/items/tool";
-import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs } from "@/lib/writingFormats";
 import { MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { mayUse } from "@/lib/filter/pass";
 import { START_PROJECT_TOOL_ID, projectParamsOf, projectTypeForArgs, validateProjectParams, type StartProjectArgs } from "@/lib/projects/tool";
@@ -609,24 +608,6 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         noteRefusal(reason);
         entries.push({ proposal, decision: { allow: false, reason } });
       } else entries.push({ proposal, decision: { allow: true } });
-      continue;
-    }
-
-    // WRITING-FORMATS-03: `writing_format` is refused when the turn was not offered it or when the person's role is below the named
-    // format's min_role (a child's call for format-email); the model then writes without it (machine.ts drops the call, rule 6).
-    // A name that is no installed format is let through: the tool returns a plain error string and the turn continues.
-    if (call.tool === WRITING_FORMAT_TOOL_ID) {
-      const callArgs = (call.args ?? {}) as Record<string, unknown>;
-      const formatProposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: callArgs, callId: call.id ?? call.tool } };
-      const format = writingFormatForArgs(callArgs);
-      // HOME-10: a runtime skill is checked the same way (stored, visible to this person, and for a child only when an adult allowed it).
-      const runtime = runtimeFormatCheck(callArgs, state.actor, state.trySkill);
-      if (!state.writingFormatAllowed || (format && !mayUse(state.actor, format.manifest.id)) || (runtime.named && !runtime.allowed)) {
-        noteRefusal("format_not_here");
-        entries.push({ proposal: formatProposal, decision: { allow: false, reason: "format_not_here" } });
-        continue;
-      }
-      entries.push({ proposal: formatProposal, decision: { allow: true } });
       continue;
     }
 

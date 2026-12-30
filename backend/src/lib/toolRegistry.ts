@@ -12,6 +12,8 @@ import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceover
 import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
 import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
 import { READ_ITEM_TOOL_ID, itemRefsIn, readItemToolSpec, trimItemQuoting } from "@/lib/items/tool";
+import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs, writingFormatToolSpec } from "@/lib/writingFormats";
+import { mayUse } from "@/lib/filter/pass";
 
 export interface RegisteredTool {
   name: string;
@@ -119,6 +121,21 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
       const asked = given ? (typed.find((item) => item.ref === (itemRefsIn(given)[0]?.ref ?? given)) ?? typed.find((item) => item.id === trimItemQuoting(given))) : undefined;
       if (asked) args.ref = asked.ref;
       return !!asked;
+    },
+  },
+  // WRITING-FORMATS-03: refused below a format's min_role; a name that is no installed format is let through and the tool says so.
+  {
+    name: WRITING_FORMAT_TOOL_ID,
+    listSpec: writingFormatToolSpec,
+    turnSpec: (state) => (state ? writingFormatToolSpec({ actor: state.actor, ...(state.trySkill ? { trySkill: state.trySkill } : {}) }) : writingFormatToolSpec()),
+    offer: { mode: "conditional", gate: "writingFormatAllowed", bench_row: "writing-format", priority: 3 },
+    who: { roles: "any", flag: "writingFormatAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+    // HOME-10: a runtime skill is checked like an installed format (visible to this person; for a child only when an adult allowed it).
+    check: (state, args) => {
+      const format = writingFormatForArgs(args);
+      const runtime = runtimeFormatCheck(args, state.actor, state.trySkill);
+      return !(format && !mayUse(state.actor, format.manifest.id)) && !(runtime.named && !runtime.allowed);
     },
   },
 ];
