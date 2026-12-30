@@ -4909,7 +4909,7 @@
         "tags": [
           "People"
         ],
-        "summary": "Put one category, or all of them, back to the age group's setting",
+        "summary": "Put one category, or all of them, back to the role's setting",
         "parameters": [
           {
             "schema": {
@@ -51866,6 +51866,35 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "motor_temperatures": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "celsius": {
+                              "type": "number"
+                            },
+                            "hot_threshold_c": {
+                              "type": "number"
+                            },
+                            "hot": {
+                              "type": "boolean",
+                              "description": "True when celsius meets or exceeds hot_threshold_c."
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "celsius",
+                            "hot_threshold_c",
+                            "hot"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "Optional motor temperatures, present only when the bot declares motor_temperature."
                       },
                       "fan": {
                         "type": "object",
