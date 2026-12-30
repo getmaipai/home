@@ -321,3 +321,8 @@ describe("a Pi turn that fails or stops says why", () => {
     expect(sbx.calls[0]!.env!.PI_TOOLS).not.toMatch(/\b(bash|edit|write)\b/);
   });
 });
+
+test("PREP-31: a to-do item's about and group reach the plan event", () => {
+  const { events } = mapPiEvent({ type: "tool_execution_end", toolName: "todo", toolCallId: "t1", result: { details: { todos: [{ text: "Sort", done: false, about: "Newest first.", group: "Sorting" }] } } });
+  expect(events).toEqual([{ kind: "plan", items: [{ text: "Sort", done: false, about: "Newest first.", group: "Sorting" }] }]);
+});

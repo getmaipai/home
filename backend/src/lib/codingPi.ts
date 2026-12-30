@@ -150,7 +150,7 @@ export function mapPiEvent(raw: any, calls: PiCalls = new Map()): { events: Agen
   }
   if (name === "todo") {
     const todos = Array.isArray(result.details?.todos) ? result.details.todos : [];
-    return { events: [{ kind: "plan", items: todos.map((item: any) => ({ text: String(item.text ?? ""), done: item.done === true })) }] };
+    return { events: [{ kind: "plan", items: todos.map((item: any) => ({ text: String(item.text ?? ""), done: item.done === true, ...(typeof item.about === "string" ? { about: item.about } : {}), ...(typeof item.group === "string" ? { group: item.group } : {}) })) }] };
   }
   if (name === "grep" || name === "ls") {
     const pattern = name === "grep" ? String(args.pattern ?? "") : String(args.path ?? args.cwd ?? ".");
