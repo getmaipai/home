@@ -291,6 +291,17 @@ post_landing_check() {
     bounded_run "${MAIPAI_WATCH_POST_SECONDS:-900}" "post-landing check" nice -n "${MAIPAI_WATCH_NICE:-10}" bash -c "$command") >"$out" 2>&1
 }
 
+# RED-FIXER-01 (PREP-39): every red starts the fixer, in its own process group so a watcher restart does not take it down. A test run that
+# fakes the suite (MAIPAI_WATCH_SUITE_CMD) starts nothing unless it also fakes the fixer.
+start_red_fixer() {
+  local sha="$1"
+  if [[ -n "${MAIPAI_WATCH_FIXER_CMD:-}" ]]; then (cd "$main" && bash -c "$MAIPAI_WATCH_FIXER_CMD \"\$1\"" _ "$sha") >>"$data/watcher.log" 2>&1 || true; return 0; fi
+  [[ "${MAIPAI_WATCH_FIXER:-1}" != 0 && -z "${MAIPAI_WATCH_SUITE_CMD:-}" ]] || return 0
+  refresh_snapshot red-fixer.sh >/dev/null 2>&1 || return 0
+  (cd "$main" && MAIPAI_WATCH_DATA="$data" nohup perl -e 'setpgrp(0, 0); exec @ARGV' -- bash "$bin/red-fixer.sh" run "$sha" </dev/null >>"$data/watcher.log" 2>&1 &)
+  return 0
+}
+
 mark_green() {
   local sha="$1" tmp
   tmp="$(mktemp "$data/green/.green.XXXXXX")"
@@ -818,6 +829,7 @@ run_once_body() {
       append_run "$head" red "$seconds" "post-landing-check" ""
       atomic_value "$data/last-run" "$head"
       file_issue "Watcher: main red at ${head:0:7}: post-landing-check" "post-landing-check" "$note" || true
+    start_red_fixer "$head"
       rm -f "$output"
       echo "red at ${head:0:7}: post-landing-check (typecheck or boot check)"
       return 0
@@ -933,6 +945,7 @@ run_once_body() {
   atomic_value "$data/last-run" "$head"
   file="${files%% *}"; title="Watcher: main red at ${head:0:7}: ${file:-unknown}"
   file_issue "$title" "${file:-unknown}" "$note"
+  start_red_fixer "$head"
   rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts" "$output.stopped"
   echo "red at ${head:0:7}: ${files:-unknown}; culprit ${culprit:0:7}"
 }

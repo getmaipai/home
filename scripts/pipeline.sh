@@ -290,6 +290,13 @@ outbox_cmd() {
   bash "$script" outbox "${1:-status}"
 }
 
+# RED-FIXER-01: what the fixer is doing, from the script the watcher runs (else this checkout's).
+fixer_status() {
+  local script="$bin/red-fixer.sh"
+  [[ -f "$script" ]] || script="$main/scripts/red-fixer.sh"
+  [[ ! -f "$script" ]] || (cd "$main" && MAIPAI_WATCH_DATA="$watch_data" bash "$script" status) || true
+}
+
 status() {
   local fetched=1
   GITNET_TRIES=1 GITNET_TIMEOUT=20 gitnet -C "$main" fetch -q origin main >/dev/null 2>&1 || fetched=0
@@ -300,6 +307,7 @@ status() {
   code_status watcher.sh
   watch_main_status
   watch_unverified_status
+  fixer_status
   outbox_status
   express_status
   stable_status

@@ -573,3 +573,26 @@ leaves the placeholder up with a "needs attention" page for an hour; a failure b
 run on an install that predates the feature shows no page (the helper arrives with the tree). The Stack keeps answering until its service is
 swapped, so its port is not held here; the Stack's standalone installer has its own page for its restart (the same two files, kept
 identical in `getmaipai/stack` `scripts/install-progress/`). `MAIPAI_INSTALL_PROGRESS=no` turns it off.
+
+## 31. The red fixer (RED-FIXER-01, PREP-39, 2026-12-30)
+
+Summary: when the watcher records main red it starts `scripts/red-fixer.sh` by itself. The fixer repairs the failing tests in its own worktree, lands the fix through `land.sh`, and never ships.
+
+| Step | What happens |
+|---|---|
+| Start | `watcher.sh` runs it after a red (suite, or the post-landing typecheck and boot check), detached, from the `origin/main` copy. One at a time; a red that arrives while it works is taken next. |
+| Check | The failing files run in a new worktree (`wt.sh start`). If they pass, nothing is done. |
+| Attempt | The local coder (`pi-lane`, standard `maipai-coder`, never Max, so the hub's big model stays free; one `coord lane` slot), then Codex (`codex-luna-low`, workspace-write sandbox). The Claude API model runs only when Codex did not. An unavailable lane is not an attempt. |
+| Judge | The script, not the prompt, rejects the diff, then reruns the failing files. |
+| Land | `land.sh` from the worktree. |
+| Two failed attempts | It reverts the culprit and lands the revert, or raises one line when the revert is unsafe (pin, migration, protected file, conflict, a test the revert would delete or the failing test itself). |
+
+A proposal is rejected when it touches `docs/design/RULES.md`, a safety, child, consent, auth or credential file, a gate or pipeline script, an allowlist, baseline or test configuration, when it deletes a test, or when it changes an existing test in any way except waiting for an event (`sleep`-style lines may be replaced; every other line must survive; no added `skip`, `catch`, early `return` or block comment).
+
+The same failing files are worked on once per green: a later commit that is still red does not restart it.
+
+- Status: `bash scripts/pipeline.sh status` prints `fixer: ...` and the last raised lines.
+- Records: `data-scratch/watch/fixer/` (`results.jsonl`, `fixer.log`, `needs-coordinator.md`, and per red the brief, coder logs and diffs).
+- Off: `touch data-scratch/watch/fixer/OFF`.
+
+Proof: `scripts/redFixer.test.ts`.
