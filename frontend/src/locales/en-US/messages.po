@@ -19,12 +19,12 @@ msgid " · {size} free"
 msgstr " · {size} free"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:138
+#: ../backend/src/routes/settings.ts:139
 msgid "settings.attention.backups.key_missing"
 msgstr " · key not saved"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:137
+#: ../backend/src/routes/settings.ts:138
 msgid "settings.attention.backups.key_saved"
 msgstr " · key saved"
 
@@ -54,7 +54,7 @@ msgid " A reply being written right now will be cut off."
 msgstr " A reply being written right now will be cut off."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:146
+#: ../backend/src/routes/settings.ts:147
 msgid "settings.attention.robots.connected"
 msgstr " connected"
 
@@ -64,7 +64,7 @@ msgid " Plan for about {needGb} GB free there."
 msgstr " Plan for about {needGb} GB free there."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:147
+#: ../backend/src/routes/settings.ts:148
 msgid "settings.attention.robots.waiting"
 msgstr " waiting"
 
@@ -502,7 +502,7 @@ msgid "{count} alarms"
 msgstr "{count} alarms"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:136
+#: ../backend/src/routes/settings.ts:137
 msgid "settings.attention.backups.many"
 msgstr "{count} backups"
 
@@ -564,12 +564,12 @@ msgid "{count} recordings were unreadable and left out."
 msgstr "{count} recordings were unreadable and left out."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:103
+#: ../backend/src/routes/settings.ts:104
 msgid "settings.attention.repairs.many"
 msgstr "{count} repairs need attention"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:145
+#: ../backend/src/routes/settings.ts:146
 msgid "settings.attention.robots.many"
 msgstr "{count} robots"
 
@@ -1572,7 +1572,7 @@ msgid "{provider} · {account} · {verbs}"
 msgstr "{provider} · {account} · {verbs}"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:129
+#: ../backend/src/routes/settings.ts:130
 msgid "settings.attention.restore_check.failed.line"
 msgstr "{reason} Run a backup now so the next check has a good copy."
 
@@ -1685,7 +1685,7 @@ msgid "{start} to {end}"
 msgstr "{start} to {end}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:284
+#: src/apps/code/CodeThread.tsx:285
 msgid "{steps} steps"
 msgstr "{steps} steps"
 
@@ -1915,7 +1915,7 @@ msgid "0.1 to 2. Higher is livelier and also raises the pitch."
 msgstr "0.1 to 2. Higher is livelier and also raises the pitch."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:135
+#: ../backend/src/routes/settings.ts:136
 msgid "settings.attention.backups.one"
 msgstr "1 backup"
 
@@ -1952,17 +1952,17 @@ msgid "1 hour"
 msgstr "1 hour"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:102
+#: ../backend/src/routes/settings.ts:103
 msgid "settings.attention.repairs.one"
 msgstr "1 repair needs attention"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:144
+#: ../backend/src/routes/settings.ts:145
 msgid "settings.attention.robots.one"
 msgstr "1 robot"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:284
+#: src/apps/code/CodeThread.tsx:285
 msgid "1 step"
 msgstr "1 step"
 
@@ -2447,7 +2447,7 @@ msgid "setting.home.access_token.help"
 msgstr "A long-lived access token from your Home Assistant profile page, used to control your smart-home devices."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:258
+#: src/apps/code/CodeThread.tsx:259
 msgid "A look, when you can"
 msgstr "A look, when you can"
 
@@ -3062,7 +3062,7 @@ msgid "Add {name} to favorites"
 msgstr "Add {name} to favorites"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:124
+#: ../backend/src/routes/settings.ts:125
 msgid "settings.attention.backup_card.none.action"
 msgstr "Add a backup place"
 
@@ -3864,17 +3864,17 @@ msgid "area.AI settings"
 msgstr "AI settings"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:116
+#: ../backend/src/routes/settings.ts:117
 msgid "settings.attention.ai.setup"
 msgstr "AI setup"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:111
+#: ../backend/src/routes/settings.ts:112
 msgid "settings.attention.install.running.title"
 msgstr "AI setup is still running."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:109
+#: ../backend/src/routes/settings.ts:110
 msgid "settings.attention.install.title"
 msgstr "AI setup needs attention."
 
@@ -4827,7 +4827,7 @@ msgid "Applied."
 msgstr "Applied."
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:70
+#: src/shell/ChatWorkspaceFooter.tsx:48
 msgid "Applies from the next step"
 msgstr "Applies from the next step"
 
@@ -6289,7 +6289,7 @@ msgid "Brain"
 msgstr "Brain"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:371
+#: src/apps/code/CodeThread.tsx:372
 msgid "Branch {branch}"
 msgstr "Branch {branch}"
 
@@ -7430,7 +7430,7 @@ msgid "Chat is not ready"
 msgstr "Chat is not ready"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:117
+#: ../backend/src/routes/settings.ts:118
 msgid "settings.attention.health.title"
 msgstr "Chat is not ready."
 
@@ -9323,7 +9323,7 @@ msgid "Compact conversation"
 msgstr "Compact conversation"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:563
+#: src/apps/code/CodeThread.tsx:581
 msgid "Compacting this conversation."
 msgstr "Compacting this conversation."
 
@@ -9338,7 +9338,7 @@ msgid "setting.news.default_topics.teen.option.business"
 msgstr "Companies, markets, jobs, prices, the economy and personal money."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:326
+#: src/apps/code/CodeThread.tsx:327
 #: src/apps/library/appPresentation.ts:9
 #: src/apps/settings/RobotCompanionChoices.tsx:66
 #: src/apps/settings/RobotCompanionChoices.tsx:75
@@ -9816,7 +9816,7 @@ msgid "Conversation actions"
 msgstr "Conversation actions"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:288
+#: src/apps/code/CodeThread.tsx:289
 msgid "Conversation compacted"
 msgstr "Conversation compacted"
 
@@ -12920,7 +12920,7 @@ msgid "Details copied."
 msgstr "Details copied."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:290
+#: src/apps/code/CodeThread.tsx:291
 msgid "Details: {kind}"
 msgstr "Details: {kind}"
 
@@ -14988,7 +14988,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr "File unavailable. Ask the owner to share a suitable file."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:416
+#: src/apps/code/CodeThread.tsx:417
 #: src/apps/code/useCodingPanel.tsx:48
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
@@ -15000,7 +15000,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr "Files Home must skip"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:416
+#: src/apps/code/CodeThread.tsx:417
 msgid "Files in {folder}"
 msgstr "Files in {folder}"
 
@@ -15229,7 +15229,7 @@ msgid "Finish"
 msgstr "Finish"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:108
+#: ../backend/src/routes/settings.ts:109
 msgid "settings.attention.setup.todo"
 msgstr "Finish setting up"
 
@@ -15370,7 +15370,7 @@ msgid "Folder restored."
 msgstr "Folder restored."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:138
+#: src/apps/chat/ChatThread.tsx:144
 msgid "Folder status is unavailable."
 msgstr "Folder status is unavailable."
 
@@ -17179,11 +17179,6 @@ msgid "Hide sessions"
 msgstr "Hide sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:29
-msgid "Hide status"
-msgstr "Hide status"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:234
 msgid "Hide the full player"
 msgstr "Hide the full player"
@@ -17428,6 +17423,7 @@ msgid "setting.calendar.holidays.label"
 msgstr "Holiday calendars"
 
 #. js-lingui-explicit-id
+#: src/apps/chat/ChatThread.tsx:96
 #: src/apps/clock/WorldClocksTab.tsx:72
 #: src/apps/settings/CameraAlertsSettings.tsx:60
 #: src/shell/activityRows.tsx:35
@@ -17643,7 +17639,7 @@ msgid "Home cannot reach the AI engine that holds the sandbox. Check the System 
 msgstr "Home cannot reach the AI engine that holds the sandbox. Check the System health page, then open the terminal again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:150
+#: ../backend/src/routes/settings.ts:151
 msgid "settings.attention.search.line"
 msgstr "Home cannot reach your search service yet."
 
@@ -17663,7 +17659,7 @@ msgid "Home checks the new password with {provider} before it saves it. Nothing 
 msgstr "Home checks the new password with {provider} before it saves it. Nothing you type here is shown again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:132
+#: ../backend/src/routes/settings.ts:133
 msgid "settings.attention.restore_check.stale.line"
 msgstr "Home checks this once a week while nobody is using it. If it keeps missing, run a backup now."
 
@@ -18371,7 +18367,7 @@ msgid "Home will delete the saved password or token now. To also remove Home's a
 msgstr "Home will delete the saved password or token now. To also remove Home's access at {provider}, open your {provider} account security page and remove MaiPai."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:112
+#: ../backend/src/routes/settings.ts:113
 msgid "settings.attention.install.running.line"
 msgstr "Home will finish setting up when it can."
 
@@ -19398,7 +19394,7 @@ msgid "Idle: waiting"
 msgstr "Idle: waiting"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:105
+#: ../backend/src/routes/settings.ts:106
 msgid "settings.attention.backup_key.line"
 msgstr "If this computer breaks, nothing comes back."
 
@@ -19413,12 +19409,12 @@ msgid "If this computer breaks, this key restores your Home on a new one."
 msgstr "If this computer breaks, this key restores your Home on a new one."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:121
+#: ../backend/src/routes/settings.ts:122
 msgid "settings.attention.backups.empty.line"
 msgstr "If this computer breaks, your family has nothing to restore."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:123
+#: ../backend/src/routes/settings.ts:124
 msgid "settings.attention.backup_card.none.line"
 msgstr "If this computer is lost, your people, chats and memories are lost too. Add a drive or another computer to keep a copy."
 
@@ -21672,7 +21668,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:464
+#: src/apps/code/CodeThread.tsx:475
 #: src/apps/code/SessionView.tsx:244
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
@@ -22726,7 +22722,7 @@ msgid "Local"
 msgstr "Local"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:326
+#: src/apps/code/CodeThread.tsx:327
 #: src/apps/code/codeThreadParts.tsx:209
 msgid "Local coder"
 msgstr "Local coder"
@@ -24448,7 +24444,7 @@ msgstr "Memory used by the whole system."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:106
-#: src/apps/code/CodeThread.tsx:399
+#: src/apps/code/CodeThread.tsx:400
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr "Message"
@@ -24484,8 +24480,8 @@ msgid "setting.chat.paused_message.label"
 msgstr "Message shown while chat is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:408
-#: src/apps/code/CodeThread.tsx:451
+#: src/apps/code/CodeThread.tsx:409
+#: src/apps/code/CodeThread.tsx:462
 msgid "Message the agent. Type @ to point at a file."
 msgstr "Message the agent. Type @ to point at a file."
 
@@ -25848,7 +25844,7 @@ msgstr "New project"
 #: src/apps/chat/chatHeaderBar.tsx:428
 #: src/apps/chat/chatHeaderBar.tsx:507
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:604
+#: src/apps/code/CodeThread.tsx:622
 #: src/apps/code/NewSession.tsx:235
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -26167,17 +26163,17 @@ msgid "No backup files are listed yet. Choose a file to upload."
 msgstr "No backup files are listed yet. Choose a file to upload."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:104
+#: ../backend/src/routes/settings.ts:105
 msgid "settings.attention.backup_key.title"
 msgstr "No backup key saved."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:139
+#: ../backend/src/routes/settings.ts:140
 msgid "settings.attention.backups.empty.summary"
 msgstr "No backups yet"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:120
+#: ../backend/src/routes/settings.ts:121
 msgid "settings.attention.backups.empty.title"
 msgstr "No backups yet."
 
@@ -26422,7 +26418,7 @@ msgid "No household notes yet. Press New note to write one the whole home can re
 msgstr "No household notes yet. Press New note to write one the whole home can read."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:115
+#: ../backend/src/routes/settings.ts:116
 msgid "settings.attention.ai.no_install"
 msgstr "No install in progress"
 
@@ -26700,12 +26696,12 @@ msgid "No robot in this room is answering. Check that it is switched on."
 msgstr "No robot in this room is answering. Check that it is switched on."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:140
+#: ../backend/src/routes/settings.ts:141
 msgid "settings.attention.robots.title"
 msgstr "No robots connected yet."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:148
+#: ../backend/src/routes/settings.ts:149
 msgid "settings.attention.robots.empty"
 msgstr "No robots yet"
 
@@ -27142,7 +27138,7 @@ msgid "Not allowed"
 msgstr "Not allowed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:300
+#: src/apps/code/CodeThread.tsx:301
 msgid "Not answered"
 msgstr "Not answered"
 
@@ -28791,17 +28787,17 @@ msgid "Open again"
 msgstr "Open again"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:113
+#: ../backend/src/routes/settings.ts:114
 msgid "settings.attention.ai.open"
 msgstr "Open AI and models"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:142
+#: ../backend/src/routes/settings.ts:143
 msgid "settings.attention.apps.open"
 msgstr "Open apps and devices"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:133
+#: ../backend/src/routes/settings.ts:134
 msgid "settings.attention.restore_check.action"
 msgstr "Open backups"
 
@@ -28915,7 +28911,7 @@ msgid "Open pull request"
 msgstr "Open pull request"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:119
+#: ../backend/src/routes/settings.ts:120
 msgid "settings.attention.repairs.open"
 msgstr "Open Repairs"
 
@@ -29186,8 +29182,8 @@ msgid "Or enter this setup link in your app:"
 msgstr "Or enter this setup link in your app:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:408
-#: src/apps/code/CodeThread.tsx:454
+#: src/apps/code/CodeThread.tsx:409
+#: src/apps/code/CodeThread.tsx:465
 msgid "Or type your own answer"
 msgstr "Or type your own answer"
 
@@ -29990,7 +29986,7 @@ msgid "Pick a note on the left to read or edit it, or press New note to start on
 msgstr "Pick a note on the left to read or edit it, or press New note to start one."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:232
+#: src/apps/code/CodeThread.tsx:233
 msgid "Pick a number or type your own answer below."
 msgstr "Pick a number or type your own answer below."
 
@@ -30521,8 +30517,8 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:63
-#: src/apps/chat/ChatThread.tsx:433
-#: src/apps/code/CodeThread.tsx:611
+#: src/apps/chat/ChatThread.tsx:437
+#: src/apps/code/CodeThread.tsx:629
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -30531,7 +30527,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:610
+#: src/apps/code/CodeThread.tsx:628
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} of {total}"
 
@@ -30541,7 +30537,7 @@ msgid "setting.coding.person.outside_max_mode.option_label.plan"
 msgstr "Plan only"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:286
+#: src/apps/code/CodeThread.tsx:287
 msgid "Plan updated: {done} of {total} steps done."
 msgstr "Plan updated: {done} of {total} steps done."
 
@@ -30680,7 +30676,7 @@ msgid "setting.audio.speed.video.does"
 msgstr "Plays videos faster or slower than normal."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:473
+#: src/apps/code/CodeThread.tsx:491
 msgid "Please look at the files I added."
 msgstr "Please look at the files I added."
 
@@ -31796,7 +31792,7 @@ msgid "setting.notifications.read_aloud.does"
 msgstr "Reads a short notice aloud in your companion's voice on your own screen or robot."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:114
+#: ../backend/src/routes/settings.ts:115
 msgid "settings.attention.ai.ready"
 msgstr "Ready"
 
@@ -33521,7 +33517,7 @@ msgid "Replies: \"{text}\""
 msgstr "Replies: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:264
+#: src/apps/code/CodeThread.tsx:265
 msgid "Reply"
 msgstr "Reply"
 
@@ -33859,8 +33855,8 @@ msgstr "Results copied."
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:307
-#: src/apps/code/CodeThread.tsx:356
+#: src/apps/code/CodeThread.tsx:308
+#: src/apps/code/CodeThread.tsx:357
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
@@ -33913,7 +33909,7 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:356
+#: src/apps/code/CodeThread.tsx:357
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
@@ -34049,7 +34045,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr "Review your computers, files, checks, and plan."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:265
+#: src/apps/code/CodeThread.tsx:266
 msgid "Reviewed"
 msgstr "Reviewed"
 
@@ -34388,7 +34384,7 @@ msgid "Robots found on your network"
 msgstr "Robots found on your network"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:143
+#: ../backend/src/routes/settings.ts:144
 msgid "settings.attention.robots.off"
 msgstr "Robots off"
 
@@ -34529,12 +34525,12 @@ msgid "Run a 10k"
 msgstr "Run a 10k"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:127
+#: ../backend/src/routes/settings.ts:128
 msgid "settings.attention.backup_card.old.action"
 msgstr "Run a backup now"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:126
+#: ../backend/src/routes/settings.ts:127
 msgid "settings.attention.backup_card.old.line"
 msgstr "Run a backup now so a recent copy is safe away from this computer."
 
@@ -34633,13 +34629,13 @@ msgid "Runs in"
 msgstr "Runs in"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:381
+#: src/apps/code/CodeThread.tsx:382
 #: src/apps/code/codeTranscript.ts:278
 msgid "Runs in {where}"
 msgstr "Runs in {where}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:370
+#: src/apps/code/CodeThread.tsx:371
 msgid "Runs on {computer}"
 msgstr "Runs on {computer}"
 
@@ -34876,7 +34872,7 @@ msgid "Save audience"
 msgstr "Save audience"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:106
+#: ../backend/src/routes/settings.ts:107
 msgid "settings.attention.backup_key.action"
 msgstr "Save backup key"
 
@@ -35225,7 +35221,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Say what to change, review it, then Home makes it."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:262
+#: src/apps/code/CodeThread.tsx:263
 msgid "Say what to change, then send."
 msgstr "Say what to change, then send."
 
@@ -35668,7 +35664,7 @@ msgid "Searched {n} times"
 msgstr "Searched {n} times"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:281
+#: src/apps/code/CodeThread.tsx:282
 msgid "Searched {pattern}: {matches} matches"
 msgstr "Searched {pattern}: {matches} matches"
 
@@ -35971,7 +35967,7 @@ msgid "Send recordings of one voice. Home cleans them, finds the speech and teac
 msgstr "Send recordings of one voice. Home cleans them, finds the speech and teaches a voice model from it. About 10 minutes of clear speech works best."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:263
+#: src/apps/code/CodeThread.tsx:264
 msgid "Send reply"
 msgstr "Send reply"
 
@@ -36305,7 +36301,7 @@ msgid "Set up away access"
 msgstr "Set up away access"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:134
+#: ../backend/src/routes/settings.ts:135
 msgid "settings.attention.backups.open"
 msgstr "Set up backups"
 
@@ -36345,12 +36341,12 @@ msgid "Set up standard coding"
 msgstr "Set up standard coding"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:151
+#: ../backend/src/routes/settings.ts:152
 msgid "settings.attention.search.open"
 msgstr "Set up web search"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:153
+#: ../backend/src/routes/settings.ts:154
 msgid "settings.attention.search.setup"
 msgstr "Set up web search"
 
@@ -36665,7 +36661,7 @@ msgid "setting.setup.checklist_dismissed.label"
 msgstr "Setup checklist items hidden"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:107
+#: ../backend/src/routes/settings.ts:108
 msgid "settings.attention.setup.complete"
 msgstr "Setup complete"
 
@@ -37040,11 +37036,6 @@ msgstr "Show section {title}"
 #: src/apps/code/SessionList.tsx:85
 msgid "Show sessions"
 msgstr "Show sessions"
-
-#. js-lingui-explicit-id
-#: src/shell/ChatWorkspaceFooter.tsx:29
-msgid "Show status"
-msgstr "Show status"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1756
@@ -39955,9 +39946,9 @@ msgid "Task"
 msgstr "Task"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:431
-#: src/apps/chat/ChatThread.tsx:432
-#: src/apps/code/CodeThread.tsx:609
+#: src/apps/chat/ChatThread.tsx:435
+#: src/apps/chat/ChatThread.tsx:436
+#: src/apps/code/CodeThread.tsx:627
 msgid "Task list"
 msgstr "Task list"
 
@@ -40767,7 +40758,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "That message is more than I can read in one go on this computer, so I couldn't answer it."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:409
+#: src/apps/chat/ChatThread.tsx:413
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "That message is no longer available. This chat is open at the end."
 
@@ -41175,12 +41166,12 @@ msgid "The AI restarted while I was answering. Try again in a minute."
 msgstr "The AI restarted while I was answering. Try again in a minute."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:118
+#: ../backend/src/routes/settings.ts:119
 msgid "settings.attention.health.line"
 msgstr "The AI service needs attention before it can answer."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:110
+#: ../backend/src/routes/settings.ts:111
 msgid "settings.attention.install.failed"
 msgstr "The AI setup did not finish."
 
@@ -41586,7 +41577,7 @@ msgid "The health checks could not be run. Try again."
 msgstr "The health checks could not be run. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:284
+#: src/apps/code/CodeThread.tsx:285
 msgid "The helper could not finish."
 msgstr "The helper could not finish."
 
@@ -41721,7 +41712,7 @@ msgid "The last 90 days. People are told on the Code screen that admins can see 
 msgstr "The last 90 days. People are told on the Code screen that admins can see this."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:128
+#: ../backend/src/routes/settings.ts:129
 msgid "settings.attention.restore_check.failed.title"
 msgstr "The last restore check failed."
 
@@ -46422,17 +46413,17 @@ msgid "area.Web search and memory settings"
 msgstr "Web search and memory settings"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:149
+#: ../backend/src/routes/settings.ts:150
 msgid "settings.attention.search.title"
 msgstr "Web search has no address."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:152
+#: ../backend/src/routes/settings.ts:153
 msgid "settings.attention.search.off"
 msgstr "Web search off"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:154
+#: ../backend/src/routes/settings.ts:155
 msgid "settings.attention.search.ready"
 msgstr "Web search ready"
 
@@ -48177,7 +48168,7 @@ msgid "You are responsible for having the right to use this voice."
 msgstr "You are responsible for having the right to use this voice."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:300
+#: src/apps/code/CodeThread.tsx:301
 msgid "You asked for something else: {words}"
 msgstr "You asked for something else: {words}"
 
@@ -48337,17 +48328,17 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr "You need Chrome or Edge on a computer, Home opened at its https address, and the StackChan plugged into this computer with a USB-C data cable."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:259
+#: src/apps/code/CodeThread.tsx:260
 msgid "You reviewed it"
 msgstr "You reviewed it"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:300
+#: src/apps/code/CodeThread.tsx:301
 msgid "You said no"
 msgstr "You said no"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:300
+#: src/apps/code/CodeThread.tsx:301
 msgid "You said yes"
 msgstr "You said yes"
 
@@ -48459,17 +48450,17 @@ msgid "Your assistant"
 msgstr "Your assistant"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:122
+#: ../backend/src/routes/settings.ts:123
 msgid "settings.attention.backup_card.none.title"
 msgstr "Your backups are only on this computer."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:130
+#: ../backend/src/routes/settings.ts:131
 msgid "settings.attention.restore_check.stale.title"
 msgstr "Your backups have not been test-restored in {days} days."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:131
+#: ../backend/src/routes/settings.ts:132
 msgid "settings.attention.restore_check.never.title"
 msgstr "Your backups have not been test-restored yet."
 
@@ -48784,7 +48775,7 @@ msgid "Your new version is waiting, number {position} in line"
 msgstr "Your new version is waiting, number {position} in line"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:125
+#: ../backend/src/routes/settings.ts:126
 msgid "settings.attention.backup_card.old.title"
 msgstr "Your newest backup that is not on this computer is {days} days old."
 
@@ -48965,7 +48956,7 @@ msgid "Your recordings, best first"
 msgstr "Your recordings, best first"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:262
+#: src/apps/code/CodeThread.tsx:263
 msgid "Your reply"
 msgstr "Your reply"
 
@@ -48975,7 +48966,7 @@ msgid "Your reply {n} back"
 msgstr "Your reply {n} back"
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:141
+#: ../backend/src/routes/settings.ts:142
 msgid "settings.attention.robots.line"
 msgstr "Your robots have not checked in with this home."
 
@@ -48985,7 +48976,7 @@ msgid "setting.notifications.bark.server.help"
 msgstr "Your self-hosted Bark server. Home never uses a public relay."
 
 #. js-lingui-explicit-id
-#: ../backend/src/routes/settings.ts:101
+#: ../backend/src/routes/settings.ts:102
 msgid "settings.attention.personal.summary"
 msgstr "Your settings"
 
