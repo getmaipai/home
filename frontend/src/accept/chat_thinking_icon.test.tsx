@@ -17,7 +17,7 @@ function Fixture({ prompt, band = "adult", tool, stream = false, viewerIsOwner =
 
 async function send(prompt: string, options: { band?: "child" | "teen" | "adult"; tool?: string; stream?: boolean; viewerIsOwner?: boolean } = {}) {
   const view = renderWithQueryClient(<Fixture prompt={prompt} {...options} />);
-  if (!options.stream) await waitFor(() => expect(view.container.querySelector('[data-slot="typing-indicator"]')).not.toBeNull());
+  if (!options.stream) await waitFor(() => expect(view.container.querySelector('[data-slot="typing-indicator"], [data-slot="running-line"]')).not.toBeNull());
   return view;
 }
 function icon(view: ReturnType<typeof renderWithQueryClient>) { return view.container.querySelector('[data-slot="typing-indicator-icon"]')?.getAttribute("data-icon") ?? null; }
@@ -25,9 +25,9 @@ function icon(view: ReturnType<typeof renderWithQueryClient>) { return view.cont
 describe("chat thinking icon", () => {
   test("waiting on a card question shows payment", async () => { const v = await send("my card was declined"); await waitFor(() => expect(icon(v)).toBe("payment")); });
   test("a running weather tool shows weather", async () => { const v = await send("hello", { tool: "weather" }); await waitFor(() => expect(icon(v)).toBe("weather")); });
-  test("an unknown topic shows dots without an icon", async () => { const v = await send("hello"); await waitFor(() => expect(v.container.querySelector('[data-slot="typing-indicator"]')).not.toBeNull()); expect(icon(v)).toBeNull(); });
+  test("an unknown topic shows the working line without an icon", async () => { const v = await send("hello"); await waitFor(() => expect(v.container.querySelector('[data-slot="running-line"]')).not.toBeNull()); expect(icon(v)).toBeNull(); });
   test("text streaming removes the bubble", async () => { const v = await send("hello", { stream: true }); await waitFor(() => expect(v.container.textContent).toContain("A streamed answer")); expect(v.container.querySelector('[data-slot="typing-indicator"]')).toBeNull(); });
-  test("adults see the typing bubble and the elapsed working line", async () => { const v = await send("hello"); await waitFor(() => expect(v.container.querySelector('[data-slot="running-line"]')).not.toBeNull()); expect(v.container.querySelector('[data-slot="typing-indicator"]')).not.toBeNull(); });
+  test("adults see the elapsed working line and no typing bubble beside it", async () => { const v = await send("hello"); await waitFor(() => expect(v.container.querySelector('[data-slot="running-line"]')).not.toBeNull()); expect(v.container.querySelector('[data-slot="typing-indicator"]')).toBeNull(); });
   test("a child sees dots only for a health topic", async () => { const v = await send("I need a doctor", { band: "child" }); await waitFor(() => expect(v.container.querySelector('[data-slot="typing-indicator"]')).not.toBeNull()); expect(icon(v)).toBeNull(); expect(v.container.querySelector('[data-slot="running-line"]')).toBeNull(); expect(v.container.querySelector('[data-icon="health"]')).toBeNull(); expect(v.container.querySelector('[data-icon="person-standing"]')).toBeNull(); });
-  test("a non-owner view shows dots only", async () => { const v = await send("my card was declined", { viewerIsOwner: false }); await waitFor(() => expect(v.container.querySelector('[data-slot="typing-indicator"]')).not.toBeNull()); expect(icon(v)).toBeNull(); });
+  test("a non-owner view shows no topic icon", async () => { const v = await send("my card was declined", { viewerIsOwner: false }); await waitFor(() => expect(v.container.querySelector('[data-slot="running-line"]')).not.toBeNull()); expect(icon(v)).toBeNull(); });
 });

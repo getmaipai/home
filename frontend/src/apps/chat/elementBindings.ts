@@ -160,6 +160,8 @@ export const THREAD_SLOTS = {
   // its colour tokens (shell/tokens.css), the layout lives in the kit.
   composerDensity: "compact",
   composerControls: "disc",
+  // The person's own bubble is solid accent; the Look holds its two colors.
+  userBubble: "accent",
   // I2: no assistantListen option. Every reply (chat and coding) gets the kit's one action bar: icons with tooltips, read aloud included, no labeled Listen.
   ReasoningGroup: ReasoningGroup,
 } as const;

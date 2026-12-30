@@ -332,6 +332,8 @@ describe("ChatThread", () => {
         expect(slot).toBe("compact");
       } else if (name === "composerControls") {
         expect(slot).toBe("disc");
+      } else if (name === "userBubble") {
+        expect(slot).toBe("accent");
       } else {
         const marker = typeof slot === "object" && slot !== null ? (slot as { $$typeof?: unknown }).$$typeof : undefined;
         const isValidComponentType = typeof slot === "function" || [

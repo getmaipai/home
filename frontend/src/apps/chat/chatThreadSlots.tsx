@@ -685,8 +685,7 @@ export function ChatThinkingIndicator() {
   const icon = pickThinkingIcon({ tool: runningTool?.type === "tool-call" ? runningTool.toolName : undefined, turns: lastUserTexts, safetyFlagged, band, viewerIsOwner }) ?? undefined;
   const elapsedSeconds = createdAt ? Math.max(0, Math.floor((now - createdAt.getTime()) / 1_000)) : undefined;
   return <>
-    <TypingIndicator icon={icon} label={i18n._({ id: "Assistant is typing", message: "Assistant is typing" })} />
-    {adultBand ? <RunningLine tone="accent" glyph="ring" word={slow ? "Still working. This is taking longer than usual." : `${word}…`} announce={slow ? undefined : "Thinking…"} action={slow ? undefined : activity} {...(elapsedSeconds === undefined ? {} : { elapsedSeconds })} /> : null}
+    {adultBand ? <RunningLine tone="accent" glyph="ring" icon={icon} word={slow ? "Still working. This is taking longer than usual." : `${word}…`} announce={slow ? undefined : "Thinking…"} action={slow ? undefined : activity} {...(elapsedSeconds === undefined ? {} : { elapsedSeconds })} /> : <TypingIndicator icon={icon} label={i18n._({ id: "Assistant is typing", message: "Assistant is typing" })} />}
   </>;
 }
 
