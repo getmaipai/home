@@ -5032,9 +5032,9 @@ msgid "setting.companion.language.tutor.option_label.ar"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:355
-#: src/apps/chat/chatHeaderBar.tsx:396
-#: src/apps/chat/chatHeaderBar.tsx:481
+#: src/apps/chat/chatHeaderBar.tsx:359
+#: src/apps/chat/chatHeaderBar.tsx:400
+#: src/apps/chat/chatHeaderBar.tsx:485
 #: src/apps/code/SessionRow.tsx:123
 msgid "Archive"
 msgstr ""
@@ -6604,7 +6604,7 @@ msgid "setting.calendar.clash_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:416
+#: src/apps/chat/chatHeaderBar.tsx:420
 msgid "Call {name}"
 msgstr "Call {name}"
 
@@ -7407,7 +7407,7 @@ msgid "setting.resources.preset.option_label.chat_first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:351
+#: src/apps/chat/chatHeaderBar.tsx:355
 msgid "Chat history"
 msgstr ""
 
@@ -7510,8 +7510,8 @@ msgid "setting.access.tier.max.option.chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:315
-#: src/apps/chat/chatHeaderBar.tsx:320
+#: src/apps/chat/chatHeaderBar.tsx:319
+#: src/apps/chat/chatHeaderBar.tsx:324
 #: src/shell/pages/ChatPage.tsx:1762
 #: src/shell/pages/ChatPage.tsx:1762
 msgid "Chat settings"
@@ -7556,8 +7556,8 @@ msgid "Chat works, but a part is down."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:334
-#: src/apps/chat/chatHeaderBar.tsx:374
+#: src/apps/chat/chatHeaderBar.tsx:338
+#: src/apps/chat/chatHeaderBar.tsx:378
 #: src/shell/sidebar/sidebarRows.ts:120
 msgid "Chats"
 msgstr ""
@@ -8004,7 +8004,7 @@ msgid "api.error.upload_choose_file"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:284
+#: src/apps/chat/chatHeaderBar.tsx:285
 #: src/apps/setup/StorageStep.tsx:183
 msgid "Choose a folder"
 msgstr ""
@@ -9123,7 +9123,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:96
-msgid "Coding is waiting for its helper to start. The Status page shows what is happening."
+msgid "Coding is waiting for its helper to start. The System health page shows what is happening."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9315,7 +9315,7 @@ msgid "setting.ui.library_density.option_label.compact"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:304
+#: src/apps/chat/chatHeaderBar.tsx:305
 msgid "Compact conversation"
 msgstr ""
 
@@ -9806,9 +9806,9 @@ msgid "Conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:347
-#: src/apps/chat/chatHeaderBar.tsx:391
-#: src/apps/chat/chatHeaderBar.tsx:458
+#: src/apps/chat/chatHeaderBar.tsx:351
+#: src/apps/chat/chatHeaderBar.tsx:395
+#: src/apps/chat/chatHeaderBar.tsx:462
 msgid "Conversation actions"
 msgstr ""
 
@@ -12510,9 +12510,9 @@ msgid "setting.weather.unit.option.fahrenheit"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:357
-#: src/apps/chat/chatHeaderBar.tsx:398
-#: src/apps/chat/chatHeaderBar.tsx:486
+#: src/apps/chat/chatHeaderBar.tsx:361
+#: src/apps/chat/chatHeaderBar.tsx:402
+#: src/apps/chat/chatHeaderBar.tsx:490
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
 #: src/apps/code/SessionRow.tsx:125
@@ -12622,7 +12622,7 @@ msgid "Delete schedule: {what}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:273
+#: src/apps/chat/chatHeaderBar.tsx:274
 #: src/apps/code/codingSessionDialogs.tsx:54
 msgid "Delete session"
 msgstr ""
@@ -14009,7 +14009,7 @@ msgid "setting.video.end_anchor.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:272
+#: src/apps/chat/chatHeaderBar.tsx:273
 #: src/apps/code/codingSessionDialogs.tsx:42
 msgid "End session"
 msgstr ""
@@ -14712,12 +14712,12 @@ msgid "Export {personName}'s memories"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:325
+#: src/apps/chat/chatHeaderBar.tsx:329
 msgid "Export chat as Markdown"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:326
+#: src/apps/chat/chatHeaderBar.tsx:330
 msgid "Export chat as text"
 msgstr ""
 
@@ -17081,8 +17081,8 @@ msgid "area.Helper"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:337
-#: src/apps/chat/chatHeaderBar.tsx:339
+#: src/apps/chat/chatHeaderBar.tsx:341
+#: src/apps/chat/chatHeaderBar.tsx:343
 msgid "Helper"
 msgstr ""
 
@@ -17636,7 +17636,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/TerminalPane.tsx:20
-msgid "Home cannot reach the AI engine that holds the sandbox. Check the Status page, then open the terminal again."
+msgid "Home cannot reach the AI engine that holds the sandbox. Check the System health page, then open the terminal again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -25732,7 +25732,7 @@ msgid "New alarm"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:370
+#: src/apps/chat/chatHeaderBar.tsx:374
 #: src/shell/chatSearch/ChatSearchResults.tsx:36
 #: src/shell/pages/ChatPage.tsx:1739
 #: src/shell/pages/ChatPage.tsx:1743
@@ -25831,9 +25831,9 @@ msgid "New project"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:363
-#: src/apps/chat/chatHeaderBar.tsx:424
-#: src/apps/chat/chatHeaderBar.tsx:503
+#: src/apps/chat/chatHeaderBar.tsx:367
+#: src/apps/chat/chatHeaderBar.tsx:428
+#: src/apps/chat/chatHeaderBar.tsx:507
 #: src/apps/code/CodePage.tsx:92
 #: src/apps/code/CodeThread.tsx:604
 #: src/apps/code/NewSession.tsx:235
@@ -27650,7 +27650,7 @@ msgid "setting.engines.turn_signal.choice.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:388
+#: src/apps/chat/chatHeaderBar.tsx:392
 #: src/shell/pageHeaderTitle.tsx:111
 #: src/shell/routeHeader.ts:25
 msgid "Notifications"
@@ -30052,7 +30052,7 @@ msgid "Pick one of your own clips to put after this one."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:285
+#: src/apps/chat/chatHeaderBar.tsx:286
 msgid "Pick one to work in."
 msgstr ""
 
@@ -31704,8 +31704,8 @@ msgid "Read out by {names}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:358
-#: src/apps/chat/chatHeaderBar.tsx:494
+#: src/apps/chat/chatHeaderBar.tsx:362
+#: src/apps/chat/chatHeaderBar.tsx:498
 #: src/shell/AmbientCompanionPane.tsx:404
 #: src/shell/AmbientCompanionPane.tsx:404
 msgid "Read replies aloud"
@@ -31862,7 +31862,7 @@ msgid "Recent changes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:382
+#: src/apps/chat/chatHeaderBar.tsx:386
 #: src/shell/pages/ChatPage.tsx:1745
 msgid "Recent chats"
 msgstr ""
@@ -32451,11 +32451,11 @@ msgid "Removing…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:352
-#: src/apps/chat/chatHeaderBar.tsx:394
-#: src/apps/chat/chatHeaderBar.tsx:404
-#: src/apps/chat/chatHeaderBar.tsx:419
-#: src/apps/chat/chatHeaderBar.tsx:471
+#: src/apps/chat/chatHeaderBar.tsx:356
+#: src/apps/chat/chatHeaderBar.tsx:398
+#: src/apps/chat/chatHeaderBar.tsx:408
+#: src/apps/chat/chatHeaderBar.tsx:423
+#: src/apps/chat/chatHeaderBar.tsx:475
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:50
@@ -36922,10 +36922,10 @@ msgid "Show fewer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:319
-#: src/apps/chat/chatHeaderBar.tsx:336
-#: src/apps/chat/chatHeaderBar.tsx:336
-#: src/apps/chat/chatHeaderBar.tsx:336
+#: src/apps/chat/chatHeaderBar.tsx:323
+#: src/apps/chat/chatHeaderBar.tsx:340
+#: src/apps/chat/chatHeaderBar.tsx:340
+#: src/apps/chat/chatHeaderBar.tsx:340
 msgid "Show folder"
 msgstr ""
 
@@ -38729,8 +38729,8 @@ msgid "Start (seconds)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:318
-#: src/apps/chat/chatHeaderBar.tsx:339
+#: src/apps/chat/chatHeaderBar.tsx:322
+#: src/apps/chat/chatHeaderBar.tsx:343
 #: src/apps/code/codingSessionDialogs.tsx:66
 msgid "Start a helper"
 msgstr ""
@@ -38741,7 +38741,7 @@ msgid "Start a new chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:289
+#: src/apps/chat/chatHeaderBar.tsx:290
 msgid "Start a new session"
 msgstr ""
 
@@ -39003,28 +39003,15 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:143
-#: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/EnginesPage.tsx:39
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:68
-#: src/shell/pages/StatusPage.tsx:38
-#: src/shell/Routes.tsx:332
 msgid "Status"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3200
-msgid "area.Status"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotStatusHistory.tsx:113
 msgid "Status and history"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:50
-msgid "Status page"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -39386,7 +39373,7 @@ msgid "Storage"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3201
+#: src/lib/settingCopy.generated.ts:3200
 msgid "area.Storage"
 msgstr ""
 
@@ -39401,7 +39388,7 @@ msgid "setting.household.storage.url.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3202
+#: src/lib/settingCopy.generated.ts:3201
 msgid "area.Storage and backups"
 msgstr ""
 
@@ -39411,7 +39398,7 @@ msgid "Storage and backups"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3203
+#: src/lib/settingCopy.generated.ts:3202
 msgid "area.Storage and files"
 msgstr ""
 
@@ -39426,7 +39413,7 @@ msgid "Storage did not load. Check your connection, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3204
+#: src/lib/settingCopy.generated.ts:3203
 msgid "area.Storage limits"
 msgstr ""
 
@@ -39621,7 +39608,7 @@ msgid "Styles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3205
+#: src/lib/settingCopy.generated.ts:3204
 msgid "area.Styles"
 msgstr ""
 
@@ -39760,7 +39747,7 @@ msgid "Synth actions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3206
+#: src/lib/settingCopy.generated.ts:3205
 msgid "area.Synth controls"
 msgstr ""
 
@@ -39783,7 +39770,7 @@ msgid "Synths"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3207
+#: src/lib/settingCopy.generated.ts:3206
 msgid "area.Synths"
 msgstr ""
 
@@ -39808,8 +39795,25 @@ msgid "setting.ui.appearance.option_label.system"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3208
+#: src/lib/settingCopy.generated.ts:3207
 msgid "area.System"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pageHeaderTitle.tsx:102
+#: src/shell/pages/StatusPage.tsx:38
+#: src/shell/Routes.tsx:332
+msgid "System health"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3208
+msgid "area.System health"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CodingSettings.tsx:50
+msgid "System health page"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -45212,7 +45216,7 @@ msgid "Urgent"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:324
+#: src/apps/chat/chatHeaderBar.tsx:328
 msgid "Usage"
 msgstr ""
 
