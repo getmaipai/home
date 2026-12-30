@@ -20,7 +20,7 @@ import { loadManifestOnly } from "@/lib/plugins";
 import { approvedConnectorTools } from "@/lib/mcp/registry";
 import { speakerNamedAny } from "@/lib/subjects";
 import { tokenize, wordsOf, isBarePronoun } from "@/lib/text";
-import { READ_ITEM_TOOL_ID, itemRefsIn } from "@/lib/items/tool";
+import { itemRefsIn, trimItemQuoting } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs } from "@/lib/writingFormats";
 import { MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { mayUse } from "@/lib/filter/pass";
@@ -131,16 +131,6 @@ function gateRefusalReason(reason: import("@/lib/gate/types").DenyReason): Extra
  * overlap with every non-numeric term dropped. */
 // rule: grounding.pure_number (docs/plans/turn-machine-state-record-2026-09-22.md, "Grounding, stated exactly", 2a28e4e8)
 const PURE_NUMBER_RE = /^\d+$/;
-
-// Quotes, brackets and sentence punctuation the model may leave around an item id; not a policy rule, so no regex.
-const ITEM_QUOTING = "\"'<>()[].,;:!? \t\n";
-function trimItemQuoting(text: string): string {
-  let start = 0;
-  let end = text.length;
-  while (start < end && ITEM_QUOTING.includes(text[start]!)) start += 1;
-  while (end > start && ITEM_QUOTING.includes(text[end - 1]!)) end -= 1;
-  return text.slice(start, end);
-}
 
 /** GROUND-01 step 2 ("Ground the query, not every field"): the shape a
  * manifest's `args` JSON Schema carries for one property - only what
@@ -619,25 +609,6 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         noteRefusal(reason);
         entries.push({ proposal, decision: { allow: false, reason } });
       } else entries.push({ proposal, decision: { allow: true } });
-      continue;
-    }
-
-    // NEWS-DISCUSS-TOOL-2026-10-27: `read_item` reads only a reference the person typed in this very message, and only on a turn
-    // that was offered it; a guessed or invented reference is refused here, before any reader runs.
-    if (call.tool === READ_ITEM_TOOL_ID) {
-      const callArgs = (call.args ?? {}) as Record<string, unknown>;
-      const itemProposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: callArgs, callId: call.id ?? call.tool } };
-      // The model may quote the reference with punctuation around it or pass only the id; both name what the person typed.
-      const given = typeof callArgs.ref === "string" ? callArgs.ref.trim() : "";
-      const typed = itemRefsIn(state.utterance);
-      const asked = given ? (typed.find((item) => item.ref === (itemRefsIn(given)[0]?.ref ?? given)) ?? typed.find((item) => item.id === trimItemQuoting(given))) : undefined;
-      if (asked) callArgs.ref = asked.ref;
-      if (!state.itemReferenceAllowed || !asked) {
-        noteRefusal("item_not_here");
-        entries.push({ proposal: itemProposal, decision: { allow: false, reason: "item_not_here" } });
-        continue;
-      }
-      entries.push({ proposal: itemProposal, decision: { allow: true } });
       continue;
     }
 

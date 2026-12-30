@@ -11,6 +11,7 @@ import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
 import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceoverToolSpec, MAKE_INSPIRED_VOICE_TOOL_ID, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
 import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
 import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
+import { READ_ITEM_TOOL_ID, itemRefsIn, readItemToolSpec, trimItemQuoting } from "@/lib/items/tool";
 
 export interface RegisteredTool {
   name: string;
@@ -102,6 +103,23 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
     offer: { mode: "conditional", gate: "videoFrameToPictureAllowed", bench_row: "video-frame-to-picture-tool", priority: 3 },
     who: { roles: "any", flag: "videoFrameToPictureAllowed" },
     access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "video_not_here",
+  },
+  // NEWS-DISCUSS-TOOL: reads only a reference the person typed in this very message; a guessed one is refused before any reader runs.
+  {
+    name: READ_ITEM_TOOL_ID,
+    listSpec: readItemToolSpec,
+    turnSpec: () => readItemToolSpec(),
+    offer: { mode: "conditional", gate: "itemReferenceAllowed", bench_row: "read-item", priority: 3 },
+    who: { roles: "any", flag: "itemReferenceAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "item_not_here",
+    // The model may quote the reference with punctuation around it or pass only the id; both name what the person typed.
+    check: (state, args) => {
+      const given = typeof args.ref === "string" ? args.ref.trim() : "";
+      const typed = itemRefsIn(state.utterance);
+      const asked = given ? (typed.find((item) => item.ref === (itemRefsIn(given)[0]?.ref ?? given)) ?? typed.find((item) => item.id === trimItemQuoting(given))) : undefined;
+      if (asked) args.ref = asked.ref;
+      return !!asked;
+    },
   },
 ];
 

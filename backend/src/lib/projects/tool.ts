@@ -22,7 +22,6 @@ import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
 import { start as startProject } from "./runner";
-import { READ_ITEM_TOOL_ID, readItemToolSpec } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
@@ -59,7 +58,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   // PERCEPT-54: a question about the companion itself (languages, abilities, setup), answered from Home's own pages and live settings (lib/selfKnowledgeTool.ts).
   fromRegistry("self_knowledge"),
   // NEWS-DISCUSS-TOOL-2026-10-27: offered only on a turn whose message holds a reference the person can read (items/tool.ts).
-  { id: READ_ITEM_TOOL_ID, offer: { mode: "conditional", gate: "itemReferenceAllowed", bench_row: "read-item", priority: 3 }, spec: readItemToolSpec },
+  fromRegistry("read_item"),
   // WRITING-FORMATS-03: offered on a written, non-bare turn when an installed format fits the person's role (lib/writingFormats.ts).
   { id: WRITING_FORMAT_TOOL_ID, offer: { mode: "conditional", gate: "writingFormatAllowed", bench_row: "writing-format", priority: 3 }, spec: writingFormatToolSpec },
   fromRegistry("voiceover"),
