@@ -26,6 +26,7 @@ import { isMinor } from "@/lib/audience";
 import { CodingComputers } from "@/apps/settings/CodingComputers";
 import { CodingNetworkLine } from "@/apps/settings/CodingNetworkLine";
 import { CodingAgentsLine } from "@/apps/settings/CodingAgentsLine";
+import { OutsideAgentsSection } from "@/apps/settings/OutsideAgentsSection";
 
 const KEYS = ["coding.enabled", "coding.paused", "coding.adults_by_default", "coding.max_streams_per_person", "coding.requests_per_minute_per_key", "coding.daily_tokens_per_person", "coding.keep_warm_minutes", "coding.thinking_budget", "coding.thinking_budget_ceiling", "coding.companion_tone", "coding.network_allowlist", "coding.api.enabled", "coding.api.away"];
 const codingKeysQuery = (personId?: string) => ["coding-api-keys", personId ?? "self"] as const;
@@ -35,13 +36,14 @@ const timeText = (date: string | null) => date ? formatDateTime(date) : i18n._({
 
 /** Settings > Household > Coding. The settings rows stay on the shared SettingsRenderer and its spec descriptions. */
 
-export function CodingAdminSettings() {
+export function CodingAdminSettings({ person, people = [] }: { person?: Pick<Roster, "id" | "role">; people?: readonly Pick<Roster, "id" | "role" | "display_name">[] } = {}) {
   const client = useQueryClient();
   const [pieceError, setPieceError] = useState<string | null>(null);
   const settings = useQuery({ queryKey: ["settings-values", "household"], queryFn: () => api.settingsValues("household") });
   const [pauseOpen, setPauseOpen] = useState(false);
   const paused = settings.data?.find((setting) => setting.key === "coding.paused")?.value === true;
   return <div className="flex flex-col gap-4">
+    {person ? <OutsideAgentsSection viewer={person} people={people} /> : null}
     <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={["coding.enabled"]} titleOverrides={{ "household.coding": i18n._({ id: "Coding", message: "Coding" }) }} />
     <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={KEYS.filter((key) => key !== "coding.paused" && key !== "coding.enabled")} titleOverrides={{ "household.coding": i18n._({ id: "More Coding settings", message: "More Coding settings" }) }} />
     <CodingNetworkLine value={settings.data?.find((setting) => setting.key === "coding.network_allowlist")?.value} />

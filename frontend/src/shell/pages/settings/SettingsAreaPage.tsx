@@ -121,6 +121,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     window.scrollTo(0, 0); // a phone scrolls the window, not the content column
   }, [location.pathname, location.hash]);
   const registryQuery = useQuery<SettingsKey[]>({ queryKey: ["settings-registry"], queryFn: () => api.settingsRegistry(), staleTime: Infinity });
+  const people = useQuery({ queryKey: ["people"], queryFn: api.people, enabled: area.id === "settings" && sectionId === "ai-media" && routeDetailId === "coding" && (person.role === "owner" || person.role === "admin"), retry: false });
   const robotQuery = useQuery<DeviceInfo[]>({ queryKey: ["robot-devices"], queryFn: () => api.robotDevices(), enabled: area.id === "settings" && sectionId === "devices" && Boolean(routeDetailId) });
   const { capabilities, ready } = useSettingsCapabilities(person, true);
   const viewer: SettingsViewer = useMemo(() => ({ ...baseViewer(person), capabilities }), [person, capabilities]);
@@ -203,7 +204,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     content = activePage
       // Coding access draws its own admin cards, and the assistant keys sit with it.
       ? area.id === "settings" && active.id === "ai-media" && activePage.id === "coding"
-        ? <CodingAdminSettings />
+        ? <CodingAdminSettings person={person} people={people.data ?? []} />
       // The assistant keys sit with who and what may reach Coding.
       : area.id === "settings" && active.id === "ai-media" && activePage.id === "coding-access"
         ? <><SettingsSectionContent section={{ ...active, cards: activePage.cards, view: undefined, lead_view: undefined, trail_view: undefined, kind: "keys" }} viewer={policyViewer} registry={registry} packageKeys={packageKeys} person={person} onPersonChange={onPersonChange} focusKey={focusKey} tab={activePage.id} /><AssistantKeysSettings viewer={person} /></>

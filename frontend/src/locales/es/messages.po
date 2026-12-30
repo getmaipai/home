@@ -1994,20 +1994,20 @@ msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:148
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:153
 #, needs-review
 msgid "{tool} · same key"
 msgstr "{tool} · misma clave"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #, needs-review
 msgid "{tool} setup line"
 msgstr "Línea de configuración de {tool}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:148
+#: src/apps/settings/CodingSettings.tsx:150
 #, needs-review
 msgid "{tool} setup line, key masked"
 msgstr "Línea de configuración de {tool}, clave oculta"
@@ -2075,6 +2075,11 @@ msgstr "{what} para tus animaciones..."
 #. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:71
 msgid "{whenText} by {tool}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:49
+msgid "{worker} for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2205,7 +2210,7 @@ msgid "1 week"
 msgstr "1 semana"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "1 year"
 msgstr "1 año"
@@ -2288,7 +2293,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:100
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "30 days"
 msgstr "30 días"
@@ -2356,7 +2361,7 @@ msgstr "60 segundos"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:100
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "7 days"
 msgstr "7 días"
@@ -2369,7 +2374,7 @@ msgstr "8 compases"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:100
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "90 days"
 msgstr "90 días"
@@ -2627,7 +2632,7 @@ msgid "A key an assistant, such as Claude Code, can use. A settings key changes 
 msgstr "Es una clave que un asistente, como Claude Code, puede usar. Una clave de ajustes cambia una lista corta de ajustes para ti, como cuando Home ayuda al chat a recordar buscar. Una clave de diagnósticos solo lee tiempos y estado del motor, así el asistente puede saber por qué el chat es lento; nunca ve lo que alguien dijo. Ninguna puede cambiar personas, contraseñas, seguridad u otra cosa. Se detiene después de los días que elijas y puedes revocarla aquí en cualquier momento."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:140
+#: src/apps/settings/CodingSettings.tsx:142
 #, needs-review
 msgid "A key lets a coding tool on your computer use Home's model. If an admin turns Coding off, your key stops working."
 msgstr "Una clave permite que una herramienta de código en tu computadora use el modelo de Home. Si un administrador desactiva Coding, tu clave deja de funcionar."
@@ -3232,7 +3237,7 @@ msgid "setting.acoustid.client.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #: src/apps/settings/VoiceManagerSection.tsx:107
 #: src/apps/trackers/TrackerTable.tsx:29
 #: src/shell/components/DataTableRowActions.tsx:28
@@ -5180,7 +5185,7 @@ msgid "setting.robot.attentive.who_counts.option_label.anyone_near"
 msgstr "Cualquiera cerca"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "Anyone with this key can use Coding as you. If an admin turns Coding off, this key stops working."
 msgstr "Cualquiera con esta clave puede usar Coding como tú. Si un administrador desactiva Coding, esta clave deja de funcionar."
@@ -5281,7 +5286,7 @@ msgid "Applies from the next step"
 msgstr "Se aplica en el siguiente paso"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:256
+#: src/shell/pages/settings/SettingsAreaPage.tsx:257
 msgid "Applies to everyone at home"
 msgstr ""
 
@@ -6012,7 +6017,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CameraAlertsSettings.tsx:60
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "Away"
 msgstr "Ausente"
@@ -7371,9 +7376,9 @@ msgstr ""
 #: src/apps/settings/AutoLocksSection.tsx:83
 #: src/apps/settings/CameraAlertsSettings.tsx:68
 #: src/apps/settings/CodingComputers.tsx:37
-#: src/apps/settings/CodingSettings.tsx:51
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:53
 #: src/apps/settings/CodingSettings.tsx:152
+#: src/apps/settings/CodingSettings.tsx:154
 #: src/apps/settings/ComputersAdmin.tsx:122
 #: src/apps/settings/ComputersAdmin.tsx:154
 #: src/apps/settings/ConnectedAccounts.tsx:217
@@ -8003,7 +8008,7 @@ msgid "setting.resources.preset.option.chat_first"
 msgstr "El chat siempre responde y las tareas grandes esperan un momento tranquilo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:50
+#: src/apps/settings/CodingSettings.tsx:52
 #, needs-review
 msgid "Chat always comes first. Coding waits or slows down, never chat. See what is running on the"
 msgstr "El chat siempre va primero. Coding espera o se ralentiza, nunca el chat. Mira lo que se ejecuta en la"
@@ -9846,8 +9851,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:19
 #: src/apps/settings/AiLevelAccess.tsx:40
-#: src/apps/settings/CodingSettings.tsx:45
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:47
+#: src/apps/settings/CodingSettings.tsx:145
 #: src/shell/sidebar/sidebarRows.ts:121
 #, needs-review
 msgid "Coding"
@@ -9876,7 +9881,7 @@ msgid "area.Coding"
 msgstr "Código"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:107
+#: src/apps/settings/CodingSettings.tsx:109
 #, needs-review
 msgid "Coding app"
 msgstr "Aplicación de Coding"
@@ -9914,7 +9919,7 @@ msgid "setting.coding.api.away.label"
 msgstr "Código fuera de casa"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:84
+#: src/apps/settings/CodingSettings.tsx:86
 msgid "Coding checklist"
 msgstr ""
 
@@ -9925,7 +9930,7 @@ msgid "setting.coding.engine.label"
 msgstr "Motor de código"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:102
+#: src/apps/settings/CodingSettings.tsx:104
 #, needs-review
 msgid "Coding engine"
 msgstr "Motor de Coding"
@@ -9946,7 +9951,7 @@ msgid "Coding is not turned on for you. Ask a household admin to turn Coding on 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:101
+#: src/apps/settings/CodingSettings.tsx:103
 #, needs-review
 msgid "Coding is on"
 msgstr "Coding está activo"
@@ -9962,7 +9967,7 @@ msgid "Coding is starting"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:96
+#: src/apps/settings/CodingSettings.tsx:98
 #, needs-review
 msgid "Coding is waiting for its helper to start. The System health page shows what is happening."
 msgstr "Coding espera a que su asistente inicie. La página Estado del sistema muestra lo que sucede."
@@ -9984,7 +9989,7 @@ msgid "setting.engines.coding.choice.label"
 msgstr "Elección de modelo de código"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:103
+#: src/apps/settings/CodingSettings.tsx:105
 #, needs-review
 msgid "Coding model files"
 msgstr "Archivos del modelo de Coding"
@@ -10002,7 +10007,7 @@ msgid "Coding parts to install"
 msgstr "Partes de coding para instalar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:53
 #, needs-review
 msgid "Coding requests stop until you resume. Keys stay in place and can be used again later."
 msgstr "Las solicitudes de Coding se detienen hasta que reanudes. Las claves permanecen y se pueden usar más tarde."
@@ -10013,12 +10018,12 @@ msgid "area.Coding setup"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:82
+#: src/apps/settings/CodingSettings.tsx:84
 msgid "Coding setup checklist"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:106
+#: src/apps/settings/CodingSettings.tsx:108
 #, needs-review
 msgid "Coding test"
 msgstr "Prueba de Coding"
@@ -10296,7 +10301,7 @@ msgid "Computer"
 msgstr "Computadora"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:104
+#: src/apps/settings/CodingSettings.tsx:106
 #, needs-review
 msgid "Computer hardware"
 msgstr "Hardware de la computadora"
@@ -10368,7 +10373,7 @@ msgid "Confirming"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:148
+#: src/apps/settings/CodingSettings.tsx:150
 #, needs-review
 msgid "Connect a coding tool"
 msgstr "Conectar una herramienta de código"
@@ -10742,7 +10747,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:190
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
 #: src/apps/settings/RobotPasswordShown.tsx:38
 #: src/apps/setup/SetupWizard.tsx:488
@@ -10773,8 +10778,8 @@ msgstr "Copias en este navegador"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:190
-#: src/apps/settings/CodingSettings.tsx:151
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
+#: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/settings/EngineLinkCredentialSection.tsx:75
 #: src/apps/settings/RobotPasswordShown.tsx:38
 #: src/apps/setup/SetupWizard.tsx:488
@@ -10801,12 +10806,12 @@ msgstr "Copiar no está disponible en este navegador. Selecciona la clave y cóp
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:86
-#: src/apps/settings/CodingSettings.tsx:133
+#: src/apps/settings/CodingSettings.tsx:135
 msgid "Copy is not available in this browser. Select the text and copy it."
 msgstr "Copiar no está disponible en este navegador. Selecciona el texto y cópialo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #, needs-review
 msgid "Copy it now. You will not see it again. Anyone with this key can use Coding as you."
 msgstr "Cópiala ahora. No volverás a verla. Cualquiera con esta clave puede usar Coding como tú."
@@ -10991,6 +10996,11 @@ msgid "Could not change developer tools for {name}. Check that Home is running, 
 msgstr "No se pudieron cambiar las herramientas de desarrollador de {name}. Comprueba que Home esté en funcionamiento y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:41
+msgid "Could not change outside agent access. Check that Home is running and that you are an owner or admin, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:47
 msgid "Could not change that errand."
 msgstr ""
@@ -11027,7 +11037,7 @@ msgid "Could not change the note. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:53
 #, needs-review
 msgid "Could not change the pause setting."
 msgstr "No se pudo cambiar la configuración de pausa."
@@ -11162,7 +11172,7 @@ msgid "Could not create that command."
 msgstr "No se pudo crear ese comando."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:131
+#: src/apps/settings/CodingSettings.tsx:133
 #, needs-review
 msgid "Could not create this key."
 msgstr "No se pudo crear esta clave."
@@ -11498,6 +11508,11 @@ msgid "Could not load more memories. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:46
+msgid "Could not load outside agents. Check that Home is running and that you are an owner or admin, then reopen this page."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PerformancePage.tsx:65
 #, needs-review
 msgid "Could not load performance."
@@ -11596,7 +11611,7 @@ msgid "Could not load the clock. Check your connection and try again."
 msgstr "No se pudo cargar el reloj. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:83
+#: src/apps/settings/CodingSettings.tsx:85
 msgid "Could not load the coding checklist."
 msgstr ""
 
@@ -11663,7 +11678,7 @@ msgid "Could not load the household's robots."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:48
+#: src/apps/settings/CodingSettings.tsx:50
 #, needs-review
 msgid "Could not load the pause setting."
 msgstr "No se pudo cargar la configuración de pausa."
@@ -11831,7 +11846,7 @@ msgid "Could not load your goals. Check your connection and try again."
 msgstr "No se pudieron cargar tus metas. Revisa tu conexión y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:142
+#: src/apps/settings/CodingSettings.tsx:144
 #, needs-review
 msgid "Could not load your keys."
 msgstr "No se pudieron cargar tus claves."
@@ -12199,7 +12214,7 @@ msgid "Could not rename this chat. Try again."
 msgstr "No se pudo renombrar este chat. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:152
+#: src/apps/settings/CodingSettings.tsx:154
 #, needs-review
 msgid "Could not rename this key."
 msgstr "No se pudo renombrar esta clave."
@@ -12275,7 +12290,7 @@ msgid "Could not revoke the link key."
 msgstr "No se pudo revocar la clave de enlace."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:153
+#: src/apps/settings/CodingSettings.tsx:155
 #, needs-review
 msgid "Could not revoke this key."
 msgstr "No se pudo revocar esta clave."
@@ -12945,7 +12960,7 @@ msgid "Create / Clone"
 msgstr "Crear / Clonar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "Create a Coding key"
 msgstr "Crear una clave de Coding"
@@ -12982,8 +12997,8 @@ msgid "Create folder"
 msgstr "Crear carpeta"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:141
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "Create key"
 msgstr "Crear clave"
@@ -13028,7 +13043,7 @@ msgid "Create your owner account"
 msgstr "Crea tu cuenta de propietario"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "Created"
 msgstr "Creada"
@@ -14493,7 +14508,7 @@ msgstr "No me notifiques sobre compartidos de"
 #: src/apps/settings/AddRobotSection.tsx:191
 #: src/apps/settings/AddRobotSection.tsx:255
 #: src/apps/settings/AddRobotSection.tsx:272
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/settings/EngineLinkCredentialSection.tsx:23
 #: src/apps/settings/RobotPasswordShown.tsx:45
 #: src/apps/settings/StackChanInstallDialog.tsx:151
@@ -14698,7 +14713,7 @@ msgid "Downloading {percent}%"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:62
+#: src/apps/settings/CodingSettings.tsx:64
 #, needs-review
 msgid "Downloading and installing"
 msgstr "Descargando e instalando"
@@ -16000,8 +16015,8 @@ msgid "Expired"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:145
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "Expires"
 msgstr "Expira"
@@ -16640,7 +16655,7 @@ msgid "Finish signing in in the new tab, then press Refresh list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:82
+#: src/apps/settings/CodingSettings.tsx:84
 msgid "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out."
 msgstr ""
 
@@ -17264,7 +17279,7 @@ msgid "Free for jobs: {gb} GB"
 msgstr "Libre para tareas: {gb} GB"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:105
+#: src/apps/settings/CodingSettings.tsx:107
 #, needs-review
 msgid "Free memory"
 msgstr "Memoria libre"
@@ -18911,7 +18926,7 @@ msgid "setting.companion.language.tutor.option_label.hi"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "Hint"
 msgstr "Pista"
@@ -19020,7 +19035,7 @@ msgid "Home address: {codingHome}/code/v1"
 msgstr "Dirección de Home: {codingHome}/code/v1"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:148
+#: src/apps/settings/CodingSettings.tsx:150
 #, needs-review
 msgid "Home address: {home}/code/v1. Get the model name from GET /code/v1/models. Only use tools you trust with your key."
 msgstr "Dirección de Home: {home}/code/v1. Obtén el nombre del modelo de GET /code/v1/models. Usa solo herramientas de confianza con tu clave."
@@ -19600,7 +19615,7 @@ msgid "Home could not unlink this account. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:76
+#: src/apps/settings/CodingSettings.tsx:78
 #, needs-review
 msgid "Home could not update coding mode. Try again."
 msgstr "Home no pudo actualizar el modo de código. Intenta de nuevo."
@@ -19823,7 +19838,7 @@ msgid "api.error.internal"
 msgstr "Home tuvo un problema inesperado."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:148
+#: src/apps/settings/CodingSettings.tsx:150
 #, needs-review
 msgid "Home installs no coding tool."
 msgstr "Home no instala ninguna herramienta de código."
@@ -19951,7 +19966,7 @@ msgid "Home mode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "Home network"
 msgstr "Red de Home"
@@ -20256,7 +20271,7 @@ msgid "Household voices are made on the Voices page. Make one first."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:88
+#: src/apps/settings/CodingSettings.tsx:90
 #: src/apps/setup/SetupWizard.tsx:490
 #: src/apps/setup/SetupWizard.tsx:490
 #, needs-review
@@ -21485,7 +21500,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:55
-#: src/apps/settings/CodingSettings.tsx:90
+#: src/apps/settings/CodingSettings.tsx:92
 #: src/shell/pages/EnginesPage.tsx:193
 #, needs-review
 msgid "Install"
@@ -21580,8 +21595,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:19
-#: src/apps/settings/CodingSettings.tsx:85
-#: src/apps/settings/CodingSettings.tsx:90
+#: src/apps/settings/CodingSettings.tsx:87
+#: src/apps/settings/CodingSettings.tsx:92
 #: src/apps/setup/SetupWizard.tsx:484
 #: src/apps/setup/SetupWizard.tsx:484
 #: src/apps/setup/SetupWizard.tsx:486
@@ -22208,7 +22223,7 @@ msgid "Keep its current picture to make a talking character."
 msgstr "Conserva su imagen actual para crear un personaje que hable."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:153
+#: src/apps/settings/CodingSettings.tsx:155
 #, needs-review
 msgid "Keep key"
 msgstr "Mantener clave"
@@ -22997,7 +23012,7 @@ msgid "Last try {when}: {line}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "Last used"
 msgstr "Último uso"
@@ -24310,7 +24325,7 @@ msgid "Loading cleanup items…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:83
+#: src/apps/settings/CodingSettings.tsx:85
 msgid "Loading coding checklist"
 msgstr ""
 
@@ -24457,6 +24472,11 @@ msgid "Loading offline books"
 msgstr "Cargando libros sin conexión"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:46
+msgid "Loading outside agents"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/RouteFallback.test.tsx:16
 #: src/shell/RouteFallback.tsx:53
 msgid "Loading page"
@@ -24545,7 +24565,7 @@ msgstr "Cargando sesiones"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:71
-#: src/shell/pages/settings/SettingsAreaPage.tsx:163
+#: src/shell/pages/settings/SettingsAreaPage.tsx:164
 #: src/shell/pages/settings/SettingsRenderer.tsx:207
 #, needs-review
 msgid "Loading settings"
@@ -24742,7 +24762,7 @@ msgid "Loading your files"
 msgstr "Cargando tus archivos"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:142
+#: src/apps/settings/CodingSettings.tsx:144
 #, needs-review
 msgid "Loading your keys"
 msgstr "Cargando tus claves"
@@ -27126,7 +27146,7 @@ msgid "More actions for this episode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:46
+#: src/apps/settings/CodingSettings.tsx:48
 #, needs-review
 msgid "More Coding settings"
 msgstr "Más ajustes de Coding"
@@ -27570,7 +27590,7 @@ msgid "My creations"
 msgstr "Mis creaciones"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:152
 #, needs-review
 msgid "My laptop"
 msgstr "Mi portátil"
@@ -27604,9 +27624,9 @@ msgstr ""
 #: src/apps/settings/AddVoiceForm.tsx:115
 #: src/apps/settings/AssistantKeysSettings.tsx:87
 #: src/apps/settings/CameraAlertsSettings.tsx:53
-#: src/apps/settings/CodingSettings.tsx:143
-#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:145
 #: src/apps/settings/CodingSettings.tsx:152
+#: src/apps/settings/CodingSettings.tsx:154
 #: src/apps/settings/HouseholdRobotsSection.tsx:257
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:100
 #: src/shell/library/useSaveAsCharacter.tsx:52
@@ -27830,7 +27850,7 @@ msgid "Needs a look"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:85
+#: src/apps/settings/CodingSettings.tsx:87
 #, needs-review
 msgid "Needs a step from you"
 msgstr "Necesita un paso de ti"
@@ -27882,7 +27902,7 @@ msgid "Needs review"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:85
+#: src/apps/settings/CodingSettings.tsx:87
 #, needs-review
 msgid "Needs setup"
 msgstr "Necesita configuración"
@@ -27980,9 +28000,9 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:27
-#: src/apps/settings/CodingSettings.tsx:33
 #: src/apps/settings/CodingSettings.tsx:34
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:35
+#: src/apps/settings/CodingSettings.tsx:145
 #: src/apps/settings/WithoutAsking.tsx:39
 #: src/apps/trackers/TrackerPage.tsx:33
 #: src/shell/pages/status/StatusBoard.tsx:113
@@ -28104,7 +28124,7 @@ msgid "New chat in {folder}"
 msgstr "Nuevo chat en {folder}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #, needs-review
 msgid "New Coding key"
 msgstr "Nueva clave de Coding"
@@ -28480,6 +28500,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/mediaHost.tsx:442
 msgid "No ads were found in this episode. Playing it as it is."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:47
+msgid "No adults are available for outside agents."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -29179,7 +29204,7 @@ msgid "No sessions yet. Start one."
 msgstr "Aún no hay sesiones. Inicia una."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:201
+#: src/shell/pages/settings/SettingsAreaPage.tsx:202
 #: src/shell/pages/settings/SettingsHomePage.tsx:119
 #, needs-review
 msgid "No settings match that search."
@@ -31907,11 +31932,18 @@ msgid "setting.podcasts.skip.outro.shows.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:47
+msgid "Outside agent access by adult"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:221
 msgid "setting.coding.max_external_sessions.label"
 msgstr "Límite de agentes externos"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:44
+#: src/apps/settings/OutsideAgentsSection.tsx:45
 #: src/shell/composer/composerPickerGroups.ts:72
 msgid "Outside agents"
 msgstr "Agentes externos"
@@ -32143,7 +32175,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:216
-#: src/shell/pages/settings/SettingsAreaPage.tsx:189
+#: src/shell/pages/settings/SettingsAreaPage.tsx:190
 #: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/pages/SignInPage.tsx:111
 #, needs-review
@@ -32233,7 +32265,7 @@ msgid "setting.coding.paused.label"
 msgstr "Pausar codificación"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:48
+#: src/apps/settings/CodingSettings.tsx:50
 #, needs-review
 msgid "Pause coding requests until you resume. This does not delete keys."
 msgstr "Pausa las solicitudes de código hasta que reanudes. Esto no elimina claves."
@@ -32300,7 +32332,7 @@ msgid "People can grow attached to AI"
 msgstr "La gente puede sentirse atraída por la IA"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:53
 #, needs-review
 msgid "People with access can use Coding again."
 msgstr "Las personas con acceso pueden usar Coding de nuevo."
@@ -33093,7 +33125,7 @@ msgid "Pin"
 msgstr "Fijar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:189
+#: src/shell/pages/settings/SettingsAreaPage.tsx:190
 #: src/shell/pages/settings/settingsViews.tsx:82
 #, needs-review
 msgid "PIN"
@@ -34628,7 +34660,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:60
 #: src/apps/library/appPresentation.ts:18
-#: src/apps/settings/CodingSettings.tsx:85
+#: src/apps/settings/CodingSettings.tsx:87
 #: src/apps/settings/RobotBody.tsx:19
 #: src/apps/setup/AwayFromHome.tsx:120
 #: src/apps/setup/AwayFromHome.tsx:127
@@ -35349,7 +35381,7 @@ msgstr "Eliminando…"
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:50
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #: src/apps/settings/PlacesSection.tsx:147
 #: src/apps/settings/VoiceManagerSection.tsx:127
 #: src/shell/library/LibraryItems.tsx:49
@@ -35385,7 +35417,7 @@ msgid "Rename file"
 msgstr "Cambiar nombre del archivo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:152
+#: src/apps/settings/CodingSettings.tsx:154
 #, needs-review
 msgid "Rename key"
 msgstr "Renombrar clave"
@@ -36810,14 +36842,14 @@ msgid "Resume"
 msgstr "Reanudar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:48
-#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:50
+#: src/apps/settings/CodingSettings.tsx:53
 #, needs-review
 msgid "Resume coding"
 msgstr "Reanudar código"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:53
 #, needs-review
 msgid "Resume coding?"
 msgstr "¿Reanudar código?"
@@ -37031,8 +37063,8 @@ msgstr "Revisiones ({count})"
 #: src/apps/settings/AssistantKeysSettings.tsx:72
 #: src/apps/settings/AssistantKeysSettings.tsx:118
 #: src/apps/settings/AwaySessionsSection.tsx:53
-#: src/apps/settings/CodingSettings.tsx:143
-#: src/apps/settings/CodingSettings.tsx:153
+#: src/apps/settings/CodingSettings.tsx:145
+#: src/apps/settings/CodingSettings.tsx:155
 #, needs-review
 msgid "Revoke"
 msgstr "Revocar"
@@ -37057,7 +37089,7 @@ msgstr "¿Revocar esta clave de enlace del motor?"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:117
-#: src/apps/settings/CodingSettings.tsx:153
+#: src/apps/settings/CodingSettings.tsx:155
 #, needs-review
 msgid "Revoke this key?"
 msgstr "¿Revocar esta clave?"
@@ -37561,7 +37593,7 @@ msgid "Run setup again"
 msgstr "Ejecuta la configuración de nuevo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:90
+#: src/apps/settings/CodingSettings.tsx:92
 #, needs-review
 msgid "Run the test"
 msgstr "Ejecutar la prueba"
@@ -37573,7 +37605,7 @@ msgid "Rung:"
 msgstr "Nivel:"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:90
+#: src/apps/settings/CodingSettings.tsx:92
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/EnginesPage.tsx:61
 #: src/shell/pages/status/StatusComponents.tsx:40
@@ -37854,7 +37886,7 @@ msgstr "Sábado"
 #: src/apps/reminders/ListMenu.tsx:86
 #: src/apps/scheduled/PersonalWatchRows.tsx:67
 #: src/apps/settings/AiLevelAccess.tsx:68
-#: src/apps/settings/CodingSettings.tsx:152
+#: src/apps/settings/CodingSettings.tsx:154
 #: src/apps/settings/ComputersAdmin.tsx:155
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/PersonMore.tsx:94
@@ -38477,7 +38509,7 @@ msgid "setting.news.default_topics.teen.option_label.science"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "Scope"
 msgstr "Alcance"
@@ -39853,8 +39885,8 @@ msgid "settings.attention.setup.complete"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:148
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:150
+#: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/setup/SetupWizard.tsx:488
 #, needs-review
 msgid "Setup lines for your tool"
@@ -40553,7 +40585,7 @@ msgid "Signed in. The list is up to date."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:189
+#: src/shell/pages/settings/SettingsAreaPage.tsx:190
 #: src/shell/pages/settings/settingsViews.tsx:85
 msgid "Signed-in devices"
 msgstr ""
@@ -41797,7 +41829,7 @@ msgid "Speed"
 msgstr "Velocidad"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:108
+#: src/apps/settings/CodingSettings.tsx:110
 #, needs-review
 msgid "Speed check"
 msgstr "Comprobación de velocidad"
@@ -42393,7 +42425,7 @@ msgid "State"
 msgstr "Estado"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #: src/shell/pages/EnginesPage.tsx:39
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:68
@@ -42565,20 +42597,20 @@ msgid "Stop all"
 msgstr "Detener todo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:53
 #, needs-review
 msgid "Stop all coding"
 msgstr "Detener todo el código"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:48
-#: src/apps/settings/CodingSettings.tsx:48
+#: src/apps/settings/CodingSettings.tsx:50
+#: src/apps/settings/CodingSettings.tsx:50
 #, needs-review
 msgid "Stop all coding now"
 msgstr "Detener todo el código ahora"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:53
 #, needs-review
 msgid "Stop all coding now?"
 msgstr "¿Detener todo el código ahora?"
@@ -43265,7 +43297,7 @@ msgid "area.System health"
 msgstr "Estado del sistema"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:50
+#: src/apps/settings/CodingSettings.tsx:52
 #, needs-review
 msgid "System health page"
 msgstr "Página Estado del sistema"
@@ -44059,10 +44091,10 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/settings/BackupsSection.tsx:96
 #: src/apps/settings/BackupsSection.tsx:211
 #: src/apps/settings/CodingComputers.tsx:35
-#: src/apps/settings/CodingSettings.tsx:48
-#: src/apps/settings/CodingSettings.tsx:49
-#: src/apps/settings/CodingSettings.tsx:94
-#: src/apps/settings/CodingSettings.tsx:149
+#: src/apps/settings/CodingSettings.tsx:50
+#: src/apps/settings/CodingSettings.tsx:51
+#: src/apps/settings/CodingSettings.tsx:96
+#: src/apps/settings/CodingSettings.tsx:151
 #: src/apps/settings/CommandsSection.tsx:111
 #: src/apps/settings/CommandsSection.tsx:182
 #: src/apps/settings/CommandsSection.tsx:190
@@ -44075,6 +44107,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/settings/HuggingFaceTokenSection.tsx:104
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:88
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:121
+#: src/apps/settings/OutsideAgentsSection.tsx:51
 #: src/apps/settings/PersonAccessEditor.tsx:131
 #: src/apps/settings/PersonMore.tsx:81
 #: src/apps/settings/PersonMore.tsx:107
@@ -46890,7 +46923,7 @@ msgid "This is the newest version. There is nothing to redo."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #, needs-review
 msgid "This is the only key. The tool lines below use this same key."
 msgstr "Esta es la única clave. Las líneas de herramienta de abajo usan esta misma clave."
@@ -46919,7 +46952,7 @@ msgid "api.error.trash_item_missing"
 msgstr "Este elemento no está disponible en la papelera. Actualiza la papelera e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #, needs-review
 msgid "This key is shown once."
 msgstr "Esta clave se muestra una sola vez."
@@ -47646,7 +47679,7 @@ msgid "Tools per turn (median)"
 msgstr "Herramientas por interacción (mediana)"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:153
+#: src/apps/settings/CodingSettings.tsx:155
 #, needs-review
 msgid "Tools using it will no longer connect to Home."
 msgstr "Las herramientas que la usen ya no se conectarán a Home."
@@ -48138,7 +48171,7 @@ msgid "Turn Boost or Max on or off per job on the AI and models page."
 msgstr "Activa o desactiva Boost o Max por trabajo en la página de IA y modelos."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:90
+#: src/apps/settings/CodingSettings.tsx:92
 #, needs-review
 msgid "Turn coding on"
 msgstr "Activar código"
@@ -51419,6 +51452,7 @@ msgid "Which of Standard, Boost and Max this computer can ever run for each kind
 msgstr "Cuál de Standard, Boost y Max puede ejecutar este ordenador para cada tipo de trabajo."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/OutsideAgentsSection.tsx:45
 #: src/lib/settingCopy.generated.ts:267
 msgid "setting.coding.person.outside_workers.help"
 msgstr ""
@@ -51874,7 +51908,7 @@ msgstr "Trabajó durante {seconds, plural, one {# segundo} other {# segundos}}, 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:58
 #: src/apps/projects/projectWords.ts:12
-#: src/apps/settings/CodingSettings.tsx:90
+#: src/apps/settings/CodingSettings.tsx:92
 #: src/shell/companionWork.tsx:58
 #: src/shell/pages/ActivityPage.tsx:192
 #: src/shell/pages/CompanionsPage.tsx:326
@@ -52403,7 +52437,7 @@ msgid "api.error.cannot_disable_self"
 msgstr "No puedes desactivar tu propio perfil"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:141
+#: src/apps/settings/CodingSettings.tsx:143
 #, needs-review
 msgid "You cannot make a new key with your current Coding access."
 msgstr "No puedes crear una nueva clave con tu acceso actual a Coding."
@@ -52455,7 +52489,7 @@ msgid "You have no clips yet. Make one on the Create page."
 msgstr "No tienes clips todavía. Crea uno en la página Crear."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "You have no Coding keys yet."
 msgstr "Aún no tienes claves de Coding."
@@ -52746,8 +52780,8 @@ msgid "Your coding access changed, so this stopped. Ask an admin to check your C
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:140
-#: src/apps/settings/CodingSettings.tsx:143
+#: src/apps/settings/CodingSettings.tsx:142
+#: src/apps/settings/CodingSettings.tsx:145
 #, needs-review
 msgid "Your Coding keys"
 msgstr "Tus claves de Coding"
@@ -52959,7 +52993,7 @@ msgid "setting.person.immich.api_key.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:151
+#: src/apps/settings/CodingSettings.tsx:153
 #, needs-review
 msgid "Your key is ready"
 msgstr "Tu clave está lista"
