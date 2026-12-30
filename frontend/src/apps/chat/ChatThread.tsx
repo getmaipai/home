@@ -81,7 +81,7 @@ const BoundToolFallbackGuard: ToolCallMessagePartComponent = (props) => {
   const band = useContext(ChatAgeBandContext);
   // Every known band (the context is always one of the three); an admin still sees the raw fallback.
   if (!admin && Boolean(band)) return null;
-  return <AdminToolFallback {...props} />;
+  return <AdminToolFallback {...props} variant="row" />;
 };
 
 /** getmaipai/home#206: the longest Send waits for a saved chat to open. */

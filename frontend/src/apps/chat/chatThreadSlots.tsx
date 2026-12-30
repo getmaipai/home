@@ -29,12 +29,12 @@ import { type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
 // binding; the lifted context below lets it send an answer as a new turn.
 import { useReasoningOpen } from "@/apps/chat/useReasoningOpen";
 import { ReasoningRoot, ReasoningTrigger, ReasoningContent, ReasoningText } from "@maipai/ui/src/elements/reasoning.aui";
-import { thoughtForLabel } from "@maipai/ui/src/elements/reasoning";
 import { useThinkingWord } from "@/apps/chat/useThinkingWord";
 import { DONE_THINKING_ANNOUNCEMENT, STATIC_THINKING_WORD } from "@/apps/chat/thinkingWords";
 import { Sources as SourcesCard } from "@maipai/ui/src/elements/sources";
 import { TypingIndicator } from "@maipai/ui/src/elements/typing-indicator";
-import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
+import { RunningLine } from "@maipai/ui/src/elements/running-line";
+import { thoughtProcessLabel } from "@maipai/ui/src/elements/reasoning";
 import { pickThinkingIcon } from "@/apps/chat/thinkingTopic";
 import { EmptyState, EmptyStateGreeting, EmptyStateSuggestion, EmptyStateSuggestions } from "@maipai/ui/src/elements/empty-state";
 import { QuickConfirm } from "@maipai/ui/src/elements/quick-confirm";
@@ -661,6 +661,7 @@ export function ChatThinkingIndicator() {
   const turnId = useAuiState((s) => s.message.metadata?.custom?.turnId as string | undefined);
   const createdAt = useAuiState((s) => s.message.createdAt);
   const activity = useTurnActivity();
+  const word = useThinkingWord(running && adultBand);
   const [slow, setSlow] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -685,7 +686,7 @@ export function ChatThinkingIndicator() {
   const elapsedSeconds = createdAt ? Math.max(0, Math.floor((now - createdAt.getTime()) / 1_000)) : undefined;
   return <>
     <TypingIndicator icon={icon} label={i18n._({ id: "Assistant is typing", message: "Assistant is typing" })} />
-    {adultBand ? <ThinkingIndicator role="status" aria-live="polite" label={slow ? "Still working. This is taking longer than usual." : (activity ?? "Thinking…")} elapsed={elapsedSeconds === undefined ? undefined : formatUnit(elapsedSeconds, "second", { unitDisplay: "narrow" })} /> : null}
+    {adultBand ? <RunningLine tone="accent" glyph="ring" word={slow ? "Still working. This is taking longer than usual." : `${word}…`} announce={slow ? undefined : "Thinking…"} action={slow ? undefined : activity} {...(elapsedSeconds === undefined ? {} : { elapsedSeconds })} /> : null}
   </>;
 }
 
@@ -784,13 +785,13 @@ export function ChatStarterPills() {
 // it follows the saved preference. A finished-state click updates the saved
 // preference as usual. While reasoning, the Element keeps its own shimmer on its
 // label (one calm status line, no stream); when it ends the label gains the
-// measured seconds through the trigger's own `duration` prop. Open/closed is
+// measured time through the trigger's own `duration` prop. Open/closed is
 // the Element's controlled `open` prop, remembered per person in
 // `ui.reasoning_open` (default collapsed). While it runs the label is one
 // rotating plain word (`useThinkingWord`, list in `thinkingWords.ts`) with a
 // cross-fade; a screen reader hears "Thinking" once and "Done thinking" at the
-// end, never each word. Finished, the kit's `thoughtForLabel` gives
-// "Thought for Ns". Words reveal nothing, so every age band gets them.
+// end, never each word. Finished, the kit's `thoughtProcessLabel` gives
+// "Thought process, Ns". Words reveal nothing, so every age band gets them.
 export function ReasoningGroup({ children, group }: PropsWithChildren<{ group: ThreadGroupPart }>) {
   const running = group.status.type === "running";
   const person = useContext(WakeWordPersonContext);
@@ -815,13 +816,13 @@ export function ReasoningGroup({ children, group }: PropsWithChildren<{ group: T
         if (running || openedWhileRunning) setOpenedWhileRunning(next);
         else setPreferOpen(next);
       }}
-      variant="ghost"
+      variant="line"
     >
       <ReasoningTrigger
         active={running}
-        label={running ? word : undefined}
+        label={running ? word : thoughtProcessLabel()}
         duration={running ? undefined : seconds}
-        doneLabel={thoughtForLabel}
+        doneLabel={thoughtProcessLabel}
         announce={running ? STATIC_THINKING_WORD : seconds !== undefined ? DONE_THINKING_ANNOUNCEMENT : undefined}
       />
       <ReasoningContent aria-busy={running}>

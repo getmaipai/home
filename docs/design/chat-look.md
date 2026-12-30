@@ -126,6 +126,16 @@ Each kit gap lands in `commons` with a test, is tagged and pinned, then used. A 
 
 None yet.
 
+## Kit variants used
+
+- Tool step: `tool-fallback` `variant="row"`, because the default row reads "Used tool" with a status icon.
+- Thought line: `reasoning` `variant="line"`, because the default has a brain mark and no rule.
+- Working line: `running-line` `tone="accent"` and `announce`, because a changing word must not be read aloud each time.
+- Diffs: `inline-diff` `wrap` (`code-diff` already had it).
+- Jump to latest: no kit change; Home's reserved row follows the follow-up chips down.
+
+Not yet matched: the step count in the thought line, the running step's file or command, the typing bubble beside the working line, and the composer and status line.
+
 ## Open decision
 
 The target was described as a monospace transcript. The current target view sets prose in a rounded proportional face and uses monospace only for commands, code and diffs. This design follows the view.

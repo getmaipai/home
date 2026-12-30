@@ -63,4 +63,20 @@ describe("the jump-to-latest band", () => {
     expect(view.container.querySelector('[data-slot="thread-jump-band"]')).toBeNull();
     button.remove();
   });
+
+  test("follow-up chips above the row push the pill down past them, so it never covers a chip", async () => {
+    const button = pill(true);
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop");
+    // The band sits 48 px down the footer: a 32 px chip row and the footer's 16 px gap.
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", { configurable: true, get(this: HTMLElement) { return this.dataset.slot === "thread-jump-band" ? 48 : 0; } });
+    try {
+      const view = render(<div><JumpBand /><Offset /></div>);
+      await act(async () => { button.hidden = false; await new Promise((r) => setTimeout(r, 20)); });
+      expect(view.getByTestId("offset").textContent).toBe(String(JUMP_BAND_OFFSET - 48));
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetTop", original);
+      else delete (HTMLElement.prototype as { offsetTop?: number }).offsetTop;
+      button.remove();
+    }
+  });
 });

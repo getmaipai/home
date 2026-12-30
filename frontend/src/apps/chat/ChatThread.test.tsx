@@ -266,13 +266,16 @@ describe("ChatThread", () => {
         act(() => queuedRuntime!.thread.composer.send());
         await waitFor(() => expect(view!.getByRole("button", { name: "Stop generating" })).toBeTruthy());
 
-        const indicator = view.container.querySelector('[data-slot="thinking-indicator"]');
+        const indicator = view.container.querySelector('[data-slot="running-line"]');
         if (band === "adult") {
           expect(indicator).not.toBeNull();
-          expect(indicator?.textContent).toContain("Thinking…");
-          expect(indicator?.textContent).toContain("0s");
+          // The working line: a word ending in "…", the accent mark and the time; a screen reader hears one steady word.
+          expect(indicator?.querySelector('[data-slot="running-line-word"]')?.textContent).toMatch(/…$/);
+          expect(indicator?.getAttribute("data-tone")).toBe("accent");
+          expect(indicator?.querySelector(".sr-only")?.textContent).toBe("Thinking…");
+          expect(indicator?.textContent).toContain("0:00");
           act(() => jest.advanceTimersByTime(1_000));
-          expect(view.container.querySelector('[data-slot="thinking-indicator"]')?.textContent).toContain("1s");
+          expect(view.container.querySelector('[data-slot="running-line"]')?.textContent).toContain("0:01");
         } else {
           expect(indicator).toBeNull();
           expect(view.container.textContent).not.toContain("Thinking…");
@@ -425,7 +428,7 @@ describe("ChatThread", () => {
     expect(view.container.textContent).toContain("Weather in Springfield");
     expect(view.container.textContent).toContain("21 C");
     // reasoning group slot (ReasoningGroup)
-    expect(view.container.textContent?.toLowerCase()).toContain("reasoning");
+    expect(view.container.textContent?.toLowerCase()).toContain("thought process");
     // Native sources render in the message footer without a synthetic tool card.
     expect(view.container.querySelector('[data-slot="tool-fallback-root"]')).toBeNull();
   });

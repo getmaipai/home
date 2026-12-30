@@ -123,16 +123,16 @@ describe("ReasoningGroup status word", () => {
     expect(status(container)).toBe("Done thinking");
   });
 
-  test("finished it reads Thought for Ns, minimum 1", () => {
+  test("finished it reads Thought process with its time", () => {
     const { container, rerender } = render(view(true));
     act(() => { jest.advanceTimersByTime(7000); });
     rerender(view(false));
-    expect(label(container)).toContain("Thought for 7s");
+    expect(label(container)).toContain("Thought process, 7s");
   });
 
-  test("a group that never ran keeps the plain Reasoning label and no announcement", () => {
+  test("a group that never ran keeps the plain Thought process label and no announcement", () => {
     const { container } = render(view(false));
-    expect(label(container)).toBe("Reasoning");
+    expect(label(container)).toBe("Thought process");
     expect(container.querySelector('[role="status"]')).toBeNull();
   });
 });

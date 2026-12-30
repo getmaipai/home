@@ -23,7 +23,7 @@
 // Element, while the scanner reports imports mechanically.
 import type { DataMessagePartComponent, ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { SPEC_SHEET_BOUND } from "@maipai/home-backend/src/lib/structuredPartIds";
-import { ToolFallback } from "@maipai/ui/src/assistant-ui/tool-fallback.aui";
+import { ToolFallback } from "@maipai/ui/src/elements/tool-fallback.aui";
 import {
   AssistantMoreItems,
   ChatComposerNotice,

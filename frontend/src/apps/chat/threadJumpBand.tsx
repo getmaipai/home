@@ -33,9 +33,15 @@ function subscribe(onChange: () => void): () => void {
 
 const usePlace = (): Place => useSyncExternalStore(subscribe, place, () => "hidden" as const);
 
-/** The pill's offset: inside the reserved row, or (0) its own place above the footer when the queue scrolls. */
+/** The pill's offset: inside the reserved row, or (0) its own place above the footer when the queue scrolls. The row is not always the
+ * footer's first: follow-up chips sit above it, so the offset follows the row down and the pill never covers a chip. */
+function offset(): number {
+  if (place() === "above") return 0;
+  const band = document.querySelector<HTMLElement>('[data-slot="thread-jump-band"]');
+  return JUMP_BAND_OFFSET - (band?.offsetTop ?? 0);
+}
 export function useJumpOffset(): number {
-  return usePlace() === "above" ? 0 : JUMP_BAND_OFFSET;
+  return useSyncExternalStore(subscribe, offset, () => JUMP_BAND_OFFSET);
 }
 
 /** The reserved row for the Jump to latest pill, to be drawn first in a footer queue slot; null (and so no space) while the pill is hidden or the queue scrolls. */
