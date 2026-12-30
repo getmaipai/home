@@ -12,7 +12,6 @@ import { newDeviceId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { deleteReceivedBackupsForDevice } from "@/lib/receivedBackups";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
-import { tombstoneMemoryRecords } from "@/lib/memory";
 
 export type DeviceKind = "robot" | "pod" | "tv" | "phone" | "desktop" | "browser";
 
@@ -189,6 +188,8 @@ export function deleteDevice(id: string, personId: string): boolean {
   if (!row || row.personId !== personId) return false;
   const remove = sqlite.transaction(() => {
     const boundIds = sqlite.query("SELECT id FROM memory_records WHERE device_id = ?").all(id) as Array<{ id: string }>;
+    // Lazy: keeps this feature out of the core (docs/dev/core-boundary.md).
+    const { tombstoneMemoryRecords } = require("@/lib/memory") as typeof import("@/lib/memory");
     tombstoneMemoryRecords(boundIds.map((item) => item.id));
     db.delete(deviceTokens).where(eq(deviceTokens.deviceId, id)).run();
     // Step 8: received_backups.device_id references this row with no

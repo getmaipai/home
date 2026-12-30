@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { attachments } from "@/db/schema";
 import { canAccessFile } from "@/lib/access";
 import { nextHlc } from "@/lib/hlc";
-import { isGeneratedFile } from "@/lib/libraryProvenance";
+import { isGeneratedFile } from "@/lib/generatedFile";
 import { redactCredentials } from "@/lib/memoryContentPolicy";
 import type { PersonRow } from "@/types";
 import { refusal, type Result } from "@/lib/result";

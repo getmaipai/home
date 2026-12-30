@@ -11,6 +11,7 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { memoryJudgeForgets } from "@/db/schema";
 import type { PersonRow } from "@/types";
+export { resetQuietWindow } from "@/lib/memoryQuietWindow";
 import { getSettingValueForPerson, setValue } from "@/lib/settings";
 import { trigger } from "@/lib/notifications";
 
@@ -65,13 +66,6 @@ export function noteQuietForget(actor: PersonRow, fact: { id: string; savedAt: s
   if (!setValue(actor, `person:${personId}`, KEY, false).ok) return;
   db.insert(memoryJudgeForgets).values({ id: randomUUID(), personId, forgottenAt: now, kind: "auto_off" }).run();
   void trigger("memory.quiet_off", {}, { personId });
-}
-
-/** The person turned quiet saving back on: the counting starts again from now. */
-export function resetQuietWindow(personId: string): void {
-  const rows = db.select({ id: memoryJudgeForgets.id }).from(memoryJudgeForgets).where(eq(memoryJudgeForgets.personId, personId)).all();
-  if (rows.length > 0) db.delete(memoryJudgeForgets).where(and(eq(memoryJudgeForgets.personId, personId), inArray(memoryJudgeForgets.id, rows.map((r) => r.id)))).run();
-  db.insert(memoryJudgeForgets).values({ id: randomUUID(), personId, forgottenAt: new Date().toISOString(), kind: "reset" }).run();
 }
 
 /** What Memory settings show: the date and the plain line while saving is off because of this rule. */

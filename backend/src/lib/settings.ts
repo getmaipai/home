@@ -6,7 +6,7 @@
 import { CODING_LEGACY_REDIRECT_KEY, normalizeCodeRedirect } from "@/settings/codingRedirectKeys";
 import { isChildRestKey } from "@/settings/childRestKeys";
 import { isAdultQuietKey, isQuietWindowKey, QUIET_WINDOW_CONTROL } from "@/settings/adultQuietKeys";
-import { resetQuietWindow } from "@/lib/memoryQuietAutoOff";
+import { resetQuietWindow } from "@/lib/memoryQuietWindow";
 import { ROBOT_ON_BY_DEFAULT, unsetDeviceValue } from "@/lib/robotDefaults";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
 import { TierSlot } from "@maipai/spec/gen/ts/tier-slot.js";
@@ -27,7 +27,7 @@ import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audienc
 import { NETWORK_ALLOWLIST_KEY, parseNetworkAllowlist } from "@/lib/codingNetworkAllowlist";
 import { safeSearchModeFor, safeSearchStrictness, type SafeSearchLevel } from "@/lib/safeSearch";
 import { ceilingOf } from "@/lib/filter/ceiling";
-import { searchAudienceFor } from "@/lib/retrieval/minorRowFloor";
+import { searchAudienceFor } from "@/lib/retrieval/searchAudience";
 import { PERSON_STORAGE_CAP_KEY } from "@/settings/storageKeys";
 import { WAKEWORD_SETTING_KEY } from "@/settings/wakewordKeys";
 import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";

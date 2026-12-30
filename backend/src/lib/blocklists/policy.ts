@@ -7,7 +7,7 @@ import { Blocklists } from "@maipai/spec/gen/ts/blocklists.js";
 import type { AgeBand } from "@/lib/ageBand";
 import { currentBlockViewer } from "@/lib/blocklists/blockViewer";
 import { ceilingFor, ceilingOf, type Ceiling } from "@/lib/filter/ceiling";
-import { personFor, searchAudienceFor } from "@/lib/retrieval/minorRowFloor";
+import { personFor, searchAudienceFor } from "@/lib/retrieval/searchAudience";
 import { resolveUnion } from "@/lib/settingsLayers";
 
 export const BLOCKLIST_POLICY: Blocklists = Blocklists.parse(blocklistsPolicy);

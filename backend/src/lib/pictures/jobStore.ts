@@ -3,7 +3,7 @@
 // No import of lib/attachments here: attachments.ts calls the delete helpers below when a turn, a chat or a person is
 // forgotten, so only jobs without kept output go with a deleted chat.
 import { createHash } from "node:crypto";
-import { isGeneratedFile } from "@/lib/libraryProvenance";
+import { isGeneratedFile } from "@/lib/generatedFile";
 
 /** MUSIC-LIKE-01: a picture made for something else than a chat card: a song cover, or a made band's portrait or logo (`band:<id>:portrait`). Hidden from the card. */
 export type PicturePurpose = "cover" | `band:${string}` | `album:${string}`;

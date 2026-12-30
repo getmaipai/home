@@ -1182,7 +1182,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/filter/shelfStamp.ts` | shelfFingerprint, stampShelfItem |
 | `backend/src/lib/filter/stampCompare.ts` | stampAllowed |
 | `backend/src/lib/filter/stamps.ts` | __setStoredRaterVersionForTests, putStamp, getStamp, getStamps, levelFor, allowedIds |
-| `backend/src/lib/filter/textGate.ts` | surfaceActor, checkText, checkReply |
+| `backend/src/lib/filter/surfaceActor.ts` | surfaceActor |
+| `backend/src/lib/filter/textGate.ts` | checkText, checkReply |
 | `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver |
 | `backend/src/lib/findCapture.ts` | armFindCapture, disarmFindCapture, findCaptureArmed, captureFindFrame |
 | `backend/src/lib/findThing.ts` | DETECTABLE, parseFindTarget, directionOf, findThing |
@@ -1198,6 +1199,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/gate/retention.ts` | mayRetain, RETENTION_POINTS, RETENTION_TABLES |
 | `backend/src/lib/gazetteer.ts` | searchLocalPlaces, nearestLocalPlace |
 | `backend/src/lib/genLive.ts` | getLive, clearLive, previewVersionOf, updateLive, liveCardFields |
+| `backend/src/lib/generatedFile.ts` | isGeneratedFile |
 | `backend/src/lib/generationFailure.ts` | classifyGenerationFailure, RETRY_BACKOFF_MS |
 | `backend/src/lib/gitConnections.ts` | GITHUB_HOST, CreateGitConnectionInput, GitConnectionError, gitConnectionRefusal, verifyGitToken, createGitConnection |
 | `backend/src/lib/gitHost.ts` | GitHostError, __allowFileRemotesForTests, gitAllowsFileRemotes, __observeGitForTests, CREDENTIAL_HELPER, gitChildConfig |
@@ -1364,7 +1366,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/libraryAudience.ts` | recheckFileAudience |
 | `backend/src/lib/libraryEdit.ts` | cleanFileName, updateLibraryFile |
 | `backend/src/lib/libraryMultipart.ts` | libraryMultipart |
-| `backend/src/lib/libraryProvenance.ts` | libraryProvenance, libraryProvenanceSql, isGeneratedFile |
+| `backend/src/lib/libraryProvenance.ts` | libraryProvenance, libraryProvenanceSql |
 | `backend/src/lib/libraryRetention.ts` | expiringLibraryFiles, previewLibraryRetention, runLibraryRetention |
 | `backend/src/lib/libraryTrash.ts` | trashDays, companionsOf, parentOf, canDeleteInherited, trashFile, listTrashedFiles |
 | `backend/src/lib/libraryUpload.ts` | MAX_LIBRARY_UPLOAD_BYTES |
@@ -1534,6 +1536,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryProfile.ts` | PROFILE_CARD_MAX_LINES, PROFILE_CARD_MAX_CHARS, STANDING_PREFIX, profileItemFor, profileCardRuleLine, isProfileCardCategory |
 | `backend/src/lib/memoryQuery.ts` | splitQueryClauses, mergeRecallMatches |
 | `backend/src/lib/memoryQuietAutoOff.ts` | QUIET_WINDOW_DAYS, QUIET_QUICK_DAYS, QUIET_MIN_DELETED, QUIET_OFF_MESSAGE, quietCounts, noteQuietForget |
+| `backend/src/lib/memoryQuietWindow.ts` | resetQuietWindow |
 | `backend/src/lib/memoryReview.ts` | REVIEW_TTL_DAYS, riskyTextReason, riskReasonFor, holdForReview, expireReviewItems, listReview |
 | `backend/src/lib/memoryReviewSwitch.ts` | reviewHoldEnabled, __setReviewHoldForTests |
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
@@ -1922,12 +1925,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/lookup.ts` | parseScope, referenceUrl, referenceToLookupRow, webTimeRange, federatedLookup |
 | `backend/src/lib/retrieval/minorFloor.ts` | articleFloorText, tripsMinorFloor, releaseToBand |
 | `backend/src/lib/retrieval/minorQueryCheck.ts` | MINOR_QUERY_PERSONAL_NOTE, closedFormatHit, minorQueryHit |
-| `backend/src/lib/retrieval/minorRowFloor.ts` | minorRowTrips, personFor, searchAudienceFor, searchFilterApplies, searchModeFor, minorRowAllowed |
+| `backend/src/lib/retrieval/minorRowFloor.ts` | minorRowTrips, searchFilterApplies, searchModeFor, minorRowAllowed |
 | `backend/src/lib/retrieval/referenceCounters.ts` | REFERENCE_COUNTER_NAMES, bumpReferenceCounter, referenceCounters, __resetReferenceCountersForTests |
 | `backend/src/lib/retrieval/referenceLicences.ts` | LICENCE_LABELS, licenceLabel |
 | `backend/src/lib/retrieval/referenceReader.ts` | REFERENCE_MAX_ROWS, __resetReferenceReaderCachesForTests, renderReferenceText, lookupReference, librarySnapshotDate, readReferencePage |
 | `backend/src/lib/retrieval/referenceSources.ts` | REFERENCE_SOURCES, BAND_SOURCE_IDS, sourceById, sourceForBook, readableBooks, canonicalPageUrl |
 | `backend/src/lib/retrieval/rrf.ts` | RRF_K, reciprocalRankFusion |
+| `backend/src/lib/retrieval/searchAudience.ts` | personFor, searchAudienceFor |
 | `backend/src/lib/retrieval/searchBackends.ts` | reportBackendOutcome, backendAvailable, rowsRelevant, rotateSearch, pageCacheGet, pageCachePut |
 | `backend/src/lib/retrieval/sourceMode.ts` | SOURCE_MODES, SOURCE_MODE_KEY, SOURCE_MODE_OVERRIDE_KEYS, DEFAULT_SOURCE_MODE, WEB_OFF_NOTE, LISTS_LOADING_NOTE |
 | `backend/src/lib/retrieval/sourceModeMigration.ts` | RETIRED_WIKIPEDIA_FALLBACK_KEY, migrateWikipediaFallbackToSourceMode |
@@ -2167,7 +2171,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/synths.ts` | synthById, synthPersona, synthFloor, ownerActor, maySeeSynth, getSynth |
 | `backend/src/lib/systemFold.ts` | FOLDED_NOTE_LABEL, foldedBlock, foldLateSystemMessages |
 | `backend/src/lib/tailnetNode.ts` | whoisViaSocket, selfLoginViaSocket, __setSelfLoginForTests, __setWhoisForTests, tailnetServeAllows |
-| `backend/src/lib/tailscale.ts` | isTailscaleRequest, interpretTailscaleStatusJson, getTailscaleStatus, getTailscaleLeafForServer, ensureTailscaleCert, setTailscaleRenewalActive |
+| `backend/src/lib/tailscale.ts` | interpretTailscaleStatusJson, getTailscaleStatus, getTailscaleLeafForServer, ensureTailscaleCert, setTailscaleRenewalActive, syncTailscaleRenewalSetting |
+| `backend/src/lib/tailscaleRequest.ts` | isTailscaleRequest |
 | `backend/src/lib/tailscaleTls.ts` | onTsLeafRenewed, notifyTsLeafRenewed |
 | `backend/src/lib/talent/brief.ts` | buildBrief |
 | `backend/src/lib/talent/formats.ts` | loadFormats, formatById |

@@ -10,6 +10,7 @@ import type { AgeBand } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 import { releaseSync } from "./door";
 import type { Surface } from "./raters";
+export { surfaceActor } from "@/lib/filter/surfaceActor";
 
 export interface TextCheck {
   /** The door held the text (the floor refused it, or the content rules did, or the door could not rate it for a viewer below X). */
@@ -19,11 +20,6 @@ export interface TextCheck {
 }
 
 const CLEAN = (): SafetyResult => ({ flagged: false, categories: [], matched_signals: [], action: "allow", notify_parent: false, checked_at: new Date().toISOString() });
-
-/** A News gate that has no person in hand (a story is gated once per band): the band's own role defaults decide, as they do for the shelf. */
-export function surfaceActor(band: AgeBand): PersonRow {
-  return { id: `surface:${band}`, role: band } as PersonRow;
-}
 
 export function checkText(input: { surface: Extract<Surface, "reply" | "news">; actor: PersonRow; band: AgeBand; text: string; field?: "title" | "transcript"; whole?: true }): TextCheck {
   const verdict = releaseSync({

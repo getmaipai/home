@@ -20,7 +20,7 @@ import { newFileId } from "@/lib/id";
 import { attachmentsDir, dataDir, ensureDataDir, classDir } from "@/lib/paths";
 import { nextHlc } from "@/lib/hlc";
 import { checkStorageCap, kindForMediaType } from "@/lib/storage/usage";
-import { isGeneratedFile } from "@/lib/libraryProvenance";
+import { isGeneratedFile } from "@/lib/generatedFile";
 import { contentFor, dropFileReferences, ensureContent, releaseContent, syncFileReferences } from "@/lib/fileContent";
 import { canAccessFile, canAccessPerson, canReadFileAudience } from "@/lib/access";
 import { lockItemOfProvenance, lockState } from "@/lib/adultLock";

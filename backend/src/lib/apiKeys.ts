@@ -12,7 +12,6 @@ import { mayUse } from "@/lib/filter/pass";
 import { audienceBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 import { isGrantActive, listGrants } from "@/lib/grants";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
-import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { canReadNotes } from "@/lib/notes/access";
 import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -59,6 +58,13 @@ function usable(row: KeyRow): "revoked" | "expired" | null {
 }
 /** Why a person may not use a coding key right now. "ok" is the only admission; the rest name the plain reply the gateway gives. */
 import { codingPausedByAdmin } from "@/lib/codingPause";
+
+// Lazy: keeps this feature out of the core (docs/dev/core-boundary.md).
+function missingCodingPiece(): string | null {
+  const pieces = require("@/lib/stackCodingPieces") as typeof import("@/lib/stackCodingPieces");
+  return pieces.missingCodingPiece();
+}
+
 export type CodeAdmission = "ok" | "not_allowed" | "keys_off" | "coding_off" | "coding_paused" | "piece_missing";
 /** The person's controls read NOW, every call: nothing is cached on the key, so a key never widens after a controls change. */
 export function codeAdmission(person: PersonRow): CodeAdmission {

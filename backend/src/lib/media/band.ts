@@ -5,10 +5,15 @@
 import type { AgeBand } from "@/lib/ageBand";
 import { audienceBand } from "@/lib/audience";
 import { mentionsSexualWord } from "@/lib/pictures/minorLine";
-import { tripsMinorFloor } from "@/lib/retrieval/minorFloor";
 import { bandOkAllowedFor } from "@/lib/shelf/shelfPolicy";
 import type { PersonRow } from "@/types";
 import type { Band, MediaItem } from "./model";
+
+// Lazy: keeps this feature out of the core (docs/dev/core-boundary.md).
+function tripsMinorFloor(text: string): boolean {
+  const floor = require("@/lib/retrieval/minorFloor") as typeof import("@/lib/retrieval/minorFloor");
+  return floor.tripsMinorFloor(text);
+}
 
 export interface BandInput {
   explicit: boolean;

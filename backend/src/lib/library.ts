@@ -1,7 +1,8 @@
 import { sqlite } from "@/db";
 import { canReadFileAudience, fileAudience, fileVisibilitySql } from "@/lib/access";
 import { mediaKindSql } from "@/lib/storage/usage";
-import { isGeneratedFile, libraryProvenance, libraryProvenanceSql } from "@/lib/libraryProvenance";
+import { libraryProvenance, libraryProvenanceSql } from "@/lib/libraryProvenance";
+import { isGeneratedFile } from "@/lib/generatedFile";
 import { lockedFilterSql, lockItemOfProvenance, unlockedFor } from "@/lib/adultLock";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { trashTotals } from "@/lib/libraryTrash";

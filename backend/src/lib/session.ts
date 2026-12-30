@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { sessions } from "@/db/schema";
 import { SessionSignInSource } from "@maipai/spec/gen/ts/session-sign-in-source.js";
 import type { SessionSignInSource as SessionSignInSourceType } from "@maipai/spec/gen/ts/session-sign-in-source.js";
-import { isTailscaleRequest } from "@/lib/tailscale";
+import { isTailscaleRequest } from "@/lib/tailscaleRequest";
 import { TRUST_PROXY } from "@/lib/trustProxy";
 import type { AppEnv } from "@/types";
 

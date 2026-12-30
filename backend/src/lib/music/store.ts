@@ -1,5 +1,5 @@
 // MUSIC-GEN-03: the one job store and deletion boundary. No attachment imports: forget can stop watchers before deleting files.
-import { isGeneratedFile } from "@/lib/libraryProvenance";
+import { isGeneratedFile } from "@/lib/generatedFile";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, musicJobs } from "@/db/schema";

@@ -9,79 +9,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
-import { LIBRARY_RETENTION_KEYS } from "@/settings/libraryRetentionKeys";
-import { AI_SETTINGS_KEYS } from "@/settings/aiKeys";
-import { HOSTED_SEARCH_SETTINGS_KEYS } from "@/settings/hostedSearchKeys";
-import { ROBOT_COMPANION_SETTINGS_KEYS } from "@/settings/robotCompanionKeys";
-import { ROBOT_SOFTWARE_SETTINGS_KEYS } from "@/settings/robotSoftwareKeys";
-import { companionVoiceSettingsKeys } from "@/settings/companionVoiceKeys";
-import { ROBOT_ATTENTIVE_SETTINGS_KEYS } from "@/settings/robotAttentiveKeys";
-import { PROACTIVE_SETTINGS_KEYS } from "@/settings/proactiveKeys";
-import { ROBOT_OVERHEARD_SETTINGS_KEYS } from "@/settings/robotOverheardKeys";
-import { ROBOT_QUICK_REACTION_SETTINGS_KEYS } from "@/settings/robotQuickReactionKeys";
-import { REPLY_FILLER_SETTINGS_KEYS } from "@/settings/replyFillerKeys";
-import { ROBOT_TV_DIRECTION_SETTINGS_KEYS } from "@/settings/robotTvDirectionKeys";
-import { ROBOT_LEVELS_SETTINGS_KEYS, ROBOT_VISION_SETTINGS_KEYS } from "@/settings/robotVisionKeys";
-import { ROBOT_SCENARIO_SETTINGS_KEYS } from "@/settings/robotScenarioKeys";
-import { MINOR_DDGS_SETTINGS_KEYS, MINOR_DDGS_KEY } from "@/settings/minorDdgsKeys";
-import { ddgsConfigured } from "@/lib/retrieval/ddgsConfig";
+import { MINOR_DDGS_KEY } from "@/settings/minorDdgsKeys";
 import { SPEC_DIR } from "./specDir.js";
 import { PACKAGES_DIR } from "./paths";
-import { areWakewordAssetsInstalled } from "@/lib/wakewordAssets";
 import { WAKEWORD_SETTING_KEY } from "@/settings/wakewordKeys";
-import { NOTIFICATION_SETTINGS_KEYS } from "@/settings/notificationKeys";
-import { AMBIENT_SETTINGS_KEYS } from "@/settings/ambientKeys";
-import { PEOPLE_GATE_SETTINGS_KEYS } from "@/settings/peopleGateKeys";
-import { ROBOT_JUST_NOW_SETTINGS_KEYS } from "@/settings/robotJustNowKeys";
-import { DIAGNOSTIC_SETTINGS_KEYS } from "@/settings/diagnosticKeys";
-import { ROBOT_ADDRESSED_SETTINGS_KEYS, ROBOT_SELF_TUNE_SETTINGS_KEYS } from "@/settings/robotAddressedKeys";
 import { PERSON_STORAGE_CAP_KEY } from "@/settings/storageKeys";
-import { REFERENCE_SETTINGS_KEYS } from "@/settings/referenceKeys";
-import { PICTURE_SETTINGS_KEYS } from "@/settings/pictureKeys";
-import { CHAT_SETTINGS_KEYS } from "@/settings/chatKeys";
-import { VIDEO_SETTINGS_KEYS } from "@/settings/videoKeys";
-import { MUSIC_SETTINGS_KEYS } from "@/settings/musicKeys";
-import { PODCAST_SEGMENT_SETTINGS_KEYS } from "@/settings/podcastSegmentsKeys";
-import { ACOUSTID_SETTINGS_KEYS } from "@/settings/acoustidKeys";
-import { SERVICE_TOKEN_SETTINGS_KEYS } from "@/settings/serviceTokenKeys";
-import { ACCOUNT_CLIENT_SETTINGS_KEYS } from "@/settings/accountClientKeys";
-import { COMPANION_SHELL_SETTINGS_KEYS } from "@/settings/companionShellKeys";
-import { COMPANION_SET_SETTINGS_KEYS } from "@/settings/companionSetKeys";
-import { MEDIA_SETTINGS_KEYS } from "@/settings/mediaKeys";
-import { BRIEF_SETTINGS_KEYS } from "@/settings/briefKeys";
-import { REPLY_ALERT_SETTINGS_KEYS } from "@/settings/replyAlertKeys";
-import { MORNING_NOTE_SETTINGS_KEYS } from "@/settings/morningNoteKeys";
-import { FOLLOW_THROUGH_SETTINGS_KEYS } from "@/settings/followThroughKeys";
-import { CODING_TERMINAL_SETTINGS_KEYS } from "@/settings/codingTerminalKeys";
-import { TEEN_BRIEF_SETTINGS_KEYS } from "@/settings/teenBriefKeys";
-import { CODING_DELETION_SETTINGS_KEYS, CODING_PARTS_FIRST_SETTINGS_KEYS, CODING_READ_FROM_PARTS_SETTINGS_KEYS, CODING_READ_PARTS_INTERNAL_SETTINGS_KEYS, CODING_TRANSCRIPT_SETTINGS_KEYS } from "@/settings/codingTranscriptKeys";
-import { CODING_REDIRECT_SETTINGS_KEYS } from "@/settings/codingRedirectKeys";
-import { CODING_VOICE_SETTINGS_KEYS } from "@/settings/codingVoiceKeys";
-import { CODING_NETWORK_SETTINGS_KEYS } from "@/settings/codingNetworkKeys";
-import { ALLOWANCE_SETTINGS_KEYS } from "@/settings/allowanceKeys";
-import { VOICE_SETTINGS_KEYS } from "@/settings/voiceKeys";
-import { AUDIO_SETTINGS_KEYS } from "@/settings/audioKeys";
-import { NEWS_SETTINGS_KEYS } from "@/settings/newsKeys";
-import { ALARM_SETTINGS_KEYS } from "@/settings/alarmKeys";
-import { TIME_ZONE_SETTINGS_KEYS } from "@/settings/timeZoneKeys";
-import { CALENDAR_EXTRAS_SETTINGS_KEYS } from "@/settings/calendarExtrasKeys";
-import { ASSISTANT_NAME_SETTINGS_KEYS } from "@/settings/assistantNameKeys";
-import { TOOL_BRAKE_SETTINGS_KEYS } from "@/settings/toolBrakeKeys";
-import { INTEGRATIONS_UNDO_SETTINGS_KEYS } from "@/settings/integrationsUndoKeys";
-import { HOUSEHOLD_SERVICE_SETTINGS_KEYS } from "@/settings/householdServiceKeys";
-import { MAIL_ANALYSIS_SETTINGS_KEYS } from "@/settings/mailAnalysisKeys";
-import { MAIL_SEND_SETTINGS_KEYS } from "@/settings/mailSendKeys";
-import { ENGINE_ORDER_SETTINGS_KEYS } from "@/settings/engineOrderKeys";
-import { UI_SETTINGS_KEYS } from "@/settings/uiKeys";
-import { UNPROMPTED_SETTINGS_KEYS } from "@/settings/unpromptedKeys";
-import { ACCESS_SETTINGS_KEYS } from "@/settings/accessKeys";
-import { CHILD_REST_SETTINGS_KEYS } from "@/settings/childRestKeys";
-import { ADULT_QUIET_SETTINGS_KEYS, isQuietWindowKey, QUIET_WINDOW_CONTROL } from "@/settings/adultQuietKeys";
-import { CONTENT_POLICY_SETTINGS_KEYS } from "@/settings/contentKeys";
-import { PERCEPTION_SETTINGS_KEYS } from "@/settings/perceptionKeys";
-import { UNATTENDED_SETTINGS_KEYS } from "@/settings/unattendedKeys";
-import { PLAIN_RULES_SETTINGS_KEYS } from "@/settings/plainRulesKeys";
-import { MEMORY_SETTINGS_KEYS } from "@/settings/memoryKeys";
+import { isQuietWindowKey, QUIET_WINDOW_CONTROL } from "@/settings/adultQuietKeys";
 
 const RETIRED_WIKIPEDIA_FALLBACK_KEY = "search.wikipedia_fallback";
 // DATA-LOCATION-01a: the reference library's place is a data class now; the pinned spec still declares the key.
@@ -133,12 +66,87 @@ function bundledPersonaSettingsKey(raw: unknown[]): SettingsKey | null {
 
 /** The Media allowance's `control` is written once, in allowanceKeys.ts; the spec snapshot's copy of the key has none. */
 function withOwnControl(key: SettingsKey): SettingsKey {
+  const { ALLOWANCE_SETTINGS_KEYS } = declared();
   if (isQuietWindowKey(key.key)) return { ...key, control: { ...QUIET_WINDOW_CONTROL } };
   const own = key.control ? undefined : ALLOWANCE_SETTINGS_KEYS.find((entry) => entry.key === key.key && entry.control);
   return own ? { ...key, control: own.control } : key;
 }
 
 function loadRegistry(): SettingsKey[] {
+  const {
+    LIBRARY_RETENTION_KEYS,
+    AI_SETTINGS_KEYS,
+    HOSTED_SEARCH_SETTINGS_KEYS,
+    ROBOT_COMPANION_SETTINGS_KEYS,
+    ROBOT_SOFTWARE_SETTINGS_KEYS,
+    companionVoiceSettingsKeys,
+    ROBOT_ATTENTIVE_SETTINGS_KEYS,
+    PROACTIVE_SETTINGS_KEYS,
+    ROBOT_OVERHEARD_SETTINGS_KEYS,
+    ROBOT_QUICK_REACTION_SETTINGS_KEYS,
+    REPLY_FILLER_SETTINGS_KEYS,
+    ROBOT_TV_DIRECTION_SETTINGS_KEYS,
+    ROBOT_LEVELS_SETTINGS_KEYS,
+    ROBOT_VISION_SETTINGS_KEYS,
+    ROBOT_SCENARIO_SETTINGS_KEYS,
+    MINOR_DDGS_SETTINGS_KEYS,
+    NOTIFICATION_SETTINGS_KEYS,
+    AMBIENT_SETTINGS_KEYS,
+    PEOPLE_GATE_SETTINGS_KEYS,
+    ROBOT_JUST_NOW_SETTINGS_KEYS,
+    DIAGNOSTIC_SETTINGS_KEYS,
+    ROBOT_ADDRESSED_SETTINGS_KEYS,
+    ROBOT_SELF_TUNE_SETTINGS_KEYS,
+    REFERENCE_SETTINGS_KEYS,
+    PICTURE_SETTINGS_KEYS,
+    CHAT_SETTINGS_KEYS,
+    VIDEO_SETTINGS_KEYS,
+    MUSIC_SETTINGS_KEYS,
+    PODCAST_SEGMENT_SETTINGS_KEYS,
+    ACOUSTID_SETTINGS_KEYS,
+    SERVICE_TOKEN_SETTINGS_KEYS,
+    ACCOUNT_CLIENT_SETTINGS_KEYS,
+    COMPANION_SHELL_SETTINGS_KEYS,
+    COMPANION_SET_SETTINGS_KEYS,
+    MEDIA_SETTINGS_KEYS,
+    BRIEF_SETTINGS_KEYS,
+    REPLY_ALERT_SETTINGS_KEYS,
+    MORNING_NOTE_SETTINGS_KEYS,
+    FOLLOW_THROUGH_SETTINGS_KEYS,
+    CODING_TERMINAL_SETTINGS_KEYS,
+    TEEN_BRIEF_SETTINGS_KEYS,
+    CODING_DELETION_SETTINGS_KEYS,
+    CODING_PARTS_FIRST_SETTINGS_KEYS,
+    CODING_READ_FROM_PARTS_SETTINGS_KEYS,
+    CODING_READ_PARTS_INTERNAL_SETTINGS_KEYS,
+    CODING_TRANSCRIPT_SETTINGS_KEYS,
+    CODING_REDIRECT_SETTINGS_KEYS,
+    CODING_VOICE_SETTINGS_KEYS,
+    CODING_NETWORK_SETTINGS_KEYS,
+    VOICE_SETTINGS_KEYS,
+    AUDIO_SETTINGS_KEYS,
+    NEWS_SETTINGS_KEYS,
+    ALARM_SETTINGS_KEYS,
+    TIME_ZONE_SETTINGS_KEYS,
+    CALENDAR_EXTRAS_SETTINGS_KEYS,
+    ASSISTANT_NAME_SETTINGS_KEYS,
+    TOOL_BRAKE_SETTINGS_KEYS,
+    INTEGRATIONS_UNDO_SETTINGS_KEYS,
+    HOUSEHOLD_SERVICE_SETTINGS_KEYS,
+    MAIL_ANALYSIS_SETTINGS_KEYS,
+    MAIL_SEND_SETTINGS_KEYS,
+    ENGINE_ORDER_SETTINGS_KEYS,
+    UI_SETTINGS_KEYS,
+    UNPROMPTED_SETTINGS_KEYS,
+    ACCESS_SETTINGS_KEYS,
+    CHILD_REST_SETTINGS_KEYS,
+    ADULT_QUIET_SETTINGS_KEYS,
+    CONTENT_POLICY_SETTINGS_KEYS,
+    PERCEPTION_SETTINGS_KEYS,
+    UNATTENDED_SETTINGS_KEYS,
+    PLAIN_RULES_SETTINGS_KEYS,
+    MEMORY_SETTINGS_KEYS,
+  } = declared();
   const raw = JSON.parse(readFileSync(REGISTRY_PATH, "utf-8")) as unknown[];
   // KS-MODE-01: spec-v0.1.116 still declares the retired search.wikipedia_fallback.
   // Nothing reads it any more, so it must not show or be settable until a commons tag drops it.
@@ -190,9 +198,15 @@ function withPersonGuardFacts(key: SettingsKey): SettingsKey {
   return SettingsKey.parse({ ...key, control: key.control ?? control, band_default: key.band_default ?? bandDefault });
 }
 
+// Lazy: feature declarations and probes stay out of the core (docs/dev/core-boundary.md).
+function declared(): typeof import("@/settings/declaredKeys") {
+  return require("@/settings/declaredKeys") as typeof import("@/settings/declaredKeys");
+}
+
 let cached: SettingsKey[] | null = null;
 
 export function getRegistry(): SettingsKey[] {
+  const { ddgsConfigured, areWakewordAssetsInstalled } = declared();
   if (!cached) cached = loadRegistry();
   // Wake-word controls are absent until the stock detector and its local
   // inference assets are actually on disk. The catalog package system does
