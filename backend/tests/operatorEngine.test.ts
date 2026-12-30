@@ -107,7 +107,7 @@ describe("changing the engine", () => {
     stackDown = true;
     const r = await call("PUT", "/api/operator/engine", secret, { engine: "splash" });
     expect(r.status).toBe(503);
-    expect(((await r.json()) as { error: string }).error).toMatch(/status page/);
+    expect(((await r.json()) as { error: string }).error).toMatch(/System health page/);
   });
   test("the read shows the current engine and what is left today", async () => {
     const { secret } = engineKey();

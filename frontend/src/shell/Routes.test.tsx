@@ -463,7 +463,7 @@ describe("Routes status indicator", () => {
           </MemoryRouter>
         </TooltipProvider>,
       );
-      expect(await view.findByRole("heading", { level: 1, name: "Status" })).toBeTruthy();
+      expect(await view.findByRole("heading", { level: 1, name: "System health" })).toBeTruthy();
     } finally {
       globalThis.fetch = originalFetch;
     }

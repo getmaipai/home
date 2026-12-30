@@ -26,7 +26,7 @@ test("notifies once for a recorded reboot across Home starts", async () => {
     await __drainBackgroundWorkForTests();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toContain("restarted itself");
-    expect(sent[0]).toContain("Open Status");
+    expect(sent[0]).toContain("Open System health");
     expect(db.select().from(settingsValues).all().filter((row) => row.scope === "system" && row.key.includes("host_guard"))).toHaveLength(1);
   } finally { Object.defineProperty(process, "platform", { value: originalPlatform }); rmSync(dir, { recursive: true, force: true }); }
 });

@@ -50,7 +50,7 @@ describe("PageHeaderTitle", () => {
     ["/people", "Family", "lucide-users"],
     ["/people/person-sage", "Family", "lucide-users"],
     ["/storage", "Storage", "lucide-database"],
-    ["/status", "Status", "lucide-activity"],
+    ["/status", "System health", "lucide-activity"],
     ["/performance", "Performance", "lucide-gauge"],
     ["/updates", "Updates", "lucide-refresh-cw"],
     ["/repairs", "Repairs", "lucide-wrench"],
