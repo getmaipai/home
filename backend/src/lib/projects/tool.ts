@@ -31,7 +31,6 @@ import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsT
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
-import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
 import { registeredTool } from "@/lib/toolRegistry";
 import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
 
@@ -67,7 +66,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   fromRegistry("voiceover"),
   fromRegistry("change_voice"),
   // WRITE-PROMPT-CHAT-01: offered with the picture or video tool (gate: either is on); the newest tool, so it gives way first past the cap.
-  { id: WRITE_PROMPT_TOOL_ID, offer: { mode: "conditional", gate: "mediaWriterAllowed", bench_row: "write-prompt-tool", priority: 4 }, spec: writePromptToolSpec },
+  fromRegistry("write_prompt"),
   // VIDEO-FRAME-TO-PICTURE-01: the Home engine's native frame extraction tool shares the finished-video gate.
   { id: FRAME_TO_PICTURE_TOOL_ID, offer: { mode: "conditional", gate: "videoFrameToPictureAllowed", bench_row: "video-frame-to-picture-tool", priority: 3 }, spec: frameToPictureToolSpec },
   fromRegistry("make_inspired_voice"),

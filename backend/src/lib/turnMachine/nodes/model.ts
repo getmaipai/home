@@ -28,7 +28,6 @@ import { missingRequired } from "@/lib/capabilities";
 import { loadManifestOnly } from "@/lib/plugins";
 import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
 import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
-import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import { MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID, houseToolSpec } from "@/lib/house/tool";
 import { registeredTool } from "@/lib/toolRegistry";
@@ -206,7 +205,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   const registered = registeredTool(id);
   if (registered) return registered.turnSpec(state);
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
-  if (id === WRITE_PROMPT_TOOL_ID && !state?.writePromptAllowed) return null;
   if (id === HOUSE_TOOL_ID) return state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null;
   if (id === MEALIE_TOOL_ID) return state?.mealieAllowed ? mealieToolSpec() : null;
   if (id === CODE_TOOL_ID) return state?.codeAllowed ? codeToolSpec(!!state.codeAttachedSessionId) : null;

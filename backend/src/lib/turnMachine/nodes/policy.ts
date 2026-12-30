@@ -23,7 +23,6 @@ import { tokenize, wordsOf, isBarePronoun } from "@/lib/text";
 import { READ_ITEM_TOOL_ID, itemRefsIn } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs } from "@/lib/writingFormats";
 import { MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
-import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import { mayUse } from "@/lib/filter/pass";
 import { START_PROJECT_TOOL_ID, projectParamsOf, projectTypeForArgs, validateProjectParams, type StartProjectArgs } from "@/lib/projects/tool";
 import { sentenceInitial } from "@/lib/projects/projectTypes";
@@ -665,18 +664,6 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       if (!state.voiceoverAllowed) {
-        noteRefusal("format_not_here");
-        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
-      } else entries.push({ proposal, decision: { allow: true } });
-      continue;
-    }
-
-    // WRITE-PROMPT-CHAT-01: read-only (it makes nothing); only on a turn that may make a picture or a clip. The tool itself runs `promptCheck` on the idea and the written text.
-    if (call.tool === WRITE_PROMPT_TOOL_ID) {
-      const args = (call.args ?? {}) as Record<string, unknown>;
-      const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
-      const taintedRun = runTaint(state.context, state.conversationTaint).untrusted;
-      if (!state.writePromptAllowed || taintedRun) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else entries.push({ proposal, decision: { allow: true } });

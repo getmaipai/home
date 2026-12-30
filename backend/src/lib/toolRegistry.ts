@@ -9,6 +9,7 @@ import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowled
 import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
 import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceoverToolSpec, MAKE_INSPIRED_VOICE_TOOL_ID, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
+import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
 
 export interface RegisteredTool {
   name: string;
@@ -83,6 +84,15 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
     offer: { mode: "conditional", gate: "inspiredVoiceAllowed", bench_row: "make-inspired-voice-tool", priority: 3 },
     who: { roles: "any", flag: "inspiredVoiceAllowed" },
     access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+  },
+  // WRITE-PROMPT-CHAT-01: makes nothing; only on a turn that may make a picture or a clip. The tool runs `promptCheck` itself.
+  {
+    name: WRITE_PROMPT_TOOL_ID,
+    listSpec: writePromptToolSpec,
+    turnSpec: (state) => (state?.writePromptAllowed ? writePromptToolSpec() : null),
+    offer: { mode: "conditional", gate: "mediaWriterAllowed", bench_row: "write-prompt-tool", priority: 4 },
+    who: { roles: "any", flag: "writePromptAllowed" },
+    access: "read", undo: "none", approval: "none", audit: "none", taint: "refuse", refusal: "format_not_here",
   },
 ];
 
