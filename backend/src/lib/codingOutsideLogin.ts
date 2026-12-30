@@ -91,7 +91,8 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
           const { value, done } = await r.read();
           if (done) break;
           if (a.state !== "starting") continue;
-          tail = (tail + dec.decode(value)).slice(-2000); settle(false);
+          // The program colors its output even with NO_COLOR, so the color codes are taken out before the link and code are read.
+          tail = (tail + dec.decode(value)).replace(/\x1b\[[0-9;]*m/g, "").slice(-2000); settle(false);
         }
       } catch { /* a closed stream ends the read */ }
       if (--open === 0) { settle(true); if (a.state === "starting") { a.url = null; a.code = null; } }
