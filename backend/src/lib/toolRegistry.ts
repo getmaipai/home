@@ -26,6 +26,7 @@ import { householdToolFor } from "@/lib/household";
 import { assistantToolSpec } from "@/lib/assistant/tool";
 import { guidedStepToolSpec } from "@/lib/guidedSessionTool";
 import { hasRunningGuided } from "@/lib/guidedSessionStore";
+import { notesToolsFor } from "@/lib/notes/tools";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -82,6 +83,19 @@ export function householdEntry(id: string, benchRow: string, undoable: { approva
     offer: { mode: "conditional", gate: `household:${id}`, bench_row: benchRow, priority: 5 },
     who: { roles: "gate", flag: null },
     decides: "own", access: "by_action", undo: "none", approval: undoable.approval ?? "none", audit: "self",
+  };
+}
+
+/** A notes tool (lib/notes/tools.ts). The turn adds these when the notes gate passes, so they are not in the offer list. */
+function notesEntry(id: string, access: "read" | "write"): RegisteredTool {
+  const forActor = (actor: { id: string; role: string }) => notesToolsFor(actor as Parameters<typeof notesToolsFor>[0]).find((tool) => tool.id === id) ?? null;
+  return {
+    id,
+    spec: () => forActor({ id: "", role: "adult" })!,
+    turnSpec: (state) => (state ? forActor({ id: state.actor.id, role: state.actor.role }) : null),
+    offer: { mode: "off", reason: "turnMachine/budget.ts adds it when the notes gate passes" },
+    who: { roles: "gate", flag: null },
+    decides: "own", access, undo: access === "write" ? "tool_undo" : "none", approval: "none", audit: "self",
   };
 }
 
@@ -280,6 +294,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     who: { roles: "any", flag: null },
     decides: "own", access: "by_action", undo: "none", approval: "none", audit: "none",
   },
+  notesEntry("notes_search", "read"),
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {
