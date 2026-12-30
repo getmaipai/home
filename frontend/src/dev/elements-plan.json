@@ -5994,6 +5994,23 @@
       "batch": null,
       "replacesHandBuilt": [],
       "realTurnToday": null
+    },
+    {
+      "file": "thread-composer-disc.css",
+      "name": "thread-composer-disc",
+      "group": "thread",
+      "verdict": "no-fit",
+      "verdictReason": "Not an Element: kit documentation or data added in ui-v0.5.1054 (verdict set automatically by the pin).",
+      "backendNeeded": null,
+      "effort": null,
+      "specTagNeeded": false,
+      "newDependency": false,
+      "bindings": [],
+      "size": "S",
+      "showcaseScenario": null,
+      "batch": null,
+      "replacesHandBuilt": [],
+      "realTurnToday": null
     }
   ]
 }
