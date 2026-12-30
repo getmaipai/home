@@ -82,5 +82,5 @@ day the hub arrives; the rest are for when you need them.
 - [See what has an update](updates.md): see which parts of Home have a newer version, and update or go back an engine part.
 - [See how much space your home is using](storage.md): see each person's storage use, set the limits, open Trash and clear saved online data.
 - [Fix what Home says needs attention](repairs.md): run a fix, dismiss a problem, check your computers again.
-- [Check that Home is working](status.md): read the Status page to see which apps and parts are working.
+- [Check that Home is working](status.md): read the System health page to see which apps and parts are working.
 - [Fix a problem](fix-a-problem.md): what to check first when something is not working right.

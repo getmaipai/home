@@ -18,7 +18,7 @@ const pass = (probe?: ChatProbe): Outcome => ({ kind: "pass", firstTokenMs: prob
 const fail = (cause: string, fix: string, life?: "dead" | "hung"): Outcome => ({ kind: "fail", cause, fix, ...(life ? { life } : {}) });
 export const GPU_CAUSE = "Pictures, video and chat are paused because this Mac's graphics compiler is not responding.";
 export const GPU_FIX = "Restart the Mac when nobody is using it.";
-const CHECK_AGAIN = "Open Status, then choose Run checks now. If it fails again, restart the AI from Settings, AI and media, AI and models.";
+const CHECK_AGAIN = "Open System health, then choose Run checks now. If it fails again, restart the AI from Settings, AI and media, AI and models.";
 
 function transport(probe: ChatProbe, what: string): Outcome | null {
   if (probe.error === "timeout") return fail(`${what} did not answer within the time allowed.`, `${CHECK_AGAIN} A busy or low-memory computer is the usual reason.`, probe.firstTokenMs === null ? "hung" : undefined);

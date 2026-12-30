@@ -17,7 +17,7 @@ function words(state: State): string | undefined {
   if (state === "not_allowed") return i18n._({ id: "The terminal is not available to you right now. Ask a guardian or the household owner.", message: "The terminal is not available to you right now. Ask a guardian or the household owner." });
   if (state === "old_sandbox") return i18n._({ id: "This session's sandbox is from an older version and has no terminal. Stop this session and open a new one.", message: "This session's sandbox is from an older version and has no terminal. Stop this session and open a new one." });
   if (state === "no_sandbox") return i18n._({ id: "This session has no sandbox running yet. Send it a message, then open the terminal again.", message: "This session has no sandbox running yet. Send it a message, then open the terminal again." });
-  if (state === "no_engine") return i18n._({ id: "Home cannot reach the AI engine that holds the sandbox. Check the Status page, then open the terminal again.", message: "Home cannot reach the AI engine that holds the sandbox. Check the Status page, then open the terminal again." });
+  if (state === "no_engine") return i18n._({ id: "Home cannot reach the AI engine that holds the sandbox. Check the System health page, then open the terminal again.", message: "Home cannot reach the AI engine that holds the sandbox. Check the System health page, then open the terminal again." });
   if (state === "unreachable") return i18n._({ id: "The terminal could not be reached. Try again in a moment.", message: "The terminal could not be reached. Try again in a moment." });
   return undefined;
 }

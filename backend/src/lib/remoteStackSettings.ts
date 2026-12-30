@@ -59,7 +59,7 @@ export async function validateRemoteEngineSetting(key: string, value: unknown): 
 // the person, and the rest still run. The link and the Status screen show whether the engine is reachable.
 async function bestEffort(step: string, run: () => void | Promise<void>): Promise<void> {
   try { await run(); }
-  catch { console.warn(`[engine-where] the "${step}" step could not run; the engine choice is saved. Open Status to see whether the engine is reachable.`); }
+  catch { console.warn(`[engine-where] the "${step}" step could not run; the engine choice is saved. Open System health to see whether the engine is reachable.`); }
 }
 
 export async function applyEngineWhere(value: unknown): Promise<void> {

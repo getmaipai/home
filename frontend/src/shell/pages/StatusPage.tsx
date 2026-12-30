@@ -35,7 +35,7 @@ import { StatusIcon } from "@/shell/pages/pageIcons";
 export { StatusIcon };
 
 export function StatusPage({ person }: { person: Roster }) {
-  useTabItem(i18n._({ id: "Status", message: "Status" }));
+  useTabItem(i18n._({ id: "System health", message: "System health" }));
   const canSeeParts = isOwnerOrAdminRole(person.role);
   const appsQuery = useStatusApps();
   const healthQuery = useQuery<HealthStatus>({

@@ -53,7 +53,7 @@ export async function setOperatorEngine(keyId: string, value: unknown): Promise<
     if (previous === value && s.pending === null) return { ok: true, key: ENGINE_SETTING_KEY, previous, value };
     await getStackClient().applySettings({ [ENGINE_SETTING_KEY]: value });
   } catch {
-    return { ok: false, status: 503, error: "The engine service did not answer. Check that it is running on the status page and try again." };
+    return { ok: false, status: 503, error: "The engine service did not answer. Check that it is running on the System health page and try again." };
   }
   changes.set(keyId, [...(changes.get(keyId) ?? []), now()]);
   console.log(`[operator] engine key ${keyId} set ${ENGINE_SETTING_KEY} from ${JSON.stringify(previous)} to ${JSON.stringify(value)}`);

@@ -46,7 +46,7 @@ describe("RailProfile status by age", () => {
       expect(view.container.querySelector('[data-slot="rail-profile-dot"]') !== null).toBe(shown);
       fireEvent.click(view.getByRole("button", { name: /Open profile menu for Juniper/ }));
       await view.findByRole("menuitem", { name: /Settings/ });
-      expect(view.queryByRole("menuitem", { name: /System status/ }) !== null).toBe(shown);
+      expect(view.queryByRole("menuitem", { name: /System health/ }) !== null).toBe(shown);
     } finally {
       globalThis.fetch = originalFetch;
     }

@@ -63,7 +63,7 @@ for (const group of SidebarContent) {
 
 const MANAGE_PAGE_ENTRIES: Record<string, PageHeaderEntry> = {
   "/storage": { icon: StorageIcon, label: "Storage" },
-  "/status": { icon: StatusIcon, label: "Status" },
+  "/status": { icon: StatusIcon, label: "System health" },
   "/performance": { icon: PerformanceIcon, label: "Performance" },
   "/updates": { icon: UpdatesIcon, label: "Updates" },
   "/repairs": { icon: RepairsIcon, label: "Repairs" },
@@ -99,7 +99,7 @@ function translatedLabel(label: string): string {
     "Family": i18n._({ id: "Family", message: "Family" }),
     "Settings": i18n._({ id: "Settings", message: "Settings" }),
     "Storage": i18n._({ id: "Storage", message: "Storage" }),
-    "Status": i18n._({ id: "Status", message: "Status" }),
+    "System health": i18n._({ id: "System health", message: "System health" }),
     "Performance": i18n._({ id: "Performance", message: "Performance" }),
     "Updates": i18n._({ id: "Updates", message: "Updates" }),
     "Repairs": i18n._({ id: "Repairs", message: "Repairs" }),

@@ -86,8 +86,8 @@ function apiDoorOff(c: Context): Response | null {
     ? refuse(c, 503, "The coding API is turned off in this home. Ask an admin to turn it on in Settings, AI and media, Coding.", "api_off", PAUSED_RETRY_SECONDS) : null;
 }
 
-const UNEXPECTED = "Coding hit an unexpected problem. Try again; if it keeps happening, ask an admin to check the Status page.";
-const ENGINE_DOWN = "Coding is starting or cannot start right now. Try again in a minute; if it keeps failing, ask an admin to check the Status page.";
+const UNEXPECTED = "Coding hit an unexpected problem. Try again; if it keeps happening, ask an admin to check the System health page.";
+const ENGINE_DOWN = "Coding is starting or cannot start right now. Try again in a minute; if it keeps failing, ask an admin to check the System health page.";
 
 function thinkingCeiling(): number {
   const v = getHouseholdSettingValue("coding.thinking_budget_ceiling");

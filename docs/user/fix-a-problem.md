@@ -7,7 +7,7 @@ description: What to check first when something isn't working right.
 
 Open **Settings**, then **Backups, storage and updates**, then the **Maintenance** tab, and choose **Repairs**. Owners and admins also see a **Repairs** button on the Home screen. MaiPai lists anything that needs attention, its status, and the available action. This is the fastest way to find out what's wrong.
 
-On a Mac, the **Status** page also shows whether its self-check is working. If the Mac restarted itself, open Status to see the latest check.
+On a Mac, the **System health** page also shows whether its self-check is working. If the Mac restarted itself, open System health to see the latest check.
 
 Owners and admins can choose **Check my computers again** to refresh the computer checks. The results appear here in Health. Choose **Run setup again** to review the AI computer, file location, checks, and plan. You can change the AI computer choice there. The file location and plan screens are read only until those choices are ready to change. Leaving the review without a change saves nothing.
 

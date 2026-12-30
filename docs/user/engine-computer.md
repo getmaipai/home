@@ -32,7 +32,7 @@ MaiPai Home can use a second computer for its AI engines. Home keeps your family
    Replace the sample address with Home's secure address, the one that starts with `https://`, and use the code shown in Home. The code expires after ten minutes. The engine computer prints a check code. Keep it for the next step.
 4. In Home, select **Check the engine computer**. Enter the check code, then select **Pin this computer**. Dashes, spaces, and lowercase letters are okay. Home does not pin the computer if the code is wrong. After five wrong tries, start again with a new one-time code.
 
-You'll know it worked when the engine computer shows as ready on the **Status** screen.
+You'll know it worked when the engine computer shows as ready on the **System health** screen.
 
 ## Pairing needs a secure address
 
@@ -40,7 +40,7 @@ Pairing only works when you open Home at a secure address that starts with `http
 
 ## If it stopped answering
 
-Check that both computers are on and connected to your home network. Open **Status** and read the engine computer's message. If Home shows an alert, open **Repairs** and follow its steps. A message about a changed security key means you need to pair again and enter the new check code.
+Check that both computers are on and connected to your home network. Open **System health** and read the engine computer's message. If Home shows an alert, open **Repairs** and follow its steps. A message about a changed security key means you need to pair again and enter the new check code.
 
 ## Use it away from home
 

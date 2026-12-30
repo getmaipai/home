@@ -83,7 +83,7 @@ export function useTabItem(pageName: string, chatTitle?: string) {
 const ROUTE_NAMES: Record<string, string> = {
   "/": "Home", "/chat": "Chat", "/people": "Family", "/settings": "Settings",
   "/storage": "Storage", "/engines": "Engines", "/performance": "Performance",
-  "/updates": "Updates", "/repairs": "Repairs", "/status": "Status",
+  "/updates": "Updates", "/repairs": "Repairs", "/status": "System health",
   "/backups": "Backups", "/voices": "Voices", "/commands": "Commands",
   "/privacy": "Privacy", "/users": "Users",
   "/models": "AI models", "/files": "Library", "/dev/ui": "Chat showcase",

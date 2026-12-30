@@ -79,4 +79,4 @@ The helper for the other computer is early. It runs on Mac and Linux, is not sig
 
 ## If coding doesn't answer
 
-Check the **Coding checklist** first. Any row that isn't **Ready** tells you what to do. If all rows say **Ready**, open the Status page to see if chat is running.
+Check the **Coding checklist** first. Any row that isn't **Ready** tells you what to do. If all rows say **Ready**, open the System health page to see if chat is running.

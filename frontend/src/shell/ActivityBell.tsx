@@ -131,10 +131,10 @@ export function useActivityPopoverProps(enabled: boolean, ageBand?: string, canR
     onSeeAll: () => navigate(ACTIVITY_PATH),
     meters: runStatus.meters,
     notices: runStatus.notices,
-    summary: `${runStatus.idle.text} · System status`,
+    summary: `${runStatus.idle.text} · System health`,
     summaryHref: "/status",
     footerHref: "/status",
-    footerLabel: "System status",
+    footerLabel: "System health",
   };
 }
 

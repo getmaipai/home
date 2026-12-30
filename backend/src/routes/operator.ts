@@ -69,7 +69,7 @@ operatorRoutes.get("/diagnose/news", (c) => {
 
 operatorRoutes.get("/diagnose/engines", async (c) => {
   const limited = slow(c as never); if (limited) return limited;
-  try { return c.json(await engineState()); } catch { return c.json({ error: "The engine service did not answer. Check that it is running on the status page and try again." }, 503); }
+  try { return c.json(await engineState()); } catch { return c.json({ error: "The engine service did not answer. Check that it is running on the System health page and try again." }, 503); }
 });
 
 operatorRoutes.post("/diagnose/cache-probe", async (c) => {
@@ -104,7 +104,7 @@ operatorRoutes.get("/engine", requireApiKey("engine"), async (c) => {
   try {
     const view = await operatorEngineView(c.get("apiKey")?.id ?? "unknown");
     return view ? c.json(view) : c.json({ error: "The engine service does not list this setting yet. Update the engine service from Settings and try again." }, 503);
-  } catch { return c.json({ error: "The engine service did not answer. Check that it is running on the status page and try again." }, 503); }
+  } catch { return c.json({ error: "The engine service did not answer. Check that it is running on the System health page and try again." }, 503); }
 });
 
 operatorRoutes.put("/engine", requireApiKey("engine"), bodyLimit({ maxSize: 1024 }), async (c) => {

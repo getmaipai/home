@@ -515,7 +515,7 @@ describe("Routes status indicator", () => {
         </TooltipProvider>,
       );
       fireEvent.click(await view.findByRole("button", { name: /Open profile menu for Nova/ }));
-      const statusRow = await view.findByRole("menuitem", { name: /System status/ });
+      const statusRow = await view.findByRole("menuitem", { name: /System health/ });
       await waitFor(() => expect(statusRow.textContent).toContain("Good"));
       expect(statusRow.getAttribute("href")).toBe("/status");
     } finally {

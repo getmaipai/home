@@ -1,11 +1,11 @@
 ---
 title: Check that Home is working
-description: Read the Status page to see which apps and parts of Home are working, and what a problem means.
+description: Read the System health page to see which apps and parts of Home are working, and what a problem means.
 ---
 
 # Check that Home is working
 
-While something is being made, the Activity bell turns into a small capsule that shows the work. The bell or the capsule opens a popover, the **Run status** card, with your running and finished jobs and computer meters. A **System status** link at the bottom opens the full status page. Anyone can open it.
+While something is being made, the Activity bell turns into a small capsule that shows the work. The bell or the capsule opens a popover, the **Run status** card, with your running and finished jobs and computer meters. A **System health** link at the bottom opens the full System health page. Anyone can open it.
 
 ## Read the top
 

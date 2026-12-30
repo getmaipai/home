@@ -33,7 +33,7 @@ export function BrowserAlerts({ person }: { person: Roster }) {
       if (!enabled || typeof Notification === "undefined") continue;
       if (!shouldShowBrowserAlert(item, enabled, Notification.permission)) continue;
       void navigator.serviceWorker?.ready.then((registration) => registration.showNotification("MaiPai needs attention", {
-        body: "MaiPai needs attention. Open Status to review.",
+        body: "MaiPai needs attention. Open System health to review.",
         data: { url: "/status" },
         tag: item.id,
       })).catch(() => {});

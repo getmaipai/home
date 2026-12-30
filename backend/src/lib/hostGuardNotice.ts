@@ -23,7 +23,7 @@ export function notifyHostGuardRestart(): void {
   if (!match) return;
   const prior = db.select({ value: settingsValues.value }).from(settingsValues).where(and(eq(settingsValues.scope, "system"), eq(settingsValues.key, MARKER_KEY))).get()?.value;
   if (prior === JSON.stringify(timestamp)) return;
-  const text = "The Mac restarted itself because the system stopped answering. You do not need to do anything. Open Status for details.";
+  const text = "The Mac restarted itself because the system stopped answering. You do not need to do anything. Open System health for details.";
   trackBackgroundWork(trigger("host-guard-restarted", { text }).then(() => {
     const values = { value: JSON.stringify(timestamp), hlc: nextHlc(), source: "system", setBy: null, updatedAt: new Date().toISOString() };
     db.insert(settingsValues).values({ scope: "system", key: MARKER_KEY, ...values }).onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: values }).run();
