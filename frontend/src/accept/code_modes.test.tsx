@@ -44,7 +44,7 @@ test("picking edits-by-itself on the New session card asks before it takes", () 
   const view = render(<MemoryRouter><Dialog open><DialogContent><NewSessionChoices session={session} onClose={() => {}} /></DialogContent></Dialog></MemoryRouter>);
   const screen = within(document.body);
   fireEvent.click(screen.getByRole("button", { name: "What the agent may do" }));
-  fireEvent.click(screen.getByRole("menuitemradio", { name: /Edits by itself/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: /Auto-accept edits/ }));
   expect(screen.getByText("Allow edits by itself?")).toBeTruthy();
   view.unmount();
 });

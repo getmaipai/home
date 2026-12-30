@@ -1339,7 +1339,7 @@ msgid "{name} taken out of the bar."
 msgstr "{name} taken out of the bar."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:67
+#: src/apps/code/codingSessionDialogs.tsx:70
 msgid "{name} takes a side task, reports back."
 msgstr "{name} takes a side task, reports back."
 
@@ -5449,6 +5449,7 @@ msgid "Auto turns it on for a show when an adult who skips ads follows it. Each 
 msgstr "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ."
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeWords.ts:15
 #: src/shell/composer/composerPick.ts:67
 msgid "Auto-accept edits"
 msgstr "Auto-accept edits"
@@ -6735,7 +6736,7 @@ msgstr "Can use it now"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:77
-#: src/apps/code/codingSessionDialogs.tsx:72
+#: src/apps/code/codingSessionDialogs.tsx:75
 #: src/apps/code/LineComment.tsx:45
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:38
@@ -9323,7 +9324,7 @@ msgid "Compact conversation"
 msgstr "Compact conversation"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:581
+#: src/apps/code/CodeThread.tsx:584
 msgid "Compacting this conversation."
 msgstr "Compacting this conversation."
 
@@ -12626,7 +12627,7 @@ msgstr "Delete schedule: {what}"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:274
-#: src/apps/code/codingSessionDialogs.tsx:54
+#: src/apps/code/codingSessionDialogs.tsx:57
 msgid "Delete session"
 msgstr "Delete session"
 
@@ -12674,7 +12675,7 @@ msgstr "Delete this file forever?"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/code/codingSessionDialogs.tsx:52
+#: src/apps/code/codingSessionDialogs.tsx:55
 msgid "Delete this session?"
 msgstr "Delete this session?"
 
@@ -12711,7 +12712,7 @@ msgstr "Deleted ‘{title}’. It stays in Trash for 30 days."
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:119
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/code/codingSessionDialogs.tsx:55
+#: src/apps/code/codingSessionDialogs.tsx:58
 #: src/shell/library/LibraryTrash.tsx:26
 #: src/shell/pages/MusicStudioPages.tsx:189
 msgid "Deleting"
@@ -13897,11 +13898,6 @@ msgid "Edits and runs commands alone."
 msgstr "Edits and runs commands alone."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeWords.ts:15
-msgid "Edits by itself"
-msgstr "Edits by itself"
-
-#. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:67
 msgid "Edits, runs commands, no asking."
 msgstr "Edits, runs commands, no asking."
@@ -14013,7 +14009,7 @@ msgstr "End on the first picture"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:273
-#: src/apps/code/codingSessionDialogs.tsx:42
+#: src/apps/code/codingSessionDialogs.tsx:45
 msgid "End session"
 msgstr "End session"
 
@@ -14023,7 +14019,7 @@ msgid "End the call"
 msgstr "End the call"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:40
+#: src/apps/code/codingSessionDialogs.tsx:43
 msgid "End this session?"
 msgstr "End this session?"
 
@@ -14033,7 +14029,7 @@ msgid "Ended {time} · {duration}"
 msgstr "Ended {time} · {duration}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:43
+#: src/apps/code/codingSessionDialogs.tsx:46
 #: src/apps/memory/PersonMemories.tsx:431
 msgid "Ending"
 msgstr "Ending"
@@ -16819,7 +16815,7 @@ msgid "setting.search.source_mode.web.option.live"
 msgstr "Goes to the internet even when the library already has a match."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:53
+#: src/apps/code/codingSessionDialogs.tsx:56
 msgid "Goes to Trash with its changes. The chat stays."
 msgstr "Goes to Trash with its changes. The chat stays."
 
@@ -20303,7 +20299,7 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr "Keep generated, or warn when total storage is full. After a day, remove the oldest unpinned items Home made. Pinned items always stay."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:44
+#: src/apps/code/codingSessionDialogs.tsx:47
 #: src/apps/reminders/ErrandTaskPage.tsx:106
 #: src/shell/pages/ActivityPage.tsx:264
 msgid "Keep going"
@@ -20320,7 +20316,7 @@ msgid "Keep installing"
 msgstr "Keep installing"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:56
+#: src/apps/code/codingSessionDialogs.tsx:59
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
 #: src/apps/reminders/TaskSchedulesView.tsx:140
 #: src/apps/settings/AssistantKeysSettings.tsx:118
@@ -25844,7 +25840,7 @@ msgstr "New project"
 #: src/apps/chat/chatHeaderBar.tsx:428
 #: src/apps/chat/chatHeaderBar.tsx:507
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:622
+#: src/apps/code/CodeThread.tsx:625
 #: src/apps/code/NewSession.tsx:235
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -30518,7 +30514,9 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:63
 #: src/apps/chat/ChatThread.tsx:437
-#: src/apps/code/CodeThread.tsx:629
+#: src/apps/code/CodeThread.tsx:632
+#: src/apps/code/codeWords.ts:19
+#: src/apps/code/codeWords.ts:20
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -30527,7 +30525,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:628
+#: src/apps/code/CodeThread.tsx:631
 msgid "Plan {done} of {total}"
 msgstr "Plan {done} of {total}"
 
@@ -30550,12 +30548,6 @@ msgstr "Plan, change nothing"
 #: src/shell/pages/status/statusAppHistory.ts:44
 msgid "planned maintenance for {time}"
 msgstr "planned maintenance for {time}"
-
-#. js-lingui-explicit-id
-#: src/apps/code/codeWords.ts:19
-#: src/apps/code/codeWords.ts:20
-msgid "Plans only"
-msgstr "Plans only"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:272
@@ -38735,7 +38727,7 @@ msgstr "Start (seconds)"
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:322
 #: src/apps/chat/chatHeaderBar.tsx:343
-#: src/apps/code/codingSessionDialogs.tsx:66
+#: src/apps/code/codingSessionDialogs.tsx:69
 msgid "Start a helper"
 msgstr "Start a helper"
 
@@ -38770,7 +38762,7 @@ msgid "Start from a sound"
 msgstr "Start from a sound"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:73
+#: src/apps/code/codingSessionDialogs.tsx:76
 msgid "Start helper"
 msgstr "Start helper"
 
@@ -38888,7 +38880,7 @@ msgstr "starting"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:57
-#: src/apps/code/codingSessionDialogs.tsx:73
+#: src/apps/code/codingSessionDialogs.tsx:76
 #: src/apps/setup/SetupWizard.tsx:486
 #: src/apps/setup/SetupWizard.tsx:486
 #: src/shell/pages/MusicRemix.tsx:45
@@ -39948,7 +39940,7 @@ msgstr "Task"
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:435
 #: src/apps/chat/ChatThread.tsx:436
-#: src/apps/code/CodeThread.tsx:627
+#: src/apps/code/CodeThread.tsx:630
 msgid "Task list"
 msgstr "Task list"
 
@@ -42419,7 +42411,7 @@ msgid "The sender was not muted"
 msgstr "The sender was not muted"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:46
+#: src/apps/code/codingSessionDialogs.tsx:49
 msgid "The session did not end. Try again."
 msgstr "The session did not end. Try again."
 
@@ -42429,7 +42421,7 @@ msgid "The session was made but its first message did not go. Send again to cont
 msgstr "The session was made but its first message did not go. Send again to continue."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:58
+#: src/apps/code/codingSessionDialogs.tsx:61
 msgid "The session was not deleted. Try again."
 msgstr "The session was not deleted. Try again."
 
@@ -43128,7 +43120,7 @@ msgid "This frees {size}. Models can be installed again, and caches rebuild when
 msgstr "This frees {size}. Models can be installed again, and caches rebuild when needed."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:73
+#: src/apps/code/codingSessionDialogs.tsx:76
 msgid "This hub cannot start helpers yet. Update Home and try again."
 msgstr "This hub cannot start helpers yet. Update Home and try again."
 
@@ -46752,8 +46744,8 @@ msgid "What should it sound like?"
 msgstr "What should it sound like?"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:69
-#: src/apps/code/codingSessionDialogs.tsx:69
+#: src/apps/code/codingSessionDialogs.tsx:72
+#: src/apps/code/codingSessionDialogs.tsx:72
 msgid "What should the helper do?"
 msgstr "What should the helper do?"
 
@@ -47714,7 +47706,7 @@ msgid "setting.learning.curiosity.label"
 msgstr "Work out what people are doing"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:41
+#: src/apps/code/codingSessionDialogs.tsx:44
 msgid "Work stops now. Chat and files stay."
 msgstr "Work stops now. Chat and files stay."
 

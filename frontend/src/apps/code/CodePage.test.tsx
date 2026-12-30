@@ -157,6 +157,16 @@ describe("the Code app page", () => {
     open("/apps/code/csess-abc123");
     await waitFor(() => expect(document.querySelector('[data-slot="code-subtitle"]')?.textContent).toBe("Scratch folder"));
   });
+  test("Enter while the agent works sends the words, so the hub can queue them (Q1-QUEUEDCHIP)", async () => {
+    sessionState = "working";
+    open("/apps/code/csess-abc123");
+    const box = await waitFor(() => { const el = document.querySelector('[data-slot="aui_composer-shell"] textarea') as HTMLTextAreaElement | null; if (!el) throw new Error("no box"); return el; });
+    await waitFor(() => expect(document.querySelector('[data-slot="aui_composer-cancel"], [aria-label="Stop generating"]')).toBeTruthy());
+    fireEvent.change(box, { target: { value: "Also keep the live versions" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(calls).toContain("POST /api/code/sessions/csess-abc123/messages"));
+    await waitFor(() => expect(box.value).toBe(""));
+  });
   test("a waiting message is a quiet chip above the box with Send now and Take back (Q1-QUEUEDCHIP)", async () => {
     sessionState = "working"; queuedList = [{ id: "cqm-1", text: "Also keep the live versions" }];
     open("/apps/code/csess-abc123");

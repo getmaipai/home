@@ -1340,7 +1340,7 @@ msgid "{name} taken out of the bar."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:67
+#: src/apps/code/codingSessionDialogs.tsx:70
 msgid "{name} takes a side task, reports back."
 msgstr "{name} assume uma tarefa paralela e avisa."
 
@@ -5467,6 +5467,7 @@ msgid "Auto turns it on for a show when an adult who skips ads follows it. Each 
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeWords.ts:15
 #: src/shell/composer/composerPick.ts:67
 msgid "Auto-accept edits"
 msgstr "Aceitar edições automaticamente"
@@ -6758,7 +6759,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:77
-#: src/apps/code/codingSessionDialogs.tsx:72
+#: src/apps/code/codingSessionDialogs.tsx:75
 #: src/apps/code/LineComment.tsx:45
 #: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:38
@@ -9369,7 +9370,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversa"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:581
+#: src/apps/code/CodeThread.tsx:584
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversa."
 
@@ -12694,7 +12695,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:274
-#: src/apps/code/codingSessionDialogs.tsx:54
+#: src/apps/code/codingSessionDialogs.tsx:57
 msgid "Delete session"
 msgstr "Excluir sessão"
 
@@ -12742,7 +12743,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/code/codingSessionDialogs.tsx:52
+#: src/apps/code/codingSessionDialogs.tsx:55
 msgid "Delete this session?"
 msgstr ""
 
@@ -12779,7 +12780,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:119
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/code/codingSessionDialogs.tsx:55
+#: src/apps/code/codingSessionDialogs.tsx:58
 #: src/shell/library/LibraryTrash.tsx:26
 #: src/shell/pages/MusicStudioPages.tsx:189
 msgid "Deleting"
@@ -13978,11 +13979,6 @@ msgid "Edits and runs commands alone."
 msgstr "Edita e executa comandos sozinho."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeWords.ts:15
-msgid "Edits by itself"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:67
 msgid "Edits, runs commands, no asking."
 msgstr "Edita e executa sem perguntar."
@@ -14094,7 +14090,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:273
-#: src/apps/code/codingSessionDialogs.tsx:42
+#: src/apps/code/codingSessionDialogs.tsx:45
 msgid "End session"
 msgstr "Encerrar sessão"
 
@@ -14104,7 +14100,7 @@ msgid "End the call"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:40
+#: src/apps/code/codingSessionDialogs.tsx:43
 msgid "End this session?"
 msgstr "Encerrar esta sessão?"
 
@@ -14114,7 +14110,7 @@ msgid "Ended {time} · {duration}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:43
+#: src/apps/code/codingSessionDialogs.tsx:46
 #: src/apps/memory/PersonMemories.tsx:431
 msgid "Ending"
 msgstr ""
@@ -16914,7 +16910,7 @@ msgid "setting.search.source_mode.web.option.live"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:53
+#: src/apps/code/codingSessionDialogs.tsx:56
 msgid "Goes to Trash with its changes. The chat stays."
 msgstr "Vai para a lixeira com as alterações. O chat fica."
 
@@ -20418,7 +20414,7 @@ msgid "setting.storage.library.generated.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:44
+#: src/apps/code/codingSessionDialogs.tsx:47
 #: src/apps/reminders/ErrandTaskPage.tsx:106
 #: src/shell/pages/ActivityPage.tsx:264
 #, needs-review
@@ -20436,7 +20432,7 @@ msgid "Keep installing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:56
+#: src/apps/code/codingSessionDialogs.tsx:59
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
 #: src/apps/reminders/TaskSchedulesView.tsx:140
 #: src/apps/settings/AssistantKeysSettings.tsx:118
@@ -25966,7 +25962,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:428
 #: src/apps/chat/chatHeaderBar.tsx:507
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:622
+#: src/apps/code/CodeThread.tsx:625
 #: src/apps/code/NewSession.tsx:235
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -30661,7 +30657,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatCodeCards.tsx:63
 #: src/apps/chat/ChatThread.tsx:437
-#: src/apps/code/CodeThread.tsx:629
+#: src/apps/code/CodeThread.tsx:632
+#: src/apps/code/codeWords.ts:19
+#: src/apps/code/codeWords.ts:20
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:80
@@ -30670,7 +30668,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:628
+#: src/apps/code/CodeThread.tsx:631
 msgid "Plan {done} of {total}"
 msgstr "Plano {done} de {total}"
 
@@ -30692,12 +30690,6 @@ msgstr "Planeja, não muda nada"
 #. js-lingui-explicit-id
 #: src/shell/pages/status/statusAppHistory.ts:44
 msgid "planned maintenance for {time}"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/codeWords.ts:19
-#: src/apps/code/codeWords.ts:20
-msgid "Plans only"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -38911,7 +38903,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:322
 #: src/apps/chat/chatHeaderBar.tsx:343
-#: src/apps/code/codingSessionDialogs.tsx:66
+#: src/apps/code/codingSessionDialogs.tsx:69
 msgid "Start a helper"
 msgstr "Inicie um ajudante"
 
@@ -38946,7 +38938,7 @@ msgid "Start from a sound"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:73
+#: src/apps/code/codingSessionDialogs.tsx:76
 msgid "Start helper"
 msgstr "Iniciar ajudante"
 
@@ -39066,7 +39058,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:57
-#: src/apps/code/codingSessionDialogs.tsx:73
+#: src/apps/code/codingSessionDialogs.tsx:76
 #: src/apps/setup/SetupWizard.tsx:486
 #: src/apps/setup/SetupWizard.tsx:486
 #: src/shell/pages/MusicRemix.tsx:45
@@ -40141,7 +40133,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/ChatThread.tsx:435
 #: src/apps/chat/ChatThread.tsx:436
-#: src/apps/code/CodeThread.tsx:627
+#: src/apps/code/CodeThread.tsx:630
 msgid "Task list"
 msgstr ""
 
@@ -42623,7 +42615,7 @@ msgid "The sender was not muted"
 msgstr "O remetente não foi silenciado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:46
+#: src/apps/code/codingSessionDialogs.tsx:49
 msgid "The session did not end. Try again."
 msgstr "A sessão não terminou. Tente de novo."
 
@@ -42633,7 +42625,7 @@ msgid "The session was made but its first message did not go. Send again to cont
 msgstr "A sessão foi criada, mas a primeira mensagem não foi. Envie de novo para continuar."
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:58
+#: src/apps/code/codingSessionDialogs.tsx:61
 msgid "The session was not deleted. Try again."
 msgstr "A sessão não foi excluída. Tente de novo."
 
@@ -43336,7 +43328,7 @@ msgid "This frees {size}. Models can be installed again, and caches rebuild when
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:73
+#: src/apps/code/codingSessionDialogs.tsx:76
 msgid "This hub cannot start helpers yet. Update Home and try again."
 msgstr "Este hub ainda não consegue iniciar ajudantes. Atualize o Home e tente de novo."
 
@@ -46982,8 +46974,8 @@ msgid "What should it sound like?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:69
-#: src/apps/code/codingSessionDialogs.tsx:69
+#: src/apps/code/codingSessionDialogs.tsx:72
+#: src/apps/code/codingSessionDialogs.tsx:72
 msgid "What should the helper do?"
 msgstr "O que o ajudante deve fazer?"
 
@@ -47947,7 +47939,7 @@ msgid "setting.learning.curiosity.label"
 msgstr "Descobrir o que as pessoas estão fazendo"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codingSessionDialogs.tsx:41
+#: src/apps/code/codingSessionDialogs.tsx:44
 msgid "Work stops now. Chat and files stay."
 msgstr "O trabalho para agora. O chat e os arquivos ficam."
 

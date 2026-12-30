@@ -545,20 +545,23 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const lastRow = shownRows.at(-1);
   const next = useQuery({ queryKey: ["code-next-suggestion", sessionId, lastRow?.id], queryFn: () => codeApi.nextSuggestion(sessionId).catch(() => ({ suggestion: null })), enabled: !running && lastRow?.role === "assistant" && Boolean(lastRow.id), retry: false, staleTime: Infinity });
   const suggestion = running ? null : next.data?.suggestion;
+  const send = async (message: AppendMessage) => {
+    const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
+    const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
+    if (!sent) return;
+    // The picture is kept before the send so the new row finds it the moment the hub lists the message.
+    rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
+    sentTurn();
+    await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
+  };
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     suggestions: suggestion ? [{ prompt: suggestion }] : [],
     messages: shownRows,
     isRunning: running,
     convertMessage: (m) => m,
-    onNew: async (message: AppendMessage) => {
-      const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
-      const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
-      if (!sent) return;
-      // The picture is kept before the send so the new row finds it the moment the hub lists the message.
-      rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
-      sentTurn();
-      await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
-    },
+    onNew: send,
+    // While the agent works the box still sends: the hub holds the words and the chips show them, so this queue keeps no items of its own.
+    ...(running ? { queue: { items: [], steerItems: [], enqueue: (message: AppendMessage) => { void send(message); }, steer: (message: AppendMessage) => { void send(message); }, move: () => {}, edit: () => {}, remove: () => {} } } : {}),
     onCancel: async () => onStop(),
     adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },
   });

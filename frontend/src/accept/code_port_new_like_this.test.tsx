@@ -66,7 +66,7 @@ test("code_port_new_like_this: asking for a new session like one opens the chat 
   openNewSessionLike({ sessionId: "csess-abc123", mode: "plan", folder: "orchard" });
   await view.findByText("What should we build?");
   const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
-  await waitFor(() => expect(within(dialog).getAllByText("Plans only").length).toBeGreaterThan(0));
+  await waitFor(() => expect(within(dialog).getAllByText("Plan").length).toBeGreaterThan(0));
   expect((dialog.querySelector('[data-slot="code-project-folder"]') as HTMLElement).textContent).toContain("orchard");
   expect(view.getByTestId("route").textContent).toBe("/chat");
 });

@@ -13,7 +13,7 @@ describe("the speaker words", () => {
 describe("the mode names", () => {
   test("the three modes read in plain words", () => {
     expect(modeName("ask")).toBe("Asks first");
-    expect(modeName("auto_edit")).toBe("Edits by itself");
-    expect(modeName("plan")).toBe("Plans only");
+    expect(modeName("auto_edit")).toBe("Auto-accept edits");
+    expect(modeName("plan")).toBe("Plan");
   });
 });

@@ -104,7 +104,7 @@ test("code09-new-session: sending starts the session on the chosen mode and open
     const trigger = within(document.querySelector('[role="dialog"]') as HTMLElement).getAllByText("Asks first")[0]!;
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(trigger);
     // The chat page's own composer has a hidden mode menu with the same words; the dialog's list is the one inside the dialog.
-    const choice = (await within(document.querySelector('[role="dialog"]') as HTMLElement).findAllByText("Plans only"))[0]!;
+    const choice = (await within(document.querySelector('[role="dialog"]') as HTMLElement).findAllByText("Plan"))[0]!;
     fireEvent.click(choice);
     const composer = document.querySelector('[role="dialog"] textarea') as HTMLTextAreaElement;
     fireEvent.change(composer, { target: { value: "Tidy the garage notes" } });

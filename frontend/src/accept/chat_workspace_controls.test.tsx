@@ -37,7 +37,7 @@ describe("chat workspace controls", () => {
     const v = mount();
     await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
-    fireEvent.click(await v.findByRole("menuitemradio", { name: /Plans only/ }));
+    fireEvent.click(await v.findByRole("menuitemradio", { name: /^Plan/ }));
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledTimes(1));
   });
 
@@ -62,7 +62,7 @@ describe("chat workspace controls", () => {
     const v = mount();
     await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
-    fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
+    fireEvent.click(await v.findByRole("menuitemradio", { name: /Auto-accept edits/ }));
     expect(await v.findByText("Allow edits by itself?")).toBeInTheDocument();
     expect(v.getByText(/without asking each time/)).toBeInTheDocument();
     fireEvent.click(v.getByRole("button", { name: "Keep asking" }));
@@ -74,7 +74,7 @@ describe("chat workspace controls", () => {
     const v = mount();
     await v.findByText("Session title");
     { const t = v.getByRole("button", { name: "Mode" }); fireEvent.pointerDown(t, { button: 0, ctrlKey: false, pointerId: 1 }); fireEvent.click(t); }
-    fireEvent.click(await v.findByRole("menuitemradio", { name: /Edits by itself/ }));
+    fireEvent.click(await v.findByRole("menuitemradio", { name: /Auto-accept edits/ }));
     fireEvent.click(await v.findByRole("button", { name: "Allow" }));
     await waitFor(() => expect(codeApi.setMode).toHaveBeenCalledWith("session-a", "auto_edit", true));
   });
