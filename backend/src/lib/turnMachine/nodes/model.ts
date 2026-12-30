@@ -9,7 +9,7 @@ import { backboneBlock, pickBackbone, readMoreSections, type Backbone } from "..
 import { ANSWER_WORDS, asksOnPin, fallbackPlan, stageTimeoutMs, analyse, clarifyingQuestion, briefBlock, pinClarifyingQuestion, researchQuestion, filterFindings, ledgerForAnalysis, partsFor, planDataWithin, replyBrief, shouldAsk, understand, type Brief, type ReplyCoverage } from "../researchPipeline";
 import { EVIDENCE_FLOOR_NOTES_WAIT_MS, evidenceThin, researchNoNewRound, NO_WEB_RESULTS_CLAUSE, MEMORY_QUERY_SKIPPED_NOTE, REPEAT_SKIPPED_NOTE, RESEARCH_ANSWER_CLAUSE, continuationInstruction, firstRoundNote, isRepeatQuery, isResearchStyle, markResearch, noteResearchText, researchEvidence, researchCutAt, researchPastCut, researchProgress, resultDigest, shortKeywordQuery, suggestedSearchesNote, writeQueries, writeQueriesChecked, type QueryWriter } from "../research";
 import { comparePrompt } from "@/lib/promptPrefix";
-import { audienceBand, isAdultBand } from "@/lib/audience";
+import { isAdultBand } from "@/lib/audience";
 import { EMPTY_LENGTH_RETRY_EXTRA_TOKENS } from "@/lib/reasoningReserve";
 // U2c, the `model` node (turn-machine-state-record-2026-09-22.md's
 // state table): one call, the fixed tool set from the budget, offered with
@@ -32,7 +32,6 @@ import { registeredTool } from "@/lib/toolRegistry";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
-import { householdToolFor } from "@/lib/household";
 import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
 import { NOTES_TOOL_IDS, notesToolsFor } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID, guidedStepToolSpec } from "@/lib/guidedSessionTool";
@@ -203,9 +202,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === ASSISTANT_TOOL_ID && !state?.assistantAllowed) return null;
   if (id === GUIDED_STEP_TOOL_ID) return state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null;
   if ((NOTES_TOOL_IDS as readonly string[]).includes(id)) return state ? notesToolsFor({ id: state.actor.id, role: state.actor.role }).find((tool) => tool.id === id) ?? null : null;
-  // HOUSEHOLD-TOOLS-00: a household service tool's spec exists only on a turn that was offered it.
-  const household = householdToolFor(id);
-  if (household !== undefined) return state?.householdAllowed?.includes(id) ? household.spec({ actor: state.actor, band: audienceBand(state.actor) }) : null;
   if (id === "edit_picture") return editPictureSpec(id, state);
   // PROJECT-START-01: start_project is a virtual tool (tool.ts's own
   // header) - it never has a backend/packages/start_project manifest.json

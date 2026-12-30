@@ -4,7 +4,7 @@ import { resetDb } from "../../../tests/reset-db";
 import { resolveTurnBudget, withTurnToolGates } from "../turnMachine/budget";
 import { VIRTUAL_TOOL_REGISTRY } from "../projects/tool";
 import { toolSpecFor } from "../turnMachine/nodes/model";
-import { HOUSEHOLD_OFFERS } from "./offers";
+import { REGISTERED_TOOLS, householdEntry } from "../toolRegistry";
 import { HOUSEHOLD_TOOLS, __registerHouseholdToolForTests, allowedHouseholdIds, householdActionKind, householdToolFor } from "./index";
 import { householdOk, householdStubOutcome, householdSurfaceOk, type HouseholdTool } from "./registry";
 import { conversationToolStub } from "./testSupport";
@@ -20,7 +20,13 @@ const fake: HouseholdTool = {
 let remove: () => void = () => {};
 const noGates = [false, false, false, false, false, false, false, false, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] as const;
 
-beforeEach(() => { resetDb(); remove = __registerHouseholdToolForTests(fake, VIRTUAL_TOOL_REGISTRY as never); });
+beforeEach(() => {
+  resetDb();
+  const entry = householdEntry(fake.id, fake.benchRow);
+  const unlist = __registerHouseholdToolForTests(fake, VIRTUAL_TOOL_REGISTRY, entry);
+  REGISTERED_TOOLS.push(entry);
+  remove = () => { unlist(); REGISTERED_TOOLS.splice(REGISTERED_TOOLS.indexOf(entry), 1); };
+});
 afterEach(() => remove());
 
 describe("household surface gate", () => {
@@ -42,9 +48,10 @@ describe("household surface gate", () => {
 });
 
 describe("household registry wiring", () => {
-  test("the cycle-free offer rows match the real tools exactly, in order, and every real tool is in the offer registry", () => {
+  test("every real household tool is in the tool registry, in order, with its bench row", () => {
     const real = HOUSEHOLD_TOOLS.filter((tool) => tool.id !== "fake_service");
-    expect(HOUSEHOLD_OFFERS.map((row) => [row.id, row.benchRow])).toEqual(real.map((tool) => [tool.id, tool.benchRow]));
+    const listed = REGISTERED_TOOLS.filter((entry) => entry.offer.gate?.startsWith("household:") && entry.id !== "fake_service");
+    expect(listed.map((entry) => [entry.id, entry.offer.bench_row])).toEqual(real.map((tool) => [tool.id, tool.benchRow]));
     for (const tool of real) expect(VIRTUAL_TOOL_REGISTRY.find((entry) => entry.id === tool.id)?.offer.bench_row).toBe(tool.benchRow);
   });
   test("the offer registry carries the tool with its bench row", () => {

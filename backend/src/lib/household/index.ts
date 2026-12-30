@@ -34,10 +34,9 @@ export function householdActionKind(id: string, action: unknown): "read_only" | 
   return tool !== undefined && typeof action === "string" && tool.readActions.includes(action) ? "read_only" : "side_effecting";
 }
 
-/** Test hook: add a fake tool to the registry (and the offer registry), and get a function that removes it again. */
-export function __registerHouseholdToolForTests(tool: HouseholdTool, offers: { push: (entry: never) => unknown; splice: (start: number, count: number) => unknown; indexOf: (entry: never) => number }): () => void {
+/** Test hook: add a fake tool here (and its registry entry), and get a function that removes both again. */
+export function __registerHouseholdToolForTests<Entry>(tool: HouseholdTool, registry: Entry[], entry: Entry): () => void {
   HOUSEHOLD_TOOLS.push(tool);
-  const entry = { id: tool.id, offer: { mode: "conditional", gate: `household:${tool.id}`, bench_row: tool.benchRow, priority: 5 }, spec: () => ({ id: tool.id, description: tool.id, args: { type: "object" } }) } as never;
-  offers.push(entry);
-  return () => { HOUSEHOLD_TOOLS.splice(HOUSEHOLD_TOOLS.indexOf(tool), 1); offers.splice(offers.indexOf(entry), 1); };
+  registry.push(entry);
+  return () => { HOUSEHOLD_TOOLS.splice(HOUSEHOLD_TOOLS.indexOf(tool), 1); registry.splice(registry.indexOf(entry), 1); };
 }

@@ -71,7 +71,7 @@ export interface PolicyByBranch extends ToolRecord {
 export type RegisteredTool = PolicyByRecord | PolicyByBranch;
 
 /** A household service tool (lib/household). Its real spec is read from the tool on an offered turn, never when this file loads (import cycle). */
-function householdEntry(id: string, benchRow: string, undoable: { approval?: "confirm" } = {}): RegisteredTool {
+export function householdEntry(id: string, benchRow: string, undoable: { approval?: "confirm" } = {}): RegisteredTool {
   return {
     id,
     spec: () => ({ id, description: id, args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
@@ -259,6 +259,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   householdEntry("places", "places-tool"),
   householdEntry("printer", "printer-tool", { approval: "confirm" }),
   householdEntry("storage", "storage-tool"),
+  householdEntry("money", "money-tool", { approval: "confirm" }),
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {

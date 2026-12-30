@@ -2,7 +2,7 @@
 // This checks the rows exist with the expected tool and action; it calls no model.
 import { describe, expect, test } from "bun:test";
 import dataset from "../../scripts/bench/datasets/integrations-tools.json";
-import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
+import { registeredTool } from "@/lib/toolRegistry";
 
 type Row = { id: string; utterance: string; tool: string; action: string; split: string; actionAlt?: string[] };
 const EXPECTED: Array<[string, string, string[]]> = [
@@ -30,7 +30,6 @@ describe("integrations bench rows (P7)", () => {
     expect(rows.every((row) => row.split === "dev" || row.split === "heldout")).toBe(true);
     expect(rows.some((row) => row.split === "heldout")).toBe(true);
     expect(rows.some((row) => /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/.test(row.utterance))).toBe(false);
-    expect(HOUSEHOLD_OFFERS.map((offer) => offer.id)).toContain("storage");
-    expect(HOUSEHOLD_OFFERS.find((offer) => offer.id === "storage")?.benchRow).toBe("storage-tool");
+    expect(registeredTool("storage")?.offer.bench_row).toBe("storage-tool");
   });
 });
