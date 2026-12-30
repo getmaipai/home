@@ -253,6 +253,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "none",
   },
   householdEntry("photos", "photos-tool"),
+  householdEntry("media", "media-tool", { approval: "confirm" }),
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {
