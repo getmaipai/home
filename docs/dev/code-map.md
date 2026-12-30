@@ -187,7 +187,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/guidedSessionChip.tsx` | guidedChipLabel, GuidedSessionChip |
 | `frontend/src/apps/chat/liveVoiceSession.tsx` | WAKE_SESSION_IDLE_CLOSE_MS, BARGE_IN_ARM_DELAY_MS, DUPLEX_PAUSE_AFTER_MS, DUPLEX_FALSE_INTERRUPTION_MS, DUPLEX_CONFIRM_MS, REACTION_MIN_WORDS |
 | `frontend/src/apps/chat/pictureAdultMark.tsx` | usePictureAdultMark |
-| `frontend/src/apps/chat/replyLanguage.tsx` | REPLY_LANGUAGE_CHOICES, replyLanguageLabel, rememberReplyLanguage, recallReplyLanguage, ReplyLanguageContext, useReplyLanguageState |
 | `frontend/src/apps/chat/threadJumpBand.tsx` | JUMP_BAND_OFFSET, useJumpOffset, useJumpBand |
 | `frontend/src/apps/chat/useNewHero.tsx` | useNewHero |
 | `frontend/src/apps/chat/videoAdultMark.tsx` | useVideoAdultMark |
@@ -977,6 +976,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionDefault.ts` | setPersonDefaultCompanion, switchableCompanions, matchCompanionName, switchCompanionByName |
 | `backend/src/lib/companionDoor.ts` | planCompanionDoor |
 | `backend/src/lib/companionFixtureCheck.ts` | OUT_OF_CHARACTER_PHRASES, DEFAULT_MAX_CHARS, compileMarkers, checkReply, parseFixture |
+| `backend/src/lib/companionLanguage.ts` | companionLanguage |
 | `backend/src/lib/companionLook.ts` | TalkAnchor, TalkRecordSchema, LookSchema, EMPTY_LOOK, PROMPT_MAX_CHARS, LOOK_LIMIT_LINE |
 | `backend/src/lib/companionLookJobs.ts` | LOOK_JOB_BUSY_LINE, LOOK_PICTURE_UNREAD_LINE, LOOK_PROMPT_REQUIRED_LINE, LOOK_EDIT_PROMPT_LINE, LOOK_ENGINE_NOT_READY_LINE, busyLineFor |
 | `backend/src/lib/companionLookStyles.ts` | LOOK_STYLES, LOOK_STYLE_IDS, DEFAULT_LOOK_STYLE, stylesForBand, capOfStyle, lookStylePhrase |
@@ -2395,7 +2395,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/visionFocalAsset.ts` | visionAssetPath, VISION_FOCAL_CROP, ensureFocalCropAsset |
 | `backend/src/lib/voiceCatalog.ts` | voiceCatalogUrl, getVoiceCatalog, isVoiceCatalogPath, __resetVoiceCatalogForTests |
 | `backend/src/lib/voiceCues.ts` | HESITATION_LEVELS, DEFAULT_HESITATION_LEVEL, KNOWN_CUE_TAGS, normalizeTagName, normalizeTagList, freshCueState |
-| `backend/src/lib/voiceForSpeech.ts` | LANGUAGE_VOICES, isPresetVoice, companionOwnVoice, robotVoicePick, robotSpeaking, voiceForSpeech |
+| `backend/src/lib/voiceForSpeech.ts` | LANGUAGE_VOICES, isPresetVoice, voiceSpeaks, companionOwnVoice, robotVoicePick, robotSpeaking |
 | `backend/src/lib/voiceHeardBefore.ts` | PRINT_TTL_MS, HEARD_COSINE, HEARD_MEDIA_MIN, HEARD_PERSON_MIN, MAX_PRINTS, makeHeardBefore |
 | `backend/src/lib/voiceLevel.ts` | __resetVoiceLevelsForTests, makeLeveler |
 | `backend/src/lib/voiceLibrary.ts` | VCTK_ATTRIBUTION, buildVoiceLibrary, searchVoiceLibrary |
