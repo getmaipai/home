@@ -22,7 +22,7 @@ import { speakerNamedAny } from "@/lib/subjects";
 import { tokenize, wordsOf, isBarePronoun } from "@/lib/text";
 import { READ_ITEM_TOOL_ID, itemRefsIn } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs } from "@/lib/writingFormats";
-import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
+import { CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import { mayUse } from "@/lib/filter/pass";
 import { START_PROJECT_TOOL_ID, projectParamsOf, projectTypeForArgs, validateProjectParams, type StartProjectArgs } from "@/lib/projects/tool";
@@ -661,7 +661,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       continue;
     }
 
-    if (call.tool === VOICEOVER_TOOL_ID || call.tool === CHANGE_VOICE_TOOL_ID || call.tool === MAKE_SPEECH_TOOL_ID) {
+    if (call.tool === CHANGE_VOICE_TOOL_ID || call.tool === MAKE_SPEECH_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       if (!state.voiceoverAllowed) {

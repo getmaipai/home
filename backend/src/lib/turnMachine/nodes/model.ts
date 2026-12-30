@@ -29,7 +29,7 @@ import { loadManifestOnly } from "@/lib/plugins";
 import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
 import { WRITING_FORMAT_TOOL_ID, writingFormatToolSpec } from "@/lib/writingFormats";
 import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
-import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
+import { CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID, houseToolSpec } from "@/lib/house/tool";
 import { registeredTool } from "@/lib/toolRegistry";
 import { MEALIE_TOOL_ID, mealieToolSpec } from "@/lib/mealie/tool";
@@ -205,7 +205,7 @@ import { accountReadOnlyTools, hasSuccessfulAccountRead, isAllowedAccountReadCal
 export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState): ToolSpec | null {
   const registered = registeredTool(id);
   if (registered) return registered.turnSpec(state);
-  if ((id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID) && !state?.voiceoverAllowed) return null;
+  if (id === CHANGE_VOICE_TOOL_ID && !state?.voiceoverAllowed) return null;
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
   if (id === MAKE_INSPIRED_VOICE_TOOL_ID && !state?.inspiredVoiceAllowed) return null;
   if (id === WRITE_PROMPT_TOOL_ID && !state?.writePromptAllowed) return null;
