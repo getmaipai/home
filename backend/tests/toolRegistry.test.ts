@@ -2,7 +2,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
 import { REGISTERED_TOOLS, registeredRefusal, registeredTool } from "@/lib/toolRegistry";
 
 const MINIMUM = 10;
@@ -47,7 +46,7 @@ describe("tool registry", () => {
   test("no registered tool is also declared by the old path", () => {
     for (const tool of REGISTERED_TOOLS) {
       if (tool.offer.mode === "off") continue;
-      const listed = VIRTUAL_TOOL_REGISTRY.filter((entry) => entry.id === tool.id);
+      const listed = REGISTERED_TOOLS.filter((entry) => entry.id === tool.id);
       expect(listed.length).toBe(1);
       expect(listed[0]!.spec).toBe(tool.spec);
       expect(listed[0]!.offer).toBe(tool.offer);

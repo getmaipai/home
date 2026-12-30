@@ -1,15 +1,14 @@
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
+import { registeredTool } from "@/lib/toolRegistry";
 
-const READ_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
-  mail: new Set(["search", "read", "who"]),
-  mail_lists: new Set(["senders", "vips", "rules_list"]),
-  calendar: new Set(["list", "free"]),
-};
+// Which actions read the person's account, and which writes a follow-up may still ask about, are on each tool's registry entry.
+function reads(tool: string, action: unknown): boolean {
+  return typeof action === "string" && (registeredTool(tool)?.accountReads?.includes(action) ?? false);
+}
 
 export function isSuccessfulAccountRead(outcome: ToolExecutionOutcome): boolean {
   if (outcome.status !== "succeeded") return false;
-  const allowed = READ_ACTIONS[outcome.packageId];
-  return !!allowed && typeof outcome.args?.action === "string" && allowed.has(outcome.args.action);
+  return reads(outcome.packageId, outcome.args?.action);
 }
 
 export function hasSuccessfulAccountRead(outcomes: readonly ToolExecutionOutcome[]): boolean {
@@ -33,18 +32,15 @@ export function mailSearchFields(args: Record<string, unknown>): string[] {
 }
 
 export function isAllowedAccountReadCall(tool: string, args: Record<string, unknown>): boolean {
-  const allowed = READ_ACTIONS[tool];
-  return !!allowed && typeof args.action === "string" && allowed.has(args.action);
+  return reads(tool, args.action);
 }
 
-/** The writes a follow-up round may still propose: each one stops for the person's yes to exactly what it will do, so
- * text in a mail they just read can ask but never act. */
-const APPROVAL_GATED_ACTIONS: Readonly<Record<string, readonly string[]>> = { mail: ["archive", "needs_action"], mail_lists: ["unsubscribe"] };
-
+/** A follow-up round may also propose a write that stops for the person's yes to exactly what it will do, so text in a mail
+ * they just read can ask but never act. */
 export function isAllowedFollowupCall(tool: string, args: Record<string, unknown>): boolean {
-  return isAllowedAccountReadCall(tool, args) || (typeof args.action === "string" && (APPROVAL_GATED_ACTIONS[tool]?.includes(args.action) ?? false));
+  return isAllowedAccountReadCall(tool, args) || (typeof args.action === "string" && (registeredTool(tool)?.accountAsks?.includes(args.action) ?? false));
 }
 
 export function accountReadOnlyTools<T extends { id: string }>(tools: readonly T[]): T[] {
-  return tools.filter((tool) => ["list", "free", "search", "read", "who", "senders", "vips", "rules_list"].some((action) => isAllowedAccountReadCall(tool.id, { action })));
+  return tools.filter((tool) => registeredTool(tool.id)?.accountReads !== undefined);
 }

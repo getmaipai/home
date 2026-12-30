@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { toolOfferLabel, resolveTurnBudget, withTurnToolGates } from "@/lib/turnMachine/budget";
 import { loadManifestOnly } from "@/lib/plugins";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
@@ -19,7 +19,7 @@ beforeEach(() => resetDb());
 
 describe("mail offer", () => {
   test("registered as a conditional virtual tool and as a bundled package with the same gate", () => {
-    const entry = VIRTUAL_TOOL_REGISTRY.find((tool) => tool.id === "mail")!;
+    const entry = REGISTERED_TOOLS.find((tool) => tool.id === "mail")!;
     expect(entry.offer).toEqual({ mode: "conditional", gate: "mailAllowed", bench_row: "mail-tool", priority: 4 });
     const manifest = loadManifestOnly("mail");
     expect(manifest.ok).toBe(true);

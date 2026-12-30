@@ -1256,7 +1256,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/maturity.ts` | ratingRank, maturityAllows |
 | `backend/src/lib/household/media.ts` | MEDIA_TOOL_ID, MEDIA_ACTIONS, MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaToolSpec |
 | `backend/src/lib/household/money.ts` | MONEY_TOOL_ID, MONEY_ACTIONS, moneyAllowed, moneyToolSpec, runMoneyTool, moneyTool |
-| `backend/src/lib/household/offers.ts` | HOUSEHOLD_OFFERS |
 | `backend/src/lib/household/photos.ts` | PHOTOS_TOOL_ID, PHOTOS_ACTIONS, PHOTOS_QUERY_BUDGET, __setPhotosDepsForTests, photosAllowed, photosToolSpec |
 | `backend/src/lib/household/places.ts` | PLACES_TOOL_ID, PLACES_ACTIONS, PLACE_CATEGORIES, PLACES_QUERY_BUDGET, NOMINATIM_BASE, OVERPASS_BASE |
 | `backend/src/lib/household/printer.ts` | PRINTER_TOOL_ID, PRINTER_ACTIONS, PRINTER_QUERY_BUDGET, __setPrinterDepsForTests, printerAllowed, printerToolSpec |
@@ -1864,7 +1863,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/projects/runner.ts` | start, __startWithStartedAtForTests, resumeAll, cancel, waitForSettled, liveProject |
 | `backend/src/lib/projects/steps.ts` | READ_STEP_TOOLS, refusalFor, executeStep |
 | `backend/src/lib/projects/store.ts` | createProject, loadProject, saveProject, listResumableProjects, projectsByTurn |
-| `backend/src/lib/projects/tool.ts` | VIRTUAL_TOOL_REGISTRY, START_PROJECT_TOOL_ID, paramsSummary, startProjectToolSpec, projectTypeForArgs, validateProjectParams |
+| `backend/src/lib/projects/tool.ts` | START_PROJECT_TOOL_ID, paramsSummary, startProjectToolSpec, projectTypeForArgs, validateProjectParams, projectParamsOf |
 | `backend/src/lib/projects/types.ts` | planSteps, stepStateFor |
 | `backend/src/lib/promptPrefix.ts` | comparePrompt |
 | `backend/src/lib/promptSanitize.ts` | sanitizeForPrompt, stripInstructionSentences |
@@ -2204,7 +2203,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/toolBrake.ts` | brakeFor, BACKGROUND_READ_TOOLS, backgroundToolDecision |
 | `backend/src/lib/toolMarkup.ts` | toolMarkupStart, markerPrefixTail, stripToolMarkup |
 | `backend/src/lib/toolPartsInstall.ts` | toolPartsToInstall, installPlannedToolParts |
-| `backend/src/lib/toolRegistry.ts` | REGISTERED_TOOLS, registeredTool, registeredRefusal |
+| `backend/src/lib/toolRegistry.ts` | householdEntry, REGISTERED_TOOLS, registeredTool, registeredRefusal |
 | `backend/src/lib/toolUndo.ts` | purgeExpiredUndo, recordListContext, recordUndo, undoBlockFor, undoPropsFor, runUndo |
 | `backend/src/lib/topicPrompt.ts` | topicBlockFor, topicBlockForTurn, withTopicBlock, topicMessages, topicMessagesForId |
 | `backend/src/lib/topicStances.ts` | resolveTopicStances, topicStancesForPerson |

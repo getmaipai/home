@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { db } from "@/db";
 import { integrations } from "@/db/schema";
 import { privacyConnections } from "@/lib/privacy";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { toolOfferLabel, resolveTurnBudget, withTurnToolGates } from "@/lib/turnMachine/budget";
 import { loadManifestOnly } from "@/lib/plugins";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
@@ -12,7 +12,7 @@ beforeEach(() => resetDb());
 
 describe("paperless offer", () => {
   test("registered as a conditional virtual tool and bundled package with the same gate", () => {
-    const entry = VIRTUAL_TOOL_REGISTRY.find((tool) => tool.id === "paperless")!;
+    const entry = REGISTERED_TOOLS.find((tool) => tool.id === "paperless")!;
     expect(entry.offer).toEqual({ mode: "conditional", gate: "paperlessAllowed", bench_row: "paperless-tool", priority: 4 });
     const manifest = loadManifestOnly("paperless");
     expect(manifest.ok).toBe(true);

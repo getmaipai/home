@@ -4,7 +4,7 @@ import { resetDb } from "./reset-db";
 import { registerFixtureProjectType } from "./projectTypeFixture";
 import { __resetProjectTypesForTests } from "@/lib/projects/projectTypes";
 import { createBenchPeople } from "../scripts/bench/conversationRunner";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, runWritingFormatTool, writingFormatToolSpec } from "@/lib/writingFormats";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
 import { policyNode } from "@/lib/turnMachine/nodes/policy";
@@ -103,7 +103,7 @@ describe("cap", () => {
     expect([...tight].sort()).toEqual([...without].sort());
   });
   test("every catalog chat model's base set is unchanged (ten) and the registry carries the gate and bench row", () => {
-    const entry = VIRTUAL_TOOL_REGISTRY.find((t) => t.id === WRITING_FORMAT_TOOL_ID)!;
+    const entry = REGISTERED_TOOLS.find((t) => t.id === WRITING_FORMAT_TOOL_ID)!;
     expect(entry.offer).toMatchObject({ mode: "conditional", gate: "writingFormatAllowed", bench_row: "writing-format" });
     for (const model of CATALOG.filter((m) => m.role === "chat" && m.turn_budget)) {
       expect(resolveTurnBudget(model.id, "adult").tools_offered).not.toContain(WRITING_FORMAT_TOOL_ID);

@@ -27,6 +27,7 @@ import { assistantToolSpec } from "@/lib/assistant/tool";
 import { guidedStepToolSpec } from "@/lib/guidedSessionTool";
 import { hasRunningGuided } from "@/lib/guidedSessionStore";
 import { notesToolsFor } from "@/lib/notes/tools";
+import { startProjectToolSpec } from "@/lib/projects/tool";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -100,6 +101,15 @@ function notesEntry(id: string, access: "read" | "write"): RegisteredTool {
 }
 
 export const REGISTERED_TOOLS: RegisteredTool[] = [
+  // PROJECT-START-01: starts a background project (lib/projects/tool.ts). Its spec is built from the project types registered at boot.
+  {
+    id: "start_project",
+    spec: () => startProjectToolSpec(),
+    turnSpec: () => startProjectToolSpec(),
+    offer: { mode: "base", priority: 6 },
+    who: { roles: "any", flag: null },
+    decides: "own", access: "write", undo: "none", approval: "confirm", audit: "self",
+  },
   // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing a search result could steer.
   {
     id: SELF_KNOWLEDGE_TOOL_ID,

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../../../tests/reset-db";
 import { resolveTurnBudget, withTurnToolGates } from "./budget";
-import { VIRTUAL_TOOL_REGISTRY } from "../projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { toolSpecFor } from "./nodes/model";
 import { browserToolSpec } from "../stack/browserTool";
 import type { TurnState } from "./contract";
@@ -31,7 +31,7 @@ describe("BROWSER-TOOL-01b turn wiring", () => {
   });
 
   test("the virtual registry holds one browser entry behind the browserAllowed gate", () => {
-    const entries = VIRTUAL_TOOL_REGISTRY.filter((tool) => tool.id === "browser");
+    const entries = REGISTERED_TOOLS.filter((tool) => tool.id === "browser");
     expect(entries.length).toBe(1);
     expect(entries[0]!.offer).toMatchObject({ mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 });
   });

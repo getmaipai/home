@@ -25,7 +25,7 @@ One block each: files in order, the check, the catch. Map of the code: [module-m
 
 ## Add a chat tool
 1. Declare it once in `backend/src/lib/toolRegistry.ts`; steps and fields: [tool-registry.md](tool-registry.md).
-2. Tests: `backend/tests/toolRegistry.test.ts`, `toolRegistrySpecs.test.ts`, `toolOffers.test.ts`. Mode: `code`. Catch: rule 1 caps the tools offered on a turn.
+2. Tests: `backend/tests/toolRegistryComplete.test.ts`, `toolRegistry.test.ts`, `toolRegistrySpecs.test.ts`, `toolOffers.test.ts`. Mode: `code`. Catch: rule 1 caps the tools offered on a turn.
 
 ## Add or change a screen (frontend)
 1. Find it in [code-map.md](code-map.md) (generated), edit under `frontend/src/apps/<app>/`. Use Elements from `@maipai/ui` as shipped: no `className` that changes shape, spacing or color (rule 9). A missing prop goes into `commons` first.

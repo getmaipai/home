@@ -13,7 +13,7 @@ import { __setStackClientForTests } from "@/lib/stackEngine";
 import type { StackClient } from "@/lib/stack/client";
 import { __setVideoJobForTests, __resetVideoJobsForTests, type VideoJob } from "./jobs";
 import { FRAME_TO_PICTURE_TOOL_ID, runFrameToPicture } from "./frameToPicture";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import type { PersonRow } from "@/types";
 
 let actor: PersonRow;
@@ -77,7 +77,7 @@ function state(overrides: Record<string, unknown> = {}) {
 
 describe("video.frame_to_picture", () => {
   test("is registered as a conditionally offered chat tool", () => {
-    const tool = VIRTUAL_TOOL_REGISTRY.find((item) => item.id === FRAME_TO_PICTURE_TOOL_ID);
+    const tool = REGISTERED_TOOLS.find((item) => item.id === FRAME_TO_PICTURE_TOOL_ID);
     expect(tool?.offer).toMatchObject({ mode: "conditional", gate: "videoFrameToPictureAllowed" });
     expect(tool?.spec().args).toHaveProperty("properties.at_s");
   });

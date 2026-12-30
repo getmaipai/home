@@ -21,64 +21,8 @@ import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
 import { start as startProject } from "./runner";
-import { registeredTool, type VirtualToolOffer } from "@/lib/toolRegistry";
-export type { VirtualToolOffer };
 
-export interface VirtualToolRegistration {
-  id: string;
-  offer: VirtualToolOffer;
-  spec: () => ToolSpec;
-}
-
-/** A tool declared in lib/toolRegistry.ts, at its place in this list. */
-function fromRegistry(name: string): VirtualToolRegistration {
-  const tool = registeredTool(name);
-  if (!tool) throw new Error(`No registered tool is named ${name}.`);
-  return tool;
-}
-
-export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
-  { id: "start_project", offer: { mode: "base", priority: 6 }, spec: startProjectToolSpec },
-  // PERCEPT-54: a question about the companion itself (languages, abilities, setup), answered from Home's own pages and live settings (lib/selfKnowledgeTool.ts).
-  fromRegistry("self_knowledge"),
-  // NEWS-DISCUSS-TOOL-2026-10-27: offered only on a turn whose message holds a reference the person can read (items/tool.ts).
-  fromRegistry("read_item"),
-  // WRITING-FORMATS-03: offered on a written, non-bare turn when an installed format fits the person's role (lib/writingFormats.ts).
-  fromRegistry("writing_format"),
-  fromRegistry("voiceover"),
-  fromRegistry("change_voice"),
-  // WRITE-PROMPT-CHAT-01: offered with the picture or video tool (gate: either is on); the newest tool, so it gives way first past the cap.
-  fromRegistry("write_prompt"),
-  // VIDEO-FRAME-TO-PICTURE-01: the Home engine's native frame extraction tool shares the finished-video gate.
-  fromRegistry("video.frame_to_picture"),
-  fromRegistry("make_inspired_voice"),
-  fromRegistry("house"),
-  // AGENT-SVC-01: read-only service status over the household's Uptime Kuma instances; adults only (lib/uptime/tool.ts).
-  fromRegistry("uptime"),
-  fromRegistry("paperless"),
-  fromRegistry("mealie"),
-  // MAIL-READ-01: read-only search and read over the speaker's own linked mail accounts; allowed roles plus a linked account (lib/accounts/mailTool.ts).
-  fromRegistry("mail"),
-  fromRegistry("mail_lists"),
-  // CAL-TOOL-01: read and edit over the speaker's own linked calendar account; allowed roles plus a linked account (lib/accounts/calendarTool.ts).
-  fromRegistry("calendar"),
-  // BROWSER-TOOL-01b: one browser session per conversation and person on written chat; the gate and the tool live in lib/stack/browserTool.ts.
-  fromRegistry("browser"),
-  // PC-CHATCODE-01: coding agents from chat (lib/coding/chatTool.ts, gate codeAllowed); the real spec comes from the tool on an offered turn.
-  fromRegistry("code"),
-  // HOUSEHOLD-TOOLS-00: the household service tools.
-  fromRegistry("photos"),
-  fromRegistry("media"),
-  fromRegistry("camera_events"),
-  fromRegistry("family_files"),
-  fromRegistry("places"),
-  fromRegistry("printer"),
-  fromRegistry("storage"),
-  fromRegistry("money"),
-  // CHAT-ASSIST-01 (RULES rule 1, third amendment): errands, scheduled tasks, price watches, screen handoff and permission rules.
-  fromRegistry("assistant"),
-];
-export const START_PROJECT_TOOL_ID = VIRTUAL_TOOL_REGISTRY[0]!.id;
+export const START_PROJECT_TOOL_ID = "start_project";
 
 const ajv = new Ajv2020({ strict: false });
 

@@ -4,7 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sanitizeEngineUrl } from "@/lib/engineIdentity";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { completeViaStackRequest, toToolDefinition, type ToolSpec } from "@/lib/llm";
 import { createEngineActivity } from "./engineSettle";
 
@@ -74,7 +74,7 @@ function toolsFromLocalBaseManifests(): ToolSpec[] {
     } catch { /* directories without readable manifests are not packages */ }
   }
   const packageTools = ids.sort().map((id) => toolSpecFor(id)).filter((item): item is ToolSpec => item !== null);
-  const virtualTools = VIRTUAL_TOOL_REGISTRY.filter((tool) => tool.offer.mode === "base").map((tool) => tool.spec());
+  const virtualTools = REGISTERED_TOOLS.filter((tool) => tool.offer.mode === "base").map((tool) => tool.spec());
   return [...packageTools, ...virtualTools];
 }
 

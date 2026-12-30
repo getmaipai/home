@@ -26,9 +26,8 @@ import { roleHealth } from "@/lib/roleHealth";
 import type { LlmMessage, ToolSpec, ToolCall } from "@/lib/llm";
 import { missingRequired } from "@/lib/capabilities";
 import { loadManifestOnly } from "@/lib/plugins";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
-import { MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { registeredTool } from "@/lib/toolRegistry";
+import { MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
@@ -196,11 +195,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (registered) return registered.turnSpec(state);
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
   if (id === "edit_picture") return editPictureSpec(id, state);
-  // PROJECT-START-01: start_project is a virtual tool (tool.ts's own
-  // header) - it never has a backend/packages/start_project manifest.json
-  // for loadManifestOnly() to find below.
-  const virtual = VIRTUAL_TOOL_REGISTRY.find((tool) => tool.id === id);
-  if (virtual) return virtual.spec();
   const loaded = loadManifestOnly(id);
   if (!loaded.ok) return null;
   // CAP-GATE-01: a tool whose package needs a capability that is off is not offered.

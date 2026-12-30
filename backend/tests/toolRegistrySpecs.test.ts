@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
 
 const IDS = ["start_project", "self_knowledge", "read_item", "writing_format", "voiceover", "change_voice", "write_prompt", "video.frame_to_picture", "make_inspired_voice",
@@ -16,7 +16,7 @@ const offered = { voiceoverAllowed: true, inspiredVoiceAllowed: true, writePromp
 
 function shown(): string {
   return JSON.stringify(IDS.map((id) => {
-    const listed = VIRTUAL_TOOL_REGISTRY.find((tool) => tool.id === id);
+    const listed = REGISTERED_TOOLS.find((tool) => tool.id === id);
     return {
       id,
       ...(listed && listed.offer.mode !== "off" ? { listed: listed.spec(), offer: listed.offer } : {}),

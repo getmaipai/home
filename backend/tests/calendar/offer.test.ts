@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { toolOfferLabel, resolveTurnBudget, withTurnToolGates } from "@/lib/turnMachine/budget";
 import { loadManifestOnly } from "@/lib/plugins";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
@@ -26,7 +26,7 @@ describe("calendar offer", () => {
   });
 
   test("registered as a conditional virtual tool and as a bundled package with the same gate", () => {
-    const entry = VIRTUAL_TOOL_REGISTRY.find((tool) => tool.id === "calendar")!;
+    const entry = REGISTERED_TOOLS.find((tool) => tool.id === "calendar")!;
     expect(entry.offer).toEqual({ mode: "conditional", gate: "calendarAllowed", bench_row: "calendar-tool", priority: 4 });
     const manifest = loadManifestOnly("calendar");
     expect(manifest.ok).toBe(true);

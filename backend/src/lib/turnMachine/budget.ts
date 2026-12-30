@@ -9,7 +9,8 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { CATALOG, catalogEntries, chatCatalogEntry, thinkingModeFor } from "@/lib/modelCatalog";
 import { listInstalledManifests } from "@/lib/plugins";
 import { allPackageStatuses } from "@/lib/smoke";
-import { START_PROJECT_TOOL_ID, VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { START_PROJECT_TOOL_ID } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { NOTES_TOOL_IDS } from "@/lib/notes/tools";
 import { GUIDED_STEP_TOOL_ID } from "@/lib/guidedSessionTool";
 import { listProjectTypes } from "@/lib/projects/projectTypes";
@@ -237,7 +238,7 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   if (services.notesOk) for (const id of NOTES_TOOL_IDS) candidates.set(id, { id, priority: 20 });
   // HOME-07: a running guided session in this chat (toolGates.ts decides); the tool is dropped before any other tool is on a full set.
   if (services.guidedOk) candidates.set(GUIDED_STEP_TOOL_ID, { id: GUIDED_STEP_TOOL_ID, priority: 20 });
-  for (const tool of VIRTUAL_TOOL_REGISTRY) {
+  for (const tool of REGISTERED_TOOLS) {
     // PROJECT-TOOL-REFUSAL-01: start_project's `type` enum is the registered project types; with none registered every call can only fail, so the tool is not offered (rule 6).
     if (tool.id === START_PROJECT_TOOL_ID && listProjectTypes().length === 0 && !offerOverridesForTests.has(tool.id)) continue;
     if (offerOverridesForTests.has(tool.id) || offerPassesGate(tool.offer, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk, household, codeOk, lookNowOk, assistantOk, lookCameraOk, whoIsThatOk, identifyThingOk, investigateOk, selfKnowledgeOk, services)) candidates.set(tool.id, { id: tool.id, priority: tool.offer.priority ?? 1000 });
@@ -327,7 +328,7 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
 export function stableToolOrder(ids: readonly string[]): string[] {
   const base = new Set<string>();
   try { for (const manifest of listInstalledManifests()) if (manifest.offer?.mode === "base") base.add(manifest.id); } catch { /* an unreadable manifest list falls back to name order */ }
-  for (const tool of VIRTUAL_TOOL_REGISTRY) if (tool.offer.mode === "base") base.add(tool.id);
+  for (const tool of REGISTERED_TOOLS) if (tool.offer.mode === "base") base.add(tool.id);
   return ids.slice().sort((a, b) => (base.has(a) ? 0 : 1) - (base.has(b) ? 0 : 1) || (a < b ? -1 : a > b ? 1 : 0));
 }
 

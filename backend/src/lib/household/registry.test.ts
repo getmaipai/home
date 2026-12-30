@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../../../tests/reset-db";
 import { resolveTurnBudget, withTurnToolGates } from "../turnMachine/budget";
-import { VIRTUAL_TOOL_REGISTRY } from "../projects/tool";
 import { toolSpecFor } from "../turnMachine/nodes/model";
 import { REGISTERED_TOOLS, householdEntry } from "../toolRegistry";
 import { HOUSEHOLD_TOOLS, __registerHouseholdToolForTests, allowedHouseholdIds, householdActionKind, householdToolFor } from "./index";
@@ -20,13 +19,7 @@ const fake: HouseholdTool = {
 let remove: () => void = () => {};
 const noGates = [false, false, false, false, false, false, false, false, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] as const;
 
-beforeEach(() => {
-  resetDb();
-  const entry = householdEntry(fake.id, fake.benchRow);
-  const unlist = __registerHouseholdToolForTests(fake, VIRTUAL_TOOL_REGISTRY, entry);
-  REGISTERED_TOOLS.push(entry);
-  remove = () => { unlist(); REGISTERED_TOOLS.splice(REGISTERED_TOOLS.indexOf(entry), 1); };
-});
+beforeEach(() => { resetDb(); remove = __registerHouseholdToolForTests(fake, REGISTERED_TOOLS, householdEntry(fake.id, fake.benchRow)); });
 afterEach(() => remove());
 
 describe("household surface gate", () => {
@@ -52,10 +45,10 @@ describe("household registry wiring", () => {
     const real = HOUSEHOLD_TOOLS.filter((tool) => tool.id !== "fake_service");
     const listed = REGISTERED_TOOLS.filter((entry) => entry.offer.gate?.startsWith("household:") && entry.id !== "fake_service");
     expect(listed.map((entry) => [entry.id, entry.offer.bench_row])).toEqual(real.map((tool) => [tool.id, tool.benchRow]));
-    for (const tool of real) expect(VIRTUAL_TOOL_REGISTRY.find((entry) => entry.id === tool.id)?.offer.bench_row).toBe(tool.benchRow);
+    for (const tool of real) expect(REGISTERED_TOOLS.find((entry) => entry.id === tool.id)?.offer.bench_row).toBe(tool.benchRow);
   });
   test("the offer registry carries the tool with its bench row", () => {
-    expect(VIRTUAL_TOOL_REGISTRY.find((entry) => entry.id === "fake_service")?.offer.bench_row).toBe("fake-service-tool");
+    expect(REGISTERED_TOOLS.find((entry) => entry.id === "fake_service")?.offer.bench_row).toBe("fake-service-tool");
   });
   test("toolSpecFor gives the spec only on a turn that was offered the tool", () => {
     expect(toolSpecFor("fake_service", "adult", { householdAllowed: ["fake_service"], actor: { id: "p1", role: "adult" } } as unknown as TurnState)?.id).toBe("fake_service");

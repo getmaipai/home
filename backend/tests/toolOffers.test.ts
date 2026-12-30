@@ -12,7 +12,8 @@ import { createBenchPeople } from "../scripts/bench/conversationRunner";
 import { CATALOG } from "@/lib/modelCatalog";
 import { listInstalledManifests } from "@/lib/plugins";
 import { PACKAGES_DIR } from "@/lib/paths";
-import { START_PROJECT_TOOL_ID, VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { START_PROJECT_TOOL_ID } from "@/lib/projects/tool";
+import { REGISTERED_TOOLS } from "@/lib/toolRegistry";
 import { resolveTurnBudget, toolOfferLabel, withTurnToolGates } from "@/lib/turnMachine/budget";
 
 const BASE_TOOL_IDS = ["almanac-date", "almanac-time", "convert", "math", "remember", "remind", START_PROJECT_TOOL_ID, "timer", "weather", "websearch"];
@@ -52,7 +53,7 @@ describe("TOOL-OFFER-01 manifest-derived tool offers", () => {
     for (const manifest of manifests) {
       if (manifest.offer?.mode === "off") expect(manifest.offer.reason?.trim().length, `${manifest.id} off reason`).toBeGreaterThan(0);
     }
-    for (const tool of VIRTUAL_TOOL_REGISTRY) {
+    for (const tool of REGISTERED_TOOLS) {
       expect(tool.id).toBeTruthy();
       expect(["base", "conditional", "off"]).toContain(tool.offer.mode);
       if (tool.offer.mode === "conditional") {
@@ -83,7 +84,7 @@ describe("TOOL-OFFER-01 manifest-derived tool offers", () => {
   });
 
   test("house is conditional on its gate and is the first studio shrink candidate", () => {
-    const house = VIRTUAL_TOOL_REGISTRY.find((tool) => tool.id === "house")!;
+    const house = REGISTERED_TOOLS.find((tool) => tool.id === "house")!;
     expect(house.offer).toEqual({ mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 });
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
     const offered = withTurnToolGates(base, false, false, false, false, false, false, false, false, null, false, false, false, false, true);
@@ -146,7 +147,7 @@ describe("TOOL-OFFER-01 manifest-derived tool offers", () => {
     const source = readFileSync(join(import.meta.dir, "../src/lib/modelCatalog.ts"), "utf8");
     const ids = [
       ...listInstalledManifests().filter((manifest) => manifest.offer || manifest.args !== undefined).map((manifest) => manifest.id),
-      ...VIRTUAL_TOOL_REGISTRY.map((tool) => tool.id),
+      ...REGISTERED_TOOLS.map((tool) => tool.id),
     ];
     for (const id of ids) expect(source).not.toContain(`"${id}"`);
   });
@@ -198,8 +199,8 @@ describe("MUSIC-GEN-03: music earns two conditional slots within the sixteen-too
   });
   test("the real worst case plus the planned link reader is exactly sixteen, and a seventeenth still throws", () => {
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
-    const link = { ...VIRTUAL_TOOL_REGISTRY[0]!, id: "read_link" };
-    VIRTUAL_TOOL_REGISTRY.push(link);
+    const link = { ...REGISTERED_TOOLS[0]!, id: "read_link" };
+    REGISTERED_TOOLS.push(link);
     try {
       const full = withTurnToolGates(base, true, true, true, true, true);
       expect(full.tools_offered).toHaveLength(16);
@@ -207,25 +208,25 @@ describe("MUSIC-GEN-03: music earns two conditional slots within the sixteen-too
       expect(full.tools_offered).not.toContain("make_sound");
       // show_images now gives way in the no-clip order (a full media turn must not throw), so a one-over cap sheds it; two over still fails explicitly.
       expect(() => withTurnToolGates({ ...base, max_tools: 14 }, true, true, true, true, true)).toThrow(/exceeds the model cap/);
-    } finally { VIRTUAL_TOOL_REGISTRY.pop(); }
+    } finally { REGISTERED_TOOLS.pop(); }
   });
   test("VIDEO-CHAT-01: edit_video needs the video gate and a clip; past sixteen the music set shrinks first and the video set stays", () => {
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
     expect(withTurnToolGates(base, true, true, false, true, true, false, false, true).tools_offered).not.toContain("edit_video");
     expect(withTurnToolGates(base, true, true, true, true, true, false, false, false).tools_offered).not.toContain("edit_video");
-    const link = { ...VIRTUAL_TOOL_REGISTRY[0]!, id: "read_link" };
-    VIRTUAL_TOOL_REGISTRY.push(link);
+    const link = { ...REGISTERED_TOOLS[0]!, id: "read_link" };
+    REGISTERED_TOOLS.push(link);
     try {
       const full = withTurnToolGates(base, true, true, true, true, true, false, false, true).tools_offered;
       expect(full.length).toBeLessThanOrEqual(16);
       expect(full).toEqual(expect.arrayContaining(["generate_video", "edit_video", "generate_music", "read_link"]));
       expect(full).toContain("edit_music");
-    } finally { VIRTUAL_TOOL_REGISTRY.pop(); }
+    } finally { REGISTERED_TOOLS.pop(); }
   });
   test("FILM-04: make_film counts in the video set and music shrinks first at the cap", () => {
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
-    const link = { ...VIRTUAL_TOOL_REGISTRY[0]!, id: "read_link" };
-    VIRTUAL_TOOL_REGISTRY.push(link);
+    const link = { ...REGISTERED_TOOLS[0]!, id: "read_link" };
+    REGISTERED_TOOLS.push(link);
     try {
       const full = withTurnToolGates(base, true, true, true, true, true, false, false, true, null, false, false, false, true).tools_offered;
       expect(full).toContain("make_film");
@@ -234,6 +235,6 @@ describe("MUSIC-GEN-03: music earns two conditional slots within the sixteen-too
       expect(full).toContain("read_link");
       expect(full).not.toContain("make_sound");
       expect(full.length).toBeLessThanOrEqual(16);
-    } finally { VIRTUAL_TOOL_REGISTRY.pop(); }
+    } finally { REGISTERED_TOOLS.pop(); }
   });
 });
