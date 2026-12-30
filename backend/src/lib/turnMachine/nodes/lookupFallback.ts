@@ -10,6 +10,7 @@
 import type { ToolExecutionOutcome } from "../contract";
 import type { FailureKind } from "@/lib/turnContext";
 import type { SurfaceClass } from "@/lib/surfaceClass";
+import { RESUMED_ASK_CALL_PREFIX } from "@/lib/askForm";
 import type { LlmMessage, ToolCall, ToolSpec } from "@/lib/llm";
 import { quoteForPrompt } from "@/lib/composer";
 import { loadManifestOnly } from "@/lib/plugins";
@@ -47,6 +48,22 @@ export function lookupMissed(outcome: ToolExecutionOutcome): boolean {
   if (!EMPTY_LOOKUP_MISS_PACKAGES.has(outcome.packageId)) return false;
   const result = outcome.result;
   return !usableReply(outcome) && result?.data === undefined && !sayFields(outcome);
+}
+
+/** A write the person confirmed that then failed. It is not a lookup: there is nothing to answer from memory. A confirmed web
+ * search is the one confirmed call that is a read. */
+export function actionFailed(outcome: ToolExecutionOutcome): boolean {
+  return outcome.status === "failed" && outcome.packageId !== "websearch"
+    && (outcome.callId.startsWith("resumed:") || outcome.callId.startsWith(RESUMED_ASK_CALL_PREFIX));
+}
+
+/** The answering round's instruction when the confirmed action failed. */
+export function actionFailedInstruction(surfaceClass: SurfaceClass): string {
+  const lengthClause = surfaceClass === "written" ? "briefly" : "in one or two sentences";
+  return (
+    `The action I just confirmed was not done: nothing was saved, changed or sent. Tell me that ${lengthClause}, in your own words and in your usual voice, ` +
+    "and ask me for whatever detail is missing, such as the time. Never say or imply that it is done."
+  );
 }
 
 /** The kind the model is told: `lookupFailureKind`, except a search the filter emptied reads `nothing_suitable`. */

@@ -64,7 +64,7 @@ import { pickStatusPhrase } from "@/lib/statusPhrases";
 import { contextToMessages, bareMessages, continuationMessages, accountFollowUpMessage } from "../messages";
 import { promptLimitLine } from "@/lib/failureCopy";
 import { thinkingModeFor } from "@/lib/modelCatalog";
-import { lookupMissed, lookupMissKind, lookupMissedClause, lookupMissedInstruction, markRetryMessage, recoveredRetry, retryInstruction, retryTools, isRepeatOfFailed } from "./lookupFallback";
+import { actionFailed, actionFailedInstruction, lookupMissed, lookupMissKind, lookupMissedClause, lookupMissedInstruction, markRetryMessage, recoveredRetry, retryInstruction, retryTools, isRepeatOfFailed } from "./lookupFallback";
 import type { Node, TurnState, NodeOutcome } from "../contract";
 import type { StreamGate } from "./outputGate";
 import { pictureFailureWords, picturesNotReadNote } from "@/lib/chatImageNote";
@@ -1275,9 +1275,12 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     // SEARCH-ANSWER-01: when the one retry round produced results, the retry's
     // own instruction and the first round's misses are history, not news.
     const recovered = phrasedOutcomes.length > 0 ? recoveredRetry(state.messages) : null;
-    const missedKinds = state.outcomes.slice(recovered?.outcomesBefore ?? 0).filter(lookupMissed).map(lookupMissKind);
+    const missed = state.outcomes.slice(recovered?.outcomesBefore ?? 0).filter(lookupMissed);
+    const missedKinds = missed.map(lookupMissKind);
     const answering =
-      phrasedOutcomes.length === 0
+      phrasedOutcomes.length === 0 && missed.length > 0 && missed.every(actionFailed)
+        ? actionFailedInstruction(promptSurfaceClass)
+        : phrasedOutcomes.length === 0
         ? `${lookupMissedInstruction(promptSurfaceClass, input.utterance, missedKinds)}${researching ? ` ${NO_WEB_RESULTS_CLAUSE}` : ""}`
         : missedKinds.length > 0
           ? `${phrasing}${lookupMissedClause(missedKinds)}`
