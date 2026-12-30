@@ -29,7 +29,7 @@ test("phone: two lines (title with chevron, muted line), a back control, at most
   const view = show({ ...base, codingSessionId: "s1", phoneSubline: "Codex · clover-site · Needs you" });
   const title = await view.findByRole("button", { name: "Fix the broken footer links" });
   expect(title.textContent).toContain("Fix the broken footer links");
-  expect(view.getByText("Codex · clover-site · Needs you")).toBeTruthy();
+  expect(view.getByText("Sprout · Codex · clover-site · Needs you")).toBeTruthy();
   const header = view.container.querySelector("header")!;
   const buttons = [...header.querySelectorAll("button, a")];
   for (const control of buttons) expect((control.getAttribute("aria-label") ?? control.textContent ?? "").trim().length).toBeGreaterThan(0);
@@ -88,7 +88,7 @@ test("phone: while the title is pending there is no chevron and no sub-line, the
   pending.unmount();
   const settled = show({ ...base, title: "Sort the notes newest first", codingSessionId: "s1", phoneSubline: "Local coder · Needs you" });
   await settled.findByRole("button", { name: "Sort the notes newest first" });
-  expect(settled.getByText("Local coder · Needs you")).toBeTruthy();
+  expect(settled.getByText("Sprout · Local coder · Needs you")).toBeTruthy();
 });
 
 // A child profile's ease preset (larger text, large targets) makes the three round buttons about 54px and the avatar 65px, so the row needs about 426px at a 321px column.
@@ -115,4 +115,10 @@ test("tablet width, New chat screen: the header has no New chat title", async ()
   await view.findByRole("banner").catch(() => null);
   expect(view.container.querySelector("header")).not.toBeNull();
   expect(view.container.querySelector("header")!.textContent).not.toContain("New chat");
+});
+
+test("phone, a coding chat: the second line names the companion before the worker, project and state (M4)", async () => {
+  const view = show({ ...base, codingSessionId: "s1", phoneSubline: "Codex · clover-site · Needs you" });
+  const line = await view.findByText(/Codex · clover-site · Needs you/);
+  expect(line.textContent).toBe("Sprout · Codex · clover-site · Needs you");
 });
