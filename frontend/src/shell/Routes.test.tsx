@@ -1,5 +1,5 @@
 import { isWorkspacePaneOpen, requestOpenWorkspacePane } from "@/shell/workspacePaneSignal";
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, test, beforeEach } from "bun:test";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes as RouterRoutes, Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -930,6 +930,9 @@ describe("reminder aliases", () => {
 });
 
 describe("coding chat right pane", () => {
+  let narrowWidth = 0;
+  beforeEach(() => { narrowWidth = window.innerWidth; window.innerWidth = 1440; });
+  afterEach(() => { window.innerWidth = narrowWidth; });
   const codeView = { session: { id: "csess-1", title: "t", mode: "ask", state: "idle", repo: { kind: "none", base_branch: "main", work_branch: "b" }, changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-25T00:00:00Z" }, requests: [], queued_messages: [], terminal_allowed: false, coding_notice: null, waiting: null };
   async function renderShell(settings: Array<{ key: string; value: unknown }>, workspace: string | null) {
     const originalFetch = globalThis.fetch;
@@ -1003,10 +1006,10 @@ describe("coding chat right pane", () => {
   });
 });
 
-describe("coding pane below 1024 wide", () => {
+describe("coding pane without room for a column", () => {
   test("starts closed and opens as an overlay sheet with a close button; the thread keeps its width", async () => {
     const width = window.innerWidth;
-    window.innerWidth = 800;
+    window.innerWidth = 1280;
     const originalFetch = globalThis.fetch;
     window.localStorage.removeItem("maipai.coding.pane");
     globalThis.fetch = mock((input: RequestInfo | URL) => {

@@ -625,8 +625,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // a strip of its own beside the thread; a phone gets the same pane as a full-screen sheet (closed until asked for). Closing it is the person's choice and sticks for the next one.
   const codingChat = Boolean(chatWorkspace.sessionId);
   const codingSessionId = codingChat ? chatWorkspace.sessionId : null;
-  // Below 1024 wide there is no room for a column beside the thread: the pane starts closed and opens as a sheet over it (never remembered as the desktop choice).
-  const narrowScreen = useBreakpoint().under(1024);
+  // Below this width a column beside the thread would crush the reading column (rail, history, a 25rem pane and a readable thread need about 1360): the pane starts closed and opens as a sheet over it (never remembered as the desktop choice).
+  const narrowScreen = useBreakpoint().under(1360);
   const [desktopOpen, setDesktopOpen] = useState(() => recalledCodingPane() !== "closed");
   const [sheetOpen, setSheetOpen] = useState(false);
   const codingOpen = narrowScreen ? sheetOpen : desktopOpen;
