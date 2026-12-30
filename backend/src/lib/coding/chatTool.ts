@@ -19,43 +19,11 @@ import { readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 
-export const CODE_TOOL_ID = "code";
-export const CODE_ACTIONS = ["places", "start", "status", "read", "send", "stop", "measure", "fix", "verify", "note"] as const;
-export type CodeAction = (typeof CODE_ACTIONS)[number];
+import { CODE_ARGS_SCHEMA, CODE_TOOL_ID, type CodeAction } from "./toolSpec";
+export { CODE_ACTIONS, CODE_TOOL_ID, codeToolSpec, type CodeAction } from "./toolSpec";
 
-const ARGS_SCHEMA = {
-  type: "object",
-  required: ["action"],
-  properties: {
-    action: { type: "string", enum: [...CODE_ACTIONS] },
-    session_id: { type: "string", description: "The session, for status, read, send and stop." },
-    task: { type: "string", maxLength: 4000, description: "What the coding agent should do (start), or the person's next instruction (send)." },
-    place: { type: "string", description: "A place id from `places` (start). Leave out for this hub." },
-    folder: { type: "string", maxLength: 100, description: "A folder name a computer offers (start on a computer)." },
-    mode: { type: "string", enum: ["plan", "ask"], description: "plan only reads and plans; ask asks before each change (start)." },
-    text: { type: "string", maxLength: 4000, description: "Ledger item text." },
-    evidence: { type: "string", maxLength: 2000, description: "Evidence for a verify entry." },
-    fixes: { type: "array", items: { type: "integer", minimum: 1 }, description: "Fix entry numbers this verify checks." },
-  },
-  additionalProperties: false,
-};
-const validate = new Ajv2020({ strict: false }).compile(ARGS_SCHEMA);
+const validate = new Ajv2020({ strict: false }).compile(CODE_ARGS_SCHEMA);
 export const validCodeArgs = (args: unknown): boolean => validate(args);
-
-export function codeToolSpec(attached = false): ToolSpec {
-  const actions = attached ? CODE_ACTIONS.filter((action) => action !== "places") : CODE_ACTIONS;
-  const schema = attached ? { type: "object", required: ["action"], properties: {
-    action: { type: "string", enum: [...actions] },
-    session_id: { type: "string", description: "Ignored in this attached workspace chat; actions use the attached session." },
-    task: ARGS_SCHEMA.properties.task,
-    mode: ARGS_SCHEMA.properties.mode,
-  }, additionalProperties: false } : ARGS_SCHEMA;
-  return {
-    id: CODE_TOOL_ID,
-    description: "Work in this chat's attached coding workspace. start: request starting work (the person confirms on a card). status: session status. read: the agent's last reply and plan. send: pass the person's next instruction. stop: stop the session. You cannot approve, answer or apply: those are buttons the person presses.",
-    args: schema,
-  };
-}
 
 export interface CodeOfferInput { actor: PersonRow; band: AgeBand; surface: string; surfaceClass: string; spoken: boolean; bare: boolean; temporary: boolean; attachedSessionId?: string | null }
 

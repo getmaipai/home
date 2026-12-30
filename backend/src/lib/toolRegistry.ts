@@ -15,13 +15,13 @@ import { runtimeFormatCheck, writingFormatForArgs, writingFormatToolSpec } from 
 import { mayUse } from "@/lib/filter/pass";
 import { houseToolSpec } from "@/lib/house/tool";
 import { audienceBand } from "@/lib/audience";
-import { mealieToolSpec } from "@/lib/mealie/tool";
+import { mealieToolSpec } from "@/lib/mealie/spec";
 import { mailToolSpec } from "@/lib/accounts/mailTool";
 import { listAccounts } from "@/lib/accounts/store";
 import { mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { browserToolSpec } from "@/lib/stack/browserTool";
-import { codeToolSpec } from "@/lib/coding/chatTool";
+import { codeToolSpec } from "@/lib/coding/toolSpec";
 import { householdToolFor } from "@/lib/household";
 import { assistantToolSpec } from "@/lib/assistant/tool";
 import { guidedStepToolSpec } from "@/lib/guidedSessionTool";

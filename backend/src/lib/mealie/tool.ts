@@ -9,13 +9,13 @@ import { addItem, findOrCreateStandingList } from "@/lib/lists";
 import { recordUndo, type UndoInverse } from "@/lib/toolUndo";
 import { MEALIE_TOOL_ID } from "./ids";
 export { MEALIE_TOOL_ID } from "./ids";
-export const MEALIE_ACTIONS = ["plan", "recipes", "add_to_list"] as const;
+import { MEALIE_ACTIONS } from "./spec";
+export { MEALIE_ACTIONS, mealieToolSpec } from "./spec";
 export const MEALIE_ITEMS_MAX = 50;
 const Args = z.object({ action: z.enum(MEALIE_ACTIONS), query: z.string().trim().min(1).max(200).optional(), items: z.array(z.string().trim().min(1).max(500)).max(MEALIE_ITEMS_MAX).optional() }).strict();
 export type MealieDeps = { instances?: () => ConnectorInstance[]; fetch?: (instance: ConnectorInstance, action: "plan" | "recipes", value?: string) => Promise<MealieResult>; ingredients?: (instance: ConnectorInstance, slug: string) => Promise<MealieResult> };
 export function visibleMealieInstances(): ConnectorInstance[] { return listInstances("mealie"); }
 export function mealieAllowed(input: { actor: Pick<PersonRow,"role">; band: string; surface?: string; surfaceClass: string; spoken: boolean; bare: boolean }): boolean { return isAdultBand(input.band) && ["owner","admin","adult"].includes(input.actor.role) && !input.bare && !input.spoken && input.surfaceClass === "written" && input.surface !== "robot" && visibleMealieInstances().length > 0; }
-export function mealieToolSpec(): ToolSpec { return { id: MEALIE_TOOL_ID, description: "Read this week's meal plan or search household recipes. Use plan for the schedule, recipes with a search query, or add_to_list to put ingredients on the shopping list (query is one recipe's name; leave it out for this week's plan).", args: { type: "object", required: ["action"], properties: { action: { type: "string", enum: [...MEALIE_ACTIONS] }, query: { type: "string", maxLength: 200 } }, additionalProperties: false } }; }
 const failureLine = (kind: "not_configured" | "unreachable" | "unauthorized" | "bad_response") => kind === "unauthorized" ? "Mealie could not sign in. Check the token." : kind === "unreachable" ? "Home could not reach it. Check that it is on and the address is right." : "Mealie did not return a usable response.";
 
 /** The ingredient lines an add_to_list would write, read before the person is asked so the card names exactly them. */
