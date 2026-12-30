@@ -88,7 +88,8 @@ beforeEach(() => {
   registerBedtimeStoryFixture();
 });
 
-afterEach(() => __resetRunnerForTests());
+// Project types are process-wide: left registered, a later file's turn is offered start_project and other tools give way.
+afterEach(() => { __resetRunnerForTests(); __resetProjectTypesForTests(); });
 
 function person(displayName: string, role: "owner" | "adult" | "child" = "adult"): PersonRow {
   // A real generated id (newPersonId(), not a hand-rolled "person-sage"):

@@ -4207,6 +4207,11 @@ describe("turnNext.ts: THIN-0J, server-side speech text for spoken turns on the 
 // plan line, memory-judge eligibility, the wire `signal` event and spoken-cue
 // suppression) and no longer has a search job. One test per job, plus a scan
 // that nothing in the machine's tool path reads the signal's target or act.
+// A stream left unread stays alive after its test and calls the next test's model stub.
+async function finishStream(result: { tokens: AsyncIterable<unknown> }): Promise<void> {
+  for await (const _chunk of result.tokens) { /* only the end matters */ }
+}
+
 describe("turnNext.ts: THIN-2C, the turn signal keeps its four jobs and has no search job", () => {
   test("plan line: a spoken question's prompt carries the plan line naming the act", async () => {
     let request: ChatCompletionRequest | undefined;
@@ -4238,6 +4243,7 @@ describe("turnNext.ts: THIN-2C, the turn signal keeps its four jobs and has no s
       if (!result.ok || result.kind !== "stream") throw new Error("expected a stream result");
       expect(result.signal.primary_act).toBe("question");
       expect(result.signal.target).toBe("world");
+      await finishStream(result);
     });
   });
 
@@ -4246,11 +4252,13 @@ describe("turnNext.ts: THIN-2C, the turn signal keeps its four jobs and has no s
       const blame = await runTurnNextStream(people.owner, "chat", "no, you're wrong about that", { spoken: true });
       if (!blame.ok || blame.kind !== "stream") throw new Error("expected a stream result");
       expect(blame.cueSuppressed).toBe(true);
+      await finishStream(blame);
     });
     await withStub({ reply: () => "Paris." }, async () => {
       const plain = await runTurnNextStream(people.owner, "chat", "what is the capital of france", { spoken: true });
       if (!plain.ok || plain.kind !== "stream") throw new Error("expected a stream result");
       expect(plain.cueSuppressed).toBe(false);
+      await finishStream(plain);
     });
   });
 
