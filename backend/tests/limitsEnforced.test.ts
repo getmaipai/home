@@ -1,6 +1,9 @@
 // A limit an admin turns on for a person has to hold where media is served, not only where it is stored.
 // "Approved media only" (media.allowlist_only) is read by lib/media/access.ts, which every media read goes through.
 import { beforeEach, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { ALLOWANCE_CATEGORIES, allowanceKeyFor } from "@/settings/allowanceKeys";
 import { db } from "@/db";
 import { mediaItems, mediaSources, people } from "@/db/schema";
 import type { PersonRow } from "@/types";
@@ -45,5 +48,18 @@ test("an admin who turns on approved media only hides an unnamed feed from that 
   for (const who of [teen, adult]) {
     expect(setValue(admin, `person:${who.id}`, "media.allowlist_only", true).ok).toBe(true);
     expect(sees(who)).toEqual({ source: false, item: false, inApp: false });
+  }
+});
+
+// Every limit control a person's Limits tab draws is read by something; one that is not is left off the screen.
+test("each daily-minutes limit is either read by enforcement or not drawn", () => {
+  const src = resolve(import.meta.dir, "../src");
+  const hidden = readFileSync(resolve(import.meta.dir, "../../frontend/src/shell/pages/settings/personLimits.ts"), "utf8");
+  const files = [...new Bun.Glob("**/*.ts").scanSync(src)].filter((file) => file !== "lib/allowance.ts");
+  const readers = files.map((file) => readFileSync(resolve(src, file), "utf8")).join("\n");
+  for (const category of ALLOWANCE_CATEGORIES) {
+    const read = new RegExp(`dailyMinutesAllowed\\([^)]*"${category}"\\)`).test(readers);
+    const drawn = !hidden.includes(`"${allowanceKeyFor(category)}"`);
+    expect({ category, drawn }).toEqual({ category, drawn: read });
   }
 });

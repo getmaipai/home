@@ -1083,6 +1083,8 @@ From [settings-redesign-2026-12-26.md](design/settings-redesign-2026-12-26.md). 
 - [x] **SETTINGS-RD-08: at most 10 rows, advanced as a detail page** (M, `commons` kit then Home). Replace the in-page "Show advanced" folds, Landed 2026-12-27 (a0bc1ab).
   split the pages the row check still lists, and give the kit's phone back link the section's name.
 
+- [ ] **ALLOWANCE-METER-01: measure time in non-media packages** (M, 2026-12-29). The Family, Fun, Health, Home, Info, Learning, Robot body and Utilities daily-minutes limits are kept but not drawn (`UNMETERED_LIMIT_KEYS`), because only Media time is measured. Done when a category's time is measured, its limit is enforced for a child, and it is taken off the hidden list (`backend/tests/limitsEnforced.test.ts` holds the two together).
+
 ## Settings information architecture (owner, 2026-10-18; queued after music, first in the queue)
 
 From [settings-ia-2026-10-18.md](design/settings-ia-2026-10-18.md). Jesse tested v0.2.17: "You are putting household settings on the user settings page" and "there are so many and it's hard to clearly navigate: it's very overwhelming." Priority: Jesse called the current page overwhelming, so these are the first rows after MUSIC. Audit: 219 keys (122 household, 90 person, 7 device), Home settings is 15 one-item groups, Engines and AI is 35 keys plus 7 panels in 4,582 px; both sides are headed "Settings". Target: 9 household pages, 7 personal pages, at most 10 visible settings per page, a Find a setting box, Recommended, New, Changed and install states inline. Kit parts only (rule 9); one RULES.md S4 sentence needs Jesse; reset-to-default needs his answer (SETTINGS-LOOK-01 says remove it).

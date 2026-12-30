@@ -77,14 +77,14 @@ A look that no existing part reaches is a `commons` prop first (RULES rule 9).
 
 These were read from code and not reproduced. None is changed here.
 
-1. `media.allowlist_only` is shown but never read; `backend/src/lib/media/appHost.ts:136` decides by role alone.
-2. Eight of the nine daily-minutes limits have no reader; `backend/src/lib/allowance.ts:16` is only asked about Media.
+1. Settled: `media.allowlist_only` is enforced (`backend/src/lib/media/access.ts:23`, tested in `backend/tests/limitsEnforced.test.ts`). `appHost.ts:136` adds a stricter role rule on top.
+2. Settled: eight of the nine daily-minutes limits have no reader, so they are hidden until metered (ALLOWANCE-METER-01). Keys and stored values stay.
 3. No reader in Home for `coding.person.network_hosts`, `git_hosts` and `sandbox_size`. The Stack may enforce them.
 4. Safe search, page cleaning, photo uploads, pictures in answers and the robot switches have no screen a parent can use for a child.
 5. Limits and Topics show for a child only (`frontend/src/shell/pages/PersonProfilePage.tsx:42`).
 6. Any adult, not only an owner or admin, can decide an ask (`backend/src/routes/approvals.ts:61`). This may be intended.
 
-The build must not show a control that does nothing: gaps 1 to 3 are fixed or the control is left out.
+The build must not show a control that does nothing: gap 3 is fixed or the control is left out.
 
 ## Inventory
 
@@ -107,10 +107,10 @@ Every control that limits a person on 2026-12-29, read from code. "No reader fou
 | access.notes | backend/src/settings/accessKeys.ts:47 | Profile page > Limits tab (child only); no screen for teen/adult | child off, teen off, adult on; UI also requires adult | May use notes | - |
 | access.reply_alerts | backend/src/settings/accessKeys.ts:46 | Profile page > Limits tab (child only); no screen for teen/adult | child off, teen off, adult on | May get mail reply alerts | mail.reply_alerts |
 | allowance.media.daily_minutes | spec `keys.json`:87 | Profile page > Limits tab (child only); budget page Advanced > Media minutes | all; refuses child/teen only; adult advisory; guardian-set for minors | Daily media watch minutes (0 = none) | media.budget extend API |
-| allowance.{family,fun,health,home,info,learning,robot_body,utilities}.daily_minutes | spec `keys.json`:3 | Profile page > Limits tab (child only) | any | Daily minutes per package category; NO READER FOUND | allowance.media.daily_minutes |
+| allowance.{family,fun,health,home,info,learning,robot_body,utilities}.daily_minutes | spec `keys.json`:3 | no screen: hidden until metered | any | Daily minutes per package category; no reader | allowance.media.daily_minutes |
 | POST /api/media/budget/{personId}/extend (media_watch_days.extendedMin) | backend/src/routes/media.ts:392 | no screen (no frontend caller found) | owner/admin | Adds media minutes for today | allowance.media.daily_minutes |
 | media.budget.exempt_bedtime_audio | backend/src/settings/mediaKeys.ts:4 | Settings > Advanced > Media minutes | household | Audio does not count against media minutes | - |
-| media.allowlist_only | backend/src/settings/mediaKeys.ts:3 | Profile page > Limits tab (child only) | child true, teen/adult false; NOT READ by enforcement | Approved media only | allowlistOnly() role rule |
+| media.allowlist_only | backend/src/settings/mediaKeys.ts:3 | Profile page > Limits tab (child only) | child true, teen/adult false; enforced on media reads | Approved media only | allowlistOnly() role rule |
 | media_sources.visible_to / allowlistOnly() | backend/src/lib/media/appHost.ts:136 | no screen found (unverified) | child and guest | Child sees library plus followed channels only | media.allowlist_only |
 | person.chat_quiet.enabled | backend/src/settings/childRestKeys.ts:7 | Person access page (People > name) > Quiet time and study | child, teen (and guest with minor controls); admin sets; hidden from them | Closes chat during hours | person.quiet_hours.* (notifications); chat.paused |
 | person.chat_quiet.from | backend/src/settings/childRestKeys.ts:8 | Person access page (People > name) > Quiet time and study | child, teen (and guest with minor controls); admin sets; hidden from them | Quiet time start | person.quiet_hours.* (notifications); chat.paused |

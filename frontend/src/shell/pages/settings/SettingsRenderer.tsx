@@ -11,6 +11,7 @@ import { api, ApiError, type ResolvedSetting } from "@/lib/api";
 import type { KitSettingsKey } from "@/shell/pages/settings/settingsViewer";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { errorLine } from "@/lib/hubReachability";
+import { UNMETERED_LIMIT_KEYS } from "@/shell/pages/settings/personLimits";
 
 interface SettingsRendererProps {
   scope: "household" | "person" | "device";
@@ -214,7 +215,7 @@ export function SettingsRenderer({ scope, scopeValue, only, includeKeys, titleOv
             const eligible = (item: (typeof group.basic)[number]) =>
               (item.def.key !== "companions.allowed" || settingKey === "companions.allowed")
               && (companionsVisible || item.def.key !== "persona.active_id");
-            const kept = (item: (typeof group.basic)[number]) => !excludeKeyPrefixes?.some((prefix) => item.def.key.startsWith(prefix));
+            const kept = (item: (typeof group.basic)[number]) => !UNMETERED_LIMIT_KEYS.includes(item.def.key) && !excludeKeyPrefixes?.some((prefix) => item.def.key.startsWith(prefix));
             const basic = group.basic.filter(eligible).filter(kept);
             const advanced = group.advanced.filter(eligible).filter(kept);
             return includeKeys ? { ...group, basic: basic.filter((item) => includeKeys.includes(item.def.key)), advanced: advanced.filter((item) => includeKeys.includes(item.def.key)) } : { ...group, basic, advanced };
