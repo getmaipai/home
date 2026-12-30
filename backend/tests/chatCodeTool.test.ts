@@ -12,7 +12,8 @@ import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { useDefaultScriptedStack } from "./stackFixture";
 import { createBenchPeople, insertBenchPerson, startRecordingProxy, type BenchPeople } from "../scripts/bench/conversationRunner";
 import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import { setOutsideCredentialCheck, setOutsideFenceCheck, __resetOutsideForTests } from "@/lib/codingOutside";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { getPendingAsk, listConversationTurns } from "@/lib/conversationHistory";
 import { getConversationTaint, markConversationTaint } from "@/lib/accounts/taintConversation";
@@ -138,6 +139,22 @@ describe("start (slice 2)", () => {
     await tap(parked).catch(() => undefined);
     setHouseholdSettingValue("coding.enabled", true);
     expect(listCodingSessions(people.owner)).toEqual([]);
+  });
+});
+
+describe("choosing the agent (PREP-40)", () => {
+  test("a start that names codex says so on the card and, after the tap, starts a Codex session", async () => {
+    setValue(people.owner, `person:${people.owner.id}`, "coding.person.outside_workers", ["codex"]);
+    setOutsideCredentialCheck(() => true);
+    setOutsideFenceCheck(() => null);
+    try {
+      expect(validCodeArgs({ ...START, agent: "codex" })).toBe(true);
+      expect(validCodeArgs({ ...START, agent: "somebody" })).toBe(false);
+      const parked = await turn({ ...START, agent: "codex" }, "have codex fix the thermostat bug");
+      expect(parked.reply.text).toContain("Codex");
+      await tap(parked);
+      expect(listCodingSessions(people.owner).map((s) => s.agent_kind)).toEqual(["codex"]);
+    } finally { __resetOutsideForTests(); }
   });
 });
 

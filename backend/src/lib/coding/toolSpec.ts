@@ -15,6 +15,7 @@ export const CODE_ARGS_SCHEMA = {
     place: { type: "string", description: "A place id from `places` (start). Leave out for this hub." },
     folder: { type: "string", maxLength: 100, description: "A folder name a computer offers (start on a computer)." },
     mode: { type: "string", enum: ["plan", "ask"], description: "plan only reads and plans; ask asks before each change (start)." },
+    agent: { type: "string", enum: ["local", "codex", "claude-code"], description: "Which coding agent does the work (start). Leave out for the local coder; use codex or claude-code only when the person names it." },
     text: { type: "string", maxLength: 4000, description: "Ledger item text." },
     evidence: { type: "string", maxLength: 2000, description: "Evidence for a verify entry." },
     fixes: { type: "array", items: { type: "integer", minimum: 1 }, description: "Fix entry numbers this verify checks." },

@@ -40,7 +40,7 @@ export function codeAllowed(input: CodeOfferInput): boolean {
   return true;
 }
 
-type Args = { action: CodeAction; session_id?: string; task?: string; place?: string; folder?: string; mode?: "plan" | "ask"; text?: string; evidence?: string; fixes?: number[] };
+type Args = { action: CodeAction; session_id?: string; task?: string; place?: string; folder?: string; mode?: "plan" | "ask"; agent?: "local" | "codex" | "claude-code"; text?: string; evidence?: string; fixes?: number[] };
 
 const titleFor = (task: string): string => task.trim().split("\n")[0]!.slice(0, 80) || "Coding task";
 
@@ -68,7 +68,8 @@ export function codeAskPrompt(actor: PersonRow, args: Record<string, unknown>): 
   const place = placeFor(actor, a);
   if ("error" in place) return null;
   const where = place.env.id === DEFAULT_CODING_ENVIRONMENT_ID ? `this hub's sandbox (${place.env.computer})` : `${place.env.name}${place.env.level ? ` (${place.env.level} access)` : ""}${place.folder ? `, folder ${place.folder}` : ""}`;
-  return `Start a coding session on ${where}, in ${a.mode === "plan" ? "Plan" : "Ask"} mode?\n\n${a.task.trim()}`;
+  const who = a.agent === "codex" ? "a Codex session" : a.agent === "claude-code" ? "a Claude Code session" : "a coding session";
+  return `Start ${who} on ${where}, in ${a.mode === "plan" ? "Plan" : "Ask"} mode?\n\n${a.task.trim()}`;
 }
 
 function placeLine(actor: PersonRow): string {
@@ -144,11 +145,15 @@ export async function runCodeTool(input: CodeToolInput): Promise<ToolExecutionOu
         if (!args.task?.trim()) return fail("Say what the coding agent should do.");
         const place = placeFor(actor, args);
         if ("error" in place) return fail(place.error!);
-        const readiness = await codingReadiness({ fresh: true });
-        if (!readiness.ready) return fail(readinessLineFor(readiness, isOwnerOrAdmin(actor)));
+        const outsideAgent = args.agent === "codex" || args.agent === "claude-code";
+        if (!outsideAgent) {
+          const readiness = await codingReadiness({ fresh: true });
+          if (!readiness.ready) return fail(readinessLineFor(readiness, isOwnerOrAdmin(actor)));
+        }
         const session = createCodingSession(actor, {
           title: titleFor(args.task), repo: { kind: "none", base_branch: "main", work_branch: `maipai/chat-${Date.now().toString(36)}` },
           environment_id: place.env.id, ...(place.folder ? { folder: place.folder } : {}), mode: args.mode ?? "ask",
+          ...(args.agent ? { worker: args.agent } : {}),
         });
         sendMessage(actor, session.id, args.task.trim());
         return ok(`Started the coding session "${session.title}".`, { codeSessionId: session.id });
