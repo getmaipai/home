@@ -39,6 +39,7 @@ import { computerPreview, computerUndo } from "@/lib/codingComputerHistory";
 import { runProjectTests, type TestRun } from "@/lib/codingTestStamp";
 import { branchNameFor, commitMessageFor, nextAction } from "@/lib/codingUnattended";
 import type { ExecChunk } from "@/lib/codingSandbox";
+import { noteGoal } from "@/lib/codingGoal";
 import { appendCodingMessage, hasUnansweredQuestion, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { agentVisibleLine, agentVisibleThread, isCompanionPart } from "@/lib/codingBoundary";
 import { compactionContextOf, readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
@@ -672,6 +673,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   // A retry runs the message already in the transcript again: it is not written twice.
   if (!opts.retry) saveAttachments(sessionId, "last", opts.attachments ?? []);
   if (!opts.retry) appendCodingMessage({ sessionId, personId: person.id, role: "user", parts: [{ type: "text", text: message }, ...(opts.attachments ?? []).map((a) => attachmentPart(a, session.worker))] });
+  if (!opts.retry) noteGoal(sessionId, person.id, message);
   const now = new Date().toISOString();
   updateSession(sessionId, { state: "queued", lastActivityAt: now, ...(opts.retry ? { lastOpenedAt: now } : {}) });
   log("turn_queued", turn, `tier=${turn.tier}`);

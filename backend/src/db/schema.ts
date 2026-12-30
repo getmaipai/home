@@ -317,6 +317,8 @@ export const codingSessions = sqliteTable("coding_sessions", {
   usage: text("usage", { mode: "json" }).$type<{ input_tokens: number; output_tokens: number }>().notNull(),
   changes: text("changes", { mode: "json" }).$type<{ files: number; additions: number; deletions: number }>().notNull(),
   tests: text("tests", { mode: "json" }).$type<{ exit: number; summary: string; command: string } | null>(),
+  /** PREP-31: spec coding-session.goal, written only by lib/codingGoal.ts. */
+  goal: text("goal", { mode: "json" }).$type<{ text: string; source: "title" | "first_message" | "generated"; at: string; about?: string }>(),
   /** PREP-29: spec coding-session.plan, written only by lib/codingPlan.ts. */
   plan: text("plan", { mode: "json" }).$type<{ rev: number; updated_at: string; hlc: string; source: "todo_tool" | "acp_plan"; tool_calls_since_update: number; items: { id: string; text: string; about?: string | null; group?: string | null; state: "pending" | "running" | "done" | "failed" | "skipped"; set_by: "agent" | "hub"; started_at: string | null; ended_at: string | null; assignee_session_id: string | null }[] }>(),
   createdAt: text("created_at").notNull(),

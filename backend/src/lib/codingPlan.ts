@@ -1,5 +1,6 @@
 // PREP-29: the coding session's plan record (spec coding-session.plan). This file is its only writer. A task's state is the
 // agent's claim; the hub changes it in one case, when nothing is running any more. Item text is redacted and never logged.
+import { goalAfterNewPlan } from "@/lib/codingGoal";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
@@ -44,6 +45,8 @@ export function acceptPlan(sessionId: string, entries: readonly PlanEntry[], sou
   }).slice(0, MAX_ITEMS);
   const plan: CodingPlanRecord = { rev: (row.plan?.rev ?? 0) + 1, updated_at: at, hlc: nextHlc(), source, tool_calls_since_update: 0, items };
   write(sessionId, plan);
+  // PREP-31: a plan that keeps none of the old items is a new piece of work, which may carry a new goal.
+  if (row.plan?.items.length && items.length && !items.some((item) => row.plan!.items.some((old) => old.id === item.id))) goalAfterNewPlan(sessionId);
   return plan;
 }
 

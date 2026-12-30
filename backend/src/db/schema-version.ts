@@ -57,7 +57,7 @@ import type { Database } from "bun:sqlite";
 // MONEY-01: money_budgets and money_expenses tables
 // CODE-08: coding_change_journal (written by triggers on coding_messages) and coding_commands (command ids)
 // PREP-29: coding_sessions.plan
-export const CURRENT_SCHEMA_VERSION = 253;
+export const CURRENT_SCHEMA_VERSION = 254;
 
 export class SchemaTooNewError extends Error {
   constructor(
