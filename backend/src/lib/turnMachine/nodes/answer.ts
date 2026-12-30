@@ -6,7 +6,7 @@ import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
 import { checkEffects, checkWriteClaims, EFFECTS } from "../effectClaim";
-import { confirmWrites } from "../writeConfirm";
+import { confirmWrites, markRepeatedReceipt } from "../writeConfirm";
 import { notificationLanguage } from "@/lib/i18nServer";
 import { resolveLocale } from "@/lib/locale";
 import { guardMemoryClaims, memoryClaimBacking } from "../memoryClaim";
@@ -343,6 +343,7 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       // A write is confirmed in code from its receipt; the judges above stay as the second net.
       const beforeConfirm = replyText;
       try { replyText = await confirmWrites(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge); } catch { /* leave the text as written */ }
+      replyText = markRepeatedReceipt(replyText, state.outcomes, earlierOutcomes);
       if (replyText !== beforeWriteCheck || replyText !== beforeConfirm) state.effectCheckedText = replyText;
       // MEM-06: "you told me" with nothing behind it is hedged by code; counts only go on the turn's rule hits.
       try {

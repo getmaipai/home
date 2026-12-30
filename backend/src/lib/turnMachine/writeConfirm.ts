@@ -25,6 +25,14 @@ function isWrite(outcome: ToolExecutionOutcome): boolean {
   return [...receiptEffects([outcome])].some((effect) => effect !== "code_ran");
 }
 
+/** A turn that ran no tool but answered with an earlier write's own receipt, word for word, did nothing: the model copied it from
+ * the conversation. The same text is kept, behind a line that says so. An exact match only, never a reading of the words. */
+export function markRepeatedReceipt(text: string, outcomes: readonly ToolExecutionOutcome[], earlier: readonly ToolExecutionOutcome[]): string {
+  const said = text.trim();
+  if (outcomes.length > 0 || !said || !earlier.some((outcome) => isWrite(outcome) && outcome.result?.reply?.text?.trim() === said)) return text;
+  return `I didn't do anything new just now. Earlier I told you: ${said}`;
+}
+
 /** Whether the model's text says anything beyond confirming the action; judged by meaning. Unknown counts as no. */
 async function saysMore(text: string, receipts: string, judge: ClaimJudge): Promise<boolean> {
   try {

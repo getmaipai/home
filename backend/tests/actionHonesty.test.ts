@@ -37,3 +37,15 @@ test("a confirmed action that fails is told to the model as not done, never as a
   expect(prompt).toContain("was not done");
   expect(prompt).not.toContain("from what you know");
 }, 60_000);
+
+test("a repeated request answered with the earlier receipt and no tool call says nothing new was set", async () => {
+  const request = `Remind ${people.child.displayName} to take out the bins in 5 minutes.`;
+  const asked = await say(request, { expression: "in 5 minutes take out the bins" });
+  const done = await say("yes", { conversationId: asked.value.conversation_id });
+  expect(jobs()).toHaveLength(1);
+  const receipt = done.value.reply.text;
+  const again = await say(request, { reply: receipt, conversationId: asked.value.conversation_id });
+  expect(jobs()).toHaveLength(1);
+  expect(again.value.reply.text).toStartWith("I didn't do anything new just now.");
+  expect(again.value.reply.text).toContain(receipt);
+}, 60_000);
