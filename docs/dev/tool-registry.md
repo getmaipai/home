@@ -37,4 +37,4 @@ For `registry` entries the policy node enforces `who`, `taint` and `check`. `acc
 
 ## Tools with a package too
 
-Calendar, code, house, mail, mealie, money, paperless and uptime also ship a package manifest, for pages and permissions; some repeat the offer row and arguments. The turn reads the registry; a test keeps the offer rows equal.
+Calendar, code, house, mail, mealie, money, paperless and uptime also ship a package manifest, for pages and permissions. The manifest is the one definition of their offer row and listed arguments: the entry takes both with `fromManifest`, so never write them in the registry. `toolOneDefinition.test.ts` fails if one does.

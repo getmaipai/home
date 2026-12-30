@@ -27,6 +27,12 @@
     "home"
   ],
   "min_role": "child",
+  "offer": { "mode": "conditional", "gate": "codeAllowed", "bench_row": "code-tool", "priority": 4 },
+  "args": {
+    "type": "object",
+    "required": ["action"],
+    "properties": { "action": { "type": "string" } }
+  },
   "consequential": false,
   "offline": "full",
   "config": [],

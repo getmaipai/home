@@ -28,6 +28,14 @@ import { guidedStepToolSpec } from "@/lib/guidedSessionTool";
 import { hasRunningGuided } from "@/lib/guidedSessionStore";
 import { notesToolsFor } from "@/lib/notes/tools";
 import { startProjectToolSpec } from "@/lib/projects/tool";
+import calendarManifest from "../../packages/calendar/manifest.json";
+import codeManifest from "../../packages/code/manifest.json";
+import houseManifest from "../../packages/house/manifest.json";
+import mailManifest from "../../packages/mail/manifest.json";
+import mealieManifest from "../../packages/mealie/manifest.json";
+import moneyManifest from "../../packages/money/manifest.json";
+import paperlessManifest from "../../packages/paperless/manifest.json";
+import uptimeManifest from "../../packages/uptime/manifest.json";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -75,6 +83,13 @@ export interface PolicyByBranch extends ToolRecord {
 
 export type RegisteredTool = PolicyByRecord | PolicyByBranch;
 
+/** A tool that ships a package: its offer and listed arguments are the manifest's own. The model is sent `turnSpec`, not this short listing. */
+function fromManifest(manifest: { id: string; offer: unknown; args: { required: string[]; properties: object } }, description: string): Pick<ToolRecord, "id" | "offer" | "spec"> {
+  const { required, properties } = manifest.args;
+  const listed = Object.fromEntries(required.map((name) => [name, { type: (properties as Record<string, { type: string }>)[name]!.type }]));
+  return { id: manifest.id, offer: manifest.offer as VirtualToolOffer, spec: () => ({ id: manifest.id, description, args: { type: "object", required, properties: listed } }) };
+}
+
 /** A household service tool (lib/household). Its real spec is read from the tool on an offered turn, never when this file loads (import cycle). */
 export function householdEntry(id: string, benchRow: string, undoable: { approval?: "confirm" } = {}): RegisteredTool {
   return {
@@ -121,19 +136,15 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // AGENT-SVC-01: read-only service status; a tainted run (search results or a page in view) never reaches a service.
   {
-    id: "uptime",
-    spec: () => ({ id: "uptime", description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    ...fromManifest(uptimeManifest, "Check whether the household's services are up."),
     turnSpec: (state) => (state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null),
-    offer: { mode: "conditional", gate: "uptimeAllowed", bench_row: "uptime-tool", priority: 4 },
     who: { roles: ["owner", "admin", "adult"], flag: "uptimeAllowed" },
     decides: "registry", access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
   },
   // Read-only search over household documents; a tainted run never reaches them.
   {
-    id: "paperless",
-    spec: () => ({ id: "paperless", description: "Search household documents or read one document.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    ...fromManifest(paperlessManifest, "Search household documents or read one document."),
     turnSpec: (state) => (state?.paperlessAllowed ? paperlessToolSpec() : null),
-    offer: { mode: "conditional", gate: "paperlessAllowed", bench_row: "paperless-tool", priority: 4 },
     who: { roles: ["owner", "admin", "adult"], flag: "paperlessAllowed" },
     decides: "registry", access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
   },
@@ -212,32 +223,26 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // Smart home control; sensitive items are adult only and ask first.
   {
-    id: "house",
-    spec: () => ({ id: "house", description: "Find or control permitted home devices.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    ...fromManifest(houseManifest, "Find or control permitted home devices."),
     turnSpec: (state) => (state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null),
-    offer: { mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 },
     who: { roles: "gate", flag: "houseAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
   },
   {
-    id: "mealie",
-    spec: () => ({ id: "mealie", description: "Read the meal plan or search household recipes.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    ...fromManifest(mealieManifest, "Read the meal plan or search household recipes."),
     turnSpec: (state) => (state?.mealieAllowed ? mealieToolSpec() : null),
-    offer: { mode: "conditional", gate: "mealieAllowed", bench_row: "mealie-tool", priority: 4 },
     who: { roles: "gate", flag: "mealieAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "none",
   },
   // MAIL-READ-01: the speaker's own linked mail accounts.
   {
-    id: "mail",
-    spec: () => ({ id: "mail", description: "Search and read the person's own mail.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    ...fromManifest(mailManifest, "Search and read the person's own mail."),
     turnSpec: (state) => {
       // MAIL-SEND-01b: draft and send join the schema only when this person has an active mail_send account; reads stay offered on mail_read alone.
       if (!state?.mailAllowed) return null;
       const owned = listAccounts(state.actor.id);
       return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")), canWho: owned.some((account) => account.status === "active" && account.verbs.includes("contacts_read")) });
     },
-    offer: { mode: "conditional", gate: "mailAllowed", bench_row: "mail-tool", priority: 4 },
     who: { roles: "gate", flag: "mailAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
     accountReads: ["search", "read", "who"], accountAsks: ["archive", "needs_action"],
@@ -253,10 +258,8 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // CAL-TOOL-01: the speaker's own linked calendar account.
   {
-    id: "calendar",
-    spec: () => ({ id: "calendar", description: "Read and edit the person's own calendar.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    ...fromManifest(calendarManifest, "Read and edit the person's own calendar."),
     turnSpec: (state) => (state?.calendarAllowed ? calendarToolSpec({ canWrite: listAccounts(state.actor.id).some((account) => account.verbs.includes("calendar_write") && account.status === "active"), calendars: [], familyFree: !state.pairedDevice && !state.deviceId }) : null),
-    offer: { mode: "conditional", gate: "calendarAllowed", bench_row: "calendar-tool", priority: 4 },
     who: { roles: "gate", flag: "calendarAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
     accountReads: ["list", "free"],
@@ -272,10 +275,8 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // PC-CHATCODE-01: coding agents from chat; the real spec comes from the tool on an offered turn.
   {
-    id: "code",
-    spec: () => ({ id: "code", description: "Coding agents: start, watch and stop coding sessions.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    ...fromManifest(codeManifest, "Coding agents: start, watch and stop coding sessions."),
     turnSpec: (state) => (state?.codeAllowed ? codeToolSpec(!!state.codeAttachedSessionId) : null),
-    offer: { mode: "conditional", gate: "codeAllowed", bench_row: "code-tool", priority: 4 },
     who: { roles: "gate", flag: "codeAllowed" },
     decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "none",
   },
@@ -286,7 +287,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   householdEntry("places", "places-tool"),
   householdEntry("printer", "printer-tool", { approval: "confirm" }),
   householdEntry("storage", "storage-tool"),
-  householdEntry("money", "money-tool", { approval: "confirm" }),
+  { ...householdEntry("money", moneyManifest.offer.bench_row, { approval: "confirm" }), ...fromManifest(moneyManifest, "money") },
   // CHAT-ASSIST-01: errands, scheduled tasks, price watches, screen handoff and permission rules; identified adults only.
   {
     id: "assistant",
