@@ -39,7 +39,7 @@ type Row = typeof codingSessions.$inferSelect;
 export const CodingSessionListed = CodingSession.extend({
   mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]),
   state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]),
-  tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable(),
+  tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string(), at: z.string().optional() }).nullable(),
   /** The session that started this one, or null for a top-level session. */
   parent_session_id: z.string().nullable(),
   /** Which agent runs it: local, codex, claude_code or claude_helper. */
@@ -61,7 +61,7 @@ export const CodingSessionListed = CodingSession.extend({
   /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
   reviews_waiting: z.number(),
 });
-const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string() }).nullable() });
+const CodingSessionHomeWire = CodingSession.extend({ mode: z.enum(["plan", "ask", "auto_edit", "unattended", "measure_first", "full_access"]), state: z.enum(["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "blocked", "archived"]), tests: z.object({ exit: z.number().int(), summary: z.string(), command: z.string(), at: z.string().optional() }).nullable() });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
 
