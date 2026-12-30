@@ -225,7 +225,7 @@ if (import.meta.main) {
     const watched = !process.stdout.isTTY;
     const child = Bun.spawn(["bun", join(import.meta.dir, "job.ts"), "run", "--type", "other", "--timeout", timeout, "--", ...cmd], { stdio: ["inherit", watched ? "pipe" : "inherit", watched ? "pipe" : "inherit"], env: { ...process.env, MAIPAI_CHECKOUT_ID: r.id } });
     let spoke = Date.now(), muted = false;
-    const forward = async (from: ReadableStream<Uint8Array>, to: NodeJS.WriteStream) => { for await (const chunk of from) { spoke = Date.now(); to.write(chunk); } };
+    const forward = async (from: ReadableStream<Uint8Array>, to: NodeJS.WriteStream) => { const reader = from.getReader(); for (let part = await reader.read(); !part.done; part = await reader.read()) { spoke = Date.now(); to.write(part.value); } };
     const drained = watched ? Promise.all([forward(child.stdout as ReadableStream<Uint8Array>, process.stdout), forward(child.stderr as ReadableStream<Uint8Array>, process.stderr)]) : Promise.resolve([]);
     const silentS = Number(process.env.MAIPAI_LEASE_SILENT_MIN || 30) * 60;
     // The work using CPU is a sign of life, unless it has printed nothing for too long; a quiet job that is still working calls `lease.sh beat <id>` itself.
