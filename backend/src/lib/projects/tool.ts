@@ -22,7 +22,6 @@ import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
 import { start as startProject } from "./runner";
-import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
@@ -63,7 +62,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   // AGENT-SVC-01: read-only service status over the household's Uptime Kuma instances; adults only (lib/uptime/tool.ts).
   fromRegistry("uptime"),
   fromRegistry("paperless"),
-  { id: MEALIE_TOOL_ID, offer: { mode: "conditional", gate: "mealieAllowed", bench_row: "mealie-tool", priority: 4 }, spec: () => ({ id: MEALIE_TOOL_ID, description: "Read the meal plan or search household recipes.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
+  fromRegistry("mealie"),
   // MAIL-READ-01: read-only search and read over the speaker's own linked mail accounts; allowed roles plus a linked account (lib/accounts/mailTool.ts).
   { id: MAIL_TOOL_ID, offer: { mode: "conditional", gate: "mailAllowed", bench_row: "mail-tool", priority: 4 }, spec: () => ({ id: MAIL_TOOL_ID, description: "Search and read the person's own mail.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   { id: MAIL_LISTS_TOOL_ID, offer: { mode: "conditional", gate: "mailListsAllowed", bench_row: "mail-lists-tool", priority: 4 }, spec: mailListsToolSpec },

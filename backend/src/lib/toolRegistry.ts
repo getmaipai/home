@@ -15,6 +15,7 @@ import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs, writi
 import { mayUse } from "@/lib/filter/pass";
 import { houseToolSpec } from "@/lib/house/tool";
 import { audienceBand } from "@/lib/audience";
+import { mealieToolSpec } from "@/lib/mealie/tool";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -171,6 +172,14 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     offer: { mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 },
     who: { roles: "gate", flag: "houseAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
+  },
+  {
+    id: "mealie",
+    spec: () => ({ id: "mealie", description: "Read the meal plan or search household recipes.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => (state?.mealieAllowed ? mealieToolSpec() : null),
+    offer: { mode: "conditional", gate: "mealieAllowed", bench_row: "mealie-tool", priority: 4 },
+    who: { roles: "gate", flag: "mealieAllowed" },
+    decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "none",
   },
 ];
 

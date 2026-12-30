@@ -29,7 +29,6 @@ import { loadManifestOnly } from "@/lib/plugins";
 import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
 import { MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { registeredTool } from "@/lib/toolRegistry";
-import { MEALIE_TOOL_ID, mealieToolSpec } from "@/lib/mealie/tool";
 import { MAIL_TOOL_ID, mailToolSpec } from "@/lib/accounts/mailTool";
 import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { CALENDAR_TOOL_ID, calendarToolSpec } from "@/lib/accounts/calendarTool";
@@ -203,7 +202,6 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   const registered = registeredTool(id);
   if (registered) return registered.turnSpec(state);
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
-  if (id === MEALIE_TOOL_ID) return state?.mealieAllowed ? mealieToolSpec() : null;
   if (id === CODE_TOOL_ID) return state?.codeAllowed ? codeToolSpec(!!state.codeAttachedSessionId) : null;
   if (id === ASSISTANT_TOOL_ID && !state?.assistantAllowed) return null;
   if (id === GUIDED_STEP_TOOL_ID) return state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null;
