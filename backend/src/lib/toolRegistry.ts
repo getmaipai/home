@@ -18,6 +18,7 @@ import { audienceBand } from "@/lib/audience";
 import { mealieToolSpec } from "@/lib/mealie/tool";
 import { mailToolSpec } from "@/lib/accounts/mailTool";
 import { listAccounts } from "@/lib/accounts/store";
+import { mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -197,6 +198,15 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     who: { roles: "gate", flag: "mailAllowed" },
     decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
     accountReads: ["search", "read", "who"], accountAsks: ["archive", "needs_action"],
+  },
+  {
+    id: "mail_lists",
+    spec: mailListsToolSpec,
+    turnSpec: (state) => (state?.mailListsAllowed ? mailListsToolSpec() : null),
+    offer: { mode: "conditional", gate: "mailListsAllowed", bench_row: "mail-lists-tool", priority: 4 },
+    who: { roles: "gate", flag: "mailListsAllowed" },
+    decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "self",
+    accountReads: ["senders", "vips", "rules_list"], accountAsks: ["unsubscribe"],
   },
 ];
 
