@@ -1,0 +1,1 @@
+ALTER TABLE `devices` ADD `reported_capabilities` text;

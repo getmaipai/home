@@ -29,7 +29,6 @@ describe("robot body clauses", () => {
     const robot = createDevice("robot", "Pip", me.id);
     mergeReportedCapabilities(robot.id, ["camera"]);
     mergeReportedCapabilities(robot.id, ["motion"]);
-    expect(getDeviceById(robot.id)?.capabilities).toContain(CAPABILITIES_REPORTED);
     expect(reportedCapabilitiesOf(robot.id)?.sort()).toEqual(["camera", "motion"].concat(getDeviceById(robot.id)!.capabilities.filter((c) => !["camera", "motion", CAPABILITIES_REPORTED].includes(c))).sort());
   });
   test("the options carry exactly the spec clauses for the reported names", () => {

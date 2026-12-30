@@ -1693,7 +1693,8 @@ export const devices = sqliteTable("devices", {
   area: text("area"),
   // Optional http/https address of the device's own server dashboard (lib/dashboardUrl.ts validates every write). Home-local: not in the spec device record.
   dashboardUrl: text("dashboard_url"),
-  capabilities: text("capabilities").notNull().default("[]"), // JSON string[]
+  capabilities: text("capabilities").notNull().default("[]"), // Pairing/admin grants, JSON string[]
+  reportedCapabilities: text("reported_capabilities"), // Untrusted body metadata; null until reported
   personId: text("person_id")
     .notNull()
     .references(() => people.id),

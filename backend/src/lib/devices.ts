@@ -32,6 +32,19 @@ export interface Device {
   hlc: string;
 }
 
+/** The grants plus what the body says about itself, for display and behavior only. Authorization reads grantedCapabilitiesOf().
+ * `no_vendor_login` and the legacy sentinel are never taken from a report. */
+function allCapabilities(row: { capabilities: string; reportedCapabilities?: string | null }): string[] {
+  const reported = (JSON.parse(row.reportedCapabilities ?? "[]") as string[]).filter((c) => c !== "no_vendor_login");
+  return [...new Set([...(JSON.parse(row.capabilities) as string[]), ...reported])].filter((c) => c !== CAPABILITIES_REPORTED);
+}
+
+/** (plan F5) What pairing and an admin approved: the only list that may authorize a route. A robot's own report never adds to it. */
+export function grantedCapabilitiesOf(id: string): string[] {
+  const row = db.select({ capabilities: devices.capabilities }).from(devices).where(eq(devices.id, id)).get();
+  return row ? (JSON.parse(row.capabilities) as string[]) : [];
+}
+
 function toDevice(row: typeof devices.$inferSelect): Device {
   return {
     id: row.id,
@@ -39,7 +52,7 @@ function toDevice(row: typeof devices.$inferSelect): Device {
     name: row.name,
     area: row.area,
     dashboardUrl: row.dashboardUrl,
-    capabilities: JSON.parse(row.capabilities) as string[],
+    capabilities: allCapabilities(row),
     offlineScope: parseOfflineScope(row.offlineScope),
     personId: row.personId,
     watermarks: JSON.parse(row.watermarks) as Record<string, unknown>,
@@ -65,6 +78,7 @@ export function createDevice(kind: DeviceKind, name: string, personId: string, c
     area: null,
     dashboardUrl: null,
     capabilities: JSON.stringify(capabilities),
+    reportedCapabilities: null,
     personId,
     offlineScope: "[]",
     watermarks: "{}",
@@ -99,30 +113,31 @@ export function getDeviceById(id: string): Device | null {
   return row ? toDevice(row) : null;
 }
 
-/** A robot that starts reporting a new ability gains its capability name (MOOD-01: `care_mood`). Never removes one. */
+/** Adds a hub-chosen marker the robot's behavior earned (MOOD-01: `care_mood`). It never takes a name the robot sent, and never removes one. */
 export function addDeviceCapability(id: string, capability: string): void {
-  const device = getDeviceById(id);
-  if (!device || device.capabilities.includes(capability)) return;
-  db.update(devices).set({ capabilities: JSON.stringify([...device.capabilities, capability]) }).where(eq(devices.id, id)).run();
+  const granted = grantedCapabilitiesOf(id);
+  if (!getDeviceById(id) || granted.includes(capability)) return;
+  db.update(devices).set({ capabilities: JSON.stringify([...granted, capability]) }).where(eq(devices.id, id)).run();
 }
 
-/** COMPANION-PROMPT-01: the sentinel kept in a device's capability list once the robot has reported its capabilities (even an empty set). Without it the list is unknown, and unknown is never read as "none". */
+/** COMPANION-PROMPT-01: rows written before `reported_capabilities` existed mark "this robot has reported" with this name in the grant list. Unknown is never read as "none". */
 export const CAPABILITIES_REPORTED = "capabilities_reported";
 
-/** A robot's state frame carried its declared capabilities: merge them (never remove one) and mark the list as reported. */
+/** A robot's state frame carried its declared capabilities: keep them apart from the grants (plan F5), never removing one. */
 export function mergeReportedCapabilities(id: string, declared: readonly string[]): void {
-  const device = getDeviceById(id);
-  if (!device) return;
-  const next = [...new Set([...device.capabilities, ...declared, CAPABILITIES_REPORTED])];
-  if (next.length === device.capabilities.length) return;
-  db.update(devices).set({ capabilities: JSON.stringify(next) }).where(eq(devices.id, id)).run();
+  const row = db.select({ reported: devices.reportedCapabilities }).from(devices).where(eq(devices.id, id)).get();
+  if (!row) return;
+  const previous = JSON.parse(row.reported ?? "[]") as string[];
+  const next = [...new Set([...previous, ...declared])].filter((c) => c !== CAPABILITIES_REPORTED);
+  if (row.reported !== null && next.length === previous.length) return;
+  db.update(devices).set({ reportedCapabilities: JSON.stringify(next) }).where(eq(devices.id, id)).run();
 }
 
 /** The robot's declared capability names for its companion prompt, or null when it has never reported them. */
 export function reportedCapabilitiesOf(id: string): string[] | null {
-  const device = getDeviceById(id);
-  if (!device || !device.capabilities.includes(CAPABILITIES_REPORTED)) return null;
-  return device.capabilities.filter((c) => c !== CAPABILITIES_REPORTED);
+  const row = db.select({ capabilities: devices.capabilities, reportedCapabilities: devices.reportedCapabilities }).from(devices).where(eq(devices.id, id)).get();
+  if (!row || (row.reportedCapabilities === null && !(JSON.parse(row.capabilities) as string[]).includes(CAPABILITIES_REPORTED))) return null;
+  return allCapabilities(row);
 }
 
 /** Create a device record before its first token is issued (hosted robots). */

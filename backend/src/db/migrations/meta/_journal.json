@@ -2178,6 +2178,13 @@
       "when": 1798658401525,
       "tag": "0311_spooky_professor_monster",
       "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "6",
+      "when": 1798708510796,
+      "tag": "0312_stale_captain_midlands",
+      "breakpoints": true
     }
   ]
 }

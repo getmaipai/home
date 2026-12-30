@@ -13,7 +13,7 @@ import { resolveApiKeyOutcome, keyOriginOf, API_KEY_REFUSAL, type ApiKeyOutcome,
 import { getClientIp } from "@/lib/secretThrottle";
 import { TRUST_PROXY } from "@/lib/trustProxy";
 import { personIsGranted } from "@/lib/grants";
-import { getDeviceById, type DeviceKind } from "@/lib/devices";
+import { getDeviceById, type DeviceKind, grantedCapabilitiesOf } from "@/lib/devices";
 import { robotsEnabled, ROBOTS_OFF_MESSAGE } from "@/lib/robots";
 import { Person } from "@maipai/spec/gen/ts/person.js";
 import { matchRobotRoute } from "@maipai/spec/records/robot.js";
@@ -233,7 +233,7 @@ function authenticate(c: Context<AppEnv>): PersonRow | Response {
   // The gateway header may bind a device session more tightly, never grant access to a human session or another device.
   if (gatewayDevice && (!deviceId || deviceId !== gatewayDevice)) return c.json({ error: "Forbidden" }, 403);
   if (device?.kind === "robot" && !robotsEnabled() && !robotSocketUpgrade(c)) return c.json({ error: ROBOTS_OFF_MESSAGE }, 403);
-  if (device?.kind === "robot" && !robotSessionMayReach(c.req.method, c.req.path, device.capabilities)) {
+  if (device?.kind === "robot" && !robotSessionMayReach(c.req.method, c.req.path, grantedCapabilitiesOf(device.id))) {
     return c.json({ error: "Forbidden" }, 403);
   }
   c.set("sessionId", hashSessionToken(token));
@@ -332,7 +332,7 @@ export function requireDeviceSession(kind: DeviceKind, capability?: string) {
     const token = getCookie(c, "session");
     const deviceId = token ? resolveSessionDeviceId(token) : null;
     const device = deviceId ? getDeviceById(deviceId) : null;
-    if (!device || device.kind !== kind || (capability !== undefined && !device.capabilities.includes(capability))) {
+    if (!device || device.kind !== kind || (capability !== undefined && !grantedCapabilitiesOf(device.id).includes(capability))) {
       return c.json({ error: "Forbidden" }, 403);
     }
 

@@ -312,6 +312,19 @@ describe("GET /api/biometric-prints/sync", () => {
     expect(res.status).toBe(403);
   });
 
+  test("a self-reported camera does not grant biometric sync (plan F5)", async () => {
+    const { personId } = await ownerPersonId();
+    const robot = await deviceSession(personId, "robot", ["mic"]);
+    expect((await robot.get("/api/biometric-prints/sync")).status).toBe(403);
+    const report = await robot.request("/api/devices/me/state", { method: "PUT", body: {
+      activity: "listening", muted: false, tracking: false, on_battery: null,
+      battery_level: null, daemon_version: "1.0.0", app_version: "1.0.0",
+      capabilities: ["mic", "camera"],
+    } });
+    expect(report.status).toBe(204);
+    expect((await robot.get("/api/biometric-prints/sync")).status).toBe(403);
+  });
+
   test("a robot device session without the camera capability gets 403", async () => {
     const { personId } = await ownerPersonId();
     const robot = await deviceSession(personId, "robot", []);
