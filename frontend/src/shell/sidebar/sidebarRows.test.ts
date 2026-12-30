@@ -199,3 +199,12 @@ describe("top-level rows lead with project and activity", () => {
     expect(rows.u?.line).toBe("Plan the trip");
   });
 });
+
+describe("S10: a coding row names its project", () => {
+  test("a row that needs you leads with the project, then the ask", () => {
+    const rows = buildSidebarRows({ threads: [thread("t", { codingSessionId: "s1", projectName: "clover-site" })], sessions: [session("s1", { state: "needs_you", waiting_reason: "Install a package?", repo: { kind: "none", base_branch: "main", work_branch: "w" } })], codingOn: true, now });
+    expect(rows.t?.line).toContain("clover-site");
+    expect(rows.t?.line).toContain("Install a package?");
+    expect(rows.t!.line!.indexOf("clover-site")).toBeLessThan(rows.t!.line!.indexOf("Install a package?"));
+  });
+});
