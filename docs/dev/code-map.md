@@ -945,7 +945,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingSnapshotExcludes.ts` | SNAPSHOT_EXCLUDES |
 | `backend/src/lib/codingSpoken.ts` | spokenTurnSummary, testRunOf, APPROVE_PHRASES, DENY_PHRASES, matchApprovalPhrase |
 | `backend/src/lib/codingSpokenApproval.ts` | openSpokenApproval, spokenLineFor |
-| `backend/src/lib/codingStream.ts` | notifyCodingChange, waitForCodingChange, codingChangesSince, codingChangeGeneration, framesAfter |
+| `backend/src/lib/codingStatusSignal.ts` | statusChanged |
+| `backend/src/lib/codingStream.ts` | codingStatusRev, notifyCodingStatus, notifyCodingChange, waitForCodingChange, codingChangesSince, codingChangeGeneration |
 | `backend/src/lib/codingStreamDelta.ts` | newStreamState, streamDelta |
 | `backend/src/lib/codingTerminalRelay.ts` | MAX_INPUT_BYTES, terminalUpstream, terminalRefusal, stackErrorReason, inputKind, TerminalRelays |
 | `backend/src/lib/codingTestCommand.ts` | testCommandFor |
@@ -2450,7 +2451,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/workStatus/coding.ts` | STALE_AFTER_CALLS, codingStatus |
 | `backend/src/lib/workStatus/codingSteps.ts` | OTHER_WORK, codingSteps |
 | `backend/src/lib/workStatus/codingWords.ts` | codingSentence, codingWord, codingNeedsWord |
-| `backend/src/lib/workStatus/index.ts` | workStatus |
+| `backend/src/lib/workStatus/index.ts` | workStatus, workSteps |
 | `backend/src/lib/workStatus/job.ts` | jobTask, jobResults, jobStatus |
 | `backend/src/lib/workStatus/page.ts` | TASK_PAGE, pageTasks |
 | `backend/src/lib/workStatus/project.ts` | projectStatus, projectIdsOfChat |

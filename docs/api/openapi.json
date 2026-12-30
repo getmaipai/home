@@ -88301,6 +88301,313 @@
         }
       }
     },
+    "/api/work-status": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "The progress of one piece of work: its goal, what waits for you, its tasks, helpers and results",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "nullable": true,
+              "minimum": 0
+            },
+            "required": false,
+            "name": "offset",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "left",
+                "done",
+                "all"
+              ]
+            },
+            "required": false,
+            "name": "filter",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A work-status record with one page of tasks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work-status/steps": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "The steps under one task",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "task",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "nullable": true
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "steps"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work-status/output": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "One page of a command's kept full output",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "ref",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "nullable": true,
+              "minimum": 0
+            },
+            "required": false,
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plain text, 64 KB at a time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "offset": {
+                      "type": "number"
+                    },
+                    "next_offset": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "bytes": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "offset",
+                    "next_offset",
+                    "bytes"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/storage": {
       "get": {
         "tags": [
@@ -89066,6 +89373,9 @@
                           "type": "string"
                         },
                         "command": {
+                          "type": "string"
+                        },
+                        "at": {
                           "type": "string"
                         }
                       },
@@ -89868,6 +90178,9 @@
                           },
                           "command": {
                             "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -90396,6 +90709,13 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "work_status": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": {
+                        "nullable": true
+                      }
+                    },
                     "outside_notice": {
                       "type": "string",
                       "nullable": true
@@ -90956,6 +91276,9 @@
                             },
                             "command": {
                               "type": "string"
+                            },
+                            "at": {
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -91507,6 +91830,7 @@
                     }
                   },
                   "required": [
+                    "work_status",
                     "outside_notice",
                     "context_meter",
                     "session",
@@ -92262,6 +92586,9 @@
                           "type": "string"
                         },
                         "command": {
+                          "type": "string"
+                        },
+                        "at": {
                           "type": "string"
                         }
                       },
@@ -93101,6 +93428,9 @@
                         },
                         "command": {
                           "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -93930,6 +94260,9 @@
                           "type": "string"
                         },
                         "command": {
+                          "type": "string"
+                        },
+                        "at": {
                           "type": "string"
                         }
                       },
@@ -94761,6 +95094,9 @@
                         },
                         "command": {
                           "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -95591,6 +95927,9 @@
                         },
                         "command": {
                           "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -96402,6 +96741,9 @@
                           "type": "string"
                         },
                         "command": {
+                          "type": "string"
+                        },
+                        "at": {
                           "type": "string"
                         }
                       },
@@ -103540,6 +103882,10 @@
                       "review"
                     ],
                     "default": "delegate"
+                  },
+                  "task_id": {
+                    "type": "string",
+                    "maxLength": 80
                   }
                 },
                 "required": [
@@ -104097,6 +104443,9 @@
                               "type": "string"
                             },
                             "command": {
+                              "type": "string"
+                            },
+                            "at": {
                               "type": "string"
                             }
                           },
