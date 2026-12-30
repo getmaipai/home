@@ -29,15 +29,8 @@ import { MAIL_LISTS_TOOL_ID, mailListsToolSpec } from "@/lib/accounts/mailListsT
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
-import { registeredTool } from "@/lib/toolRegistry";
-
-export interface VirtualToolOffer {
-  mode: "base" | "conditional" | "off";
-  gate?: string;
-  bench_row?: string;
-  priority?: number;
-  reason?: string;
-}
+import { registeredTool, type VirtualToolOffer } from "@/lib/toolRegistry";
+export type { VirtualToolOffer };
 
 export interface VirtualToolRegistration {
   id: string;
@@ -49,7 +42,7 @@ export interface VirtualToolRegistration {
 function fromRegistry(name: string): VirtualToolRegistration {
   const tool = registeredTool(name);
   if (!tool) throw new Error(`No registered tool is named ${name}.`);
-  return { id: tool.name, offer: tool.offer, spec: tool.listSpec };
+  return tool;
 }
 
 export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [

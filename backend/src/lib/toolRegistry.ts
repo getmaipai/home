@@ -1,6 +1,5 @@
 // The tool registry: a chat tool is declared here once, with what the model sees, who may call it and what running it needs.
 // The offer list (lib/projects/tool.ts) and the turn (turnMachine/nodes/model.ts, policy.ts) read these entries. See docs/dev/tool-registry.md.
-import type { VirtualToolOffer } from "@/lib/projects/tool";
 import type { ToolSpec } from "@/lib/llm";
 import type { TurnState } from "@/lib/turnMachine/contract";
 import type { PersonRow } from "@/types";
@@ -15,21 +14,38 @@ import { READ_ITEM_TOOL_ID, itemRefsIn, readItemToolSpec, trimItemQuoting } from
 import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs, writingFormatToolSpec } from "@/lib/writingFormats";
 import { mayUse } from "@/lib/filter/pass";
 
-export interface RegisteredTool {
-  name: string;
+export interface VirtualToolOffer {
+  mode: "base" | "conditional" | "off";
+  gate?: string;
+  bench_row?: string;
+  priority?: number;
+  reason?: string;
+}
+
+interface ToolRecord {
+  /** The id the model calls. */
+  id: string;
   /** The spec in the offer list and the benches. */
-  listSpec: () => ToolSpec;
+  spec: () => ToolSpec;
   /** The spec one turn sends; null when the turn may not have the tool. */
   turnSpec: (state: TurnState | undefined) => ToolSpec | null;
   offer: VirtualToolOffer;
-  /** `flag` is the TurnState boolean the offer gate (toolGates.ts) sets. */
-  who: { roles: "any" | readonly PersonRow["role"][]; flag: keyof TurnState | null };
-  /** "read" runs with no confirmation and no brake. */
-  access: "read" | "write";
+  /** `roles` "gate": the gate in the tool's own file decides, household overrides included. `flag` is the TurnState boolean the offer gate (toolGates.ts) sets. */
+  who: { roles: "any" | "gate" | readonly PersonRow["role"][]; flag: keyof TurnState | null };
+  /** "read" changes nothing; "by_action" depends on the call's action. */
+  access: "read" | "write" | "by_action";
   undo: "none" | "tool_undo";
   approval: "none" | "confirm" | "spend";
   /** "self": the tool writes its own tool_audit row. */
   audit: "self" | "none";
+  /** Account tools only: the actions that read the person's account, and the writes a follow-up round may still ask about. */
+  accountReads?: readonly string[];
+  accountAsks?: readonly string[];
+}
+
+/** A tool the policy node decides from this record alone: no confirmation, no brake. */
+export interface PolicyByRecord extends ToolRecord {
+  decides: "registry";
   /** "refuse": never runs while untrusted text is in view. */
   taint: "allow" | "refuse";
   refusal: "format_not_here" | "video_not_here" | "item_not_here";
@@ -37,83 +53,90 @@ export interface RegisteredTool {
   check?: (state: TurnState, args: Record<string, unknown>) => boolean;
 }
 
-export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
+/** A tool with its own branch in turnMachine/nodes/policy.ts (cards, confirmations, per-action rules). */
+export interface PolicyByBranch extends ToolRecord {
+  decides: "own";
+}
+
+export type RegisteredTool = PolicyByRecord | PolicyByBranch;
+
+export const REGISTERED_TOOLS: RegisteredTool[] = [
   // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing a search result could steer.
   {
-    name: SELF_KNOWLEDGE_TOOL_ID,
-    listSpec: selfKnowledgeToolSpec,
+    id: SELF_KNOWLEDGE_TOOL_ID,
+    spec: selfKnowledgeToolSpec,
     turnSpec: () => selfKnowledgeToolSpec(),
     offer: { mode: "conditional", gate: "selfKnowledgeAllowed", bench_row: "self-knowledge-tool", priority: 7 },
     who: { roles: "any", flag: null },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
   // AGENT-SVC-01: read-only service status; a tainted run (search results or a page in view) never reaches a service.
   {
-    name: UPTIME_TOOL_ID,
-    listSpec: () => ({ id: UPTIME_TOOL_ID, description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    id: UPTIME_TOOL_ID,
+    spec: () => ({ id: UPTIME_TOOL_ID, description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
     turnSpec: (state) => (state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null),
     offer: { mode: "conditional", gate: "uptimeAllowed", bench_row: "uptime-tool", priority: 4 },
     who: { roles: ["owner", "admin", "adult"], flag: "uptimeAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
   },
   // Read-only search over household documents; a tainted run never reaches them.
   {
-    name: PAPERLESS_TOOL_ID,
-    listSpec: () => ({ id: PAPERLESS_TOOL_ID, description: "Search household documents or read one document.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    id: PAPERLESS_TOOL_ID,
+    spec: () => ({ id: PAPERLESS_TOOL_ID, description: "Search household documents or read one document.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
     turnSpec: (state) => (state?.paperlessAllowed ? paperlessToolSpec() : null),
     offer: { mode: "conditional", gate: "paperlessAllowed", bench_row: "paperless-tool", priority: 4 },
     who: { roles: ["owner", "admin", "adult"], flag: "paperlessAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
   },
   {
-    name: VOICEOVER_TOOL_ID,
-    listSpec: voiceoverToolSpec,
+    id: VOICEOVER_TOOL_ID,
+    spec: voiceoverToolSpec,
     turnSpec: (state) => (state?.voiceoverAllowed ? voiceoverToolSpec() : null),
     offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "voiceover-tool", priority: 3 },
     who: { roles: "any", flag: "voiceoverAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
   {
-    name: CHANGE_VOICE_TOOL_ID,
-    listSpec: changeVoiceToolSpec,
+    id: CHANGE_VOICE_TOOL_ID,
+    spec: changeVoiceToolSpec,
     turnSpec: (state) => (state?.voiceoverAllowed ? changeVoiceToolSpec() : null),
     offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "change-voice-tool", priority: 3 },
     who: { roles: "any", flag: "voiceoverAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
   {
-    name: MAKE_INSPIRED_VOICE_TOOL_ID,
-    listSpec: makeInspiredVoiceToolSpec,
+    id: MAKE_INSPIRED_VOICE_TOOL_ID,
+    spec: makeInspiredVoiceToolSpec,
     turnSpec: (state) => (state?.inspiredVoiceAllowed ? makeInspiredVoiceToolSpec() : null),
     offer: { mode: "conditional", gate: "inspiredVoiceAllowed", bench_row: "make-inspired-voice-tool", priority: 3 },
     who: { roles: "any", flag: "inspiredVoiceAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
   // WRITE-PROMPT-CHAT-01: makes nothing; only on a turn that may make a picture or a clip. The tool runs `promptCheck` itself.
   {
-    name: WRITE_PROMPT_TOOL_ID,
-    listSpec: writePromptToolSpec,
+    id: WRITE_PROMPT_TOOL_ID,
+    spec: writePromptToolSpec,
     turnSpec: (state) => (state?.writePromptAllowed ? writePromptToolSpec() : null),
     offer: { mode: "conditional", gate: "mediaWriterAllowed", bench_row: "write-prompt-tool", priority: 4 },
     who: { roles: "any", flag: "writePromptAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "refuse", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "refuse", refusal: "format_not_here",
   },
   {
-    name: FRAME_TO_PICTURE_TOOL_ID,
-    listSpec: frameToPictureToolSpec,
+    id: FRAME_TO_PICTURE_TOOL_ID,
+    spec: frameToPictureToolSpec,
     turnSpec: () => frameToPictureToolSpec(),
     offer: { mode: "conditional", gate: "videoFrameToPictureAllowed", bench_row: "video-frame-to-picture-tool", priority: 3 },
     who: { roles: "any", flag: "videoFrameToPictureAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "video_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "video_not_here",
   },
   // NEWS-DISCUSS-TOOL: reads only a reference the person typed in this very message; a guessed one is refused before any reader runs.
   {
-    name: READ_ITEM_TOOL_ID,
-    listSpec: readItemToolSpec,
+    id: READ_ITEM_TOOL_ID,
+    spec: readItemToolSpec,
     turnSpec: () => readItemToolSpec(),
     offer: { mode: "conditional", gate: "itemReferenceAllowed", bench_row: "read-item", priority: 3 },
     who: { roles: "any", flag: "itemReferenceAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "item_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "item_not_here",
     // The model may quote the reference with punctuation around it or pass only the id; both name what the person typed.
     check: (state, args) => {
       const given = typeof args.ref === "string" ? args.ref.trim() : "";
@@ -125,12 +148,12 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
   },
   // WRITING-FORMATS-03: refused below a format's min_role; a name that is no installed format is let through and the tool says so.
   {
-    name: WRITING_FORMAT_TOOL_ID,
-    listSpec: writingFormatToolSpec,
+    id: WRITING_FORMAT_TOOL_ID,
+    spec: writingFormatToolSpec,
     turnSpec: (state) => (state ? writingFormatToolSpec({ actor: state.actor, ...(state.trySkill ? { trySkill: state.trySkill } : {}) }) : writingFormatToolSpec()),
     offer: { mode: "conditional", gate: "writingFormatAllowed", bench_row: "writing-format", priority: 3 },
     who: { roles: "any", flag: "writingFormatAllowed" },
-    access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
+    decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
     // HOME-10: a runtime skill is checked like an installed format (visible to this person; for a child only when an adult allowed it).
     check: (state, args) => {
       const format = writingFormatForArgs(args);
@@ -141,14 +164,14 @@ export const REGISTERED_TOOLS: readonly RegisteredTool[] = [
 ];
 
 export function registeredTool(name: string): RegisteredTool | undefined {
-  return REGISTERED_TOOLS.find((tool) => tool.name === name);
+  return REGISTERED_TOOLS.find((tool) => tool.id === name);
 }
 
 /** Why this call may not run, or null when it may. */
-export function registeredRefusal(tool: RegisteredTool, state: TurnState, args: Record<string, unknown>): RegisteredTool["refusal"] | null {
+export function registeredRefusal(tool: PolicyByRecord, state: TurnState, args: Record<string, unknown>): PolicyByRecord["refusal"] | null {
   const { flag, roles } = tool.who;
   if (flag && !state[flag]) return tool.refusal;
-  if (roles !== "any" && !roles.includes(state.actor.role as PersonRow["role"])) return tool.refusal;
+  if (typeof roles !== "string" && !roles.includes(state.actor.role as PersonRow["role"])) return tool.refusal;
   if (tool.taint === "refuse" && runTaint(state.context, state.conversationTaint).untrusted) return tool.refusal;
   if (tool.check && !tool.check(state, args)) return tool.refusal;
   return null;

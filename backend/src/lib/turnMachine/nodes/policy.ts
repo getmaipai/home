@@ -605,7 +605,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
 
     // A registered tool (lib/toolRegistry.ts) declares who may call it and what running it needs.
     const registered = registeredTool(call.tool);
-    if (registered) {
+    if (registered?.decides === "registry") {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: registered.access === "read" ? "read_only" : "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       const reason = registeredRefusal(registered, state, args);
