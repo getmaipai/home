@@ -16,6 +16,8 @@ const CHAT = "chat-long120";
 const original = { list: api.conversationListPage, search: api.searchChats };
 const originalMatchMedia = window.matchMedia;
 const originalScroll = HTMLElement.prototype.scrollIntoView;
+// An inherited method must stay inherited: assigning it back would leave an own copy that hides a later file's override on Element.
+const ownScroll = Object.hasOwn(HTMLElement.prototype, "scrollIntoView");
 const scrolled: string[] = [];
 beforeEach(() => {
   resetChatWindows();
@@ -23,7 +25,7 @@ beforeEach(() => {
   window.matchMedia = mock(() => ({ matches: false, media: "", onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
   HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { scrolled.push(this.dataset.messageId ?? ""); };
 });
-afterEach(() => { cleanup(); api.conversationListPage = original.list; api.searchChats = original.search; window.matchMedia = originalMatchMedia; HTMLElement.prototype.scrollIntoView = originalScroll; });
+afterEach(() => { cleanup(); api.conversationListPage = original.list; api.searchChats = original.search; window.matchMedia = originalMatchMedia; if (ownScroll) HTMLElement.prototype.scrollIntoView = originalScroll; else delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView; });
 
 const person = { id: "person-abc123", display_name: "Nova", nickname: null, role: "owner", avatar_seed: "person-abc123", source: "hub", local_only: false, created_at: "2026-09-04T00:00:00.000Z", updated_at: "2026-09-04T00:00:00.000Z", deleted_at: null, enabled: true, guest_expires_at: null, memorialized_at: null, hlc: "1788000000000:0:test", hasSecret: true, age_band: "adult", controls: null } as Roster;
 
@@ -87,6 +89,7 @@ test("a cold hit whose window and layout settle late: the highlight lands on the
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const originalFetch = globalThis.fetch;
   const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  const ownRect = Object.hasOwn(HTMLElement.prototype, "getBoundingClientRect");
   // The older window draws late, and the target keeps moving (the thread scrolls to its newest message) until 2.5 s after it appears.
   let appearedAt = 0;
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
@@ -127,7 +130,7 @@ test("a cold hit whose window and layout settle late: the highlight lands on the
     expect([...seen]).toEqual(["turn-0010-user@300px"]);
   } finally {
     window.clearInterval(watcher);
-    HTMLElement.prototype.getBoundingClientRect = originalRect;
+    if (ownRect) HTMLElement.prototype.getBoundingClientRect = originalRect; else delete (HTMLElement.prototype as Partial<HTMLElement>).getBoundingClientRect;
     globalThis.fetch = originalFetch;
   }
 }, 60000);

@@ -633,7 +633,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const [codingPinned, setCodingPinned] = useState(true);
   const setCodingOpen = (open: boolean) => { if (narrowScreen) { setSheetOpen(open); return; } setDesktopOpen(open); rememberCodingPane(open); };
   // The chat header draws "Show workspace" in its own action row: it reads the pane state from here and asks for the pane by event.
-  useEffect(() => { setWorkspacePaneOpen(!codingChat || codingOpen); }, [codingChat, codingOpen]);
+  useEffect(() => { setWorkspacePaneOpen(!codingChat || codingOpen); return () => setWorkspacePaneOpen(false); }, [codingChat, codingOpen]); // the flag is the module's: a shell that goes away takes it along
   useEffect(() => { const open = () => setCodingOpen(true); window.addEventListener(OPEN_WORKSPACE_PANE_EVENT, open); return () => window.removeEventListener(OPEN_WORKSPACE_PANE_EVENT, open); });
   useEffect(() => { const open = () => { setCodingTab("code-changes"); setCodingOpen(true); }; window.addEventListener(OPEN_WORKSPACE_CHANGES_EVENT, open); return () => window.removeEventListener(OPEN_WORKSPACE_CHANGES_EVENT, open); });
   useEffect(() => { if (codingSessionId && recalledCodingPane() !== "closed") setDesktopOpen(true); }, [codingSessionId]);
