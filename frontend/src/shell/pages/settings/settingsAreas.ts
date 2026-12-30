@@ -81,8 +81,8 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = (areasFile.areas as unknown as 
       // The terminal switch sits with the coding keys, as it did on the old Coding tab.
       const coding = pages.find((page) => page.id === "coding");
       if (coding) coding.cards = [...(coding.cards ?? []), { label: "Terminal", group: "person.coding", scope: "person", needs: ["coding.allowed_for_me"] }];
-      addPage("agent-accounts", "Agent accounts", { view: "account.agent_accounts", min_role: "adult", needs: ["coding.allowed_for_me"] });
-      addPage("agent-usage", "Agent usage", { view: "account.agent_usage", min_role: "adult", needs: ["coding.allowed_for_me"] });
+      addPage("agent-accounts", "Agent accounts", { view: "account.agent_accounts", min_role: "adult", needs: ["coding.accounts"] });
+      addPage("agent-usage", "Agent usage", { view: "account.agent_usage", min_role: "adult", needs: ["coding.accounts"] });
     }
     if (area.id === "settings" && section.id === "system") {
       addPage("stack-admin", "Open Stack admin", { view: "home.stack_admin_link", min_role: "admin" });

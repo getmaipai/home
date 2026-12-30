@@ -69,7 +69,7 @@ export function mockHome({ robots = false, robotsEnabled = robots, wakeword = fa
     if (apps && route0(url) === "/api/apps") return Promise.resolve(Response.json(apps));
     if (route0(url) === "/api/entities") return Promise.resolve(Response.json(places));
     if (url.includes("/api/settings/registry")) return Promise.resolve(Response.json(registry));
-    if (url.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: codingAccess, can_create: codingAccess }));
+    if (url.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: codingAccess, can_create: codingAccess, accounts: codingAccess }));
     if (url.endsWith("/api/settings/capabilities")) return Promise.resolve(Response.json({ robotsEnabled }));
     if (url.endsWith("/api/voice/cloned")) return Promise.resolve(Response.json({ voices: [] }));
     if (url.endsWith("/api/plugins/stats")) return Promise.resolve(Response.json({ total: 0, plugin: 0, model: 0, commandError: 0, fallthroughRate: null, byPlugin: [] }));

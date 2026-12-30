@@ -1,3 +1,4 @@
+import { mayConnectAgents } from "@/lib/codingAccounts";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, refuseWith } from "@/lib/openapi";
 import { listPlayableVoices, isPlayableVoiceId } from "@/lib/voiceList";
@@ -568,12 +569,12 @@ settingsRoutes.openapi(createRoute({
   method: "get", path: "/coding-access", tags: ["Settings"],
   summary: "Whether the signed-in person may open their Coding key settings",
   middleware: [requireAuth] as const,
-  responses: { 200: { content: { "application/json": { schema: z.object({ allowed: z.boolean(), can_create: z.boolean() }) } }, description: "Access to the person's own Coding keys and whether a new key may be made now." }, ...errorResponses({ 401: "Not signed in" }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ allowed: z.boolean(), can_create: z.boolean(), accounts: z.boolean() }) } }, description: "Access to the person's own Coding keys and whether a new key may be made now." }, ...errorResponses({ 401: "Not signed in" }) },
 }), (c) => {
   const actor = c.get("person");
   const admission = codeAdmission(actor);
   const hasUsableCodeKey = listApiKeys(actor).some((key) => key.scopes.includes("code") && key.status !== "revoked" && key.status !== "expired");
-  return c.json({ allowed: admission === "ok" || hasUsableCodeKey, can_create: admission === "ok" }, 200);
+  return c.json({ allowed: admission === "ok" || hasUsableCodeKey, can_create: admission === "ok", accounts: mayConnectAgents(actor) }, 200);
 });
 
 settingsRoutes.openapi(createRoute({

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AgentAccountsSettings } from "@/apps/settings/AgentAccounts";
 import { AgentUsageSettings } from "@/apps/settings/AgentUsage";
@@ -61,6 +61,57 @@ describe("Accounts page (states from the hub, no credentials)", () => {
   });
 });
 
+describe("Connect Codex (PREP-34)", () => {
+  let signIn = "not_set_up";
+  let calls: string[] = [];
+  const view_ = (state: string) => ({ state, url: state === "waiting" ? "https://auth.example.com/device" : null, code: state === "waiting" ? "ABCD-12345" : null, expires_at: null, message: state === "failed" ? "That program is not installed on this home yet." : null, command: null });
+  const hub = (answer: string) => {
+    calls = [];
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://hub.test");
+      const method = init?.method ?? "GET";
+      calls.push(`${method} ${url.pathname}`);
+      if (url.pathname === "/api/code/accounts") return Promise.resolve(Response.json({ allowed: true, agents: [{ id: "codex", kind: "login", state: signIn }] }));
+      if (url.pathname === "/api/code/accounts/codex/connect") {
+        if (method === "DELETE") { signIn = "not_set_up"; return Promise.resolve(Response.json({ id: "codex", kind: "login", state: signIn })); }
+        if (method === "POST") return Promise.resolve(Response.json(view_(answer)));
+        return Promise.resolve(Response.json(view_("idle")));
+      }
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+  };
+  const row = (v: ReturnType<typeof open>) => within(v.container.querySelector<HTMLElement>('[data-agent="codex"]')!);
+
+  test("Connect shows the link and one-time code to type at the provider", async () => {
+    signIn = "not_set_up"; hub("waiting");
+    const v = open(<AgentAccountsSettings person={sage} />);
+    fireEvent.click(await v.findByRole("button", { name: "Connect" }));
+    const link = (await v.findByRole("link", { name: /sign-in page/i })) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("https://auth.example.com/device");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(v.getByText("ABCD-12345")).toBeTruthy();
+    expect(v.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    expect(calls).toContain("POST /api/code/accounts/codex/connect");
+    expect(v.container.querySelector("input, textarea")).toBeNull();
+  });
+
+  test("a refusal says what to do", async () => {
+    signIn = "not_installed"; hub("failed");
+    const v = open(<AgentAccountsSettings person={sage} />);
+    fireEvent.click(await v.findByRole("button", { name: "Connect" }));
+    expect(await v.findByText(/not installed on this home yet/)).toBeTruthy();
+  });
+
+  test("a connected account says Connected and can Disconnect", async () => {
+    signIn = "ready"; hub("idle");
+    const v = open(<AgentAccountsSettings person={sage} />);
+    await waitFor(() => expect(row(v).getByText("Connected")).toBeTruthy());
+    fireEvent.click(row(v).getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy());
+    expect(calls).toContain("DELETE /api/code/accounts/codex/connect");
+  });
+});
+
 describe("Usage page (recorded by the hub)", () => {
   test("shows tokens per agent for the week and a meter only where the agent reports a limit", async () => {
     const view = open(<AgentUsageSettings person={sage} />);
@@ -112,14 +163,14 @@ describe("registration", () => {
   });
 
   test("a coding-on adult sees both; a coding-off adult sees neither", () => {
-    expect(pageIds(viewer("adult", "adult", ["coding.allowed_for_me"]))).toEqual(expect.arrayContaining(["agent-accounts", "agent-usage"]));
+    expect(pageIds(viewer("adult", "adult", ["coding.accounts"]))).toEqual(expect.arrayContaining(["agent-accounts", "agent-usage"]));
     expect(pageIds(viewer("adult", "adult"))).not.toContain("agent-accounts");
     expect(pageIds(viewer("adult", "adult"))).not.toContain("agent-usage");
   });
 
   test("a child or teen never sees either page, even with the capability", () => {
     for (const [role, band] of [["child", "child"], ["teen", "teen"]] as const) {
-      const ids = pageIds(viewer(role, band, ["coding.allowed_for_me"]));
+      const ids = pageIds(viewer(role, band, ["coding.accounts"]));
       expect(ids).toContain("profile");
       expect(ids).not.toContain("agent-accounts");
       expect(ids).not.toContain("agent-usage");

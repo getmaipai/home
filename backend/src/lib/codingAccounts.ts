@@ -10,6 +10,8 @@ import { db } from "@/db";
 import { personAgentEnv } from "@/lib/codingPersonHome";
 import { codingCredentials, codingUsage, people } from "@/db/schema";
 import { isOutsideAgentAudience } from "@/lib/audience";
+import { mayUse } from "@/lib/filter/pass";
+import { getHouseholdSettingValue } from "@/lib/settings";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { redactCredentials } from "@/lib/codingRedact";
 import { nextHlc } from "@/lib/hlc";
@@ -32,6 +34,11 @@ export function mayHaveExternalCredential(person: Pick<PersonRow, "id" | "role" 
   const fresh = db.select().from(people).where(eq(people.id, person.id)).get();
   if (fresh && !isOutsideAgentAudience(fresh)) return false;
   return isOutsideAgentAudience(person);
+}
+/** Who may open the Agent accounts page and connect their own Claude Code or Codex account: an adult allowed to code. No API key or local model needed. */
+export function mayConnectAgents(person: PersonRow): boolean {
+  return !person.deletedAt && person.enabled && !person.memorializedAt && mayHaveExternalCredential(person)
+    && getHouseholdSettingValue("coding.enabled") === true && mayUse(person, "code");
 }
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 

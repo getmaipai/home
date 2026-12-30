@@ -1949,7 +1949,7 @@ export const api = {
   settingsAttention: () => request<SettingsAttention>("/api/settings/attention"),
   settingsChanges: (limit = 50) => request<{ changes: SettingsChange[] }>(`/api/settings/changes?limit=${limit}`),
   settingsCapabilities: () => request<{ robotsEnabled: boolean; familyCalendar: boolean }>("/api/settings/capabilities"),
-  codingAccess: () => request<{ allowed: boolean; can_create: boolean }>("/api/settings/coding-access"),
+  codingAccess: () => request<{ allowed: boolean; can_create: boolean; accounts?: boolean }>("/api/settings/coding-access"),
   codingPieces: () => request<CodingPiecesView>("/api/coding/pieces"),
   codingMode: () => request<CodingModeView>("/api/coding/mode"),
   setupCoding: () => request<SetupCodingView>("/api/setup/coding"),

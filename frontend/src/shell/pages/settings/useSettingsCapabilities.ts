@@ -37,6 +37,7 @@ export function useSettingsCapabilities(person: Roster, includeCodingAccess = fa
   if (adultOrUp && settingsCapabilities.data?.robotsEnabled === true) capabilities.push("robots.enabled");
   if (people.data?.some((entry) => entry.role === "child")) capabilities.push("household.has_child");
   if (coding.data?.allowed === true) capabilities.push("coding.allowed_for_me");
+  if (coding.data?.accounts === true) capabilities.push("coding.accounts");
   if (calendar === true) capabilities.push("calendar.eligible");
   const settled = (query: { isLoading: boolean; fetchStatus: string }) => !query.isLoading || query.fetchStatus === "idle";
   return { capabilities, ready: settled(wakeword) && settled(robots) && settled(settingsCapabilities) && settled(people) && settled(coding) && calendar !== undefined };

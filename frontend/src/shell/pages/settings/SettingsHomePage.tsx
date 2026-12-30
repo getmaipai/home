@@ -43,7 +43,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const attention = useQuery({ queryKey: ["settings-attention"], queryFn: api.settingsAttention, staleTime: 30_000 });
   // CODE-REVAMP-E: the Accounts and Usage links need the person's coding access; a child or teen never asks, so they never see the links.
   const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: meetsMinRole(person.role, "adult") });
-  const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role, capabilities: codingAccess.data?.allowed === true ? ["coding.allowed_for_me"] : [] };
+  const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role, capabilities: [...(codingAccess.data?.allowed === true ? ["coding.allowed_for_me"] : []), ...(codingAccess.data?.accounts === true ? ["coding.accounts"] : [])] };
   const area = settingsArea("settings") ?? emptyArea;
   // The search looks inside the pages too, so it needs what the area pages load; nothing is asked for until someone types.
   const searching = query.trim().length > 0;

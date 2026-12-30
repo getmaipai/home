@@ -6,6 +6,7 @@
 // settingsAudience.ts (role ladder, bands, needs); the kit is a React
 // package the backend does not import, so the few lines are repeated here
 // and the search tests hold the two to the same answers.
+import { mayConnectAgents } from "@/lib/codingAccounts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
@@ -39,7 +40,7 @@ export function getSettingsAreas(): AreasFile {
     // The menu draws Agent accounts under Account (frontend settingsAreas.ts); messages and search name it too.
     const accountSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "account");
     if (accountSection?.pages && !accountSection.pages.some((candidate) => candidate.id === "agent-accounts")) {
-      accountSection.pages = [...accountSection.pages, { id: "agent-accounts", label: "Agent accounts", view: "account.agent_accounts", min_role: "adult", needs: ["coding.allowed_for_me"] } as NonNullable<typeof accountSection.pages>[number]];
+      accountSection.pages = [...accountSection.pages, { id: "agent-accounts", label: "Agent accounts", view: "account.agent_accounts", min_role: "adult", needs: ["coding.accounts"] } as NonNullable<typeof accountSection.pages>[number]];
     }
     // Groups whose rows are drawn outside the settings pages, so no page places them.
     cached.not_placed = [
@@ -137,6 +138,7 @@ export function settingsViewerFor(actor: PersonRow): SettingsViewer {
   if (listActivePeople().some((p) => p.role === "child")) capabilities.add("household.has_child");
   // The same answer as GET /api/settings/coding-access gives the client.
   if (codeAdmission(actor) === "ok" || listApiKeys(actor).some((key) => key.scopes.includes("code") && key.status !== "revoked" && key.status !== "expired")) capabilities.add("coding.allowed_for_me");
+  if (mayConnectAgents(actor)) capabilities.add("coding.accounts");
   if (mayShareFreeBusy(actor)) capabilities.add("calendar.eligible");
   return { role: actor.role as Role, band: speakerAgeBand(actor, new Date()), capabilities };
 }
