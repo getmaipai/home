@@ -7,6 +7,8 @@ import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
 import { checkEffects, checkWriteClaims, EFFECTS } from "../effectClaim";
 import { confirmWrites, markRepeatedReceipt } from "../writeConfirm";
+import { checkSendClaim } from "../sendClaim";
+import { listActivePeople } from "@/lib/access";
 import { notificationLanguage } from "@/lib/i18nServer";
 import { resolveLocale } from "@/lib/locale";
 import { guardMemoryClaims, memoryClaimBacking } from "../memoryClaim";
@@ -343,7 +345,15 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       // A write is confirmed in code from its receipt; the judges above stay as the second net.
       const beforeConfirm = replyText;
       try { replyText = await confirmWrites(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge); } catch { /* leave the text as written */ }
+      const beforeRepeat = replyText;
       replyText = markRepeatedReceipt(replyText, state.outcomes, earlierOutcomes);
+      if (replyText === beforeRepeat && state.actor) {
+        try {
+          const actor = state.actor;
+          const others = listActivePeople().filter((person) => person.id !== actor.id).map((person) => person.displayName);
+          replyText = await checkSendClaim(replyText, { utterance: state.utterance ?? "", others, outcomes: state.outcomes, adult: (state.plan?.age_band ?? "adult") === "adult", mailAllowed: state.mailAllowed === true }, claimJudgeOverride ?? lightModelJudge);
+        } catch { /* the claim check must never fail the answer */ }
+      }
       if (replyText !== beforeWriteCheck || replyText !== beforeConfirm) state.effectCheckedText = replyText;
       // MEM-06: "you told me" with nothing behind it is hedged by code; counts only go on the turn's rule hits.
       try {

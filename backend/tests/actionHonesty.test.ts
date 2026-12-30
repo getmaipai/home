@@ -9,11 +9,12 @@ import { createBenchPeople } from "../scripts/bench/conversationRunner";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
+import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
 import { withStub } from "./turnMachine/toolHarness";
 
 let people: ReturnType<typeof createBenchPeople>;
 beforeEach(() => { resetDb(); useDefaultScriptedStack(); people = createBenchPeople(); setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m"); });
-afterEach(() => { __resetLlmSupervisorForTests(); delete process.env.MAIPAI_LLAMA_SERVER_URL; });
+afterEach(() => { __setClaimJudgeForTests(undefined); __resetLlmSupervisorForTests(); delete process.env.MAIPAI_LLAMA_SERVER_URL; });
 
 const jobs = () => db.select().from(scheduledJobs).where(eq(scheduledJobs.job, "reminders.fire")).all();
 
@@ -56,4 +57,23 @@ test("a time the person said and the model's call left out still reaches the rem
   await say("yes", { conversationId: asked.value.conversation_id });
   expect(jobs()).toHaveLength(1);
   expect(new Date(jobs()[0]!.nextRunAt).getHours()).toBe(18);
+}, 60_000);
+
+const sends = async (prompt: string) => (prompt.includes('"sends"') ? '{"sends": true, "reminds": false}' : '{"effects": []}');
+
+for (const reply of ["I'll send NAME a message: dinner is ready.", "Done. NAME's message says dinner is ready."]) {
+  test(`a send with nothing sent is said plainly: ${reply}`, async () => {
+    __setClaimJudgeForTests(sends);
+    const name = people.child.displayName;
+    const answered = await say(`Send ${name} a message: dinner is ready.`, { reply: reply.replace("NAME", name) });
+    expect(answered.value.reply.text).toStartWith(`Nothing was sent to ${name}.`);
+    expect(answered.value.reply.text).toContain(`Remind ${name}`);
+  }, 60_000);
+}
+
+test("talk that names a person and claims no send is left as written", async () => {
+  __setClaimJudgeForTests(async () => '{"sends": false, "reminds": false}');
+  const name = people.child.displayName;
+  const answered = await say(`What should I cook for ${name}?`, { reply: `${name} might like soup.` });
+  expect(answered.value.reply.text).toBe(`${name} might like soup.`);
 }, 60_000);

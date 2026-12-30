@@ -157,11 +157,11 @@ function effectMentioned(text: string, effect: WriteEffect): boolean {
   }
 }
 
-function isReadOrQuestion(utterance: string): boolean {
+export function isReadOrQuestion(utterance: string): boolean {
   return /\?\s*$/.test(utterance.trim()) || /^(?:what|which|who|when|where|why|how|is|are|am|do|does|did|can|could|should|would|will|has|have)\b/i.test(utterance.trim()) || /^(?:show|list|read|tell me)\b/i.test(utterance.trim());
 }
 
-function actionClaimShaped(text: string): boolean {
+export function actionClaimShaped(text: string): boolean {
   return /\b(?:i\s+(?:\w+\s+)?(?:added|set|saved|updated|turned|removed|forgot|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|i(?:'|’)ve\s+(?:added|set|saved|turned|removed|forgotten|changed|dimmed|locked|deleted|cleared|emptied|wiped|cancelled|canceled)|(?:has|have) been\s+(?:added|set|saved|removed|deleted|cleared|turned|changed)|(?:added|set|removed|turned|deleted|cleared|saved)\s+for you|^(?:done|added|set|removed|turned|deleted|cleared|saved)\b)/i.test(text);
 }
 
