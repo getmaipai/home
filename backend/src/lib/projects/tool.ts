@@ -67,7 +67,7 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   // BROWSER-TOOL-01b: one browser session per conversation and person on written chat; the gate and the tool live in lib/stack/browserTool.ts.
   fromRegistry("browser"),
   // PC-CHATCODE-01: coding agents from chat (lib/coding/chatTool.ts, gate codeAllowed); the real spec comes from the tool on an offered turn.
-  { id: "code", offer: { mode: "conditional", gate: "codeAllowed", bench_row: "code-tool", priority: 4 }, spec: () => ({ id: "code", description: "Coding agents: start, watch and stop coding sessions.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
+  fromRegistry("code"),
   // HOUSEHOLD-TOOLS-00: one entry per household service tool (lib/household/offers.ts); the real spec comes from the tool itself on an offered turn.
   ...HOUSEHOLD_OFFERS.map((tool) => ({ id: tool.id, offer: { mode: "conditional" as const, gate: `household:${tool.id}`, bench_row: tool.benchRow, priority: 5 }, spec: () => ({ id: tool.id, description: tool.id, args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) })),
   // CHAT-ASSIST-01 (RULES rule 1, third amendment): errands, scheduled tasks, price watches, screen handoff and permission rules.

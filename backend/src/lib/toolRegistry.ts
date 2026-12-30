@@ -21,6 +21,7 @@ import { listAccounts } from "@/lib/accounts/store";
 import { mailListsToolSpec } from "@/lib/accounts/mailListsTool";
 import { calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { browserToolSpec } from "@/lib/stack/browserTool";
+import { codeToolSpec } from "@/lib/coding/chatTool";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -228,6 +229,15 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
     offer: { mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 },
     who: { roles: "gate", flag: "browserAllowed" },
     decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "self",
+  },
+  // PC-CHATCODE-01: coding agents from chat; the real spec comes from the tool on an offered turn.
+  {
+    id: "code",
+    spec: () => ({ id: "code", description: "Coding agents: start, watch and stop coding sessions.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => (state?.codeAllowed ? codeToolSpec(!!state.codeAttachedSessionId) : null),
+    offer: { mode: "conditional", gate: "codeAllowed", bench_row: "code-tool", priority: 4 },
+    who: { roles: "gate", flag: "codeAllowed" },
+    decides: "own", access: "by_action", undo: "none", approval: "confirm", audit: "none",
   },
 ];
 
