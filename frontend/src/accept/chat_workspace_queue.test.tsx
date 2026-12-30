@@ -7,6 +7,7 @@ import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { ChatWorkspaceQueue } from "@/shell/ChatWorkspaceQueue";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
 import { setChatWorkspace } from "@/shell/chatWorkspacePane";
+import { resetPickStore, setPick } from "@/shell/composer/composerPick";
 import { ChatAgeBandContext, WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { FakeAudioContext } from "../../tests/fakeAudioContext";
 
@@ -14,18 +15,21 @@ type Call = { path: string; method: string; body: unknown };
 let calls: Call[] = [];
 let queue: { id: string; text: string }[] = [];
 let ready = true;
+let sessionAgent = "local";
 let codingAllowed = true;
 let sendReply: Record<string, unknown> = { turn_id: "turn-1", tier: "standard" };
 const realFetch = globalThis.fetch;
 
 beforeEach(() => {
   (globalThis as unknown as { AudioContext: unknown }).AudioContext = FakeAudioContext;
-  calls = []; queue = []; ready = true; codingAllowed = true; sendReply = { turn_id: "turn-1", tier: "standard" };
+  calls = []; queue = []; ready = true; sessionAgent = "local"; resetPickStore(); codingAllowed = true; sendReply = { turn_id: "turn-1", tier: "standard" };
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
     const method = init?.method ?? "GET";
     calls.push({ path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     if (path.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: codingAllowed, can_create: codingAllowed }));
+    if (path.endsWith("/workspace/create")) return Promise.resolve(Response.json({ coding_session_id: "csess-new123" }, { status: 201 }));
+    if (path.endsWith("/api/code/sessions/session-a")) return Promise.resolve(Response.json({ session: { id: "session-a", agent_kind: sessionAgent } }));
     if (path.endsWith("/api/code/readiness")) return Promise.resolve(Response.json({ ready, line: null, can_fix: false }));
     if (path.includes("/workspace/queue") && method === "GET") return Promise.resolve(Response.json({ queued: queue, waiting: null }));
     if (path.endsWith("/workspace/queue") && method === "POST") return Promise.resolve(Response.json(sendReply, { status: 202 }));
@@ -58,6 +62,21 @@ describe("sending in a workspace conversation", () => {
     await send("hello");
     expect(modelCalls().length).toBeGreaterThan(0);
     expect(calls.filter((c) => c.path.includes("/workspace/queue"))).toHaveLength(0);
+  });
+  test("Codex picked in a plain chat starts a Codex session in this chat and never asks the local model", async () => {
+    setPick({ choice: { kind: "code", agent: "codex", model: "model-a", effort: "high" } });
+    await send("add a test");
+    const made = calls.filter((c) => c.path === "/api/conversations/conv-a/workspace/create");
+    expect(made).toHaveLength(1);
+    expect(made[0]!.body).toMatchObject({ first_task: "add a test", session: { worker: "codex", model_id: "model-a", effort: "high", mode: "ask" } });
+    expect(modelCalls()).toHaveLength(0);
+  });
+  test("a Codex session does not wait for the local coder to be ready", async () => {
+    ready = false; sessionAgent = "codex";
+    act(() => setChatWorkspace("session-a", "conv-a"));
+    await send("hello");
+    expect(queuePosts()).toHaveLength(1);
+    expect(modelCalls()).toHaveLength(0);
   });
   test("a person whose Code is not ready sends the model turn", async () => {
     ready = false;
