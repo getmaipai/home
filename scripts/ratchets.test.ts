@@ -26,6 +26,16 @@ function run(f: ReturnType<typeof fixture>, ...args: string[]) { return cmd(f.ro
 function commit(f: ReturnType<typeof fixture>, message: string) { git(f.root, "add", "."); git(f.root, "commit", "-qm", message); }
 
 describe("ratchets", () => {
+  test("a copy without git still counts its large files", () => {
+    const f = fixture();
+    try {
+      put(f.root, "backend/src/big.ts", "export const x = 1;\n".repeat(1600));
+      put(f.root, "backend/node_modules/dep/huge.js", "1;\n".repeat(1600));
+      rmSync(join(f.root, ".git"), { recursive: true, force: true });
+      const r = cmd(f.root, ["bun", script, "--root", f.root, "--baseline", f.base, "--no-write"]);
+      expect(r.stdout + r.stderr).toContain("large_files_backend rose from 0 to 1.");
+    } finally { f.cleanup(); }
+  });
   test("clean passes and counts type-only and dynamic imports as no cycle edges", () => {
     const f = fixture(); try {
       put(f.root, "backend/src/type.ts", 'import { type B } from "./dynamic"; export type T = B;\n');

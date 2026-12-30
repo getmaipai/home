@@ -116,10 +116,16 @@ function git(root: string, args: string[], allowFail = false): string {
   try { return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); }
   catch (e) { if (allowFail) return ""; throw e; }
 }
+/** Every file of a workspace copy, without installed or built output. */
+function walk(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(node_modules|dist|build|coverage|data.*|\..+)$/.test(e.name) ? [] : walk(join(dir, e.name))) : e.isFile() ? [join(dir, e.name)] : []);
+}
 function largeCount(root: string, ws: string): number {
-  let files: string[];
+  let files: string[] = [];
   try { files = git(root, ["ls-files", "--", ws]).split("\n").filter(Boolean); }
-  catch { return 0; }
+  catch { /* not a checkout */ }
+  if (!files.length) files = walk(join(root, ws)).map((f) => f.slice(root.length + 1)); // an archive copy has no git to ask
   return files.filter((f) => /\.(?:ts|tsx|js|mjs|css|py)$/.test(f) && existsSync(join(root, f)) && readFileSync(join(root, f), "utf8").split("\n").length - (readFileSync(join(root, f), "utf8").endsWith("\n") ? 1 : 0) > 1500).length;
 }
 function resolveImport(root: string, ws: string, file: string, spec: string): string | undefined {
