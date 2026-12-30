@@ -459,7 +459,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             ...pageSlots,
             ...(roomyComposer ? { composerDensity: undefined } : {}),
             // PREP-21: on a wide screen every chooser sits in the row under the box, and the box keeps Add, the text, mic, voice and Send.
-            ...(phoneBox ? {} : { composerUnderRow: true, ComposerFooterStart: ChatWhere, ComposerExtraEnd: ComposerExtraControls, ...(thinkingModeVisible || codingOn ? { ComposerFooterLead: ComposerRowPicker } : {}) }),
+            ...(phoneBox ? {} : { composerUnderRow: true, ComposerFooterStart: ChatWhere, ...(composerModes && composer.mode === ASK_MODE ? { composerModes: { ...composerModes, modes: composerModes.modes.map((m) => ({ ...m, label: "" })) } } : {}), ComposerExtraEnd: ComposerExtraControls, ...(thinkingModeVisible || codingOn ? { ComposerFooterLead: ComposerRowPicker } : {}) }),
           }}
         />
         </ComposerModeOverrideContext.Provider>
