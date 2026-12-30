@@ -291,6 +291,15 @@ html.dark body {
   }
 }
 
+/* Chat look: inside the chat pane the surfaces come from the look's own
+ * colors, not from the tones mixed on body above. */
+[data-slot="chat-pane"] {
+  --shell-main: var(--background);
+  --shell-composer-bg: var(--card);
+  --shell-composer-border: color-mix(in srgb, var(--background), var(--foreground) 14%);
+  --shell-composer-border-focus: color-mix(in srgb, var(--background), var(--foreground) 34%);
+}
+
 [data-slot="chat-rail"] {
   --settings-column: var(--shell-history);
   --settings-column-divider: var(--shell-divider);
