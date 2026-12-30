@@ -5236,7 +5236,7 @@ msgid "Applies from the next step"
 msgstr "Se aplica en el siguiente paso"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:248
+#: src/shell/pages/settings/SettingsAreaPage.tsx:256
 msgid "Applies to everyone at home"
 msgstr ""
 
@@ -6958,8 +6958,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2710
-msgid "area.By age group"
-msgstr ""
+msgid "area.By role"
+msgstr "Por rol"
 
 #. js-lingui-explicit-id
 #: src/apps/calendar/CalendarPage.tsx:43
@@ -13145,7 +13145,7 @@ msgstr "Decide cómo el chat crea un vídeo cuando nadie pide un tipo."
 #: src/lib/settingCopy.generated.ts:1074
 #, needs-review
 msgid "setting.generation.styles.adult_only.does"
-msgstr "Decide si se pueden usar estilos con límite de edad."
+msgstr "Decide si se pueden usar esos estilos."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2551
@@ -14712,8 +14712,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DraftTestCasesSection.tsx:27
-msgid "Each reported reply becomes a draft with the message, the reply, the kind, the age group and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
-msgstr ""
+msgid "Each reported reply becomes a draft with the message, the reply, the kind, the role and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
+msgstr "Cada respuesta denunciada se convierte en un borrador con el mensaje, la respuesta, el tipo, el rol y el modelo. Los borradores no tienen nombres. Descárgalos para revisarlos; ninguno se añade a las pruebas por sí solo."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:110
@@ -23964,7 +23964,7 @@ msgstr "Cargando sesiones"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:71
-#: src/shell/pages/settings/SettingsAreaPage.tsx:156
+#: src/shell/pages/settings/SettingsAreaPage.tsx:163
 #: src/shell/pages/settings/SettingsRenderer.tsx:207
 #, needs-review
 msgid "Loading settings"
@@ -28598,7 +28598,7 @@ msgid "No sessions yet. Start one."
 msgstr "Aún no hay sesiones. Inicia una."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:194
+#: src/shell/pages/settings/SettingsAreaPage.tsx:201
 #: src/shell/pages/settings/SettingsHomePage.tsx:119
 #, needs-review
 msgid "No settings match that search."
@@ -31568,7 +31568,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:216
-#: src/shell/pages/settings/SettingsAreaPage.tsx:182
+#: src/shell/pages/settings/SettingsAreaPage.tsx:189
 #: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/pages/SignInPage.tsx:111
 #, needs-review
@@ -32518,7 +32518,7 @@ msgid "Pin"
 msgstr "Fijar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:182
+#: src/shell/pages/settings/SettingsAreaPage.tsx:189
 #: src/shell/pages/settings/settingsViews.tsx:82
 #, needs-review
 msgid "PIN"
@@ -35292,6 +35292,18 @@ msgstr "Restringido"
 #, needs-review
 msgid "setting.generation.video.adult_adapters.option_label.restricted"
 msgstr "Restringido"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1014
+#, needs-review
+msgid "setting.generation.adult_adapters.option.restricted"
+msgstr "Los estilos restringidos se excluyen de las opciones."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1103
+#, needs-review
+msgid "setting.generation.video.adult_adapters.option.restricted"
+msgstr "Los estilos de vídeo restringidos no están en las opciones."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:53
@@ -38986,7 +38998,7 @@ msgid "Signed in. The list is up to date."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:182
+#: src/shell/pages/settings/SettingsAreaPage.tsx:189
 #: src/shell/pages/settings/settingsViews.tsx:85
 msgid "Signed-in devices"
 msgstr ""
@@ -41420,24 +41432,6 @@ msgstr "Estilos"
 #, needs-review
 msgid "Styles could not be loaded. Open this page again."
 msgstr "No se pudieron cargar los estilos. Abre esta página de nuevo."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1014
-#, needs-review
-msgid "setting.generation.adult_adapters.option.restricted"
-msgstr "Los estilos con límite de edad se excluyen de las opciones."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1075
-#, needs-review
-msgid "setting.generation.styles.adult_only.option.allowed"
-msgstr "Se pueden elegir los estilos con límite de edad."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1076
-#, needs-review
-msgid "setting.generation.styles.adult_only.option.restricted"
-msgstr "Los estilos con límite de edad permanecen ocultos."
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteSuggestions.tsx:52
@@ -45567,6 +45561,18 @@ msgid "Those motors"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1075
+#, needs-review
+msgid "setting.generation.styles.adult_only.option.allowed"
+msgstr "Esos estilos se pueden elegir."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1076
+#, needs-review
+msgid "setting.generation.styles.adult_only.option.restricted"
+msgstr "Esos estilos permanecen ocultos."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:85
 #, needs-review
 msgid "Through your home network"
@@ -45596,8 +45602,8 @@ msgstr "Jueves"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SiteBlocksSection.tsx:78
-msgid "Ticked boxes you cannot change are the age group's setting, or a block that always stays on to keep children and teens safe."
-msgstr ""
+msgid "Ticked boxes you cannot change are the role's setting, or a block that always stays on to keep children and teens safe."
+msgstr "Las casillas marcadas que no puedes cambiar son el ajuste del rol, o un bloqueo que siempre está activo para proteger a niños y adolescentes."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1206
@@ -47932,12 +47938,6 @@ msgstr "Calidad de vídeo"
 #, needs-review
 msgid "setting.audio.speed.video.label"
 msgstr "Velocidad de vídeo"
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1103
-#, needs-review
-msgid "setting.generation.video.adult_adapters.option.restricted"
-msgstr "Los estilos de vídeo con límite de edad no están en las opciones."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:219

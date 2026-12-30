@@ -4787,7 +4787,7 @@ msgid "Applies from the next step"
 msgstr "Applies from the next step"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:248
+#: src/shell/pages/settings/SettingsAreaPage.tsx:256
 msgid "Applies to everyone at home"
 msgstr "Applies to everyone at home"
 
@@ -6362,8 +6362,8 @@ msgstr "By {name}"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2710
-msgid "area.By age group"
-msgstr "By age group"
+msgid "area.By role"
+msgstr "By role"
 
 #. js-lingui-explicit-id
 #: src/apps/calendar/CalendarPage.tsx:43
@@ -12022,7 +12022,7 @@ msgstr "Decides how chat makes a video when nobody asks for a kind."
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1074
 msgid "setting.generation.styles.adult_only.does"
-msgstr "Decides if styles with an age limit can be used at all."
+msgstr "Decides if those styles can be used at all."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2551
@@ -13458,8 +13458,8 @@ msgstr "Each one needs a yes first, and the yes lasts."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DraftTestCasesSection.tsx:27
-msgid "Each reported reply becomes a draft with the message, the reply, the kind, the age group and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
-msgstr "Each reported reply becomes a draft with the message, the reply, the kind, the age group and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
+msgid "Each reported reply becomes a draft with the message, the reply, the kind, the role and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
+msgstr "Each reported reply becomes a draft with the message, the reply, the kind, the role and the model. Drafts have no names. Download them to review; none is added to the tests on its own."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:110
@@ -21898,7 +21898,7 @@ msgstr "Loading sessions"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:71
-#: src/shell/pages/settings/SettingsAreaPage.tsx:156
+#: src/shell/pages/settings/SettingsAreaPage.tsx:163
 #: src/shell/pages/settings/SettingsRenderer.tsx:207
 msgid "Loading settings"
 msgstr "Loading settings"
@@ -26182,7 +26182,7 @@ msgid "No sessions yet. Start one."
 msgstr "No sessions yet. Start one."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:194
+#: src/shell/pages/settings/SettingsAreaPage.tsx:201
 #: src/shell/pages/settings/SettingsHomePage.tsx:119
 msgid "No settings match that search."
 msgstr "No settings match that search."
@@ -28913,7 +28913,7 @@ msgstr "Passed"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:216
-#: src/shell/pages/settings/SettingsAreaPage.tsx:182
+#: src/shell/pages/settings/SettingsAreaPage.tsx:189
 #: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/pages/SignInPage.tsx:111
 msgid "Password"
@@ -29800,7 +29800,7 @@ msgid "Pin"
 msgstr "Pin"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:182
+#: src/shell/pages/settings/SettingsAreaPage.tsx:189
 #: src/shell/pages/settings/settingsViews.tsx:82
 msgid "PIN"
 msgstr "PIN"
@@ -32346,6 +32346,16 @@ msgstr "Restricted"
 #: src/lib/settingCopy.generated.ts:1105
 msgid "setting.generation.video.adult_adapters.option_label.restricted"
 msgstr "Restricted"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1014
+msgid "setting.generation.adult_adapters.option.restricted"
+msgstr "Restricted styles are left out of the choices."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1103
+msgid "setting.generation.video.adult_adapters.option.restricted"
+msgstr "Restricted video styles are left out of the choices."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:53
@@ -35729,7 +35739,7 @@ msgid "Signed in. The list is up to date."
 msgstr "Signed in. The list is up to date."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsAreaPage.tsx:182
+#: src/shell/pages/settings/SettingsAreaPage.tsx:189
 #: src/shell/pages/settings/settingsViews.tsx:85
 msgid "Signed-in devices"
 msgstr "Signed-in devices"
@@ -37974,21 +37984,6 @@ msgstr "Styles"
 #: src/shell/pages/MakeSongPage.tsx:163
 msgid "Styles could not be loaded. Open this page again."
 msgstr "Styles could not be loaded. Open this page again."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1014
-msgid "setting.generation.adult_adapters.option.restricted"
-msgstr "Styles with an age limit are left out of the choices."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1075
-msgid "setting.generation.styles.adult_only.option.allowed"
-msgstr "Styles with an age limit can be picked."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1076
-msgid "setting.generation.styles.adult_only.option.restricted"
-msgstr "Styles with an age limit stay hidden."
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteSuggestions.tsx:52
@@ -41801,6 +41796,16 @@ msgid "Those motors"
 msgstr "Those motors"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1075
+msgid "setting.generation.styles.adult_only.option.allowed"
+msgstr "Those styles can be picked."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1076
+msgid "setting.generation.styles.adult_only.option.restricted"
+msgstr "Those styles stay hidden."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:85
 msgid "Through your home network"
 msgstr "Through your home network"
@@ -41827,8 +41832,8 @@ msgstr "Thursday"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SiteBlocksSection.tsx:78
-msgid "Ticked boxes you cannot change are the age group's setting, or a block that always stays on to keep children and teens safe."
-msgstr "Ticked boxes you cannot change are the age group's setting, or a block that always stays on to keep children and teens safe."
+msgid "Ticked boxes you cannot change are the role's setting, or a block that always stays on to keep children and teens safe."
+msgstr "Ticked boxes you cannot change are the role's setting, or a block that always stays on to keep children and teens safe."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1206
@@ -43946,11 +43951,6 @@ msgstr "Video quality"
 #: src/lib/settingCopy.generated.ts:93
 msgid "setting.audio.speed.video.label"
 msgstr "Video speed"
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1103
-msgid "setting.generation.video.adult_adapters.option.restricted"
-msgstr "Video styles with an age limit are left out of the choices."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:219
@@ -47010,7 +47010,7 @@ msgstr "Your own mix. Pick Minimum, Moderate or Full to start from a ready-made 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1539
 msgid "setting.person.plex.token.help"
-msgstr "Your own Plex token. Home searches your library with it, so what you can see in Plex is what Home can see, and never more than your age allows."
+msgstr "Your own Plex token. Home searches your library with it, so what you can see in Plex is what Home can see, and never more than you are allowed to see."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2223
