@@ -22,8 +22,8 @@ export interface GrantKindInfo { kind: GrantKind; label: string; tool: string; u
 
 /** The closed list a person may pick from, with the words shown beside each box. Every entry is a write tool Home already supports. */
 export const GRANT_KINDS: readonly GrantKindInfo[] = [
-  { kind: "send_reply_to_known_contact", label: "Reply to someone in my contacts", tool: MAIL_TOOL_ID, undoable: false },
-  { kind: "add_calendar_event", label: "Add an event to my calendar", tool: CALENDAR_TOOL_ID, undoable: true },
+  { kind: "send_reply_to_known_contact", label: "Reply to someone in my contacts", tool: "mail", undoable: false },
+  { kind: "add_calendar_event", label: "Add an event to my calendar", tool: "calendar", undoable: true },
   { kind: "set_reminder", label: "Set a reminder for me", tool: "remind", undoable: true },
   { kind: "house_scene", label: "Turn on a home scene", tool: HOUSE_TOOL_ID, undoable: true },
 ];

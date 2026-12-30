@@ -214,7 +214,7 @@ const ASSISTANT_SWAP_ORDER = "get_score writing_format show_images browser".spli
  * off and unmeasured tools stay out, and exceeding the model cap is a
  * configuration error rather than a silently shortened offer. */
 /** In a full media turn, these lower-priority offers give way before music and video creation/editing. `get_score` (MUSIC-SCORE-01) is the newest music tool and goes first. */
-const MUSIC_SHRINK_ORDER = `get_score writing_format show_images ${START_PROJECT_TOOL_ID} make_song_style make_album edit_band edit_album edit_song_style make_sound edit_music make_band generate_music`.split(" ");
+const MUSIC_SHRINK_ORDER = `get_score writing_format show_images start_project make_song_style make_album edit_band edit_album edit_song_style make_sound edit_music make_band generate_music`.split(" ");
 
 /** Past the cap with no video clip: the creation tools go first, then the song edit when an object's own edit tool is in the set (the song is not in view then). Nothing else is dropped. */
 const STUDIO_SHRINK_ORDER = "get_score house uptime browser writing_format make_song_style make_album make_sound edit_music show_images".split(" ");

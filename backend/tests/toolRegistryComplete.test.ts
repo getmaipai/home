@@ -57,3 +57,17 @@ describe("the tool registry is the only place a tool is declared", () => {
     ]);
   });
 });
+
+// The registry imports the tool modules and they import back into it, so it must read nothing from them while it loads.
+describe("loading order", () => {
+  const imported = [...read("lib/toolRegistry.ts").matchAll(/^import \{[^\n]*\} from "(@\/[^"]+)";$/gm)].map((match) => match[1]!);
+  test("any module the registry imports may be loaded first", () => {
+    expect(imported.length).toBeGreaterThan(10);
+    const broken: string[] = [];
+    for (const module of [...imported, "@/lib/projects/tool", "@/lib/household", "@/lib/turnMachine/accountReadFollowup"]) {
+      const run = Bun.spawnSync(["bun", "-e", `await import("${module}"); await import("@/lib/toolRegistry"); console.log("ok")`], { cwd: join(SRC, ".."), env: process.env as Record<string, string>, timeout: 30_000 });
+      if (!run.stdout.toString().includes("ok")) broken.push(module);
+    }
+    expect(broken).toEqual([]);
+  }, 120_000);
+});

@@ -4,14 +4,14 @@ import type { ToolSpec } from "@/lib/llm";
 import type { TurnState } from "@/lib/turnMachine/contract";
 import type { PersonRow } from "@/types";
 import { runTaint } from "@/lib/accounts/taint";
-import { SELF_KNOWLEDGE_TOOL_ID, selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
-import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
-import { PAPERLESS_TOOL_ID, paperlessToolSpec } from "@/lib/paperless/tool";
-import { CHANGE_VOICE_TOOL_ID, VOICEOVER_TOOL_ID, changeVoiceToolSpec, voiceoverToolSpec, MAKE_INSPIRED_VOICE_TOOL_ID, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
-import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
-import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
-import { READ_ITEM_TOOL_ID, itemRefsIn, readItemToolSpec, trimItemQuoting } from "@/lib/items/tool";
-import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs, writingFormatToolSpec } from "@/lib/writingFormats";
+import { selfKnowledgeToolSpec } from "@/lib/selfKnowledgeTool";
+import { uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
+import { paperlessToolSpec } from "@/lib/paperless/tool";
+import { changeVoiceToolSpec, voiceoverToolSpec, makeInspiredVoiceToolSpec } from "@/lib/voiceTools";
+import { writePromptToolSpec } from "@/lib/media/writePromptTool";
+import { frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
+import { itemRefsIn, readItemToolSpec, trimItemQuoting } from "@/lib/items/tool";
+import { runtimeFormatCheck, writingFormatForArgs, writingFormatToolSpec } from "@/lib/writingFormats";
 import { mayUse } from "@/lib/filter/pass";
 import { houseToolSpec } from "@/lib/house/tool";
 import { audienceBand } from "@/lib/audience";
@@ -112,8 +112,8 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // PERCEPT-54: read-only facts about the companion itself from Home's own pages and settings; nothing a search result could steer.
   {
-    id: SELF_KNOWLEDGE_TOOL_ID,
-    spec: selfKnowledgeToolSpec,
+    id: "self_knowledge",
+    spec: () => selfKnowledgeToolSpec(),
     turnSpec: () => selfKnowledgeToolSpec(),
     offer: { mode: "conditional", gate: "selfKnowledgeAllowed", bench_row: "self-knowledge-tool", priority: 7 },
     who: { roles: "any", flag: null },
@@ -121,8 +121,8 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // AGENT-SVC-01: read-only service status; a tainted run (search results or a page in view) never reaches a service.
   {
-    id: UPTIME_TOOL_ID,
-    spec: () => ({ id: UPTIME_TOOL_ID, description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    id: "uptime",
+    spec: () => ({ id: "uptime", description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
     turnSpec: (state) => (state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null),
     offer: { mode: "conditional", gate: "uptimeAllowed", bench_row: "uptime-tool", priority: 4 },
     who: { roles: ["owner", "admin", "adult"], flag: "uptimeAllowed" },
@@ -130,32 +130,32 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // Read-only search over household documents; a tainted run never reaches them.
   {
-    id: PAPERLESS_TOOL_ID,
-    spec: () => ({ id: PAPERLESS_TOOL_ID, description: "Search household documents or read one document.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    id: "paperless",
+    spec: () => ({ id: "paperless", description: "Search household documents or read one document.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
     turnSpec: (state) => (state?.paperlessAllowed ? paperlessToolSpec() : null),
     offer: { mode: "conditional", gate: "paperlessAllowed", bench_row: "paperless-tool", priority: 4 },
     who: { roles: ["owner", "admin", "adult"], flag: "paperlessAllowed" },
     decides: "registry", access: "read", undo: "none", approval: "none", audit: "self", taint: "refuse", refusal: "format_not_here",
   },
   {
-    id: VOICEOVER_TOOL_ID,
-    spec: voiceoverToolSpec,
+    id: "voiceover",
+    spec: () => voiceoverToolSpec(),
     turnSpec: (state) => (state?.voiceoverAllowed ? voiceoverToolSpec() : null),
     offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "voiceover-tool", priority: 3 },
     who: { roles: "any", flag: "voiceoverAllowed" },
     decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
   {
-    id: CHANGE_VOICE_TOOL_ID,
-    spec: changeVoiceToolSpec,
+    id: "change_voice",
+    spec: () => changeVoiceToolSpec(),
     turnSpec: (state) => (state?.voiceoverAllowed ? changeVoiceToolSpec() : null),
     offer: { mode: "conditional", gate: "voiceoverAllowed", bench_row: "change-voice-tool", priority: 3 },
     who: { roles: "any", flag: "voiceoverAllowed" },
     decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "allow", refusal: "format_not_here",
   },
   {
-    id: MAKE_INSPIRED_VOICE_TOOL_ID,
-    spec: makeInspiredVoiceToolSpec,
+    id: "make_inspired_voice",
+    spec: () => makeInspiredVoiceToolSpec(),
     turnSpec: (state) => (state?.inspiredVoiceAllowed ? makeInspiredVoiceToolSpec() : null),
     offer: { mode: "conditional", gate: "inspiredVoiceAllowed", bench_row: "make-inspired-voice-tool", priority: 3 },
     who: { roles: "any", flag: "inspiredVoiceAllowed" },
@@ -163,16 +163,16 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // WRITE-PROMPT-CHAT-01: makes nothing; only on a turn that may make a picture or a clip. The tool runs `promptCheck` itself.
   {
-    id: WRITE_PROMPT_TOOL_ID,
-    spec: writePromptToolSpec,
+    id: "write_prompt",
+    spec: () => writePromptToolSpec(),
     turnSpec: (state) => (state?.writePromptAllowed ? writePromptToolSpec() : null),
     offer: { mode: "conditional", gate: "mediaWriterAllowed", bench_row: "write-prompt-tool", priority: 4 },
     who: { roles: "any", flag: "writePromptAllowed" },
     decides: "registry", access: "read", undo: "none", approval: "none", audit: "none", taint: "refuse", refusal: "format_not_here",
   },
   {
-    id: FRAME_TO_PICTURE_TOOL_ID,
-    spec: frameToPictureToolSpec,
+    id: "video.frame_to_picture",
+    spec: () => frameToPictureToolSpec(),
     turnSpec: () => frameToPictureToolSpec(),
     offer: { mode: "conditional", gate: "videoFrameToPictureAllowed", bench_row: "video-frame-to-picture-tool", priority: 3 },
     who: { roles: "any", flag: "videoFrameToPictureAllowed" },
@@ -180,8 +180,8 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // NEWS-DISCUSS-TOOL: reads only a reference the person typed in this very message; a guessed one is refused before any reader runs.
   {
-    id: READ_ITEM_TOOL_ID,
-    spec: readItemToolSpec,
+    id: "read_item",
+    spec: () => readItemToolSpec(),
     turnSpec: () => readItemToolSpec(),
     offer: { mode: "conditional", gate: "itemReferenceAllowed", bench_row: "read-item", priority: 3 },
     who: { roles: "any", flag: "itemReferenceAllowed" },
@@ -197,8 +197,8 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   // WRITING-FORMATS-03: refused below a format's min_role; a name that is no installed format is let through and the tool says so.
   {
-    id: WRITING_FORMAT_TOOL_ID,
-    spec: writingFormatToolSpec,
+    id: "writing_format",
+    spec: () => writingFormatToolSpec(),
     turnSpec: (state) => (state ? writingFormatToolSpec({ actor: state.actor, ...(state.trySkill ? { trySkill: state.trySkill } : {}) }) : writingFormatToolSpec()),
     offer: { mode: "conditional", gate: "writingFormatAllowed", bench_row: "writing-format", priority: 3 },
     who: { roles: "any", flag: "writingFormatAllowed" },
@@ -244,7 +244,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   {
     id: "mail_lists",
-    spec: mailListsToolSpec,
+    spec: () => mailListsToolSpec(),
     turnSpec: (state) => (state?.mailListsAllowed ? mailListsToolSpec() : null),
     offer: { mode: "conditional", gate: "mailListsAllowed", bench_row: "mail-lists-tool", priority: 4 },
     who: { roles: "gate", flag: "mailListsAllowed" },
@@ -264,7 +264,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   // BROWSER-TOOL-01b: one browser session per conversation and person.
   {
     id: "browser",
-    spec: browserToolSpec,
+    spec: () => browserToolSpec(),
     turnSpec: (state) => (state?.browserAllowed ? browserToolSpec() : null),
     offer: { mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 },
     who: { roles: "gate", flag: "browserAllowed" },
@@ -290,7 +290,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   // CHAT-ASSIST-01: errands, scheduled tasks, price watches, screen handoff and permission rules; identified adults only.
   {
     id: "assistant",
-    spec: assistantToolSpec,
+    spec: () => assistantToolSpec(),
     turnSpec: (state) => (state?.assistantAllowed ? assistantToolSpec() : null),
     offer: { mode: "conditional", gate: "assistantAllowed", bench_row: "ASSIST-BENCH-01", priority: 40 },
     who: { roles: "gate", flag: "assistantAllowed" },
@@ -298,7 +298,7 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
   },
   {
     id: "guided_step",
-    spec: guidedStepToolSpec,
+    spec: () => guidedStepToolSpec(),
     turnSpec: (state) => (state?.conversationId && hasRunningGuided(state.actor.id, state.conversationId) ? guidedStepToolSpec() : null),
     offer: { mode: "off", reason: "turnMachine/budget.ts adds it while a guided session runs in the chat" },
     who: { roles: "any", flag: null },
