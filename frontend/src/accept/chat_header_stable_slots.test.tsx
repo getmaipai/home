@@ -12,7 +12,7 @@ import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } fro
 // I3: the desktop header keeps its action slots in fixed places. A plain chat holds the Helper and Show workspace slots hidden (visibility, not removal),
 // so the title and the "..." button sit at the same spot in every chat.
 const TITLE = "Sort the notes newest first";
-const width = 1100;
+const width = 1400;
 const OriginalObserver = globalThis.ResizeObserver;
 const original = window.matchMedia;
 beforeEach(() => {

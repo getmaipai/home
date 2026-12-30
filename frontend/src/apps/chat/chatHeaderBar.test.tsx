@@ -352,7 +352,7 @@ describe("ChatHeaderBar", () => {
       const lines = Array.from(pill.querySelectorAll("span.truncate")).map((node) => node.textContent);
       expect(lines).toEqual(["Tessa", "Needs you"]);
       expect(view.getByRole("button", { name: "Sort the notes newest first" })).toBeTruthy();
-      expect(view.container.querySelector("header")?.className).toContain("pe-28");
+      expect(view.container.querySelector("header")?.lastElementChild?.className).toContain("pe-24");
     });
 
     test("a coding chat's second line is the worker, project and state", async () => {
@@ -420,7 +420,7 @@ describe("HEADER-BAND-01: the bar keeps clear of the bell and avatar the shell f
   test("the tablet row (phoneRow) leaves room at its end, so the actions menu is not under the avatar", async () => {
     const view = renderBar(data(), true);
     await view.findByRole("button", { name: "Conversation actions" });
-    expect(view.container.querySelector("header")?.className).toContain("pe-28");
+    expect(view.container.querySelector("header")?.lastElementChild?.className).toContain("pe-24");
   });
   test("the bar inside the desktop header, which already reserves the band, adds no second reserve", async () => {
     const view = renderBar(data(), false);
