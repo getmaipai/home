@@ -13,6 +13,8 @@ import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/f
 import { READ_ITEM_TOOL_ID, itemRefsIn, readItemToolSpec, trimItemQuoting } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, runtimeFormatCheck, writingFormatForArgs, writingFormatToolSpec } from "@/lib/writingFormats";
 import { mayUse } from "@/lib/filter/pass";
+import { houseToolSpec } from "@/lib/house/tool";
+import { audienceBand } from "@/lib/audience";
 
 export interface VirtualToolOffer {
   mode: "base" | "conditional" | "off";
@@ -160,6 +162,15 @@ export const REGISTERED_TOOLS: RegisteredTool[] = [
       const runtime = runtimeFormatCheck(args, state.actor, state.trySkill);
       return !(format && !mayUse(state.actor, format.manifest.id)) && !(runtime.named && !runtime.allowed);
     },
+  },
+  // Smart home control; sensitive items are adult only and ask first.
+  {
+    id: "house",
+    spec: () => ({ id: "house", description: "Find or control permitted home devices.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }),
+    turnSpec: (state) => (state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null),
+    offer: { mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 },
+    who: { roles: "gate", flag: "houseAllowed" },
+    decides: "own", access: "by_action", undo: "tool_undo", approval: "confirm", audit: "self",
   },
 ];
 
