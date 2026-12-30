@@ -87,6 +87,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
+  DropdownMenuPortal,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
@@ -319,7 +320,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const settingsButton = <Button asChild variant="ghost" size="icon" className="text-muted-foreground"><Link to={CHAT_SETTINGS_PATH} aria-label={i18n._({ id: "Chat settings", message: "Chat settings" })}><SettingsGlyph className="size-[18px]" aria-hidden="true" /></Link></Button>;
   const hasOverflow = room.overflow.some((action) => action === "settings" || (action === "helper" ? helperActive : workspaceActive));
   const overflowItems = hasOverflow ? <>
-    {helperActive && room.overflow.includes("helper") ? <DropdownMenuSub><DropdownMenuSubTrigger><PlusGlyph className="size-4" />{i18n._({ id: "Start a helper", message: "Start a helper" })}</DropdownMenuSubTrigger><DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent></DropdownMenuSub> : null}
+    {helperActive && room.overflow.includes("helper") ? <DropdownMenuSub><DropdownMenuSubTrigger><PlusGlyph className="size-4" />{i18n._({ id: "Start a helper", message: "Start a helper" })}</DropdownMenuSubTrigger>{onPhone ? <DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent> : <DropdownMenuPortal><DropdownMenuSubContent>{helperItems}</DropdownMenuSubContent></DropdownMenuPortal>}</DropdownMenuSub> : null}
     {workspaceActive && room.overflow.includes("workspace") ? <DropdownMenuItem onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" />{i18n._({ id: "Show folder", message: "Show folder" })}</DropdownMenuItem> : null}
     {room.overflow.includes("settings") ? <DropdownMenuItem asChild><Link to={CHAT_SETTINGS_PATH}><SettingsGlyph className="size-4" />{i18n._({ id: "Chat settings", message: "Chat settings" })}</Link></DropdownMenuItem> : null}
     <DropdownMenuSeparator />
