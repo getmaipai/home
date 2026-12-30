@@ -43,8 +43,8 @@ export function CodingAdminSettings({ person, people = [] }: { person?: Pick<Ros
   const [pauseOpen, setPauseOpen] = useState(false);
   const paused = settings.data?.find((setting) => setting.key === "coding.paused")?.value === true;
   return <div className="flex flex-col gap-4">
-    {person ? <OutsideAgentsSection viewer={person} people={people} /> : null}
     <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={["coding.enabled"]} titleOverrides={{ "household.coding": i18n._({ id: "Coding", message: "Coding" }) }} />
+    {person ? <OutsideAgentsSection viewer={person} people={people} /> : null}
     <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={KEYS.filter((key) => key !== "coding.paused" && key !== "coding.enabled")} titleOverrides={{ "household.coding": i18n._({ id: "More Coding settings", message: "More Coding settings" }) }} />
     <CodingNetworkLine value={settings.data?.find((setting) => setting.key === "coding.network_allowlist")?.value} />
     <Card><CardHeader><CardTitle>{i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</CardTitle><CardDescription>{i18n._({ id: "Pause coding requests until you resume. This does not delete keys.", message: "Pause coding requests until you resume. This does not delete keys." })}</CardDescription></CardHeader><CardContent><Button type="button" variant={paused ? "default" : "destructive"} onClick={() => setPauseOpen(true)}>{paused ? i18n._({ id: "Resume coding", message: "Resume coding" }) : i18n._({ id: "Stop all coding now", message: "Stop all coding now" })}</Button>{settings.isError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Could not load the pause setting.", message: "Could not load the pause setting." })} /> : null}</CardContent></Card>
