@@ -70,8 +70,11 @@ export async function whoIsThat(): Promise<string> {
   robot.see(await shut());
   robot.faceAt(0);
   robot.wake();
-  await Bun.sleep(30_000);
-  const text = stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  // Waits for the question itself, not a fixed time: on a loaded machine the robot and the hub take much longer than the 12 s of sound.
+  const asked = () => stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that")).at(-1) ?? "";
+  const deadline = Date.now() + 120_000;
+  while (!asked() && Date.now() < deadline) await Bun.sleep(250);
+  const text = asked();
   robot.stop();
   expect(text, "the question never reached the model").toContain("Who is that");
   return text;
