@@ -23,6 +23,10 @@ One block each: files in order, the check, the catch. Map of the code: [module-m
 1. Read [../design/RULES.md](../design/RULES.md) first. Turn flow: `backend/src/routes/turn.ts` to `backend/src/lib/turnMachine/` (`machine.ts`, `turnNext.ts`, `nodes/`).
 2. Tests: `backend/tests/turnMachine/` (use `modeHarness.ts`, `toolHarness.ts`). Gate changes also run `backend/tests/gate/` and `backend/tests/filter/`. Mode: `code`.
 
+## Add a chat tool
+1. Declare it once in `backend/src/lib/toolRegistry.ts`; steps and fields: [tool-registry.md](tool-registry.md).
+2. Tests: `backend/tests/toolRegistry.test.ts`, `toolRegistrySpecs.test.ts`, `toolOffers.test.ts`. Mode: `code`. Catch: rule 1 caps the tools offered on a turn.
+
 ## Add or change a screen (frontend)
 1. Find it in [code-map.md](code-map.md) (generated), edit under `frontend/src/apps/<app>/`. Use Elements from `@maipai/ui` as shipped: no `className` that changes shape, spacing or color (rule 9). A missing prop goes into `commons` first.
 2. User-facing text through lingui (`t`/`Trans`), then `bun run i18n:extract` and `i18n:check`. `bun run lint:ui-rules` in `frontend/` takes about a second.
