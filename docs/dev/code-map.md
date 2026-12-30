@@ -852,7 +852,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codeWorkspaceConversations.ts` | ensureWorkspaceConversation, workspaceConversationForSession, mirrorSessionToConversation, mirrorConversationToSession, ensureWorkspaceConversationsFor, setAfterWorkspaceSessionSelectionForTest |
 | `backend/src/lib/coding/chatTool.ts` | validCodeArgs, codeAllowed, codeAskPrompt, runCodeTool |
 | `backend/src/lib/coding/toolSpec.ts` | CODE_TOOL_ID, CODE_ACTIONS, CODE_ARGS_SCHEMA, codeToolSpec |
-| `backend/src/lib/codingAccounts.ts` | PROVIDERS, LOGIN_AGENTS, mayHaveExternalCredential, setApiKey, clearApiKey, apiKeyForRun |
+| `backend/src/lib/codingAccounts.ts` | PROVIDERS, LOGIN_AGENTS, mayHaveExternalCredential, mayConnectAgents, setApiKey, clearApiKey |
 | `backend/src/lib/codingAcp.ts` | ACP_ADAPTERS, ACP_WORKERS, PI_RPC_WORKERS, PI_ACP_PIN, MCP_PASSTHROUGH_WORKERS, usesAcp |
 | `backend/src/lib/codingAcpClient.ts` | AcpError, AcpClient |
 | `backend/src/lib/codingAcpCodex.ts` | codexOptionsOf, CODEX_CONFIG, codexChoiceSteps, codexModeFor, windowMinutes, codexLimitsOf |
