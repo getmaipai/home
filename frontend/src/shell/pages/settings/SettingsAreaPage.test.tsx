@@ -434,7 +434,7 @@ describe("the settings route", () => {
     fixture = null;
     const maintenance = open(makePerson("owner"), "/settings/system/updates");
     await waitFor(() => expect(where(maintenance)).toBe("/settings/system/updates"));
-    await waitFor(() => { for (const label of ["Updates", "Repairs", "Performance", "Status"]) expect(maintenance.getByRole("link", { name: label })).toBeTruthy(); });
+    await waitFor(() => { for (const label of ["Updates", "Repairs", "Performance", "System health"]) expect(maintenance.getByRole("link", { name: label })).toBeTruthy(); });
   });
 
   test("People draws the users admin view, and People and safety carries the Family link", async () => {
