@@ -151,7 +151,7 @@ None. Every part above is a kit Element, a prop or a variant.
 - Thought line: `reasoning` `variant="line"`, because the default has a brain mark and no rule.
 - Working line: `running-line` `tone="accent"` and `announce`, because a changing word must not be read aloud each time.
 - Diffs: `inline-diff` `wrap` (`code-diff` already had it).
-- Jump to latest: no kit change; Home's reserved row follows the follow-up chips down.
+- Jump to latest: the kit button fades in and out (it used to appear at once). Home's reserved row follows the follow-up chips down.
 
 - Composer buttons: `Thread` `composerControls="disc"`, because the default Add and mic are bare glyphs. One row is a capsule (`--composer-compact-radius`); the taller new-chat box takes `--composer-unified-radius`.
 - Status line: `status-footer` `variant="line"`, a dot-separated footnote with no rule or meter.
