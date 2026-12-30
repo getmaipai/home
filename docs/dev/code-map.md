@@ -224,7 +224,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/UndoPreview.tsx` | UndoPreview |
 | `frontend/src/apps/code/WaitingLine.tsx` | WaitingLine |
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
-| `frontend/src/apps/code/codeThreadParts.tsx` | authorOf, diffOf, fileDiffNode, toolBurstNode, agentStoppedNode, CodeToolGroup |
+| `frontend/src/apps/code/codeThreadParts.tsx` | authorOf, diffOf, fileDiffNode, toolBurstNode, agentStoppedNode, codeStepRow |
 | `frontend/src/apps/code/codingSessionDialogs.tsx` | START_HELPER_EVENT, CodingSessionDialogs |
 | `frontend/src/apps/code/layout.tsx` | Stack |
 | `frontend/src/apps/code/newStart.tsx` | projectRows, ProjectList, recentProjectRows, NewProjects |
