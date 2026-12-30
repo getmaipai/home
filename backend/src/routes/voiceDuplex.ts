@@ -10,7 +10,7 @@ import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import { registerClipLink } from "@/lib/music/dialogueClips";
-import { noteDuplexConnection } from "@/lib/duplexUsage";
+import { noteDuplexConnection, registerDuplexSocket } from "@/lib/duplexUsage";
 import { OVERHEARD_MAX_CLIP_MS } from "@/settings/robotOverheardKeys";
 import { PerceptionSource } from "@maipai/spec/gen/ts/perception-source.js";
 
@@ -206,12 +206,15 @@ voiceDuplexRoutes.get(
     const deps = makeDeps(c.get("person") as PersonRow, deviceId);
     let handle: ReturnType<typeof createDuplexSocket> | null = null;
     let unlinkClips: (() => void) | null = null;
+    let unregister: (() => void) | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     return {
       onOpen(_e, ws) {
         try {
           if (deviceId) { forgetScene(deviceId); noteDuplexConnection(deviceId); }   // a new conversation never sees an earlier one's pictures; FIX-01 counts who still rides this wire
           handle = createDuplexSocket(deps, ws);
+          // The handle closes first: frames already in flight from a deleted device are not heard.
+          if (deviceId) unregister = registerDuplexSocket(deviceId, () => { handle?.close(); ws.close(4003, "device session revoked"); });
           if (deviceId) unlinkClips = registerClipLink(deviceId, (message) => ws.send(JSON.stringify(message)));
           timer = setInterval(() => {
             try {
@@ -245,6 +248,7 @@ voiceDuplexRoutes.get(
         if (timer) clearInterval(timer);
         timer = null;
         unlinkClips?.();
+        unregister?.();
         handle?.close();
         handle = null;
       },

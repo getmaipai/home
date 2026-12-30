@@ -198,6 +198,14 @@ export function listDevicesByKind(kind: DeviceKind): Device[] {
 
 /** Deletes the Device row and every token pointing at it - revoking a
  * device revokes its access, full stop, not just its current token. */
+/** (plan F19) What the hub holds in memory for a device ends with it: its sockets and its last check-in. */
+export function forgetDeviceRuntime(id: string): void {
+  // Lazy, like the memory import below: the core does not load the robot features to delete a row.
+  (require("@/lib/duplexUsage") as typeof import("@/lib/duplexUsage")).closeDuplexSockets(id);
+  (require("@/lib/deviceCommands") as typeof import("@/lib/deviceCommands")).closeDeviceCommandChannel(id);
+  (require("@/lib/robotCheckin") as typeof import("@/lib/robotCheckin")).forgetRobotCheckin(id);
+}
+
 export function deleteDevice(id: string, personId: string): boolean {
   const row = db.select({ personId: devices.personId }).from(devices).where(eq(devices.id, id)).get();
   if (!row || row.personId !== personId) return false;
@@ -233,6 +241,7 @@ export function deleteDevice(id: string, personId: string): boolean {
     db.delete(devices).where(eq(devices.id, id)).run();
   });
   remove();
+  forgetDeviceRuntime(id);
   return true;
 }
 

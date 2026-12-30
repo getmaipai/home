@@ -71,3 +71,23 @@ export function duplexUsageReport(nowMs: number = Date.now()): DuplexUsageRow[] 
     })
     .filter((entry) => entry.lastSeenAt !== null);
 }
+
+const openSockets = new Map<string, Set<() => void>>();
+
+/** (plan F19) Keeps a way to end a device's duplex socket when the device is deleted. Returns the unregister. */
+export function registerDuplexSocket(deviceId: string, close: () => void): () => void {
+  const set = openSockets.get(deviceId) ?? new Set<() => void>();
+  set.add(close);
+  openSockets.set(deviceId, set);
+  return () => {
+    set.delete(close);
+    if (set.size === 0 && openSockets.get(deviceId) === set) openSockets.delete(deviceId);
+  };
+}
+
+export function closeDuplexSockets(deviceId: string): void {
+  for (const close of [...(openSockets.get(deviceId) ?? [])]) {
+    try { close(); } catch { /* already gone */ }
+  }
+  openSockets.delete(deviceId);
+}

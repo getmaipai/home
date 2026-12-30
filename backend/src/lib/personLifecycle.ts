@@ -21,6 +21,7 @@
 //    that simply vanishes is indistinguishable, to a robot syncing later,
 //    from a row it has not been told about yet, so the delete would
 //    silently undo itself on the next sync. A tombstone transfers.
+import { forgetDeviceRuntime } from "@/lib/devices";
 import { erasePartsForPerson, messageIdsOfSessions, sessionIdsOfPerson } from "@/lib/codingTurnPartsErase";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
 import { destroySandboxForPurge } from "@/lib/codingTurns";
@@ -698,6 +699,7 @@ function revokeAllCredentialsAndSessions(personId: string): { sessions: number }
     tombstoneMemoryRecords(deviceMemoryIds.map((row) => row.id));
     db.delete(deviceTokens).where(eq(deviceTokens.deviceId, device.id)).run();
     clearMediaPresence(device.id);
+    forgetDeviceRuntime(device.id); // plan F19
     // Step 8: same foreign-key gap a code review (2026-09-06) found in
     // lib/devices.ts's deleteDevice() - received_backups.device_id has
     // no cascade, so the devices delete below would throw for any
