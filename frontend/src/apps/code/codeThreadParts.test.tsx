@@ -147,6 +147,9 @@ describe("one status line (N3)", () => {
     expect(noticeLine("Waiting in line", "queued", stage)).toBe("Waiting in line");
     expect(noticeLine(stateWord("working"), "working", null)).toBe(stateWord("working"));
   });
+  test("a queued turn's place in line is said once, on the working line", () => {
+    expect(noticeLine("You are number 2 in line.", "queued", { label: "You are number 2 in line.", elapsed: "0:03" })).toBe("");
+  });
 });
 
 describe("the composer line never cuts a phrase", () => {

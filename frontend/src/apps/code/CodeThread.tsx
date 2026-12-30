@@ -352,9 +352,9 @@ const Queue = () => {
   </>;
 };
 /** The composer line: Chat's notice while Code cannot run a message (CODE-FIX-02), else the session's own status line. */
-/** One status line: while the stage line above the box shows what the agent is doing (with its clock), the plain state word ("Working") is not repeated beside it. */
+/** One status line: what the stage line above the box already says (the plain state word, or a queued turn's place in line) is not repeated beside it. */
 export function noticeLine(statusLine: string, state: string, stage: unknown): string {
-  return stage && statusLine === stateWord(state as CodeState) ? "" : statusLine;
+  return stage && (statusLine === stateWord(state as CodeState) || statusLine === (stage as { label?: string }).label) ? "" : statusLine;
 }
 const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{noticeLine(s.statusLine, s.session.state, s.stage) ? <StatusLevelDot state={s.session.state} /> : null}{noticeLine(s.statusLine, s.session.state, s.stage)}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
 /** CODE-UI-04: the computer and the branch in the row under the box, each with its icon; the branch is left out when the workspace has none. */
