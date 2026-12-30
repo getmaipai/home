@@ -15,6 +15,7 @@ import type { SttStatusResponse, SttTranscribeResponse } from "@maipai/spec/voic
 import type { AppEnv } from "@/types";
 import { robotsEnabled } from "@/lib/robots";
 import { getDeviceById } from "@/lib/devices";
+import { registerDuplexSocket } from "@/lib/duplexUsage";
 import { getCookie } from "hono/cookie";
 import { resolveSessionDeviceId } from "@/middleware/auth";
 import { getPersonSettingValue, getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
@@ -59,6 +60,7 @@ sttRoutes.get(
     let speaking = false;
     let hearState = createHearState();
     const pendingPcm: Float32Array[] = [];
+    let unregister: (() => void) | null = null;
     let trackedRobotSocket: { close(code: number, reason: string): void } | undefined;
     const sessionToken = getCookie(c, "session");
     const deviceId = sessionToken ? resolveSessionDeviceId(sessionToken) : null;
@@ -69,6 +71,8 @@ sttRoutes.get(
     const approval = sessionToken && approveSession && approveRequest ? openSpokenApproval(c.get("person"), approveSession, approveRequest, socketDevice?.kind ?? null) : null;
     return {
       onOpen(_evt, ws) {
+        // (plan F19) Deleting the device ends this socket; nothing still in flight is heard.
+        if (deviceId) unregister = registerDuplexSocket(deviceId, () => { ended = true; session?.close(); session = null; ws.close(4003, "device session revoked"); });
         if (deviceId && socketDevice) {
           try {
             sampler = attachHearSampler({
@@ -186,6 +190,7 @@ sttRoutes.get(
         try { sampler?.pushPcm(new Float32Array(evt.data)); } catch { /* ambient sensing never affects voice */ }
       },
       onClose() {
+        unregister?.();
         if (trackedRobotSocket) robotSttSockets.delete(trackedRobotSocket);
         ended = true;
         pendingPcm.length = 0;
