@@ -1,5 +1,7 @@
 /** Graded talk-over policy: one monotonic observation in, an immutable state and playback target out. */
 
+import { BACKCHANNEL_SOUNDS } from "../../../shared/backchannels";
+
 export type Evidence = {
   /** Monotonic seconds since the exchange started. */
   t: number;
@@ -41,7 +43,7 @@ const DROP_AGE = 2.5;
 const PACE_EASE = 0.15;
 const SLOWDOWN = 0.08;
 
-const BACKCHANNELS = new Set(["mm-hm", "mm", "yeah", "right", "uh-huh", "ok"]);
+const BACKCHANNELS = new Set<string>(BACKCHANNEL_SOUNDS);
 
 export function initialState(): State {
   return {
@@ -60,10 +62,9 @@ export function initialState(): State {
 /** True when every supplied word is a filler acknowledgement rather than content. */
 function backchannelOnly(words: string[] | undefined): boolean {
   if (!words || words.length === 0) return false;
-  return words.every((word) => {
-    const bare = word.trim().toLowerCase().replace(/[.,!?]+$/u, "");
-    return BACKCHANNELS.has(bare);
-  });
+  const bare = words.map((word) => word.trim().toLowerCase().replace(/[.,!?]+$/u, ""));
+  // Some listening sounds are two words ("uh huh"), so the whole line is looked up too.
+  return BACKCHANNELS.has(bare.join(" ")) || bare.every((word) => BACKCHANNELS.has(word));
 }
 
 /**

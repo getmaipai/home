@@ -47,6 +47,7 @@ import { isOwnEcho, isOwnEchoTurn, normalizeOwnEchoTranscript } from "@/lib/voic
 import { BARGE_IDLE, nextBargeState, type BargeEvent, type BargeState } from "@/apps/chat/voiceBargeMachine";
 import { decideFinal, nextSessionState, type SessionEvent } from "@/apps/chat/voiceSessionMachine";
 import { isContinuePhrase, RESUME_SILENCE_MS, usableNote, type ResumeNote } from "@/apps/chat/voiceResume";
+import { BACKCHANNEL_SOUNDS } from "../../../../shared/backchannels";
 
 export interface LiveVoiceSessionProps {
   /** HOME-12: the page's speaking signal, used when a stopped reply carries on from where it stopped. */
@@ -138,6 +139,7 @@ export const duplexCounters = { reactionResumes: 0, interruptions: 0 };
 // rule: duplexReaction (docs/design/full-duplex-voice-2026-10-24.md) - FROZEN as of 2026-10-25: a further miss is a label for the end-of-turn
 // model's backchannel class (DUPLEX-02), never another entry here.
 const POSITIVE_REACTION_WORDS: ReadonlySet<string> = new Set([
+  ...BACKCHANNEL_SOUNDS,
   "m", "mm", "mhm", "hm", "hmm", "uh", "yeah", "yep", "yes", "okay", "ok", "right", "oh", "ohh", "ah", "ooh", "aw", "wow", "whoa", "really",
   "seriously", "cool", "nice", "great", "awesome", "amazing", "wild", "crazy", "interesting", "true", "exactly", "sure", "haha", "ha", "lol",
   "yikes", "geez", "jeez", "my", "god", "gosh", "see", "so", "good", "fun", "funny",

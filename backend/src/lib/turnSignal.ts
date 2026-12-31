@@ -29,6 +29,7 @@ import { isBareSocialTurn } from "@/lib/guards";
 import { readClauses, shapeFromReading, QUESTION_OPENER, type ClauseReading, type UtteranceClause, type UtteranceShape } from "@/lib/utteranceShape";
 import { relationshipTypes } from "@maipai/spec/records/ts/validate.js";
 import { evaluateExpression } from "@maipai/spec/interpreters/ts/compute.js";
+import { BACKCHANNEL_SOUNDS } from "../../../shared/backchannels";
 
 export type Act = TurnSignal["primary_act"];
 export type Stance = TurnSignal["clauses"][number]["stance"];
@@ -86,6 +87,7 @@ const CLOSING_RE =
 // A backchannel is one to three words with no content word beyond an
 // acknowledgment or a reaction word.
 const BACKCHANNEL_WORDS = new Set([
+  ...BACKCHANNEL_SOUNDS,
   "ok", "okay", "k", "kk", "alright", "that", "please", "never", "mind", "ugh", "whoa", "woah", "oops", "yay", "ew", "eww", "aw", "aww", "hmph", "meh", "argh", "grr", "omg", "damn", "phew", "yikes", "ooh", "whew", "right", "sure", "yeah", "yes", "yep", "yup", "no", "nope", "nah", "oh", "ah", "so", "hmm", "hm", "mm", "mhm", "uh", "huh", "got", "it", "i", "see", "makes", "sense", "nice", "cool", "great", "good", "fine", "perfect", "sounds", "will", "do", "wow", "really", "interesting", "true", "fair", "enough", "gotcha", "understood", "noted", "same", "totally", "exactly", "indeed", "then", "well", "ha", "haha", "lol",
 ]);
 // A commitment: first person, a future or a promise, the speaker's own.
