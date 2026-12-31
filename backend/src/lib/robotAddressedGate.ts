@@ -17,6 +17,7 @@ import { offerStateFor, type OfferLine, type OfferLineResult } from "@/lib/robot
 import type { GateResult } from "@/lib/duplexSession";
 import { heardBeforeFor } from "@/lib/voiceHeardBefore";
 import { demoModeOn } from "@/lib/robotDemoMode";
+import { noteRoomLine } from "@/lib/robotPeopleTalking";
 
 /** How long a judge reading may take before the decision falls back to the rules-only reading. */
 export const ADDRESSED_JUDGE_TIMEOUT_MS = 1500;
@@ -258,6 +259,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       for (const line of recent) if (line.role === "heard" && line.broadcast === true && (typeof line.directionRad !== "number" || typeof input.directionRad !== "number" || Math.abs(line.directionRad - input.directionRad) <= SAME_DIRECTION_RAD)) delete line.broadcast;
     }
     pushRecent(heard);
+    if (addressedInput.noFaceAtVoice !== true) noteRoomLine(options.deviceId, { atMs: addressedInput.nowMs, toRobot: final.verdict === "answer", ...(typeof input.directionRad === "number" ? { directionRad: input.directionRad } : {}) });
     if (final.verdict === "answer") answeredDirectionRad = input.directionRad;
     if (final.closeWindow) closeFollowUp(options.deviceId);
     const fired = cuesFor(addressedInput);

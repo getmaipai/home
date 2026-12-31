@@ -19,6 +19,7 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { ROBOT_MAY_ADDRESS_KEY, getDeviceSettingValue, getHouseholdSettingValue, getPersonSettingSource, getSettingValueForPerson } from "@/lib/settings";
 import { offersAllowed } from "@/lib/sceneAutoStates";
 import { unpromptedSpent } from "@/lib/unpromptedBudget";
+import { peopleTalking } from "@/lib/robotPeopleTalking";
 import { unpromptedAllowed } from "@/lib/unpromptedDial";
 import { unpromptedLevelOf } from "@/lib/proactivePause";
 
@@ -31,7 +32,7 @@ const HOUR_MS = 60 * 60_000;
 export type OfferRow = typeof robotOffers.$inferSelect;
 
 export type OfferHold =
-  | "disabled" | "tier_not_allowed" | "may_address" | "quiet_hours" | "call_in_progress" | "no_robot" | "not_allowed_here" | "rate_limit" | "backoff" | "outstanding" | "snoozed" | "dial";
+  | "disabled" | "tier_not_allowed" | "may_address" | "quiet_hours" | "call_in_progress" | "no_robot" | "not_allowed_here" | "rate_limit" | "backoff" | "outstanding" | "snoozed" | "dial" | "people_talking";
 
 export interface CreateOfferInput {
   personId: string;
@@ -100,6 +101,7 @@ export function offerHold(offer: OfferRow, deviceId: string, now: Date): OfferHo
   if (quietHours(person, now).active) return "quiet_hours";
   if (!offersAllowed(deviceId, now.getTime())) return "call_in_progress";
   if (getDeviceSettingValue(deviceId, "robot.initiative.allowed_here") !== true) return "not_allowed_here";
+  if (peopleTalking(deviceId, now.getTime())) return "people_talking";
   const open = db.select().from(robotOffers).where(and(eq(robotOffers.deviceId, deviceId), eq(robotOffers.state, "sent"))).all()
     .some((row) => Date.parse(row.expiresAt) > now.getTime());
   if (open) return "outstanding";

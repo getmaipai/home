@@ -28,6 +28,10 @@ Tap the microphone next to the message box to dictate. Home turns your words int
 
 To hear one reply read aloud, tap **Listen** under it. To have every reply read aloud, open the chat menu at the top and choose **Read replies aloud**.
 
+## When people talk to each other
+
+A robot that hears two people talking to each other, not to it, does not start a conversation on its own. It waits for a real pause. Call it by name and it answers right away. If you look at it after saying something that was not meant for it, it may stay quiet.
+
 ## Choose your voice
 
 Open **Settings**, **Voice and robot**, then the **Voice** tab. Choose a voice in the **Voice for you** list and press **Test** to hear it. Press **Stop** to end the sample. Your pick is saved when you choose it. The first choice is **Default voice**, the voice built into the speaking engine Home uses now. Home always lists the voice it is speaking with.
