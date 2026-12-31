@@ -47,6 +47,7 @@ test("the card lists every set-up subscription with one split bar for both limit
   expect(card.textContent).toContain("Usage5h · week");
   expect(figures(card, "claude-code")).toBe("– · 23%");
   expect(figures(card, "codex")).toBe("41 · 18%");
+  expect(card.querySelector('[data-worker="claude-code"] [data-slot="usage-name"]')!.className).not.toContain("truncate");
   expect(card.querySelectorAll('[data-worker="codex"] [data-slot="split-progress"]').length).toBe(1);
   expect(card.querySelectorAll('[data-worker="codex"] [data-slot="split-progress-half"]').length).toBe(2);
 });
