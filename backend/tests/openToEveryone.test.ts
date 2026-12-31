@@ -12,6 +12,7 @@ import { createEntity } from "@/lib/entities";
 import { setValue } from "@/lib/settings";
 import { policyNode } from "@/lib/turnMachine/nodes/policy";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
+import * as robotVision from "@/lib/robotVision";
 import * as voiceMatch from "@/lib/voiceMatch";
 import { DEVICE_PEOPLE_GATE_KEY } from "@/settings/peopleGateKeys";
 import { TestClient } from "./client";
@@ -87,5 +88,32 @@ describe("open to everyone", () => {
     const prompt = await guestTurn(owner, deviceId);
     expect(prompt).not.toContain("Marigold");
     for (const tool of ["remind", "remember", "recall", "house", "mail"]) expect(await allowed(owner, deviceId, tool)).toMatchObject({ allow: false, reason: "not_available" });
+  });
+
+  test("a guest turn while open gets none of the household's earlier conversation (plan P50)", async () => {
+    const { owner, deviceId } = await setup();
+    __resetLlmSupervisorForTests();
+    const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");
+    const seen: ChatCompletionRequest[] = [];
+    const stub = startStubLlmServer(0, { scriptedChatReply: (request) => { seen.push(request); return "Okay."; } });
+    process.env.MAIPAI_LLAMA_SERVER_URL = stub.url;
+    try {
+      const first = await runTurnNext(owner, "robot", "the spare key is under the blue flowerpot", { deviceId, speakerEvidence: { person: owner.id, basis: "voice", level: "confirmed" } });
+      if (!first.ok || first.kind !== "immediate") throw new Error("expected a reply");
+      openToEveryone(deviceId);
+      seen.length = 0;
+      expect((await runTurnNext(owner, "robot", "what did they just say", { deviceId, conversationId: first.value.conversation_id })).ok).toBe(true);
+      expect(seen.length).toBeGreaterThan(0);
+      expect(JSON.stringify(seen.map((r) => r.messages))).not.toContain("flowerpot");
+    } finally { await stub.stop(); }
+  });
+
+  test("an unrecognized speaker's camera line carries no family links, open or not (plan P50)", async () => {
+    const { owner, deviceId } = await setup();
+    const camera = spyOn(robotVision, "robotSceneBlock");
+    spies.push(camera);
+    await guestTurn(owner, deviceId);
+    expect(camera.mock.calls.length).toBeGreaterThan(0);
+    expect(camera.mock.calls.every((call) => call[4] === undefined)).toBe(true);
   });
 });

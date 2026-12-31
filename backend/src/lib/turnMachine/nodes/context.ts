@@ -452,9 +452,19 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
 
   // THIN-7C (bare mode): the raw model sees the conversation and nothing the
   // household's own data adds: no memory, profile, episode, clock or roster.
-  if (state.bare || state.inbound) {
+  // A guest on a robot open to everyone gets the same, without the conversation: the household's earlier lines are not theirs to hear.
+  const openGuest = isOpenGuestTurn(state);
+  if (state.bare || state.inbound || openGuest) {
     const windowStart = Date.now();
-    pushWindow(await buildConversationWindow(conversation, windowOpts));
+    if (!openGuest) pushWindow(await buildConversationWindow(conversation, windowOpts));
+    else {
+      // Facts still need today's date, and anyone may be told a birthday (month and day only).
+      const at = new Date();
+      const locale = String(getHouseholdSettingValue("household.locale") ?? "en-US");
+      items.push({ id: "clock", text: datesText({ now: at, locale, modelCutoff: chatModelCutoff(), librarySnapshot: await librarySnapshotDate(turnAgeBand(state.surface, state.actor, state.speakerEvidence, at, state.deviceId)), homePlace: undefined }), source: "clock", subjects: [], disclosure: "child_ok" });
+      const days = familyBirthdaysLine(state.actor, false);
+      if (days) items.push({ id: "family-birthdays", text: days, source: "profile", subjects: [], disclosure: "child_ok" });
+    }
     stageMs.window_ms = (stageMs.window_ms ?? 0) + elapsed(windowStart);
     return { outcome: { ok: true }, output: { __stages: stageMs, conversationId: conversation.id, ...(conversation.device_id ? { deviceId: conversation.device_id } : {}), temporary, items, reasoning: decideReasoning(state) } };
   }
@@ -465,7 +475,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // block; the question itself is appended to the reply by the model node.
   const recentUserTexts = preview.userTexts;
   const resolvedSubjects = subjectsForTurn({ actor: state.actor, text: input.utterance, signal: state.signal, recentUserTexts, conversationId: conversation.id, supersedes: state.supersedes, turnId: state.turnId, temporary });
-  if (resolvedSubjects.section && !isOpenGuestTurn(state)) items.push({ id: "subjects", text: resolvedSubjects.section, source: "subjects", subjects: [], disclosure: "child_ok" });
+  if (resolvedSubjects.section) items.push({ id: "subjects", text: resolvedSubjects.section, source: "subjects", subjects: [], disclosure: "child_ok" });
   // CHAT-AUTO-LEAD-IMAGE-01: use the turn resolver's one named subject,
   // never a word rule over the open-ended message. Temporary, spoken,
   // bare and non-chat turns do not make third-party picture requests.
@@ -509,7 +519,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const sceneGate = sensitiveAllowed(state.surface, state.speakerEvidence, state.present, state.actor.id, currentScene, state.voiceMatchDisagreed === true);
   const withholdSensitive = state.surface === "robot" || ageBand === "child" || ageBand === "teen" || !sceneGate || state.voiceMatchDisagreed === true;
     const anonymous = speakerIsAnonymous(state);
-    const memoryOff = robotMemoryOff(state) || isOpenGuestTurn(state); // BOT-COMPANION-01: a plain-synth robot reads no memory at all
+    const memoryOff = robotMemoryOff(state); // BOT-COMPANION-01: a plain-synth robot reads no memory at all
     // COMP-06: the one decision for which memories this run may read (lib/memoryScope.ts).
     const runScope = memoryScopeForRun({ personId: state.actor.id, companionId: conversation.companion_id ?? null, kind: state.background ? (state.background.readonlyBrief === true ? "brief" : state.background.taskId !== undefined ? "scheduled" : "system-task") : "chat" });
     const embedStart = Date.now();
@@ -831,8 +841,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       && turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId) !== "child";
     // DETAIL-01: the camera block carries a line telling the model to answer a yes-or-no about being seen briefly; the model picks the scope.
     // PM-R3: the asker is whoever this turn runs as, so their own stated relations ride with the recognized names and nobody else's.
-    const asker = { id: state.speakerEvidence?.person ?? state.actor.id };
-    const scene = robotSceneBlock(state.deviceId, Date.now(), asked, undefined, isOpenGuestTurn(state) ? undefined : asker);
+    const asker = speakerIsAnonymous(state) ? undefined : { id: state.speakerEvidence?.person ?? state.actor.id };
+    const scene = robotSceneBlock(state.deviceId, Date.now(), asked, undefined, asker);
     // How fresh the picture behind this answer is: milliseconds only, never what was seen.
     const timing = sceneTiming(state.deviceId);
     console.info(`[robot-vision] turn wait_ms=${Date.now() - waitedFrom} look_age_ms=${timing?.lookAgeMs ?? "none"} description_age_ms=${timing?.descriptionAgeMs ?? "none"}`);
@@ -912,7 +922,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // plain name list (model.ts's household-subject check, policy.ts's
   // own copy of it) - the rule-budget lint's own zero baseline for
   // turnMachine/ is the reason this is a list of items, not a sentence.
-  const roster = isOpenGuestTurn(state) ? [] : subjectRosterFor(state.actor, conversation.companion_id ?? null);
+  const roster = subjectRosterFor(state.actor, conversation.companion_id ?? null);
   roster.forEach((name, i) => {
     items.push({ id: `roster-${i}`, text: name, source: "roster", subjects: [], disclosure: "child_ok" });
   });
