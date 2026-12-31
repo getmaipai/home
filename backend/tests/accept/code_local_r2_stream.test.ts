@@ -72,7 +72,7 @@ async function readFrames(response: Response, done: (frames: Frame[]) => boolean
     pending = null;
     if (next.done) break;
     buffer += decoder.decode(next.value, { stream: true });
-    let at: number; while ((at = buffer.indexOf("\n")) >= 0) { const text = buffer.slice(0, at).trim(); buffer = buffer.slice(at + 1); if (text) out.push(JSON.parse(text)); }
+    let at: number; while ((at = buffer.indexOf("\n")) >= 0) { const text = buffer.slice(0, at).trim(); buffer = buffer.slice(at + 1); const frame = text ? JSON.parse(text) : null; if (frame?.type.startsWith("coding_message")) out.push(frame); }
   }
   await reader.cancel();
   return out;
