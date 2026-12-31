@@ -20,6 +20,14 @@ describe("source evidence on the duplex path", () => {
     expect(summarizeEvidence(evidenceSamples("face", 1)).faceAtVoice).toBe(false);
   });
 
+  test("v2 carries the strongest beam and raw level spread while v1 omits both", () => {
+    const v2 = summarizeEvidence([{ v: 2, t_ns: 1, speech: true, voice_bearing_deg: 4, align_ms: 1, looked: true, faces: [], beams: [{ bearing_deg: 4, speech_energy: 0.2, kind: "free" }, { bearing_deg: 9, speech_energy: 0.8, kind: "focused" }], mic_levels_dbfs: [-20, -38], bearing_spread_deg: 5, level_delta_db: 18 }]);
+    expect(v2).toMatchObject({ strongestBeam: { bearing_deg: 9, speech_energy: 0.8 }, micLevelSpreadDb: 18 });
+    const v1 = summarizeEvidence([{ v: 1, t_ns: 1, speech: true, voice_bearing_deg: 4, align_ms: 1, looked: true, faces: [] }]);
+    expect(v1).not.toHaveProperty("strongestBeam");
+    expect(v1).not.toHaveProperty("micLevelSpreadDb");
+  });
+
   test("no face counts as known only when the robot looked toward the voice", () => {
     expect(summarizeEvidence(evidenceSamples("empty"))).toEqual({ samples: 3, faceAtVoice: false, looked: true, noFaceAtVoice: true, faceElsewhere: false });
     expect(summarizeEvidence(evidenceSamples("empty", 1)).noFaceAtVoice).toBe(false);

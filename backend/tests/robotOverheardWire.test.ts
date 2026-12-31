@@ -61,6 +61,15 @@ async function overheard(options: { text: string; judge?: AddressedJudge; settin
 }
 
 describe("the overheard message on the duplex socket", () => {
+  test("the session-start message announces accepted source evidence versions", async () => {
+    await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+    const sent: unknown[] = [];
+    const socket = createDuplexSocket(makeDuplexDeps(actor, undefined, undefined), { send: (data) => sent.push(data) });
+    socket.message(JSON.stringify({ type: "hello" }));
+    expect(sent).toContain(JSON.stringify({ type: "session_start", accepts: ["source_evidence_v2"] }));
+    socket.close();
+  });
   test("a clear question heard before the look is answered, though nobody said the robot's name", async () => {
     const result = await overheard({ text: "Is it supposed to rain tomorrow?", face: true });
     expect(result.turns).toEqual(["Is it supposed to rain tomorrow?"]);
