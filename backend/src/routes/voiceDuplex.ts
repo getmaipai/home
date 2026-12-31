@@ -6,6 +6,8 @@ import { requireAuth } from "@/middleware/auth";
 import { apiRouter } from "@/lib/openapi";
 import { forgetScene } from "@/lib/robotVision";
 import { createDuplexSession, type DuplexDeps, type DuplexSession } from "@/lib/duplexSession";
+import { getDeviceById } from "@/lib/devices";
+import { claimRobotLine } from "@/lib/robotLineClaim";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
@@ -22,7 +24,11 @@ export const voiceDuplexConfig: {
   makeDeps: null | ((actor: PersonRow, deviceId?: string) => DuplexDeps);
 } = {
   isEnabled: () => getHouseholdSettingValue("voice.duplex") === true,
-  makeDeps: (actor: PersonRow, deviceId?: string) => makeDuplexDeps(actor, undefined, deviceId),
+  // Only a real socket takes lines: two robots in one home hear the same sentence, and one of them answers.
+  makeDeps: (actor: PersonRow, deviceId?: string) => ({
+    ...makeDuplexDeps(actor, undefined, deviceId),
+    ...(deviceId && getDeviceById(deviceId)?.kind === "robot" ? { claimLine: (text: string) => claimRobotLine(deviceId, text) } : {}),
+  }),
 };
 
 const TICK_INTERVAL_MS = 20;

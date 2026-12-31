@@ -33,7 +33,6 @@ import { getDeviceById } from "@/lib/devices";
 import { currentPlace } from "@/lib/placeRoom";
 import { rememberedBearing, rememberedElevation, recordSighting } from "@/lib/placeMemory";
 import { waitForFindPicture, robotBearingOffset } from "@/lib/findAim";
-import { claimRobotLine } from "@/lib/robotLineClaim";
 import { findThing, parseFindTarget, type Geometry } from "@/lib/findThing";
 import { rememberGeometry } from "@/lib/robotGeometry";
 import { priorFor, requestUnknownPrior } from "@/lib/placeLabels";
@@ -817,7 +816,6 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   } : undefined;
   const ambient = robotDeviceId ? makeAmbientListener({ deviceId: robotDeviceId, person: actor, ...(opts.classify ? { classify: opts.classify } : {}) }) : undefined;
   return {
-    ...(robotDeviceId ? { claimLine: (text: string) => claimRobotLine(robotDeviceId, text) } : {}),
     ...(robotDeviceId ? { trace: { begin: beginTurnTrace, note: noteTurnStage, keepWords, reply: (id: string, sentence: string) => { if (keepWords(id)) noteTurnWords(id, "reply", sentence); } } } : {}),
     unheardLine: () => unheardLineFor(actor, robotDeviceId ?? null),
     ...(ambient ? { ambient } : {}),
