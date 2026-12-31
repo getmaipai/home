@@ -1336,12 +1336,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/composer/useOutHold.tsx:32
 msgid "{name} is out of usage and did not say when it resets. Switch to Local to send."
-msgstr ""
+msgstr "{name} no tiene uso disponible y no indicó cuándo se restablece. Cambia a Local para enviar."
 
 #. js-lingui-explicit-id
 #: src/shell/composer/useOutHold.tsx:31
 msgid "{name} is out of usage until {when}. Switch to Local to send now."
-msgstr ""
+msgstr "{name} no tiene uso disponible hasta {when}. Cambia a Local para enviar ahora."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceBox.tsx:29
@@ -1706,7 +1706,7 @@ msgstr "{percent}% usado"
 #. js-lingui-explicit-id
 #: src/shell/composer/workerUsage.ts:73
 msgid "{percent}% used."
-msgstr ""
+msgstr "{percent}% usado."
 
 #. js-lingui-explicit-id
 #: src/shell/sidebar/SidebarUsage.tsx:15
@@ -2343,7 +2343,7 @@ msgstr "de 5 horas"
 #. js-lingui-explicit-id
 #: src/shell/composer/workerUsage.ts:75
 msgid "5 hour limit"
-msgstr ""
+msgstr "Límite de 5 horas"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/TwoStepSignInSection.tsx:48
@@ -31928,12 +31928,12 @@ msgstr "Desactualizado"
 #. js-lingui-explicit-id
 #: src/shell/composer/workerUsage.ts:69
 msgid "Out of usage"
-msgstr ""
+msgstr "Sin uso disponible"
 
 #. js-lingui-explicit-id
 #: src/shell/composer/workerUsage.ts:69
 msgid "Out until {when}"
-msgstr ""
+msgstr "No disponible hasta {when}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:85
@@ -36612,7 +36612,7 @@ msgstr "Reiniciar {text}"
 #. js-lingui-explicit-id
 #: src/shell/composer/workerUsage.ts:73
 msgid "Reset time not reported"
-msgstr ""
+msgstr "No se indicó la hora de restablecimiento"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:126
@@ -50622,7 +50622,7 @@ msgstr "Semanal"
 #. js-lingui-explicit-id
 #: src/shell/composer/workerUsage.ts:76
 msgid "Weekly limit"
-msgstr ""
+msgstr "Límite semanal"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/taskPresets.ts:15
