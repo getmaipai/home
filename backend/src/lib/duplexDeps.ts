@@ -373,17 +373,20 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   async function noteHeardWords(traceId: string, text: string, clip: Float32Array): Promise<void> {
     // A second line on the same trace is judged afresh.
     cleared.delete(traceId);
-    if (!robotDeviceId || !adultRobot()) return;
+    if (!robotDeviceId) return;
+    // Why a line has no words, as a machine token that names no one, so the record can be read back without guessing.
+    const off = (reason: "words_off_controls" | "words_off_no_voice_id" | "words_off_voice_rule"): void => noteTurnStage(traceId, "transcribed", { reason });
+    if (!adultRobot()) return off("words_off_controls");
     try {
       const heard = await embedClip(clip);
-      if (!heard) return;
+      if (!heard) return off("words_off_no_voice_id");
       const learning = getHouseholdSettingValue(LEARN_AT_HOME_KEY) === true;
       const speaker = (learning ? metSpeakerFor(heard, actor, robotCompanionOf(robotDeviceId)?.id ?? null)?.id : undefined) ?? nameVoice(heard)?.personId;
       if (speaker && !isAdultVoice(speaker)) minorHeard = true;
-      if (minorHeard) return;
+      if (minorHeard) return off("words_off_voice_rule");
       cleared.add(traceId);
       noteTurnWords(traceId, "heard", text);
-    } catch { /* a failed check keeps no words */ }
+    } catch { off("words_off_no_voice_id"); /* a failed check keeps no words */ }
   }
 
   /** ROBOT-TRACE-01: why the line was or was not taken as meant for this robot, as the gate's own reason word. */

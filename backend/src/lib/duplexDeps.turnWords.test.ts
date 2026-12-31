@@ -81,4 +81,17 @@ describe("words in a robot turn", () => {
     expect(text).not.toContain("what time");
     expect(text).not.toContain("It is three");
   });
+
+  test("a line with no words says why, naming no one", async () => {
+    robot("child");
+    expect((await hear(owner)).text).toContain("words off controls");
+    __resetTurnTraceForTests();
+    robot("adult");
+    spies.splice(0).forEach((s) => s.mockRestore());
+    voiceService(null);
+    const { text } = await hear(owner);
+    expect(text).toContain("words off no voice id");
+    expect(text).not.toContain("what time");
+    expect(text).not.toContain("Marlow");
+  });
 });
