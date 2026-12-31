@@ -28,6 +28,19 @@ function stubPrivacy(body: { connections: PrivacyConnection[]; offlinePlugins: s
 }
 
 describe("PrivacyPage", () => {
+  test("lists what Home remembers and why (plan P46)", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL) => Promise.resolve(Response.json(String(input).includes("/api/privacy/stored")
+      ? { stores: [{ id: "places", label: "Places", why: "So Home can say which room something is in.", items: ["Kitchen", "Den"] }, { id: "plates", label: "Vehicle plates", why: "For camera notices.", items: [] }] }
+      : { connections: [], offlinePlugins: [] }))) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<PrivacyPage />);
+      await view.findByText("Kitchen, Den");
+      expect(view.getByText("So Home can say which room something is in.")).toBeTruthy();
+      expect(view.getByText("Nothing stored.")).toBeTruthy();
+    } finally { globalThis.fetch = original; }
+  });
+
   test("answers when, what, who, and retention for every connection", async () => {
     const restore = stubPrivacy({ connections: [connection()], offlinePlugins: [] });
     try {
@@ -136,7 +149,8 @@ describe("PrivacyPage", () => {
     let privacyCalls = 0;
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/api/privacy")) {
+      if (url.endsWith("/api/privacy/stored")) return Promise.resolve(Response.json({ stores: [] }));
+      if (url.endsWith("/api/privacy")) {
         privacyCalls += 1;
         return Promise.resolve(privacyCalls === 1
           ? new Response(JSON.stringify({ error: "nope" }), { status: 500 })

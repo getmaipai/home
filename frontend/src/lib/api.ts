@@ -2102,6 +2102,7 @@ export const api = {
       body: JSON.stringify({ ids }),
     }),
   privacy: () => request<{ connections: PrivacyConnection[]; offlinePlugins: string[] }>("/api/privacy"),
+  privacyStored: () => request<{ stores: Array<{ id: string; label: string; why: string; items: string[] }> }>("/api/privacy/stored"),
   commands: () => request<CommandRow[]>("/api/commands"),
   createCommand: (input: { trigger: string; minRole: string; action: CommandAction }) =>
     request<CommandRow>("/api/commands", { method: "POST", body: JSON.stringify(input) }),

@@ -38,6 +38,10 @@ When an admin installs local Coding, the Stack downloads the coding model and it
 
 Coding keys are stored on this computer. A coding tool sends its request to the Home coding gateway on your home network. The request stays on the home network unless an admin turns on away access through the household's Tailscale network. The coding model answers on this computer. If an admin turns Coding off, personal coding keys stop working.
 
+## See what Home remembers about people and places
+
+The **Privacy** page lists face prints, voice prints, recordings, places, plates and watches, with why each is kept. An owner or admin sees the household's. Everyone else sees their own.
+
 ## Pictures and videos of a person
 
 A picture, video or style that looks like someone in your home is made on your own computer, only when that adult has said yes in their own settings. Home keeps a dated note each time they change their answer, and a list of each time something was made that looks like them. Only they can read it. No photo or prompt is kept in that list. Nothing about it leaves your house.

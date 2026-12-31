@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { requireAuth } from "@/middleware/auth";
 import { privacyPageData } from "@/lib/privacy";
+import { storedData } from "@/lib/privacyStored";
 import type { AppEnv } from "@/types";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 
@@ -18,3 +19,7 @@ const privacyRoute = createRoute({ method: "get", path: "/", tags: ["Privacy"], 
 privacyRoutes.openapi(privacyRoute, (c) => {
   return c.json(privacyPageData(), 200);
 });
+
+const storedSchema = z.object({ stores: z.array(z.object({ id: z.string(), label: z.string(), why: z.string(), items: z.array(z.string()) }).strict()) }).openapi("StoredData");
+const storedRoute = createRoute({ method: "get", path: "/stored", tags: ["Privacy"], summary: "Show what Home stores about people and places, and why", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: storedSchema } }, description: "An owner or admin sees the household's stores; everybody else sees their own." }, ...errorResponses({ 401: "Not signed in" }) } });
+privacyRoutes.openapi(storedRoute, (c) => c.json({ stores: storedData(c.get("person")) }, 200));
