@@ -242,7 +242,8 @@ import { whoIsThatAllowed } from "@/lib/perception/whoIsThatGate";
 import { identifyThingAllowed, identifyThingInChat } from "@/lib/identifyThing";
 import { investigateScreenAllowed } from "@/lib/investigateScreenGate";
 import { investigateInChat } from "@/lib/investigateScreen";
-import { describePictureBytes } from "@/lib/chatPictures";
+import { askPictureBytes } from "@/lib/chatPictures";
+import { backgroundLine, readSceneWords, SCENE_QUESTION, SCENE_SYSTEM } from "@/lib/sceneWords";
 import { callConnectorTool, approvedConnectorTools } from "@/lib/mcp/registry";
 import { markConversationTaint } from "@/lib/accounts/taintConversation";
 
@@ -586,8 +587,11 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
             else {
               const bytes = taken.value.bytes;
               const mediaType = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes.slice(0, 4).join(" ") === "231 119 80 114" ? "image/webp" : "image/jpeg";
-              const described = await describePictureBytes(bytes, mediaType);
-              text = described ?? `I have a picture from ${chosen} but no description of it right now.`;
+              // RV5: an added camera is told the same way as a robot's: the people and what they are doing first, the rest as background.
+              const said = await askPictureBytes(bytes, mediaType, SCENE_SYSTEM, `${SCENE_QUESTION} Put any writing you can read in BACKGROUND.`);
+              const words = said ? readSceneWords(said) : null;
+              const described = words ? [words.main, backgroundLine(words.background)].filter(Boolean).join("\n") : "";
+              text = described || `I have a picture from ${chosen} but no description of it right now.`;
             }
           }
         }

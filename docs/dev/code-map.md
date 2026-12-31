@@ -2057,6 +2057,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/sceneSuppression.ts` | dismiss, isSuppressed, shouldReAlert, resume, listActive, weatherAlertDismissal |
 | `backend/src/lib/sceneTool.ts` | SCENE_TOOL_ID, sceneToolStreamArgs, cleanSceneLabel, sceneObservations, runSceneTool |
 | `backend/src/lib/sceneWeather.ts` | fetchSceneWeatherForContext, fetchSceneWeatherAlertsForContext, fetchSceneWeather |
+| `backend/src/lib/sceneWords.ts` | SCENE_SYSTEM, SCENE_QUESTION, cleanCaption, readSceneWords, wholeScene, BACKGROUND_LINE_LABEL |
 | `backend/src/lib/scheduler.ts` | parseWhen, nextOccurrence, nextAlarmOccurrence, scheduleJob, scheduleCoreJob, ensureCoreJob |
 | `backend/src/lib/schedules/backgroundTurns.ts` | modelAllowsBackgroundTurns, knownModelAllowsBackgroundTurns |
 | `backend/src/lib/schedules/executor.ts` | HUB_FIRE_JOB, nextRunOf, queueHubRun, ONCE_GRACE_MS, pauseTask, fireHubDeviceTask |

@@ -73,6 +73,17 @@ null, and the one-sentence caption by the chat model is the fallback, so a robot
 marks `stale` is ignored: Home keeps its own 90 seconds. Nothing is logged on any path. A model tool call for details is the other allowed
 source of a detail request; no such tool exists yet.
 
+## What a look says first (RV5, 2026-12-31)
+
+A look reaches the model in two parts (`backend/src/lib/sceneWords.ts`), for a robot's camera and for an added home camera. The main
+part is one sentence: the people and what they are doing, or the one thing that stands out. The background part carries the room,
+furniture, clothes, counted objects and the head count, on its own line labelled as being for a question about them. Before this, the
+counted objects and the room came first, and replies recited them. The rule for using the background
+sits outside the data wrapper (`BACKGROUND_GUIDANCE`): with the rule inside it, replies still listed furniture. Holding the background
+back behind a second `look_now` call was tried and turned down, because the model then guessed counts instead of calling it. The model still decides what was asked; no word rule does. The
+vision model is told to say person, never man or woman, because R1 allows a gender guess only when someone asks. A description without the two labels is
+kept whole as the main part. The rest of R1 to R4 is unchanged.
+
 ## Not built here
 
 Naming people by face. A second look model. Any retention. The commons spec carrying `robot.vision` (it rides in Home's registry,
