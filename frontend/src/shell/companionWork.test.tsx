@@ -94,5 +94,6 @@ test("the companion page shows one picture: the large hero, none in the header (
   const view = openDetail();
   const hero = await view.findByRole("region", { name: "Sprout" });
   expect(hero.querySelectorAll("img").length).toBe(1);
+  expect(hero.textContent).not.toContain("Sprout");
   expect(view.getByRole("heading", { level: 1, name: "Sprout" }).closest("header")?.querySelector("img")).toBeNull();
 });
