@@ -4,6 +4,42 @@
   "serial": {
     "backend": [
       {
+        "file": "tests/accept/sound_glance.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/voice_face_rules.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/voice_face_link.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/offer_spoken.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/face_persist.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/media_dialogue.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/watch_me.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/whats_playing.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
+        "file": "tests/accept/unnamed_face.test.ts",
+        "reason": "FAST-TIER-01: a whole stand-in robot with timed speech; red in the loaded full runs of 2026-12-28 to 31, so it runs alone. A failure alone is a real failure."
+      },
+      {
         "file": "tests/shipHealth.test.ts",
         "reason": "Failed only in a full loaded run (544d97d); passes alone."
       },

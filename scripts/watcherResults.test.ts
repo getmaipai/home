@@ -70,6 +70,21 @@ describe("main watcher", () => {
     expect(existsSync(join(f.data, "green", sha))).toBe(false);
   }, 60_000);
 
+  test("FAST-TIER-01: a quick pass marks quick/<sha>, not green/<sha>, and leaves a T2 obligation in place", () => {
+    const f = fixture();
+    const sha = git(f.main, "rev-parse", "HEAD");
+    const wanted = join(f.data, "t2-wanted"); mkdirSync(wanted, { recursive: true });
+    writeFileSync(join(wanted, sha), "wt/checked\nbackend/src/db/migrations/1000_test.sql\n2026-11-14T00:00:00Z\n");
+    const out = run(f, "watcher.sh", ["run-once"], { ...f.env, MAIPAI_WATCH_TIER: "quick" });
+    expect(out.stdout).toContain("green at");
+    expect(readFileSync(join(f.data, "quick", sha), "utf8").trim()).toBe("green");
+    expect(existsSync(join(f.data, "green", sha))).toBe(false);
+    expect(existsSync(join(wanted, sha))).toBe(true);
+    const bad = commit(f, "break tests", { RED: "red\n" });
+    expect(run(f, "watcher.sh", ["run-once"], { ...f.env, MAIPAI_WATCH_TIER: "quick", MAIPAI_WATCH_FIXER_CMD: "true" }).status).toBe(0);
+    expect(readFileSync(join(f.data, "quick", bad), "utf8").trim()).toBe("red");
+  }, 90_000);
+
   test("records failing files from multiple leg sections", () => {
     const f = fixture();
     writeFileSync(join(f.main, "scripts/suite.sh"), "#!/usr/bin/env bash\nif [[ -f RED ]]; then\n  echo '== leg: backend (exit 1, 12 s)'\n  echo 'error: backend boom message'\n  echo '(fail) backend thing > breaks [3ms]'\n  echo 'shard: failing files: backend/tests/a.test.ts'\n  for i in $(seq 1 80); do echo \"(pass) filler $i\"; done\n  echo '== leg: frontend (exit 1, 8 s)'\n  echo 'shard: failing files: frontend/src/b.test.ts'\n  exit 1\nfi\necho 'all green'\n");

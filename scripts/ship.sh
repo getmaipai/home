@@ -153,6 +153,26 @@ fi
 # pre-upgrade copy of data/ is the backup that every ship takes (it stays mandatory here). Unset keeps the pipeline as it was.
 ship_mode=unset; in_stable=0
 if [[ -f scripts/lib/mode.sh ]]; then source scripts/lib/mode.sh; ship_mode="$(mode_get)"; fi
+# FAST-TIER-01 (PREP-58): in DIRECT mode a ship waits up to 5 minutes for the watcher's quick verdict of this exact commit and refuses a red one.
+# --before-green (and so rush-ship.sh) skips the wait; no running watcher, or no verdict in time, ships as before and says so.
+if [[ "$ship_mode" == direct && "$before_green" == 0 ]] && (( ! dry )); then
+  quick_wait="${MAIPAI_SHIP_VERDICT_SECONDS:-300}"; [[ "$quick_wait" =~ ^[0-9]+$ ]] || quick_wait=300
+  watcher_pid="$(cat "$watch/watcher.pid" 2>/dev/null || true)"
+  verdict=""; waited=0
+  while :; do
+    if [[ -f "$watch/green/$sha" ]]; then verdict=green; else verdict="$(cat "$watch/quick/$sha" 2>/dev/null || true)"; fi
+    [[ -z "$verdict" ]] || break
+    [[ "$watcher_pid" =~ ^[0-9]+$ ]] && kill -0 "$watcher_pid" 2>/dev/null || break
+    (( waited < quick_wait )) || break
+    (( waited )) || echo "ship.sh: waiting up to ${quick_wait}s for the watcher's quick verdict on ${sha:0:7} (--before-green skips the wait)"
+    sleep 5; waited=$(( waited + 5 ))
+  done
+  case "$verdict" in
+    green) echo "ship.sh: the watcher's verdict on ${sha:0:7} is green" ;;
+    red) die "the watcher's quick verdict on ${sha:0:7} is red (see $watch/reds/$sha.md); nothing was stopped or installed. Fix it and land, or ship it anyway with --before-green." ;;
+    *) echo "ship.sh: no verdict on ${sha:0:7} after ${waited}s (watcher busy or stopped); shipping, it is checked after" ;;
+  esac
+fi
 if [[ "$ship_mode" == direct ]]; then before_green=1; echo "ship.sh: DIRECT: run first, checked after (ship before green allowed)"; fi
 if [[ "$ship_mode" == gated ]]; then
   echo "ship.sh: GATED: checked first, then run"

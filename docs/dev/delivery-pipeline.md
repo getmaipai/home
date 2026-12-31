@@ -35,7 +35,7 @@ Where it ended up (measured on the Studio):
 ## 2. The idea in three rules
 
 1. **Sessions edit, look, commit and push.** One process on the machine, the lander, owns `main`. Session checks may wait for a heavy slot; they do not run unlimited pre-checks in parallel.
-2. **Landing runs a 15 to 60 second static check, not the tests.** Tests run once after landing, on the exact `main` commit, by one watcher. A red names the commit that caused it. Shipping waits for the watcher's green mark, or the owner says so explicitly.
+2. **Landing runs a 15 to 60 second static check, not the tests.** After landing, one watcher runs a quick verdict on the exact `main` commit (section 4b); the full suite runs nightly. A red names the commit that caused it. Shipping waits for the watcher's green mark, or the owner says so explicitly.
 3. **Heavy work uses shared slots, and nobody hand-edits the files everyone conflicts on.** Backlog status lines, regenerated files and pins are written by the lander or `pin.sh`.
    Heavy runs use `gate-lock.sh heavy <name> -- <cmd>` (section 19): three machine-wide slots, oldest waiter first, background priority (`taskpolicy -b`), a bounded 120 s load delay, a hard wait below 25% free memory, and a 3600 s maximum wait. The default memory cap is 8 GB; the guard stops the run's process group if it exceeds the cap. The lander and watcher set `GATE_HEAVY_HELD=1` when they already own the guarded run. `wt.sh reap` also runs `gate-lock.sh reap` (RELIABILITY-PREVENT-09): it stops only a process group that a finished heavy run recorded and left behind, by its recorded group id, and only lists a process over 12 GB or a `data-test/run-*` leftover in a worktree or scratchpad (pid, age, size, worktree) for a person to decide.
 
@@ -112,6 +112,19 @@ All under `<main checkout>/data-scratch/` (git-ignored), unless noted.
 | `ship/ship.lock.d/` | The ship lock (`pid`, `what`): one ship at a time. A second `ship.sh` waits up to `MAIPAI_SHIP_LOCK_WAIT` seconds (900), atomically renames and removes a stale lock whose pid is gone; a pid-less lock older than 120 seconds is stale too. It then re-reads the live tag and does nothing when the live hub already includes its commit. Before stopping anything it waits up to `MAIPAI_SHIP_QUIET_WAIT` seconds (180) for running engine jobs (`/stack/v1/jobs`), then installs anyway and says what it interrupted. |
 | `pipeline-bin/lander.sh`, `watcher.sh` | The copies of the two scripts the daemons actually run (section 8). |
 | Outside the repo | warm checkouts `../home-lander` and `../home-watcher`; `/usr/local/maipai-home-src.git` (root-owned mirror); `/usr/local/libexec/maipai-promote` and its sudoers line; `~/Library/LaunchAgents/com.maipai.lander.plist` and `.watcher.plist`. |
+
+## 4b. Quick verdict and nightly full run (FAST-TIER-01)
+
+| Run | When | What it runs | Marker |
+|---|---|---|---|
+| Quick | every new `main` head | `scripts/quick-verdict.ts`: tests the new commits can affect, `scripts/gate/smoke.txt`, and whatever was red last time | `watch/quick/<sha>` (`green` or `red`) |
+| Full | 04:00 nightly, or `bash scripts/nightly.sh run-now` | scripts, backend (`tests` and `src`) and frontend | moves `stable` |
+| Safety (T2) | when a safety surface changed | full backend and frontend, unchanged | `watch/t2-green/<sha>` |
+
+A range of only documents runs nothing and keeps the last verdict. Load-sensitive files are listed under `serial` in `scripts/gate/flakes.json`
+and run one at a time. A quick pass never writes `watch/green/<sha>`, so a gated ship still needs `stable`. The budget is 300 s; a run over it says
+which files were slow. In DIRECT mode `ship.sh` waits up to 5 minutes for the quick verdict and refuses a red one; `--before-green` skips the wait.
+`MAIPAI_WATCH_TIER=full` makes the watcher run everything.
 
 ## 5. Seeing a change
 

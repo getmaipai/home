@@ -16,7 +16,11 @@ WIDE=""; TESTS=$(mktemp); trap 'rm -f "$TESTS"' EXIT
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   case "$f" in
-    backend/*.test.ts|backend/*.test.tsx|frontend/*.test.ts|frontend/*.test.tsx) [ -f "$f" ] && echo "$f" >> "$TESTS"; continue ;;
+    backend/*.test.ts|backend/*.test.tsx|frontend/*.test.ts|frontend/*.test.tsx|scripts/*.test.ts) [ -f "$f" ] && echo "$f" >> "$TESTS"; continue ;;
+    # A script is covered by the tests named after it (watcher.sh by watcher.test.ts, watcherRecovery.test.ts, ...); names with a dash are camel case there.
+    scripts/*.sh|scripts/*.ts)
+      s="$(basename "${f%.*}" | awk -F- '{ printf "%s", $1; for (i = 2; i <= NF; i++) printf "%s%s", toupper(substr($i, 1, 1)), substr($i, 2) }')"
+      for t in "$(dirname "$f")/$s".test.ts "$(dirname "$f")/$s"[A-Z]*.test.ts; do [ -f "$t" ] && echo "$t" >> "$TESTS"; done; continue ;;
     backend/*.ts|frontend/*.ts|frontend/*.tsx) ;;
     *) continue ;;
   esac
@@ -42,7 +46,7 @@ sort -u "$TESTS" -o "$TESTS"
 if [ ! -s "$TESTS" ]; then echo "test-changed: NO TESTS MAPPED for this change (nothing run). The lander's suites still run at landing."; exit 0; fi
 if [ "$LIST" = 1 ]; then cat "$TESTS"; exit 0; fi
 mkdir -p data-scratch/runs; LOG=data-scratch/runs/test-changed.log; : > "$LOG"; BEGAN=$SECONDS; rc=0; n=$(wc -l < "$TESTS" | tr -d ' ')
-for ws in backend frontend; do
+for ws in backend frontend scripts; do
   files=$(grep "^$ws/" "$TESTS" | sed "s#^$ws/##")
   [ -n "$files" ] || continue
   # shellcheck disable=SC2086

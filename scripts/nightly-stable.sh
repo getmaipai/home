@@ -70,7 +70,7 @@ run() {
   if [[ -z "${MAIPAI_NIGHTLY_SKIP_INSTALL:-}" ]] && declare -F deps_ensure >/dev/null; then
     for d in backend frontend; do [[ -d "$checkout/$d" ]] || continue; deps_current "$checkout/$d" || DEPS_INSTALL_SECONDS=900 deps_ensure "$checkout/$d" >>"$out" 2>&1 || rc=1; done
   fi
-  local suite="${MAIPAI_NIGHTLY_SUITE_CMD:-bun scripts/gate/shardTests.ts --dir scripts --root . --shards 4 && bun scripts/gate/shardTests.ts --dir backend --root tests --shards 6 && bun scripts/gate/shardTests.ts --dir frontend --root . --shards 8}"
+  local suite="${MAIPAI_NIGHTLY_SUITE_CMD:-bun scripts/gate/shardTests.ts --dir scripts --root . --shards 4 && bun scripts/gate/shardTests.ts --dir backend --root tests,src --shards 6 && bun scripts/gate/shardTests.ts --dir frontend --root . --shards 8}"
   if (( rc == 0 )); then
     # The op file and stuck log are this process's (pipeline.sh status reads them); the suite under test gets neither (NIGHTLY-ENV-01).
     GITNET_OPS_DIR="$data" GITNET_STUCK_LOG="$data/stuck.log" bounded_run "${MAIPAI_NIGHTLY_SECONDS:-5400}" "nightly suite" bash -c 'cd "$1" && exec env -u GITNET_OPS_DIR -u GITNET_STUCK_LOG nice -n 15 bash -c "$2"' _ "$checkout" "$suite" >>"$out" 2>&1 || rc=$?

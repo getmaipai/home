@@ -308,8 +308,44 @@ mark_green() {
   mv -f "$tmp" "$data/green/$sha"
 }
 
+# FAST-TIER-01 (PREP-57/58): a landing gets a quick verdict (scripts/quick-verdict.ts: the tests the new commits can affect, a smoke list and what was
+# red before); the full suite runs nightly (scripts/nightly.sh). MAIPAI_WATCH_TIER=full keeps the old full run; a faked suite counts as full unless
+# the tier is named. A quick pass never writes green/<sha> and never discharges a safety (T2) obligation: the gated ship and T2 still need a full run.
+watch_tier() {
+  [[ -z "${MAIPAI_WATCH_TIER:-}" ]] || { echo "$MAIPAI_WATCH_TIER"; return 0; }
+  [[ -z "${MAIPAI_WATCH_SUITE_CMD:-}" && -f "$checkout/scripts/quick-verdict.ts" ]] && echo quick || echo full
+}
+quick_mark() { mkdir -p "$data/quick"; atomic_value "$data/quick/$1" "$2"; }
+# The base of the range is the last head that got a verdict; its red files are run again, so an unrelated landing cannot turn a red main green.
+run_quick_suite() {
+  local output="$1" base also=""
+  base="$(cat "$data/last-run" 2>/dev/null || true)"
+  [[ -n "$base" ]] && git -C "$checkout" merge-base --is-ancestor "$base" HEAD 2>/dev/null || base=""
+  also="$(python3 - "$data/runs.jsonl" <<'PY'
+import json, sys
+last = {}
+try:
+    for line in open(sys.argv[1]):
+        try: run = json.loads(line)
+        except Exception: continue
+        if run.get("result") in ("green", "flaky", "red"): last = run
+except OSError: pass
+if last.get("result") == "red": print(" ".join(f for f in last.get("failing", []) if "/" in f))
+PY
+)"
+  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'alarm shift; exec @ARGV' "${MAIPAI_QUICK_MAX_SECONDS:-1500}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
+}
+
 run_suite() {
   local output="$1" command="${MAIPAI_WATCH_SUITE_CMD:-}"
+  if [[ "$(watch_tier)" == quick && -z "$command" ]]; then
+    : > "$output"; rm -f "$output.stopped"
+    local rc=0
+    run_quick_suite "$output" || rc=$?
+    # 142 is the alarm: the run hit its hard cap, which the caller records as stalled.
+    (( rc != 142 )) || printf '== leg: quick (exit 124, timed out after %s s)\n' "${MAIPAI_QUICK_MAX_SECONDS:-1500}" >> "$output"
+    return "$rc"
+  fi
   if [[ -n "$command" ]]; then
     (cd "$checkout" && bash -c "$command") >"$output" 2>&1
   else
@@ -826,6 +862,7 @@ run_once_body() {
       note="$data/reds/$head.md"; note_tmp="$(mktemp "$data/reds/.red.XXXXXX")"
       { printf '# Main post-landing check failure: %s\n\n- Main SHA: `%s`\n- Failing: post-landing-check (typecheck or boot check, DIRECT mode)\n\n## Last 60 lines of output\n\n```text\n' "$head" "$head"; tail -n 60 "$output"; printf '\n```\n'; } > "$note_tmp"
       mv -f "$note_tmp" "$note"
+      [[ "$(watch_tier)" != quick ]] || quick_mark "$head" red
       append_run "$head" red "$seconds" "post-landing-check" ""
       atomic_value "$data/last-run" "$head"
       file_issue "Watcher: main red at ${head:0:7}: post-landing-check" "post-landing-check" "$note" || true
@@ -835,7 +872,9 @@ run_once_body() {
       return 0
     fi
   fi
-  if [[ "${MAIPAI_WATCH_NO_LOCK:-}" == 1 ]]; then :
+  local tier; tier="$(watch_tier)"
+  # A quick run takes no gate lock: it is a handful of files and must not wait behind a full gate.
+  if [[ "${MAIPAI_WATCH_NO_LOCK:-}" == 1 || "$tier" == quick ]]; then :
   elif [[ ! -f "$gate_lock" ]]; then
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) gate lock missing at $gate_lock; running watcher suite without it" >> "$data/watcher.log"
   elif bash "$gate_lock" acquire "watcher-$$" main; then watcher_lock_held=1
@@ -878,11 +917,10 @@ run_once_body() {
     return 0
   fi
   if (( rc == 0 )); then
-    mark_green "$head"
+    if [[ "$tier" == quick ]]; then quick_mark "$head" green; else mark_green "$head"; t2_discharge "$head" green >/dev/null; fi
     atomic_value "$data/last-green" "$head"
     atomic_value "$data/last-run" "$head"
     append_run "$head" green "$seconds" "" ""
-    t2_discharge "$head" green >/dev/null
     watch_unverified_alert
     rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts"
     echo "green at ${head:0:7} ($seconds s)"
@@ -904,11 +942,10 @@ run_once_body() {
     if file_is_red "$file"; then all_pass=0; red_files="${red_files:+$red_files }$file"; fi
   done
   if [[ -n "$files" && "$all_pass" -eq 1 ]]; then
-    mark_green "$head"
+    if [[ "$tier" == quick ]]; then quick_mark "$head" green; else mark_green "$head"; t2_discharge "$head" flaky >/dev/null; fi
     atomic_value "$data/last-green" "$head"
     atomic_value "$data/last-run" "$head"
     append_run "$head" flaky "$seconds" "$files" ""
-    t2_discharge "$head" flaky >/dev/null
     watch_unverified_alert
     for file in $files; do file_flake_issue "$file"; done
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) flaky at $head; isolated reruns passed: $files" >> "$data/watcher.log"
@@ -916,6 +953,7 @@ run_once_body() {
     echo "flaky at ${head:0:7}: $files"
     return 0
   fi
+  [[ "$tier" != quick ]] || quick_mark "$head" red
   bisect_started="$(date +%s)"
   culprit="$(find_culprit "$head" "$last_green" "$red_files")"
   bisect_budget="${MAIPAI_WATCH_BISECT_MAX_SECONDS:-600}"
