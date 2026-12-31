@@ -62,6 +62,11 @@ export interface Endpointer {
 
 /** The Stack-served Smart Turn endpointer, only while `stack.engines.stt.smart_turn` is on. */
 export async function getEndpointer(): Promise<Endpointer | null> {
+  return endpointerNow();
+}
+
+/** The same choice without waiting, for a session that must be built at once (the robot voice wire). */
+export function endpointerNow(): Endpointer | null {
   return getHouseholdSettingValue("stack.engines.stt.smart_turn") === true ? stackEndpointer : null;
 }
 

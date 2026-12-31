@@ -1,5 +1,6 @@
 import type { TranscriptEvent } from "@/lib/duplexSession";
-import { SttSession } from "@/lib/sttSession";
+import { SttSession, endpointerNow, type SttSessionConfig } from "@/lib/sttSession";
+import { isStackConfigured } from "@/lib/stackEngine";
 import { synthesizeSpeech } from "@/lib/tts";
 import { makeLeveler } from "@/lib/voiceLevel";
 
@@ -9,6 +10,12 @@ const TARGET_SAMPLE_RATE = 16000;
 export const DUPLEX_STT_CONFIG = { sampleRate: 16000, silenceTimeoutS: 0.75, partialIntervalS: 0.5, sentenceCommitS: 0.35, edgeSilenceS: 0.1 };
 
 type SttSend = (msg: any) => void;
+
+/** With the end-of-turn model on, a pause is judged by meaning: the same short base and hold the web microphone uses. */
+export function duplexSttConfig(): SttSessionConfig {
+  const endpointer = isStackConfigured() ? endpointerNow() : null;
+  return endpointer ? { ...DUPLEX_STT_CONFIG, silenceTimeoutS: 0.4, endpointing: { endpointer, holdS: 0.8 } } : { ...DUPLEX_STT_CONFIG };
+}
 
 /**
  * Builds the transcriber adapter for the duplex session. `create` receives a
@@ -20,7 +27,7 @@ export function makeTranscriber(
     send,
   ) =>
     new SttSession(
-      DUPLEX_STT_CONFIG,
+      duplexSttConfig(),
       send,
     ),
 ): { push(pcm: Int16Array): TranscriptEvent[]; close(): void } {
