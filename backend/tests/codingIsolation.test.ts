@@ -51,6 +51,7 @@ const ROUTES: Record<string, Route> = {
   "POST /api/code/accounts/:agent/connect": own("starts the sign-in inside the caller's own config home (codingOutsideIsolation.test.ts)"),
   "GET /api/code/accounts/:agent/connect": own("polls only the caller's own sign-in attempt (codingOutsideLogin.test.ts)"),
   "POST /api/code/accounts/:agent/connect/cancel": own("stops only the caller's own sign-in attempt (codingOutsideLogin.test.ts)"),
+  "POST /api/code/accounts/:agent/connect/code": own("gives the pasted code to the caller's own sign-in attempt only (codingOutsideLogin.test.ts)"),
   "DELETE /api/code/accounts/:agent/connect": own("removes only the caller's own config home for that program (codingOutsideIsolation.test.ts)"),
   "PUT /api/code/accounts/:provider/key": own("the caller's own key; the store is keyed by person"),
   "DELETE /api/code/accounts/:provider/key": own("the caller's own key; the store is keyed by person"),
