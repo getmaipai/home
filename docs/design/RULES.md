@@ -41,6 +41,9 @@ backend otherwise); a companion never loosens a filter. Speaker evidence alone d
 account: an unknown speaker is judged at the child band for every effect and reaches none of that person's memories, whatever the
 companion. Owner-approved: 2026-10-21 (chat).
 
+A bot holds its own smart home permissions (Owner-approved 2026-12-31, chat: "we are giving bot user permissions", "do it like alexa"; record [smart home through bots](smart-home-bots-and-cameras-2026-12-31.md)): on a bot, house and camera actions follow the permissions an admin gave that bot, whoever speaks, and being recognized adds nothing (R5 is unchanged). A new bot starts with none. Unlocking, opening and disarming also need that bot's spoken code, which an admin turns on per bot and which never enters a turn record, a model prompt or a log. An admin cannot give a lock, the spoken code or a camera to a robot assigned to a child or a guest. What a bot plays or says stays at its controls band.
+Owner-approved: 2026-12-31
+
 1. **The model decides, not a word rule.** No regex, word list or
    classifier reads open-ended wording to decide whether a message needs
    a search or a tool. Tools are offered with `tool_choice: "auto"`,
@@ -87,7 +90,7 @@ companion. Owner-approved: 2026-10-21 (chat).
    service tools (smart home, photos, media, camera events, family files,
    maps, printer; each one tool with an `action` enum), offered only when the
    household has linked that service and the person's role and age allow it
-   (locks, garage, alarm and cameras are adult only), with the same
+   (locks, garage, alarm and cameras are adult only, except through a bot an admin gave them, as rule 0 says; Owner-approved 2026-12-31), with the same
    per-person, taint, approval and undo rules. The cap of 16 on a turn still
    holds: the ten base tools are always offered, and when more conditional
    tools qualify than fit, the turn offers those the request earns and
@@ -882,6 +885,7 @@ N1. **A robot may say a notice from a declared source without being asked.** It 
     quiet hours, calls and, unless urgent, until someone is there and not talking; it is told once; if not said it is
     delivered as the ordinary notification. It needs no spoken yes. Sound, light and temperature events are not sources
     (ambient sensing A3 and A5 are unchanged).
+    **Amended (Owner-approved 2026-12-31, chat: "we are giving bot user permissions", "do it like alexa"; record [smart home through bots](smart-home-bots-and-cameras-2026-12-31.md)):** a camera notice is said in its fixed wording; the companion does not rewrite it.
 
 ## Perception and identification
 
@@ -922,6 +926,7 @@ I5. **Only words leave the home,** never words describing a person or copied fro
 I6. **Ratings and gates apply.** Child and teen ratings and search gates apply to what is fetched and said. Private screen content
     is never said aloud.
 I7. **Another camera is added by an admin.** A camera that is not a robot needs an admin to add it, and follows the same data rules.
+    **Amended (Owner-approved 2026-12-31, chat: "we are giving bot user permissions", "do it like alexa"; record [smart home through bots](smart-home-bots-and-cameras-2026-12-31.md)):** anyone speaking to a bot may ask what a camera shows when an admin gave that bot that camera; the answer names and describes no person.
 I8. **An upload is examined when its owner asks** (Owner-approved 2026-12-16). A picture, video or sound a person uploads in
     chat may be examined to answer their question, using what Home already remembers. Home learns nothing new from it (no face,
     logo or thing memory) unless the person says it. I2 to I6 apply.
@@ -961,6 +966,7 @@ I15. **Named people may be told what a person would tell them:** a person seen w
     quiet hours). A notice says what was noticed, never that someone is
     safe or hurt for certain. The notice text alone is stored as any notification is; no frame, audio, class or evidence is
     (this widens I2 and A1 for that text only). This widens A3 and A5, including a look toward a crying baby or a pet.
+    **Amended (Owner-approved 2026-12-31, chat: "we are giving bot user permissions", "do it like alexa"; record [smart home through bots](smart-home-bots-and-cameras-2026-12-31.md)):** also a person at a camera an admin added, at any time, for an adult who asked for it; a bot that adult chose may say it once in fixed words that name and describe no one.
 I16. **A carer who is not an owner may receive those notices** once an admin names them; no consent step is asked (Owner-approved
     2026-12-17). An admin can remove them at any time.
 I17. **In a mode an adult turns on, or on an adult's or shared robot by default (D1), Home may speak first outside a task:** a danger, something useful, a sound such as a doorbell
@@ -980,6 +986,7 @@ I19. **An admin may turn on delivery, vehicle and package notices from a camera 
     person looks. That line alone may go to the outside channel the admin picked for the rule (Telegram, Bark); no picture or
     crop leaves the home. Recipients are adults an admin names. Each rule is off until an admin turns it on, and quiet hours
     hold it. This widens I5 and I15 for these lines only; person, baby and care notices keep camera alerts' in-home limit.
+    **Amended (Owner-approved 2026-12-31, chat: "we are giving bot user permissions", "do it like alexa"; record [smart home through bots](smart-home-bots-and-cameras-2026-12-31.md)):** an adult may also make such a notice for themselves, on a camera they may see; it goes only to them.
 I20. **Home may keep plate memory and visit counts** (Owner-approved 2026-12-22, chat: "approve I19 and I20"). Plate memory holds
     a plate's normalized text, a label, an optional owner, its kind (household, visitor, service), first and last seen and a count.
     Visit counts hold sightings per carrier or plate per camera per hour of day. Both are encrypted like a face print, never
