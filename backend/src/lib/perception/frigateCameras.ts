@@ -9,6 +9,8 @@ let cached: { at: number; names: string[] } | null = null;
 let shared: ReturnType<typeof createFrigateSession> | null = null;
 const sessionOf = (deps: FrigateCameraDeps) => deps.session ?? (shared ??= createFrigateSession(deps.sessionDeps));
 export function __resetFrigateCamerasForTests(): void { cached = null; shared = null; }
+/** Test hook: stand in for the list Frigate would give, as if it had just been read. */
+export function __setFrigateCamerasForTests(names: string[]): void { cached = { at: Date.now(), names: [...names].sort() }; }
 
 export const frigateSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 /** The id a Frigate camera goes by in Home's lists when Home Assistant has no entity for it. */

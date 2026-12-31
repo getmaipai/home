@@ -128,3 +128,18 @@ describe("SHB-04: a look_camera turn with an area looks through every camera the
     } finally { __setPictureDescriberForTests(null); clearHouseRegistry(); }
   });
 });
+
+// SHB-06: an adult asks in chat to be told when a car arrives; the request becomes their own rule through the real turn path.
+describe("SHB-06: a look_camera turn with an alert makes the asker's own alert", () => {
+  test("the rule is saved for the asker, watching the place's Frigate cameras", async () => {
+    const { __setFrigateCamerasForTests, __resetFrigateCamerasForTests } = await import("@/lib/perception/frigateCameras");
+    const { listCameraAlertRules } = await import("@/lib/perception/cameraAlertStore");
+    __setFrigateCamerasForTests(["driveway_street", "driveway_gate", "patio"]);
+    expect(addCamera(people.owner, "camera.hallway").ok).toBe(true);
+    try {
+      await lookTurn("tell me when a car pulls into the driveway", { alert: "car", area: "driveway" }, "turn-alert01");
+      expect(listCameraAlertRules()).toMatchObject([{ owner: people.owner.id, recipients: [people.owner.id], cameras: ["source-frigate-driveway-gate", "source-frigate-driveway-street"], wording: "car_entered", channels: ["in_app"] }]);
+      expect(asked).toEqual([]);
+    } finally { __resetFrigateCamerasForTests(); }
+  });
+});

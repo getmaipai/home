@@ -25,6 +25,7 @@ import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
 import { houseBotForTurn } from "@/lib/house/deviceTurn";
 import { lookCameraWide } from "@/lib/perception/lookCameraWide";
+import { askAlertForTurn } from "@/lib/perception/alertAskTurn";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, runPaperlessTool } from "@/lib/paperless/tool";
@@ -569,6 +570,17 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     if (tool === "look_camera") {
+      // SHB-06: the same camera tool takes an adult's own alert request (a car arriving, a person somewhere), in writing only.
+      if (typeof args.alert === "string" && args.alert.trim()) {
+        const alertBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+        let asked: { text: string; ok: boolean };
+        try {
+          asked = await askAlertForTurn({ actor: state.actor, band: alertBand, surface: state.surface, spoken: (state.planBasis?.surfaceClass ?? "spoken") !== "written", alert: args.alert.trim(), ...(typeof args.area === "string" && args.area.trim() ? { place: args.area.trim() } : {}), ...(args.say_on_robot === true ? { speak: true } : {}) });
+        } catch { asked = { text: "I could not set that up just now. Ask again in a moment.", ok: false }; }
+        outcomes.push(outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text: asked.text }, data: { alert: asked.ok }, actions: [] }, durationMs: 0 }));
+        toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: asked.text } });
+        return;
+      }
       // SHB-04: a look across an area, and every look on a bot that holds its own lists, takes the wide path.
       const lookBot = houseBotForTurn({ surface: state.surface, deviceId: state.deviceId });
       const lookArea = typeof args.area === "string" ? args.area.trim() : "";

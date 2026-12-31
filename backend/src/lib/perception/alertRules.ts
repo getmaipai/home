@@ -1,3 +1,4 @@
+import { alertLine } from "@/lib/perception/alertAsk";
 import type { CameraAlertRule as Rule } from "@maipai/spec/gen/ts/camera-alert-rule.js";
 import type { RecognitionResult } from "@maipai/spec/gen/ts/recognition-result.js";
 
@@ -34,7 +35,8 @@ export function evaluate(rule: Rule, result: RecognitionResult, state: AlertStat
   if ((result.confidence ?? 0) < rule.min_confidence) return hold("Recognition confidence is below the minimum.");
   const key = keyFor(rule, ctx);
   if (state[key] !== undefined && now - state[key]! < rule.cooldown.seconds * 1000) return hold("Cooldown has not elapsed.");
-  const text = rule.wording === "narration" ? result.narration ?? "" : "";
+  // SHB-06: an asked-for alert says a fixed line with the place in it; it never repeats what the camera described (I15, N1 as amended).
+  const text = rule.wording === "narration" ? result.narration ?? "" : alertLine(rule.wording, rule.name) ?? "";
   if (!text.trim()) return hold("Recognition narration is empty.");
   const named = !!result.people?.some(p => p.known && p.known.name && text.includes(p.known.name));
   const outsideDrop = named && rule.channels.some(c => c === "telegram" || c === "bark");

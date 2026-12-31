@@ -30,8 +30,9 @@ type RuleExtra = { areas?: string[]; trigger?: "entered" | "present"; rearm_seco
 type AlertRule = ReturnType<typeof listCameraAlertRules>[number];
 export type CameraAlertMeta = { moving?: boolean; area?: string | null; now?: number };
 let repeatGuard = createRepeatGuard();
+// A rule that names its own cameras (a Frigate place such as the four driveway cameras) is one place, like an area.
 const repeatScope = (rule: AlertRule, camera: string, area: string | null | undefined): string =>
-  area && ((rule as AlertRule & RuleExtra).areas ?? []).includes(area) ? `area:${area}` : `camera:${camera}`;
+  area && ((rule as AlertRule & RuleExtra).areas ?? []).includes(area) ? `area:${area}` : rule.cameras.length > 1 && rule.cameras.includes(camera) ? "place" : `camera:${camera}`;
 const frigateSourceId = (camera: string): string => `source-frigate-${camera.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 /** Test hook: forget every told object and cooldown. */
 export function __resetCameraAlertRepeatsForTests(): void { repeatGuard = createRepeatGuard(); alertCooldowns.clear(); }
@@ -56,7 +57,10 @@ export async function deliverRecognitionToCameraAlerts(result: RecognitionResult
     const verdict = evaluate(rule, result, state, nowMs, ctx);
     if (!verdict.send) continue;
     if (extra.trigger && !repeatGuard.shouldAlert({ ruleId: rule.id, scope: repeatScope(rule, ctx.camera, ctx.area), objectId: eventId, moving: meta?.moving ?? true, trigger: extra.trigger, rearmSeconds: extra.rearm_seconds ?? 600, now: nowMs })) continue;
-    const rows = db.select().from(people).where(inArray(people.id, rule.recipients)).all();
+    // SHB-06: an alert a person made for themselves goes to that person only, and never outside the home.
+    const ownerId = (rule as AlertRule & { owner?: string }).owner;
+    const rows = db.select().from(people).where(inArray(people.id, ownerId ? [ownerId] : rule.recipients)).all();
+    if (ownerId && verdict.channels) verdict.channels = verdict.channels.filter((channel) => channel === "in_app" || channel === "robot");
     const repeat = extra.trigger ? { repeatKey: repeatGuard.repeatKey({ ruleId: rule.id, objectId: eventId }) } : {};
     for (const recipient of rows) if (speakerAgeBand(recipient, now) === "adult") await trigger("camera.alert", { text: verdict.text }, { recipientId: recipient.id, channels: verdict.channels, ...repeat });
     if (extra.trigger) continue;
