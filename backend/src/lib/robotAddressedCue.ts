@@ -36,6 +36,8 @@ export function robotMoodCue(mood: string | null | undefined): RobotMoodCueMessa
 
 /** The capability a robot declares in its hello to receive a silent "go on" at a pause that sounds unfinished. */
 export const GO_ON_CUE_CAPABILITY = "go_on_cue";
+/** A robot that holds reply audio before it plays it declares this in its hello, and Home sends the audio further ahead. */
+export const PLAYOUT_BUFFER_CAPABILITY = "playout_buffer";
 /** Optional Home to robot message: the person paused mid-thought, so nod and say nothing. Sent only to a robot that declares `go_on_cue`. */
 export interface RobotGoOnCueMessage { type: "cue"; cue: "go_on" }
 export const ROBOT_GO_ON_CUE: RobotGoOnCueMessage = { type: "cue", cue: "go_on" };

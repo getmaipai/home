@@ -18,6 +18,18 @@ const BYTES_PER_SAMPLE = 2;
 const BYTES_PER_MS = (SAMPLE_RATE / 1000) * BYTES_PER_SAMPLE; // 32 bytes per ms
 const SLICE_MS = 20;
 const AHEAD_MS = 200;
+/** How far ahead a bot that buffers reply audio (`playout_buffer`) is sent, and further while the voice engine runs slow. */
+const BUFFERED_AHEAD_MS = 1000;
+const BUFFERED_SLOW_AHEAD_MS = 1500;
+/** How long past its expected end a buffered reply still counts as playing when the bot's reports stop arriving. */
+const PLAYOUT_GRACE_S = 2;
+/** A voice engine making audio slower than this many times real time gives each sentence a head start before any of it is sent. */
+const SAFE_VOICE_PACE = 1.2;
+/** The longest head start, and how long a character of text is expected to take to say. */
+const HEAD_START_MAX_MS = 600;
+const SPOKEN_MS_PER_CHAR = 65;
+/** A pace is only believed over at least this much making time: a kept clip arrives at once and says nothing about the engine. */
+const PACE_MIN_WALL_S = 0.05;
 const TRACE_EPSILON = 0.001;
 /** Longest gap the policy accepts between two observations, in seconds. */
 const POLICY_TICK_MAX = 0.2;
@@ -307,6 +319,8 @@ export type DuplexDeps = {
   /** A plain-text notice Home sent this robot (the notify command): said once at the start, ahead of nothing else. */
   openingNotice?(): { id: string; text: string } | null;
   synthesize(sentence: string): SpeechSource | Promise<SpeechSource>;
+  /** The voice engine's last measured pace (audio made per wall time), shared by sessions so a new call knows the engine is slow. */
+  speechPace?: { factor: number | null };
   now(): number;
   /** The words so far at the edge of a pause, with the bearing heard so far. Work that only costs time (never a turn, never a stored thing) may start here; the final words decide whether its result is used. */
   edge?(text: string, directionRad?: number, heard?: EdgeHeard): void;
@@ -366,6 +380,8 @@ export type DuplexSession = {
   setReplyMood(on: boolean): void;
   /** The robot declared `go_on_cue` in its hello: send it a silent nod cue at an unfinished pause. Off until declared. */
   setGoOnCue(on: boolean): void;
+  /** The robot declared `playout_buffer` in its hello: it holds audio before playing, so send further ahead. Off until declared. */
+  setPlayoutBuffer(on: boolean): void;
   /** One 20 ms mic frame. */
   audio(pcm: Int16Array): void;
   /** OVERHEARD-01: the next `(started - ended)` ms of audio frames are a clip kept before the look, not live sound. */
@@ -379,7 +395,7 @@ export type DuplexSession = {
   played(generation: number, ms: number): void;
   /** A stage the robot reports about itself for a trace Home gave it. */
   robotTrace(id: string, stage: string, reason?: string): void;
-  /** Send paced audio, at most 200 ms ahead of real time. */
+  /** Send paced audio, at most 200 ms ahead of real time (further for a bot that buffers it). */
   tick(): void;
   close(): void;
   /** What the session holds about the speech so far, for tests and diagnostics (never sent anywhere). */
@@ -529,6 +545,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let stream = new Uint8Array(0);
   let streamMs = 0;
   let sentBytes = 0;
+  /** True for a bot that buffers reply audio; `lastAudioAt` is when audio was last sent to it or it last reported playing more. */
+  let playoutBuffer = false;
+  let lastAudioAt = 0;
+  const pace = deps.speechPace ?? { factor: null };
+  const slowVoice = (): boolean => pace.factor !== null && pace.factor < SAFE_VOICE_PACE;
   let anchor: number | null = null; // wall clock second when sentBytes was zero
   let spans: SentenceSpan[] = [];
   let openSpan: SentenceSpan | null = null;
@@ -572,7 +593,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function replyActive(): boolean {
     if (generation === 0) return false;
     if (!streamingDone) return true;
-    if (sentBytes < stream.length) return true;
+    if (audioOutstanding()) return true;
     if (lastCutAt !== null && deps.now() - lastCutAt <= CUT_ACTIVE_MS / 1000) return true;
     return false;
   }
@@ -586,7 +607,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (generation === 0 || previous === null || lastFinalAt === null) return null;
     if (deps.now() - lastFinalAt > MERGE_GAP_MS / 1000) return null;
     // A reply that already spoke is heard; only a barely started one folds away.
-    if (sentMsOf(sentBytes) > MERGE_AUDIO_MS) return null;
+    if ((playoutBuffer ? playedMs : sentMsOf(sentBytes)) > MERGE_AUDIO_MS) return null; // sent ahead is not yet heard
     note(replyTrace, "cut", { reason: "merged_with_next" });
     endReply();
     send({ type: "flush", generation: wire, fade_ms: 120 });
@@ -598,11 +619,18 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     return lastFlushAt !== null && deps.now() - lastFlushAt <= FLUSH_HOLD_MS / 1000;
   }
 
+  /** Reply audio still to be heard: queued to send or, for a bot that buffers, sent and not yet reported played. */
+  function audioOutstanding(): boolean {
+    if (sentBytes < stream.length) return true;
+    if (!playoutBuffer || streamMs <= 0 || playedMs >= streamMs - 1) return false;
+    return deps.now() < lastAudioAt + (streamMs - playedMs) / 1000 + PLAYOUT_GRACE_S;
+  }
+
   /** True while a reply has audio queued to send or sentences still being generated. */
   function replyPlayingOrGenerating(): boolean {
     if (generation === 0) return false;
     if (!streamingDone) return true;
-    return sentBytes < stream.length;
+    return audioOutstanding();
   }
 
   /** Keeps the mic audio of the current utterance inside the clip budget. */
@@ -827,13 +855,34 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         let started = false;
         const beforeMs = streamMs;
         if (replyTrace) deps.trace?.reply?.(replyTrace, sentence);
+        const append = (pcm: Int16Array): void => {
+          appendFrame(sentence, pcm);
+          if (streamMs > beforeMs) { note(replyTrace, "voice_first_audio"); if (stampsOfReply.firstAudio === undefined) stampsOfReply.firstAudio = deps.now(); }
+          started = true;
+        };
+        // A slow engine: keep the first of the sentence back until the rest can be made before it is needed.
+        const headStartMs = slowVoice() ? Math.min(HEAD_START_MAX_MS, sentence.length * SPOKEN_MS_PER_CHAR * (1 - pace.factor!)) : 0;
+        let held: Int16Array[] = [];
+        let heldMs = 0;
+        let holding = headStartMs > 0;
+        const release = (): void => { holding = false; for (const pcm of held) append(pcm); held = []; };
+        let firstFrameAt: number | null = null;
+        let madeAfterFirstMs = 0;
         for (;;) {
           const frame = await nextStep(frames);
           if (frame.done) break;
           if (closed || generation !== gen || replyEnded) break;
-          appendFrame(sentence, frame.value);
-          if (streamMs > beforeMs) { note(replyTrace, "voice_first_audio"); if (stampsOfReply.firstAudio === undefined) stampsOfReply.firstAudio = deps.now(); }
-          started = true;
+          if (firstFrameAt === null) firstFrameAt = deps.now();
+          else madeAfterFirstMs += (frame.value.length / SAMPLE_RATE) * 1000;
+          if (!holding) { append(frame.value); continue; }
+          held.push(frame.value);
+          heldMs += (frame.value.length / SAMPLE_RATE) * 1000;
+          if (heldMs + Math.max(0, streamMs - playedMs) >= headStartMs) release(); // audio still unheard covers part of the head start
+        }
+        if (!closed && generation === gen && !replyEnded) {
+          release();
+          const wall = firstFrameAt === null ? 0 : deps.now() - firstFrameAt;
+          if (wall >= PACE_MIN_WALL_S) pace.factor = madeAfterFirstMs / 1000 / wall;
         }
         if (streamMs === beforeMs && !closed && generation === gen && !replyEnded) { note(replyTrace, "voice_failed", { reason: "no_audio" }); finishTurn(stampsOfReply, "error", "voice_no_audio"); }
         await closeIterator(frames);
@@ -1447,7 +1496,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // While a reply is still generating with no audio yet, keep the phase
     // state startReply set (thinking). setState dedupes, so repeats cost nothing.
     if (!paused) {
-      const queued = sentBytes < stream.length;
+      const queued = audioOutstanding();
       if (streamMs > 0 && (queued || !streamingDone)) setState("speaking");
       else if (generation > 0 && !streamingDone) {
         // Still generating with no audio yet: stay in the current phase state.
@@ -1473,7 +1522,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   function played(gen: number, ms: number) {
     if (closed || gen !== wire) return;
-    playedMs = Math.max(playedMs, Math.min(streamMs, wireBaseMs + Math.max(0, ms)));
+    const reached = Math.min(streamMs, wireBaseMs + Math.max(0, ms));
+    if (reached > playedMs) { playedMs = reached; lastAudioAt = deps.now(); }
     if (playedMs > 0) note(replyTrace, "robot_play_started");
     if (streamingDone && sentBytes >= stream.length && streamMs > 0 && playedMs >= streamMs - 1) {
       note(replyTrace, "robot_play_finished");
@@ -1513,7 +1563,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       if (streamMs <= 0) return;
       anchor = now;
     }
-    const allowedMs = (now - anchor) * 1000 + AHEAD_MS;
+    const aheadMs = !playoutBuffer ? AHEAD_MS : slowVoice() ? BUFFERED_SLOW_AHEAD_MS : BUFFERED_AHEAD_MS;
+    const allowedMs = (now - anchor) * 1000 + aheadMs;
     while (sentBytes < stream.length) {
       const slice = Math.min(SLICE_MS * BYTES_PER_MS, stream.length - sentBytes);
       const sliceMs = slice / BYTES_PER_MS;
@@ -1521,6 +1572,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       if (sentBytes === 0) { note(replyTrace, "sent_to_robot"); if (replyStamps) { replyStamps.sent ??= now; finishTurn(replyStamps, "answered", replyReason); } }
       send(stream.subarray(sentBytes, sentBytes + slice));
       sentBytes += slice;
+      lastAudioAt = now;
       if (firstFrameSentAt === null && firstPieceAt !== null) {
         firstFrameSentAt = now;
         const transcriptToText = Math.round((firstPieceAt - (replyFinalAt ?? now)) * 1000);
@@ -1533,7 +1585,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (streamingDone && sentBytes >= stream.length && stream.length > 0) {
       // Everything synthesized has been handed to the client.
       note(replyTrace, "reply_sent");
-      if (!paused) setState("listening");
+      if (!paused && !audioOutstanding()) setState("listening");
       if (sleepGeneration === generation && playedMs >= streamMs) {
         sleepGeneration = null;
         send({ type: "command", name: "sleep" });
@@ -1589,7 +1641,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   /** What the session holds about the speech so far, for tests and diagnostics (never sent anywhere). */
   const snapshot = () => ({ lastWords: lastWords ? [...lastWords] : null, hearTrace, openUtterances: utterances.length, clipOpen: clip !== null });
-  return { setReplyMood: (on: boolean) => { replyMoodOn = on; }, setGoOnCue: (on: boolean) => { goOnCueOn = on; }, audio, overheard, direction, evidence, handled, played, robotTrace, tick, close, snapshot };
+  return { setReplyMood: (on: boolean) => { replyMoodOn = on; }, setGoOnCue: (on: boolean) => { goOnCueOn = on; }, setPlayoutBuffer: (on: boolean) => { playoutBuffer = on; }, audio, overheard, direction, evidence, handled, played, robotTrace, tick, close, snapshot };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */

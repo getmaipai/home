@@ -189,6 +189,9 @@ export function partnerNameFor(actor: PersonRow): string {
   return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
 }
 
+/** One voice engine for the whole hub, so one measured pace: see DuplexDeps.speechPace. */
+const speechPace: { factor: number | null } = { factor: null };
+
 export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook: the reply model's second look at an overheard line. */ decline?: OverheardDecline; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"]; find?: RecognizeDeps["find"] } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
@@ -884,6 +887,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     transcribe: speech,
     reply,
     synthesize,
+    speechPace,
     now: () => Date.now() / 1000,
     warm,
     warmHolding,

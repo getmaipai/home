@@ -1,6 +1,6 @@
 import { listenMessage, replyExpected } from "@/lib/robotReplyExpected";
 import { HTTPException } from "hono/http-exception";
-import { GO_ON_CUE_CAPABILITY, REPLY_MOOD_CAPABILITY } from "@/lib/robotAddressedCue";
+import { GO_ON_CUE_CAPABILITY, PLAYOUT_BUFFER_CAPABILITY, REPLY_MOOD_CAPABILITY } from "@/lib/robotAddressedCue";
 import { upgradeWebSocket } from "hono/bun";
 import { requireAuth } from "@/middleware/auth";
 import { apiRouter } from "@/lib/openapi";
@@ -120,6 +120,7 @@ export function createDuplexSocket(
           // A bot declares what it implements: `reply_mood` asks for the mood of each reply (additive; absent means none is sent).
           if (Array.isArray(record.capabilities) && record.capabilities.includes(REPLY_MOOD_CAPABILITY)) ensureSession().setReplyMood(true);
           if (Array.isArray(record.capabilities) && record.capabilities.includes(GO_ON_CUE_CAPABILITY)) ensureSession().setGoOnCue(true);
+          if (Array.isArray(record.capabilities) && record.capabilities.includes(PLAYOUT_BUFFER_CAPABILITY)) ensureSession().setPlayoutBuffer(true);
           // endpoint is any string; device may be absent. `woke` is optional: how a person just woke this robot.
           // REPLY-EXPECTED-01: a line the robot said by itself just before this session (an announce). The gate then knows what the
           // person may be answering; a question gets the reply window like any other spoken question.
