@@ -203,7 +203,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       if (input.evidence.noFaceAtVoice) built.noFaceAtVoice = true;
       if (input.evidence.faceElsewhere) built.faceElsewhere = true;
       // A face verified at the voice in a mixed line is a person; the marked place beside it is the loudspeaker, not this line's source.
-      if (empty.suspected(input.directionRad) && input.evidence.mixed !== true) built.loudspeakerSuspected = true;
+      if (empty.suspected(input.directionRad) && !input.evidence.faceAtVoice) built.loudspeakerSuspected = true;
     } else if (typeof input.faceAtVoice === "boolean") {
       built.faceAtVoice = input.faceAtVoice;
     }

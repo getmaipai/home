@@ -78,8 +78,7 @@ export function makeEmptyDirections(): EmptyDirections {
       if (directionRad === undefined || !Number.isFinite(directionRad)) return;
       const entry = find(directionRad);
       if (summary.faceAtVoice) {
-        // A person talking over a loudspeaker does not clear the loudspeaker's mark: its empty place is still there.
-        if (entry && summary.mixed !== true) entries.splice(entries.indexOf(entry), 1);
+        // A face and a remembered source can share one bearing. The face proves this utterance came from a person, not that the source moved.
         return;
       }
       if (!summary.noFaceAtVoice) return;

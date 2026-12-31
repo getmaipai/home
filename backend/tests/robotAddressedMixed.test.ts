@@ -34,6 +34,19 @@ beforeEach(() => { resetOfferStates(); now = 1_000_000; clearAttentionStates(); 
 afterEach(() => { clearAttentionStates(); clearDevice(); });
 
 describe("a person talking over a video", () => {
+  test("person_beside_source_keeps_both_facts", async () => {
+    const g = gate();
+    const sourceOnly = empty();
+    await g.decide({ text: "The weather is sunny today.", directionRad: TV, evidence: sourceOnly });
+    await g.decide({ text: "More news after the break.", directionRad: TV, evidence: sourceOnly });
+    expect(g.snapshot().empty).toHaveLength(1);
+    now += 4000;
+    expect(await g.decide({ text: "Reachy, what time is it?", directionRad: TV, evidence: summarizeEvidence(evidenceSamples("face")) })).toMatchObject({ verdict: "answer", reason: "name_address" });
+    now += 4000;
+    expect(await g.decide({ text: "Reachy, the forecast is next.", directionRad: TV, evidence: sourceOnly })).toMatchObject({ verdict: "offer", reason: "name_no_face" });
+    console.log("near-far-fusion: PASS person_cue_wins=1 source_only_replies=0");
+  });
+
   test("a voice that swings between a face and an empty place is a mixture with a face at the voice", () => {
     expect(summarizeEvidence(evidenceSamples("mixed"))).toMatchObject({ faceAtVoice: true, noFaceAtVoice: false, mixed: true });
     // A face alone, an empty place alone and a single flicker are not mixtures.
