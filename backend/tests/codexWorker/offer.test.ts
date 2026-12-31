@@ -33,9 +33,12 @@ describe("Codex offer", () => {
   test("a failure is remembered briefly, so asking again and again does not start an adapter each time", async () => {
     const a = counted("failure-signed-out");
     expect((await readCodexOffer("p-juniper", a.input)).state).toBe("not_signed_in");
-    expect((await readCodexOffer("p-juniper", { ...a.input, fresh: true })).state).toBe("not_signed_in");
-    expect((await readCodexOffer("p-juniper", { ...a.input, fresh: true })).state).toBe("not_signed_in");
+    expect((await readCodexOffer("p-juniper", a.input)).state).toBe("not_signed_in");
+    expect((await readCodexOffer("p-juniper", a.input)).state).toBe("not_signed_in");
     expect(a.starts()).toBe(1);
+    // PREP-47: Retry asks the program again, past what was remembered.
+    expect((await readCodexOffer("p-juniper", { ...a.input, fresh: true })).state).toBe("not_signed_in");
+    expect(a.starts()).toBe(2);
   }, 30_000);
 
   test("after a disconnect and a new connect nothing remembered from the earlier account is shown", async () => {
