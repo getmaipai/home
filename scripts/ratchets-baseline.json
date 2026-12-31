@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1428,
+    "routes": 1429,
     "tables": 203,
     "settings": 417,
     "large_files_backend": 21,
@@ -62,6 +62,12 @@
       "from": 136,
       "to": 142,
       "reason": "main at ed26112eff already counts 138 against its baseline of 136; those 2 add to this branch's recorded 142."
+    },
+    {
+      "count": "routes",
+      "from": 1428,
+      "to": 1429,
+      "reason": "the route that takes the pasted Claude sign-in code"
     }
   ]
 }
