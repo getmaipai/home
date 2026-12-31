@@ -96,7 +96,7 @@ export function lookDue(deviceId: string, now: number = Date.now()): boolean {
 
 /** Record one finding of a running task. With a live session and a line not already said in it, this writes the offer the
  * person who asked gets: tier 2, provenance `task:watch`. The usual offer gates and quiet hours still apply when it is sent. */
-export function noteFinding(deviceId: string, finding: { kind: "mistake" | "danger"; say: string }, now: number = Date.now()): boolean {
+export function noteFinding(deviceId: string, finding: { kind: "mistake" | "danger" | "praise"; say: string }, now: number = Date.now()): boolean {
   const session = activeTask(deviceId, now);
   if (!session) return false;
   if (session.said.has(finding.say)) return false;

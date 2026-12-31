@@ -22,6 +22,7 @@ import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
 import { maskPictured } from "@/lib/picturedRegions";
 import { activeTask } from "@/lib/perception/taskSession";
 import { onScene, onTaskFrame } from "@/lib/perception/watchTask";
+import { onFocusLook } from "@/lib/perception/focusPhone";
 import { relationPhrases } from "@/lib/perception/relationRecall";
 import { labelSharedLook } from "@/lib/perception/sharedLook";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
@@ -822,6 +823,8 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     if (caption && activeTask(input.deviceId, now)) void onScene(input.deviceId, caption, now).catch(() => undefined);
     // PERCEPT-47: the frame itself goes through the action window while a task runs; a call with no task only empties it.
     void onTaskFrame(input.deviceId, input.bytes, now).catch(() => undefined);
+    // A focus task reads this fresh Look only, never labels carried over from earlier pictures.
+    if (look) onFocusLook(input.deviceId, look.objects.map((object) => object.label), now);
     // PERCEPT-35: a pet coming into view may earn one remark. A failure here never fails the frame.
     if (result.look) {
       const labels = result.look.objects.map((object) => object.label);

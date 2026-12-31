@@ -8,6 +8,7 @@ import { __resetTasksForTests, startTask, TASK_LOOK_EVERY_MS } from "@/lib/perce
 import { onScene, parseWatchRequest, SAY_MAX, onTaskFrame } from "@/lib/perception/watchTask";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
+import { __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame } from "@/lib/robotVision";
 
 beforeEach(() => { resetDb(); __resetTasksForTests(); });
 const T0 = new Date(2026, 9, 16, 12, 0, 0).getTime();
@@ -85,4 +86,28 @@ test("a frame with no task running is never judged", async () => {
   let asked = 0;
   await onTaskFrame("dev-idle", new Uint8Array([1]), 0, async () => { asked += 1; return "spill"; });
   expect(asked).toBe(0);
+});
+
+test("a phone put down during a focus task is praised once (plan P64)", async () => {
+  const { adult, robot } = await household();
+  __resetRobotVisionForTests();
+  __setCaptionForTests(async () => "A person sits at a desk.");
+  let labels: string[] = [];
+  __setLookForTests(async () => ({ objects: labels.map((label) => ({ label, count: 1, score: 0.9, uncertain: false })), scene: { light: "bright", tags: [], colours: [] }, cost: { ms: 1, tier: "fast" } }));
+  const t = Date.now();
+  expect(startTask({ deviceId: robot, personId: adult.id, what: "focus on my homework", now: t })).toBe(true);
+  const frame = async (seconds: number, seen: string[]) => {
+    labels = seen;
+    const out = await acceptFrame({ deviceId: robot, bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, seconds, 0, 0xff, 0xd9]), people: null, brightness: "bright", purpose: "scene", now: t + seconds * 1000 });
+    expect(out.ok).toBe(true);
+  };
+  await frame(5, ["person", "cell phone"]);
+  await frame(15, ["person"]);
+  expect(offers()).toHaveLength(0); // one look is not enough
+  await frame(25, ["person"]);
+  await frame(35, ["person", "cell phone"]);
+  await frame(45, ["person"]);
+  await frame(55, ["person"]);
+  expect(offers().map((o) => o.text)).toEqual(["Nice, the phone is down. Keep going."]);
+  __setLookForTests(null);
 });
