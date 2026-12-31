@@ -139,7 +139,7 @@ describe("codex inside the fence", () => {
     const codex = f.wrap({ cmd: "/usr/bin/env", args: [] }, { worker: "codex", personId: "alice", cwd: ws });
     const claude = f.wrap({ cmd: "/usr/bin/env", args: [] }, { worker: "claude-code", personId: "alice", cwd: ws });
     try {
-      expect(codex.launch.env).toEqual({ ...CODEX_FENCED_ENV }); expect(claude.launch.env).toBeUndefined();
+      expect(codex.launch.env).toEqual({ ...CODEX_FENCED_ENV, ...(process.platform === "darwin" ? { SSL_CERT_FILE: process.env.SSL_CERT_FILE ?? "/etc/ssl/cert.pem" } : {}) }); expect(claude.launch.env).toBeUndefined();
       if (haveRuntime) {
         const out = spawnSync(codex.launch.cmd, codex.launch.args, { encoding: "utf8", timeout: 30_000, cwd: ws, env: { ...process.env, ...codex.launch.env } });
         expect(out.stdout).toContain("CODEX_ACP_EXTERNAL_SANDBOX=true");
@@ -207,4 +207,11 @@ describe("logging", () => {
     const acp = readFileSync(join(import.meta.dir, "..", "src", "lib", "codingAcp.ts"), "utf8");
     expect(acp.match(/appendLogLine\([^\n]*stderr/g)).toBeNull(); // the adapter's stderr tail is never logged
   });
+});
+
+// PREP-47: without a certificate file the fenced Codex cannot verify any server and the menu reads it as offline.
+test.skipIf(!haveRuntime || process.platform !== "darwin")("a fenced Codex on macOS is given the system certificate file", () => {
+  const made = createFence({ acpRoot: () => BACKEND, selfTest: false }).wrap({ cmd: "/usr/bin/env", args: [] }, { worker: "codex", personId: "alice", cwd: tmpdir() });
+  try { expect(made.launch.env?.SSL_CERT_FILE).toBe(process.env.SSL_CERT_FILE ?? "/etc/ssl/cert.pem"); }
+  finally { made.dispose(); }
 });

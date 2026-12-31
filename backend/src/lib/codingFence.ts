@@ -19,6 +19,9 @@ import { makeDir } from "@/lib/classFolders";
 export const FENCE_RUNTIME = { pkg: "@anthropic-ai/sandbox-runtime", version: "0.0.84", bin: "srt" } as const;
 /** What the Codex adapter must be started with inside the fence for its host-sandbox preset to be offered (Codex's own sandbox cannot start inside another). */
 export const CODEX_FENCED_ENV = { CODEX_ACP_EXTERNAL_SANDBOX: "true" } as const;
+/** PREP-47: the macOS sandbox blocks the system trust service, so Codex could not verify any certificate and read as offline. It reads the system's
+ *  certificate file instead; a hub that sets its own SSL_CERT_FILE keeps it. */
+const MAC_CERT_FILE = "/etc/ssl/cert.pem";
 export type FenceWorker = "claude-code" | "codex";
 
 /** The only hosts each worker may reach: the provider the person signed in to. Anything else is refused by the runtime's proxy. */
@@ -135,7 +138,7 @@ export function createFence(opts: FenceOptions): CodingFence {
       const file = join(dir, "settings.json");
       writeFileSync(file, JSON.stringify(settings), { mode: 0o600 }); chmodSync(file, 0o600);
       return {
-        launch: { cmd: srtPath(acpRoot), args: ["-s", file, "--", launch.cmd, ...launch.args], ...(launch.env || ctx.worker === "codex" ? { env: { ...(launch.env ?? {}), ...(ctx.worker === "codex" ? CODEX_FENCED_ENV : {}) } } : {}) },
+        launch: { cmd: srtPath(acpRoot), args: ["-s", file, "--", launch.cmd, ...launch.args], ...(launch.env || ctx.worker === "codex" ? { env: { ...(launch.env ?? {}), ...(ctx.worker === "codex" ? { ...CODEX_FENCED_ENV, ...(plat === "darwin" ? { SSL_CERT_FILE: env.SSL_CERT_FILE ?? MAC_CERT_FILE } : {}) } : {}) } } : {}) },
         dispose: () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* a leftover settings file holds only paths */ } },
       };
     },
