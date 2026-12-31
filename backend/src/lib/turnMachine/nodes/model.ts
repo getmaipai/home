@@ -52,6 +52,7 @@ import { planLineForTurnMachine } from "@/lib/register";
 import { repeatNotes } from "@/lib/echo";
 import { askAppendFor, NO_ASK_APPEND } from "@/lib/askNames";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
+import { BACKGROUND_GUIDANCE, BACKGROUND_LINE_LABEL } from "@/lib/sceneWords";
 import { contextToMessages, bareMessages, continuationMessages, accountFollowUpMessage } from "../messages";
 import { promptLimitLine } from "@/lib/failureCopy";
 import { thinkingModeFor } from "@/lib/modelCatalog";
@@ -1259,7 +1260,10 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
         : missedKinds.length > 0
           ? `${phrasing}${lookupMissedClause(missedKinds)}`
           : phrasing;
-    const instruction: LlmMessage = { role: "user", content: promptSurfaceClass === "written" ? answering : `${planLineForTurnMachine(state.plan, state.signal, promptSurfaceClass)} ${answering}` };
+    // RV5: an added camera's look that carries a background carries the same rule for it as a robot's, outside the tool result.
+    const looked = phrasedOutcomes.some((o) => o.status === "succeeded" && o.packageId === "look_camera" && o.result?.reply?.text?.includes(BACKGROUND_LINE_LABEL));
+    const guided = looked ? `${answering} ${BACKGROUND_GUIDANCE}` : answering;
+    const instruction: LlmMessage = { role: "user", content: promptSurfaceClass === "written" ? guided : `${planLineForTurnMachine(state.plan, state.signal, promptSurfaceClass)} ${guided}` };
     const history = recovered?.history ?? state.messages;
     messages = phrasedOutcomes.length === 0 ? [...history, instruction] : [...history, assistantMessage, ...resultMessages, instruction];
     if (phrasedOutcomes.length > 0 && searchResultCount > 0) {

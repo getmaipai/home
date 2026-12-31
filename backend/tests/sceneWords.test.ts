@@ -11,7 +11,7 @@ import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { addCamera, __setCameraFetchForTests } from "@/lib/perception/cameraSource";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, runLookNow, sceneFor } from "@/lib/robotVision";
-import { BACKGROUND_GUIDANCE, readSceneWords, wholeScene } from "@/lib/sceneWords";
+import { BACKGROUND_GUIDANCE, readSceneWords, SCENE_SYSTEM, wholeScene } from "@/lib/sceneWords";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __resetPortOwnershipForTests } from "@/lib/sidecars";
@@ -108,6 +108,7 @@ describe("what a look says first (plan RV5)", () => {
     __setPictureDescriberForTests(async () => SAID);
     expect(addCamera(actor, "camera.hallway").ok).toBe(true);
     let result = "";
+    let instruction = "";
     await withEngine(() => "Two people are playing cards.", async (seen) => {
       const upstream = process.env.MAIPAI_LLAMA_SERVER_URL!;
       const front = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
@@ -126,9 +127,18 @@ describe("what a look says first (plan RV5)", () => {
         await drainStream(await runTurnNextStream(actor, "chat", "what does the hallway camera see", { turnId: "turn-rv5cam" }));
       } finally { front.stop(true); }
       result = seen.flatMap((request) => request.messages.map((message) => String(message.content ?? ""))).find((content) => content.includes(MAIN)) ?? "";
+      instruction = seen.flatMap((request) => request.messages).filter((message) => message.role === "user").map((message) => String(message.content ?? "")).join("\n");
     });
     expect(result.slice(0, result.indexOf("Background, only for"))).not.toContain("shelves");
     expect(parts(result).background).toContain(ROOM);
+    // The rule for the background follows the tool result as an instruction, like a robot's look.
+    expect(instruction).toContain(BACKGROUND_GUIDANCE);
+  });
+
+  test("the description records clothing colors and is told to name no one (plan RV5)", () => {
+    expect(SCENE_SYSTEM).toContain("color of each piece of clothing");
+    expect(SCENE_SYSTEM).toContain("Never name anyone");
+    expect(SCENE_SYSTEM).not.toContain("recognized");
   });
 
   test("an answer without the two labels is kept whole, and an empty one is no description (plan RV5)", async () => {
