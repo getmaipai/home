@@ -84,6 +84,7 @@ export const HLC_BEARING_TABLES = [
   "status_notes",
   "maintenance_windows",
   "devices",
+  "diary_entries",
   "entities",
   "relationships",
   "grants",

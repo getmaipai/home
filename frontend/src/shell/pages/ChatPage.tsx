@@ -591,7 +591,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
           // current value is hydrated from the conversation settings,
           // saved by its setter, and used on every send until changed.
           getThinking: () => (thinkingAllowed && currentModelThinksRef.current ? thinkingRef.current : undefined),
-          getLevel: () => (person.age_band === "adult" ? chatLevelOfPick(getPick()) : undefined),
+          getLevel: () => (isAdultBand(person.age_band) ? chatLevelOfPick(getPick()) : undefined),
           getAgeBand: () => person.age_band,
           getTryCompanionId: () => tryCompanionIdRef.current,
           getSelectedSpeaker: () => selectedSpeakerFromCache(maxQueryClient, person.id, visibleConversationIdRef.current, tryCompanionIdRef.current, temporaryModeRef.current && tryCompanionIdRef.current === undefined),
