@@ -2,6 +2,8 @@
 title: "Near and far voices over playing speech sources"
 type: reference
 audience: developer
+status: proposed
+date: 2026-12-31
 ---
 # Near and far voices over playing speech sources
 
@@ -30,7 +32,7 @@ Design note, proposed. Scope: Home `docs/design/`; no code changes. “Speech so
 | Fact | Status and exact meaning | Source |
 |---|---|---|
 | Array | **Read:** four PDM microphones in a line on the Reachy Mini XVF3800 array. Linear geometry is front/back ambiguous. **Unknown:** microphone spacing and production unit variation. | [Pollen Reachy Mini hardware spec](https://github.com/pollen-robotics/reachy_mini/blob/main/docs/source/platforms/reachy_mini/hardware.md); [XMOS geometry guide](https://www.xmos.com/documentation/XM-014888-PC/pdf/xvf3800_user_guide_v3.2.1.pdf) |
-| Daemon direction | **Read:** daemon `/api/state/doa` exposes `angle` and `speech_detected`; bot code turns this into one room bearing. Current polling is about 5 Hz in the Home client. **Unknown:** bearing error, update cadence under load and exact front/back behavior on each unit. | [Reachy `home_client.py`](../../../../reachy-mini/.claude/worktrees/hungry-darwin-6b3247/agent/home_client.py); [Pollen media controls](https://huggingface.co/buckets/hf-doc-build/doc/tree/reachy_mini/v1.7.0/en/platforms/reachy_mini/media_advanced_controls.md) |
+| Daemon direction | **Read:** daemon `/api/state/doa` exposes `angle` and `speech_detected`; bot code turns this into one room bearing. Current polling is about 5 Hz in the Home client. **Unknown:** bearing error, update cadence under load and exact front/back behavior on each unit. | Reachy repo `agent/home_client.py`; [Pollen media controls](https://huggingface.co/buckets/hf-doc-build/doc/tree/reachy_mini/v1.7.0/en/platforms/reachy_mini/media_advanced_controls.md) |
 | Beam angles and energy | **Read:** XVF3800 has one free-running beam and two focused beams; its control interface can report four azimuths: focused 1, focused 2, free-running, auto-selected. The programming interface also exposes speech-energy information for beam choice. **Unknown:** whether Reachy’s current daemon exposes these readings. The inspected daemon exports only the selected `angle` and speech flag. | [XMOS datasheet](https://www.xmos.com/documentation/XM-014888-PC/pdf/xvf3800_datasheet_v3.2.1.pdf); [XMOS programming guide](https://www.xmos.com/documentation/XM-014888-PC/pdf/xvf3800_programming_guide_v3.2.1.pdf); Reachy code above |
 | Echo cancellation | **Read:** chip AEC uses the robot speaker’s far-end reference to cancel robot playback. **It does not cancel a separate TV or phone**, because the robot has no reference signal for that source. | [XMOS datasheet](https://www.xmos.com/documentation/XM-014888-PC/pdf/xvf3800_datasheet_v3.2.1.pdf); [Pollen audio controls](https://huggingface.co/buckets/hf-doc-build/doc/tree/reachy_mini/v1.7.0/en/platforms/reachy_mini/media_advanced_controls.md) |
 | Beam and gain | **Read:** chip firmware supports an auto-selected beam, two tracked/fixed focused beams, automatic gain control and echo/noise processing. **Unknown:** whether present firmware allows Home or daemon code to set a focused beam or null at runtime, and which beam the active Reachy image selects. | [XMOS datasheet](https://www.xmos.com/documentation/XM-014888-PC/pdf/xvf3800_datasheet_v3.2.1.pdf); [Seeed host controls](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/master/python_control/readme.md) |
@@ -139,6 +141,10 @@ NF4 and NF7 need a person in the room. NF8 needs the same person only after the 
 | May six-channel firmware be installed for the measurement slice? | Yes, after compatibility is checked and the original image is backed up; keep the feature optional and capability-gated. |
 | What source-volume range defines “TV plays” for acceptance? | Use the plan’s 45 to 75 dBA sweep and report all levels, with no single universal range claim. |
 | Should target-speaker extraction be in the first shipped package? | No. Require a local, redistributable checkpoint and measured same-line benefit first. |
+
+## Supersedes
+
+Nothing. It extends [hearing over media](hear-over-media-2026-12-15.md) with the near and far cues, the version 2 evidence record and the measurement plan.
 
 ## Sources
 
