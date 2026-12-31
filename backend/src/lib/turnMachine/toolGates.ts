@@ -29,6 +29,7 @@ import type { TurnBudget } from "./contract";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { peekHouseRegistries, warmHouseRegistries } from "@/lib/house/cache";
 import { visibleHouseEntities } from "@/lib/house/tool";
+import { houseDeviceForTurn, houseOfferFor } from "@/lib/house/deviceTurn";
 import { effectivePermissions } from "@/lib/permissions";
 import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -261,11 +262,14 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   let houseContext: { visible: HouseEntity[]; areas: HouseArea[] } | undefined;
   const registry = peekHouseRegistries();
   const houseMode = getHouseholdSettingValue("tools.house.mode");
-  let houseOk = !input.bare && !input.spoken && input.surfaceClass === "written" && input.actor.role !== "guest" && houseMode !== "never" && !(input.surface === "robot");
+  // SHB-02 rule 0: on a robot turn the house tool follows the bot's own lists, whoever speaks.
+  const houseDevice = houseDeviceForTurn({ surface: input.surface, deviceId: input.deviceId });
+  const houseOffer = houseOfferFor({ bare: !!input.bare, spoken: input.spoken, surfaceClass: input.surfaceClass, surface: input.surface, role: input.actor.role, houseMode, device: houseDevice });
+  let houseOk = houseOffer !== "none";
   if (houseOk && houseAnyConnected()) {
     if (registry) {
       const band = (isChildBand(input.band) || isTeenBand(input.band) ? input.band : "adult") as HouseBand;
-      const visible = visibleHouseEntities({ actor: { id: input.actor.id, role: input.actor.role as import("@/lib/house/access").HouseActor["role"], band }, permissions: effectivePermissions(input.actor.id), entities: registry.entities });
+      const visible = visibleHouseEntities({ actor: { id: input.actor.id, role: input.actor.role as import("@/lib/house/access").HouseActor["role"], band }, permissions: effectivePermissions(input.actor.id), entities: registry.entities, device: houseOffer === "bot" ? houseDevice : null });
       houseOk = visible.length > 0;
       if (houseOk) houseContext = { visible, areas: registry.areas };
     } else { warmHouseRegistries(); houseOk = false; }
