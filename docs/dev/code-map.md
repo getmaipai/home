@@ -1279,8 +1279,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/connectHooks.ts` | onHouseConnected, emitHouseConnected, __clearHouseConnectHooksForTests, onScheduleRecheck, emitScheduleRecheck, __clearScheduleRechecksForTests |
 | `backend/src/lib/house/connection.ts` | houseLanFetch, houseInstanceLanFetch, houseAnyConnected |
 | `backend/src/lib/house/floor.ts` | houseFloor |
+| `backend/src/lib/house/haParse.ts` | parseSentenceWithHomeAssistant |
 | `backend/src/lib/house/history.ts` | fetchEntityHistory |
 | `backend/src/lib/house/ids.ts` | HOUSE_TOOL_ID |
+| `backend/src/lib/house/looseName.ts` | roomQuestion, matchRoom, pickLooseTargets |
 | `backend/src/lib/house/readBack.ts` | READ_BACK_RETRY_MS, canReadBack, lineFor, performWithReadBack |
 | `backend/src/lib/house/registry.ts` | classify, CLOUD_INTEGRATIONS, fetchHouseRegistry |
 | `backend/src/lib/house/scheduleTool.ts` | SCHEDULE_ACTIONS, isScheduleAction, SCHEDULE_DO, whenShape, canUseSchedules, describeWhen |
