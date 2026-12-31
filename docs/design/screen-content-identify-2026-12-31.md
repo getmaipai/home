@@ -115,6 +115,10 @@ At most eight slices, ordered by dependency. Slice 1 is the first robot proof an
 3. How many frames and what interval should a burst use? Default: bench a short burst on a title-card/caption screen, then record the measured minimum that reliably finds changing text.
 4. Should the short-lived title be visible in admin diagnostics? Default: no. Keep only process memory and report counters without content, consistent with I2.
 
+## Supersedes
+
+Nothing. It closes gaps in [investigate and identify](investigate-and-identify-2026-12-16.md) and changes none of its decisions.
+
 ## Sources
 
 - [Perception and identification rules I1 to I7](RULES.md)
