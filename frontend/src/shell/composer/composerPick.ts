@@ -15,7 +15,16 @@ export type ComposerChoice =
   | { kind: "chat"; id: "instant" | "thinking" }
   | { kind: "code"; agent: CodeAgentId; model: string; effort: Effort };
 
-export interface ComposerPickState { choice: ComposerChoice; permission: PermissionMode }
+export type ChatLevel = "boost" | "max";
+/** `level` is a coding-off person's Boost or Max; with coding on the level is the local coder's own "model". */
+export interface ComposerPickState { choice: ComposerChoice; permission: PermissionMode; level?: ChatLevel | undefined }
+
+const isLevel = (value: unknown): value is ChatLevel => value === "boost" || value === "max";
+/** PREP-52: the level a plain chat turn carries, undefined for Standard. The hub checks who may use it. */
+export function chatLevelOfPick(state: ComposerPickState): ChatLevel | undefined {
+  if (state.choice.kind === "code") return state.choice.agent === "local" && isLevel(state.choice.model) ? state.choice.model : undefined;
+  return state.level;
+}
 
 export const DEFAULT_PICK: ComposerPickState = { choice: { kind: "auto" }, permission: "ask" };
 
@@ -142,7 +151,8 @@ export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "th
   const head = model.startsWith(`${name} `) ? model : `${name} ${model}`;
   // The local coder's "model" is its level, so where the Level control already shows it the label is the provider alone.
   if (detail === "no-level") return shown.agent === "local" ? name : head;
-  const level = shown.agent === "local" ? (local?.thinking ? i18n._({ id: "Thinking", message: "Thinking" }) : "") : effortWord(shown.effort);
+  // Boost and Max are thinking levels, so Thinking is on with them.
+  const level = shown.agent === "local" ? (local?.thinking || isLevel(offered?.value) ? i18n._({ id: "Thinking", message: "Thinking" }) : "") : effortWord(shown.effort);
   return level ? `${head} \u00b7 ${level}` : head;
 }
 
@@ -184,9 +194,10 @@ export function readPick(storage: Pick<Storage, "getItem"> | undefined, personId
     const parsed = JSON.parse(raw) as Partial<ComposerPickState>;
     const choice = parsed.choice;
     const permission = parsed.permission !== "full_access" && PERMISSION_MODES.includes(parsed.permission as PermissionMode) ? (parsed.permission as PermissionMode) : "ask";
-    if (choice?.kind === "chat" && (choice.id === "instant" || choice.id === "thinking")) return { choice, permission };
+    const level = !codingOn && isLevel(parsed.level) ? { level: parsed.level } : {};
+    if (choice?.kind === "chat" && (choice.id === "instant" || choice.id === "thinking")) return { choice, permission, ...level };
     if (choice?.kind === "code" && codingOn && codeAgentFixtures().some((agent) => agent.id === choice.agent && agent.ready)) return { choice, permission };
-    return { choice: DEFAULT_PICK.choice, permission: codingOn ? permission : "ask" };
+    return { choice: DEFAULT_PICK.choice, permission: codingOn ? permission : "ask", ...level };
   } catch { return DEFAULT_PICK; }
 }
 

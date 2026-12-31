@@ -3,6 +3,7 @@
 // back (`correctStoredTier`). `model_id` is provenance written from the agent's reply, never a choice, and Home never maps a tier to a model (rule E).
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
 import { statusChanged } from "@/lib/codingStatusSignal";
+import { effortLevelsKnown } from "@/lib/effortLevels";
 import { clearRunningPlanItems } from "@/lib/codingPlan";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { workerOutLine } from "@/lib/codingWorkerOut";
@@ -439,7 +440,8 @@ export function correctStoredTier(row: Pick<Row, "id" | "personId" | "tier">): T
   const person = ownerOf(row.personId);
   if (!person) return { tier: "standard", note: "not_for_this_person" };
   const choice = authorizeTier({ person, category: "coding", requested: row.tier });
-  if (choice.tier !== row.tier) {
+  // PREP-52: an unread level list is not a reason to rewrite the stored level.
+  if (choice.tier !== row.tier && (choice.note !== "slot_off" || effortLevelsKnown())) {
     updateSession(row.id, { tier: choice.tier });
     appendLogLine(`coding tier_corrected session=${row.id} from=${row.tier} to=${choice.tier} reason=${choice.note ?? "none"}`);
   }

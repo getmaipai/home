@@ -68,13 +68,13 @@ export MAIPAI_KEY="$(cat ~/.config/maipai/code.key)"
 
 ## Pick a level by the model name
 
-The model name is the level. `maipai-coder` is Standard. `maipai-coder-boost` is Boost. `maipai-coder-max` is Max, the big model: Home switches to it for you, keeps it while you keep working, and gives it back after a few idle minutes.
+The model name is the level. `maipai-coder` is Standard. `maipai-coder-boost` is Boost and `maipai-coder-max` is Max: the same model, thinking longer and with more room to answer.
 
 ```
 pi --provider maipai --model maipai-coder-max -p "Fix the failing test"
 ```
 
-Boost and Max need your account to hold them (an admin sets this in Settings). Without the grant, Home answers with a plain line and nothing runs. If someone else is using Max, Home says so; use `maipai-coder` or try again in a minute. Max uses the whole home computer, so other jobs such as pictures wait behind it.
+Boost and Max need your account to hold them (an admin sets this in Settings), and the engine on your Home has to offer them. Otherwise Home answers with a plain line and nothing runs. Use `maipai-coder` instead.
 
 ## 4. Try it
 

@@ -1,3 +1,5 @@
+import { ensureEffortLevels } from "@/lib/effortLevels";
+import { offeredChatTiers } from "@/lib/tiers";
 import { noteInterruptedReply } from "@/lib/interruptedReply";
 import { SOURCE_NOT_PERSON_CODE } from "@/lib/peopleGate";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -311,6 +313,16 @@ export function staleGenerationEvent(event: TurnStreamEvent | ToolStreamEvent, s
   return null;
 }
 
+// PREP-52: the chat levels the composer may offer this person; Standard alone unless the Stack lists Boost or Max.
+const levelsRoute = createRoute({
+  method: "get", path: "/levels", tags: ["Turns"], summary: "The chat levels this person may pick", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ levels: z.array(z.enum(["standard", "boost", "max"])) }) } }, description: "Only levels the person may use now." }, ...errorResponses({ 401: "Not signed in" }) },
+});
+turnRoutes.openapi(levelsRoute, async (c) => {
+  await ensureEffortLevels();
+  return c.json({ levels: offeredChatTiers(c.get("person")) }, 200);
+});
+
 const cancelTurnRoute = createRoute({
   method: "post", path: "/{turn_id}/cancel", tags: ["Turns"],
   summary: "Cancel an in-flight turn",
@@ -537,7 +549,7 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT, onError:
   // runTurnNext() always resolves "immediate" (its own header note); the
   // explicit kind check is TypeScript's, not a real branch.
   const next = await runTurnNext(actor, surface, body.text ?? "", { conversationId: body.conversation_id, voiceMatchSessionId: c.get("sessionId"), pageContext: body.page_context, composer: body.composer, codePick: body.code_pick, skillId: body.skill_id, mentionCompanionId: typeof body.mention_companion_id === "string" ? body.mention_companion_id : undefined,
-      castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface, spoken: body.spoken === true, temporary: body.temporary === true }), tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, ...(tryDraft.value ? { tryDraft: tryDraft.value } : {}), temporary: body.temporary, supersedes: body.supersedes, spoken: body.spoken === true, thinking: dropReasoning ? false : body.thinking, model: modelSelection.model, ask_answer: parsedEvidence.value.ask_answer, ...(robotName ? { robotName } : {}), ...(body.reply_language ? { replyLanguage: body.reply_language } : {}), ...(surface === "robot" && deviceId ? { deviceId } : {}), ...(deviceId ? { pairedDevice: true } : {}), ...(surface === "robot" ? { speakerEvidence: parsedEvidence.value.speaker_evidence ?? null, present: parsedEvidence.value.present ?? null } : {}) }); // Evidence is only honored on the robot surface.
+      castMentions: (await import("@/lib/cast")).castMentionIds(actor, body.mentions, { surface, spoken: body.spoken === true, temporary: body.temporary === true }), tryCompanionId: typeof body.try_companion_id === "string" ? body.try_companion_id : undefined, ...(tryDraft.value ? { tryDraft: tryDraft.value } : {}), temporary: body.temporary, supersedes: body.supersedes, spoken: body.spoken === true, thinking: dropReasoning ? false : body.thinking, ...(!dropReasoning && body.level ? { level: body.level } : {}), model: modelSelection.model, ask_answer: parsedEvidence.value.ask_answer, ...(robotName ? { robotName } : {}), ...(body.reply_language ? { replyLanguage: body.reply_language } : {}), ...(surface === "robot" && deviceId ? { deviceId } : {}), ...(deviceId ? { pairedDevice: true } : {}), ...(surface === "robot" ? { speakerEvidence: parsedEvidence.value.speaker_evidence ?? null, present: parsedEvidence.value.present ?? null } : {}) }); // Evidence is only honored on the robot surface.
   const result: TurnOpResult = next.ok && next.kind === "immediate" ? { ok: true, value: next.value } : next.ok ? { ok: false, status: 503, code: "unavailable", error: "the turn machine returned a stream result unexpectedly" } : next;
   if (!result.ok) {
     return c.json({ error: result.error, code: result.code }, result.status);
@@ -1236,7 +1248,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
       spoken: body.spoken === true,
       ...(currentLocation ? { currentLocation } : {}),
       thinking: dropReasoning ? false : body.thinking,
-      max: dropReasoning ? false : body.max === true,
+      ...(!dropReasoning && body.level ? { level: body.level } : {}),
       model: modelSelection.model,
       ...(robotName ? { robotName } : {}), ...(body.reply_language ? { replyLanguage: body.reply_language } : {}),
       ...(surface === "robot" && deviceId ? { deviceId } : {}),

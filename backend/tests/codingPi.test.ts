@@ -49,6 +49,9 @@ describe("Pi JSON event mapping", () => {
     expect(PI_SESSION_DIR).toContain("/tmp/");
     const models = JSON.parse(piModelsJson({ gatewayUrl: "http://host/v1", key: "window-key", tier: "boost", contextTokens: 4096, maxTokens: 2048 }));
     expect(models.providers.maipai).toMatchObject({ apiKey: "window-key", baseUrl: "http://host/v1", headers: { "x-maipai-coding-tier": "boost" }, models: [{ id: "coding", contextWindow: 4096, maxTokens: 2048 }] });
+    expect(models.providers.maipai.models[0].reasoning).toBe(true);
+    const standard = JSON.parse(piModelsJson({ gatewayUrl: "http://host/v1", key: "k", tier: "standard", contextTokens: 4096, maxTokens: 2048 }));
+    expect(standard.providers.maipai.models[0].reasoning).toBeUndefined();
     expect(PI_EXTENSION).toContain("ask_person");
     expect(PI_EXTENSION).toContain("request_review");
     expect(PI_EXTENSION).toContain("save_project_note");

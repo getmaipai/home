@@ -112,6 +112,8 @@ export interface ChatModelAdapterDeps {
   // NewChat reads the active conversation's selected mode. Undefined
   // for a minor (safety ruling, 2026-09-22): its request omits `thinking`.
   getThinking?(): boolean | undefined;
+  /** PREP-52: the composer's Boost or Max pick, read at send time. */
+  getLevel?(): "boost" | "max" | undefined;
   // Retired ChatPage's one-message "Think longer" action.
   consumeThinking?(): boolean | undefined;
   /** Session-local model selected in /chat; read once so a reconnect
@@ -572,6 +574,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           try {
             response = await openTurn(() => deps.openStream?.(text ?? "", turnRequest.signal) ?? api.streamTurn(text ?? (imageAttached ? "Please look at the attached picture." : "Please read the attached document."), turnRequest.signal, {
             thinking: reconnectAttempts === 0 && !bare ? thinking : undefined,
+            level: reconnectAttempts === 0 && !bare ? deps.getLevel?.() : undefined,
             model: !bare ? (runModel ?? selectedModel) : undefined,
             // `undefined`, not `false`, when a surface has no bare-mode
             // concept at all (ChatPage.tsx's own adapter never sets

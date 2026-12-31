@@ -4,6 +4,7 @@
 // text, reasoning and tool-argument fields to run the safety floor on them, drop reasoning parts for a minor, and add the crisis resources
 // as a text part. Nothing here logs, and no function here keeps a prompt past the call.
 import type { CodingWirePath } from "@/lib/stack/client";
+import type { EffortLevel } from "@/lib/effortLevels";
 import { withTopicBlock } from "@/lib/topicPrompt";
 import type { LlmMessage } from "@/lib/llm";
 
@@ -66,7 +67,7 @@ const ALLOWED: Record<CodeWire, readonly string[]> = {
 export const DEFAULT_OUTPUT_TOKENS = 16384;
 const EFFORTS = ["none", "minimal", "low", "medium"];
 
-export interface ShapeOptions { ceiling: number; minor: boolean; topicBlock: string }
+export interface ShapeOptions { ceiling: number; minor: boolean; topicBlock: string; level?: EffortLevel | undefined }
 
 /** True when the client asked for thinking in any of the ways the wires have. */
 function asksForThinking(b: Json): boolean {
@@ -89,7 +90,10 @@ export function shapeRequest(wire: CodeWire, body: Json, o: ShapeOptions): Json 
   if (body.thinking !== undefined && body.thinking !== null && !isObj(body.thinking)) throw new CodeRequestError("thinking must be an object like {\"type\": \"enabled\", \"budget_tokens\": 1000}.");
   if (body.thinking_budget_tokens !== undefined) clampOne(body.thinking_budget_tokens, ceiling, "thinking_budget_tokens");
 
-  if (o.minor || ceiling === 0) {
+  // PREP-52: a Boost or Max request carries `level`; the Stack turns it into budget and effort, so no thinking field and no Home ceiling apply.
+  const level = !o.minor && ceiling > 0 && wire !== "count_tokens" ? o.level : undefined;
+  if (level) out.level = level.id;
+  else if (o.minor || ceiling === 0) {
     // A minor's turn never receives reasoning, because the hub does not ask for it (SAFETY.md, owner's ruling 2026-09-22). The Stack makes an explicit off real.
     out.chat_template_kwargs = { enable_thinking: false };
     if (wire === "messages" || wire === "count_tokens") out.thinking = { type: "disabled" };
@@ -110,6 +114,10 @@ export function shapeRequest(wire: CodeWire, body: Json, o: ShapeOptions): Json 
   if (wire === "messages" && !positive(out.max_tokens)) out.max_tokens = DEFAULT_OUTPUT_TOKENS;
   if (wire === "chat" && !positive(out.max_tokens) && !positive(out.max_completion_tokens)) out.max_tokens = DEFAULT_OUTPUT_TOKENS;
   if (wire === "responses" && !positive(out.max_output_tokens)) out.max_output_tokens = DEFAULT_OUTPUT_TOKENS;
+  if (level) {
+    const field = wire === "responses" ? "max_output_tokens" : wire === "chat" && !positive(body.max_tokens) && positive(body.max_completion_tokens) ? "max_completion_tokens" : "max_tokens";
+    out[field] = Math.max(positive(out[field]) ? (out[field] as number) : 0, level.thinking_budget_tokens + level.reply_tokens);
+  }
   // The engine reports usage on a chat stream only when asked; the daily cap counts it.
   if (wire === "chat" && out.stream === true) out.stream_options = { ...(isObj(body.stream_options) ? body.stream_options : {}), include_usage: true };
 

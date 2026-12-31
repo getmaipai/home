@@ -7,7 +7,7 @@ import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-pick
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
-import { useLiveAgents, useRetryWorkerOptions, useWorkerUsage } from "@/shell/composer/useWorkerOptions";
+import { useChatLevels, useLiveAgents, useRetryWorkerOptions, useWorkerUsage } from "@/shell/composer/useWorkerOptions";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { defaultChoiceForAgent, pickLabel, pickerLabelDetail, setPick, workerRoute, takeMenuRequest, providerName, DEFAULT_PICK, type CodeAgentFixture, type CodeAgentId, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
 
@@ -28,7 +28,8 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
   const thinking = thinkingMode === "thinking";
   const capability = useContext(ThinkingModeCapabilityContext);
   const adult = useContext(ChatAgeBandContext) === "adult";
-  const { choice, permission } = useComposerPick();
+  const pick = useComposerPick();
+  const { choice, permission } = pick;
   const [open, setOpen] = useRequestedOpen(1);
   const chat = !adult ? [] : MODE_CHOICES.filter((c) => (c.id === "instant" ? capability === "switchable" : capability !== "none")).map((c) => ({ id: c.id, word: c.word, line: c.line }));
   const chatWord = (id: "instant" | "thinking") => MODE_CHOICES.find((c) => c.id === id)?.word ?? id;
@@ -38,10 +39,13 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
   // Below the input there is room for the worker, model and effort in full.
   const detail = pickerLabelDetail({ phone, levelControlVisible: Boolean(sessionId) && !belowInput });
   const local = codingOn ? { thinking: thinking && capability !== "none" } : undefined;
-  const agents = useLiveAgents(codingOn);
+  const agents = useLiveAgents(codingOn, sessionId);
+  const offeredLevels = useChatLevels(!codingOn && adult);
+  const chatLevel = !codingOn && adult ? pick.level : undefined;
   const retry = useRetryWorkerOptions();
   const fullLabel = pickLabel(choice, chatWord, "full", local, codingOn ? agents : undefined);
-  const label = pickLabel(choice, chatWord, detail, local, codingOn ? agents : undefined);
+  const styleLabel = pickLabel(choice, chatWord, detail, local, codingOn ? agents : undefined);
+  const label = chatLevel ? `${chatLevel === "max" ? i18n._({ id: "Max", message: "Max" }) : i18n._({ id: "Boost", message: "Boost" })} \u00b7 ${i18n._({ id: "Thinking", message: "Thinking" })}` : styleLabel;
   const usage = useWorkerUsage(codingOn);
   // With a coding session open, a model, effort or Level pick on its own worker reaches that session (the next message uses it); the pick is kept when the hub refuses.
   const queryClient = useQueryClient();
@@ -62,7 +66,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
     menuWidth: "wide" as const, anchor: "composer" as const, side: "below" as const, hideTitle: locked,
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? providerName(choice.agent) : "" } }) } : {}),
     groups: buildPickerGroups({
-      codingOn, agents, usage, choice, chat,
+      codingOn, agents, usage, choice, chat, levels: offeredLevels, level: chatLevel,
       show: { locked },
       handlers: {
         permission, onPermission: (mode) => setPick({ permission: mode }),
@@ -75,6 +79,11 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
     onSelect: (id: string) => {
       if (id === "auto") { setPick({ choice: { kind: "auto" } }); return; }
       if (id.startsWith("chat:")) { const mode = id.slice(5) as "instant" | "thinking"; setMode(mode); setPick({ choice: { kind: "chat", id: mode } }); return; }
+      if (id.startsWith("level:") && !codingOn) {
+        const level = id.slice(6);
+        setPick({ level: level === "boost" || level === "max" ? level : undefined });
+        return;
+      }
       if (id.startsWith("level:")) {
         const own = agents.find((entry) => entry.id === "local");
         if (own) pickModel(own, id.slice(6));

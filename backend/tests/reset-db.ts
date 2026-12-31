@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { cacheDir, dataDir } from "@/lib/paths";
 import { __resetSharedShelfStoreForTests } from "@/lib/shelf/shelfStore";
 import { resetChatActivityForTests } from "@/lib/jobs/householdQueue";
+import { __resetEffortLevelsForTests } from "@/lib/effortLevels";
 import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { quietHoursAwayFromNow } from "./support/quietHours";
 import { __resetDeviceCommandsForTests } from "@/lib/deviceCommands";
@@ -349,6 +350,7 @@ export function resetDb(): void {
   // memoryJudge.test.ts one in the same process would otherwise cause a
   // real, order-dependent test failure, not just stale data.
   __resetTurnActivityForTests();
+  __resetEffortLevelsForTests();
   __resetRingForTests(); __resetDigestForTests(); __resetShapesForTests();   // DETAIL: process memory keyed by person and robot
   // the retired turn engine's own debounced post-turn summary refresh (issue #45):
   // a code review found every test file calling runTurn() left one of

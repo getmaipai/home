@@ -120,6 +120,8 @@ export interface LlmCompleteOptions {
   max_tokens?: number;
   /** THINK-BUDGET-01 (2026-12-02): the thinking allowance a thinking turn reserves room for in `max_tokens` (replyMaxTokensFor adds it to the reply ceiling). Sent so the engine thinks no longer than the room kept for the answer; the Stack clamps it to its ceiling and renames it for Splash. Absent when thinking is off. */
   thinking_budget_tokens?: number;
+  /** PREP-52: a Boost or Max turn. The Stack turns it into the thinking budget and effort, turns thinking on and strips it. */
+  level?: "boost" | "max";
   signal?: AbortSignal;
   /** How long the Stack may take to answer this one non-streaming call, in ms. Omitted: the client default (30 s). */
   timeoutMs?: number;

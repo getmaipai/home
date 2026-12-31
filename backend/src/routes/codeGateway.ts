@@ -17,6 +17,7 @@
 //  12. the floor   the engine's answer, out: text, reasoning and tool arguments; reasoning dropped for a minor; crisis resources added when due
 // A failure at any step answers in the wire's own error shape with a sentence that says what went wrong and what to do. No log line or error body carries a
 // key, a prompt, a name, a host or an address (rule 6a); the one event recorded is `coding.api_request` with a status class and a duration.
+import { effortLevel, ensureEffortLevels } from "@/lib/effortLevels";
 import { AgentAsk, askRound } from "@/lib/codingApprovalWait";
 import { noteModelCall } from "@/lib/codingModelTrouble";
 import { tailnetServeAllows } from "@/lib/tailnetNode";
@@ -40,7 +41,7 @@ import {
 } from "@/lib/codeWire";
 import { gateStream } from "@/lib/codeStream";
 import { sessionTierForKey } from "@/lib/codingSessions";
-import { CODER_MODEL_BY_TIER, tierForPersonalKey } from "@/lib/codeGatewayTier";
+import { CODER_MODEL_BY_TIER, tierForPersonalKey, tierFromModel } from "@/lib/codeGatewayTier";
 import { ensureCodingPiecesFresh, missingCodingPiece } from "@/lib/stackCodingPieces";
 import { hubMemoryHigh } from "@/lib/perfWatch";
 import type { AppEnv } from "@/types";
@@ -127,6 +128,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
     // A per-session key (Code app): the session's stored, clamped tier picks the model slot. The tool's own words never raise it.
     let sessionTier: string | null = null;
     if (key.sessionId) {
+      if ((key.keyTier ?? "standard") !== "standard") await ensureEffortLevels();
       const resolved = sessionTierForKey(person.id, key.sessionId, key.keyTier ?? "standard");
       if (!resolved.ok) return answer(refuse(c, resolved.status, resolved.message, resolved.code));
       sessionTier = resolved.tier;
@@ -137,6 +139,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
 
     // A personal key (the tmux Pi, Claude Code, any tool) picks Standard, Boost or Max by the model name; a grant is required and Max takes the lease below.
     if (!key.sessionId && wire !== "count_tokens") {
+      if (tierFromModel((body as { model?: unknown }).model) !== "standard") await ensureEffortLevels();
       const asked = tierForPersonalKey(person, (body as { model?: unknown }).model);
       if (!asked.ok) return answer(refuse(c, asked.status, asked.message, asked.code));
       sessionTier = asked.tier === "standard" ? null : asked.tier;
@@ -158,7 +161,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
       }
     }
     let shaped;
-    try { shaped = shapeRequest(wire, body, { ceiling: thinkingCeiling(), minor, topicBlock: minor ? topicBlockFor(band, person.id) : "" }); }
+    try { shaped = shapeRequest(wire, body, { ceiling: thinkingCeiling(), minor, topicBlock: minor ? topicBlockFor(band, person.id) : "", level: sessionTier ? effortLevel("coding", sessionTier) : undefined }); }
     catch (error) { if (error instanceof CodeRequestError) return answer(refuse(c, 400, error.message, "invalid_request")); throw error; }
 
     if (counts) {

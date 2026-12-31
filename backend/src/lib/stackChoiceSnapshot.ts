@@ -5,6 +5,7 @@
 import { forwardToStack, StackChoicesError } from "@/lib/stackChoicesForward";
 import { ensureChoicesMigrated, readMigrationRecord } from "@/lib/stackChoicesMigration";
 import { isStackConfigured } from "@/lib/stackEngine";
+import { refreshEffortLevels } from "@/lib/effortLevels";
 
 type Level = "reduced" | "standard" | "boost" | "max";
 
@@ -53,7 +54,8 @@ let timer: ReturnType<typeof setInterval> | null = null;
 /** Boot: move Home's values over once (retried until the Stack answers) and keep the cache fresh. */
 export function startStackChoiceSync(): void {
   if (timer) return;
-  void refreshStackChoiceSnapshot().catch(() => undefined);
-  timer = setInterval(() => { void refreshStackChoiceSnapshot().catch(() => undefined); }, 30_000);
+  const tick = () => { void refreshStackChoiceSnapshot().catch(() => undefined); void refreshEffortLevels(); };
+  tick();
+  timer = setInterval(tick, 30_000);
   timer.unref?.();
 }

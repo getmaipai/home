@@ -186,7 +186,7 @@ const sessionDir = (id: string): string => `${PI_SESSION_DIR}/${id}`;
 // Not the config folder itself: every Pi start (the helper's too) moves loose history files found there into its own layout, which lost the conversation.
 const historyDir = (id: string): string => `${sessionDir(id)}/history`;
 export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tier; contextTokens: number; maxTokens: number }): string {
-  return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens }] } } });
+  return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens, ...(input.tier === "standard" ? {} : { reasoning: true, compat: { supportsDeveloperRole: false } }) }] } } });
 }
 export { PI_EXTENSION };
 const MODELS_SCRIPT = [

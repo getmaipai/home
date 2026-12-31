@@ -40,7 +40,10 @@ function providerItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers:
     return { id, name, icon, selected: on, submenu: { rows: [{ id: "note", label: agent.note ?? "", onSelect: retry }, { id: "retry", label: i18n._({ id: "Retry", message: "Retry" }), onSelect: retry }] } };
   }
   const rows: ComposerPickerRow[] = (local ? agent.models : agent.models.slice(0, MODELS_SHOWN)).map(modelRow);
-  if (local && handlers.onThinking) {
+  if (local && on && (model === "boost" || model === "max")) {
+    // PREP-52: a level is a thinking level, so Thinking is On and there is nothing to switch.
+    rows.push({ id: "thinking-locked", label: i18n._({ id: "Thinking", message: "Thinking" }), detail: i18n._({ id: "On", message: "On" }), selected: true });
+  } else if (local && handlers.onThinking) {
     const set = handlers.onThinking;
     const thinking = Boolean(handlers.thinking);
     const word = (value: boolean) => (value ? i18n._({ id: "On", message: "On" }) : i18n._({ id: "Off", message: "Off" }));
@@ -57,16 +60,24 @@ function providerItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers:
 function localItems(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers): ComposerPickerItem[] {
   return (providerItem(agent, choice, handlers, []).submenu?.rows ?? []).map((row) => row.rows
     ? { id: row.id, name: row.label, ...(row.value ? { meta: row.value } : {}), submenu: { rows: row.rows } }
+    : row.id === "thinking-locked"
+    ? { id: row.id, name: row.label, ...(row.detail ? { meta: row.detail } : {}) }
     : { id: `level:${row.id}`, name: row.label, selected: Boolean(row.selected) });
 }
 
 /** The menu, provider first: Local, then what leaves the home. Coding off keeps the Answer style choices only. */
-export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly CodeAgentFixture[]; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers; show?: PickerShow; usage?: readonly WorkerUsage[] }): ComposerPickerGroup[] {
+export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly CodeAgentFixture[]; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers; show?: PickerShow; usage?: readonly WorkerUsage[]; levels?: readonly string[]; level?: string | undefined }): ComposerPickerGroup[] {
   const { codingOn, choice, chat, handlers } = opts;
   if (!codingOn) {
+    const levels = opts.levels ?? [];
+    const picked = opts.level ?? "standard";
+    const fixtures = codeAgentFixtures()[0]!.models;
+    // A level is a thinking level: with one picked, Instant is not on offer.
+    const styles = picked === "standard" ? chat : chat.filter((c) => c.id === "thinking");
     return [
       { id: "auto", items: [{ id: "auto", name: i18n._({ id: "Auto", message: "Auto" }), icon: "sparkles", description: i18n._({ id: "companion decides", message: "companion decides" }), selected: choice.kind === "auto" }] },
-      ...(chat.length > 0 ? [{ id: "home", label: i18n._({ id: "On this Home", message: "On this Home" }), items: chat.map((c) => ({ id: `chat:${c.id}`, name: c.word, icon: c.id === "thinking" ? "brain" : "zap", description: c.line, selected: choice.kind === "chat" && choice.id === c.id })) }] : []),
+      ...(styles.length > 0 ? [{ id: "home", label: i18n._({ id: "On this Home", message: "On this Home" }), items: styles.map((c) => ({ id: `chat:${c.id}`, name: c.word, icon: c.id === "thinking" ? "brain" : "zap", description: c.line, selected: picked === "standard" ? choice.kind === "chat" && choice.id === c.id : true })) }] : []),
+      ...(levels.length > 1 ? [{ id: "level", label: i18n._({ id: "Level", message: "Level" }), items: levels.map((id) => ({ id: `level:${id}`, name: fixtures.find((m) => m.value === id)?.label ?? id, selected: id === picked })) }] : []),
     ];
   }
   const agents = opts.agents ?? mergeLiveAgents(codeAgentFixtures(), {});

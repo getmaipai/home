@@ -1,6 +1,6 @@
 ---
 title: Standard, Boost and Max
-description: What the three levels mean for pictures, video and songs, and who can use each one.
+description: What the three levels mean for chat, code, pictures, video and songs, and who can use each one.
 ---
 
 Pictures, videos and songs can be made at more than one level. A higher level looks or sounds better and takes longer. It also uses more of the computer.
@@ -19,6 +19,12 @@ Home also has a level called **Reduced**. You never pick it. Only a Max job can 
 4. When the job ends, chat goes back to its usual model.
 
 A Standard or Boost job never makes chat simpler, even a long one. If the Max job fits beside chat, chat is not touched either.
+
+## Chat and code
+
+Boost and Max make Home think longer about a message and give the answer more room. It's the same model, so nothing else on the computer is swapped out. They turn **Thinking** on, and it stays on until you pick Standard again.
+
+You only see Boost and Max when your Home's engine offers them. Children, teens, guests and spoken messages always use Standard.
 
 ## Who can use them
 

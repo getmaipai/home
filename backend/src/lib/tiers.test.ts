@@ -32,10 +32,11 @@ describe("clampTier", () => {
   test("an adult without the grant gets Boost with a note", () => {
     expect(run("adult", "adult", "video", "max", { holdsMax: () => false })).toEqual({ tier: "boost", note: "no_max_access" });
   });
-  test("chat and coding have the Standard level only, whatever the pass holds (QWEN4-ONLY-01: one chat and coding engine for everyone)", () => {
+  test("chat and coding follow the same ladder as every category (PREP-52: thinking levels of the one engine)", () => {
     for (const category of ["chat", "coding"] as const) {
-      expect(run("owner", "adult", category, "max")).toEqual({ tier: "standard", note: "no_max_access" });
-      expect(run("admin", "adult", category, "boost")).toEqual({ tier: "standard", note: "no_max_access" });
+      expect(run("owner", "adult", category, "max").tier).toBe("max");
+      expect(run("adult", "adult", category, "max", { holdsMax: () => false })).toEqual({ tier: "boost", note: "no_max_access" });
+      expect(run("teen", "teen", category, "boost").tier).toBe("standard");
     }
   });
   test("a switched-off Max falls back to Boost, and Boost off to Standard", () => {
@@ -204,11 +205,11 @@ describe("the coding slots (CODE-FIX-03)", () => {
   test("every coding level defaults to the Stack's recommended model, not off", () => {
     for (const tier of ["standard", "boost", "max"] as const) expect(readSlot("coding", tier).model).toBe("recommended");
   });
-  test("coding has the Standard level only, even for an owner, and a slot set to off changes nothing (QWEN4-ONLY-01)", () => {
+  test("coding has the Standard level only while the Stack lists no levels, even for an owner", () => {
     const owner = addPerson("person-owner001", "owner");
-    for (const requested of ["boost", "max"] as const) expect(authorizeTier({ person: owner, category: "coding", requested })).toEqual({ tier: "standard", note: "no_max_access" });
+    for (const requested of ["boost", "max"] as const) expect(authorizeTier({ person: owner, category: "coding", requested }).tier).toBe("standard");
     expect(setHouseholdSettingValue(slotKey("coding", "max"), { model: "off", options: {} }).ok).toBe(true);
-    expect(authorizeTier({ person: owner, category: "coding", requested: "max" })).toEqual({ tier: "standard", note: "no_max_access" });
+    expect(authorizeTier({ person: owner, category: "coding", requested: "max" }).tier).toBe("standard");
   });
   test("offeredCodingTiers lists Standard alone for an admin, a member and a member holding a Max grant", () => {
     const owner = addPerson("person-owner001", "owner");

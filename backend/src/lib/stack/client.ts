@@ -139,7 +139,9 @@ export type StackImageEditReply = { kind: "done"; job: string; item: StackImageE
 /** The coding role's four generation paths on the Stack (CODE-STACK-01). */
 export type CodingWirePath = "/v1/messages" | "/v1/messages/count_tokens" | "/v1/responses" | "/v1/chat/completions";
 /** The coding role's one served model as `GET /v1/models?role=coding` lists it. */
-export interface StackCodingModels { object: "list"; data: Array<{ id: string; role?: string; context_length?: number; thinking_budget_ceiling?: number; shares_chat?: boolean }> }
+export interface StackCodingModels { object: "list"; data: Array<{ id: string; role?: string; context_length?: number; thinking_budget_ceiling?: number; shares_chat?: boolean; effort_levels?: unknown }> }
+/** PREP-52: GET /v1/models, every role and model; the chat and coding entries may list `effort_levels`. */
+export interface StackRoleModels { object: "list"; data: Array<{ id: string; role?: string; effort_levels?: unknown }> }
 /** TIER-WIRE-02: how the Stack answered a Reduced chat request. `waiting` is a chat turn in flight (try again at the next turn boundary); `unsupported` is a Stack without the route. */
 /** TIER-STATUS-01: the governor's own Max window as GET /stack/v1/memory reports it. Absent on a Stack older than the field. */
 export interface StackMaxWindow { state: "none" | "draining" | "open"; owner: string | null; since: string | null }
@@ -177,6 +179,8 @@ export interface StackClient {
   sandboxCall?(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{ status: number; headers: Headers; body: ReadableStream<Uint8Array> | null }>;
   /** CODE-API-01: GET /v1/models?role=coding (the one served model, with its context length and thinking ceiling). */
   codingModels?(opts?: { signal?: AbortSignal }): Promise<StackCodingModels>;
+  /** PREP-52: GET /v1/models (every role), read for the chat entry's Boost and Max levels. */
+  roleModels?(opts?: { signal?: AbortSignal }): Promise<StackRoleModels>;
   /** POST /v1/chat/completions. For `stream: true` the Response body reader
    * and its headers come back, not parsed data. */
   chat(request: RoleRequest, opts?: { signal?: AbortSignal; /** Replaces the client timeout for this one call (ms). */ timeoutMs?: number }): Promise<
@@ -552,6 +556,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
       return { status: res.status, headers: res.headers, body: res.body };
     },
     codingModels: (opts) => call("/v1/models?role=coding", { method: "GET" }, json<StackCodingModels>, opts),
+    roleModels: (opts) => call("/v1/models", { method: "GET" }, json<StackRoleModels>, opts),
     embeddings: (request, opts) => call("/v1/embeddings", jsonInit(request), rawJson<Record<string, unknown>>, opts),
     tokenize: (request, opts) => call("/v1/tokenize", jsonInit(request), rawJson<TokenCountResponse>, opts),
     transcribe: (form, opts) => call("/v1/audio/transcriptions", formInit(form), rawJson<{ text: string; detected_language?: "en" | "es" | "pt" | "und"; language_confidence?: number }>, opts),

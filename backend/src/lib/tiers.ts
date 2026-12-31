@@ -16,6 +16,7 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { peekPictureEngineStatus } from "@/lib/pictures/ready";
 import { stackSlotModel } from "@/lib/stackChoiceSnapshot";
 import { featurePin } from "@/lib/featureLevels";
+import { effortLevel } from "@/lib/effortLevels";
 
 export type Tier = "standard" | "boost" | "max";
 /** The Stack's feature id (`GET /choices`), which is also the spec category id and the middle of the slot key: no map between them. */
@@ -100,8 +101,6 @@ export function clampTier(input: { person: Pick<PersonRow, "id" | "role">; band:
   const lane = laneOf({ actor: input.person as PersonRow, band });
   if (lane !== "adult" && !(category === "pictures" && lane === "teen")) lower("standard", "no_minor_part");
   if (input.person.role === "guest") lower("standard", "not_for_this_person");
-  // One chat and coding engine serves everyone through its own lanes (2026-12-08): chat and coding have the Standard level only; the Max swap is gone.
-  if (category === "chat" || category === "coding") lower("standard", "no_max_access");
   if (tier === "max" && !deps.holdsMax(category)) lower("boost", "no_max_access");
   if (tier === "boost" && deps.holdsBoost && !deps.holdsBoost(category)) lower("standard", "no_boost_access");
   while (tier !== "standard" && deps.slotOff(category, tier)) lower(LADDER[LADDER.indexOf(tier) - 1]!, "slot_off");
@@ -132,9 +131,15 @@ export function authorizeTier(input: { person: PersonRow; category: TierCategory
   return clampTier({ person: input.person, band, category: input.category, requested }, {
     holdsMax: (category) => input.person.role !== "guest" && accessHoldsMax(access, category),
     holdsBoost: (category) => access.has(boostItem(category)),
-    slotOff: slotIsOff,
+    // PREP-52: chat and coding Boost and Max are thinking levels of the one loaded engine; a level the Stack does not list is not offered.
+    slotOff: (category, tier) => slotIsOff(category, tier) || ((category === "chat" || category === "coding") && !effortLevel(category, tier)),
     who: (category, tier) => readSlot(category, tier).who,
   });
+}
+
+/** PREP-52: the chat levels this person may pick right now (a level they may not use is absent, never shown locked). */
+export function offeredChatTiers(person: PersonRow): Tier[] {
+  return LADDER.filter((t) => authorizeTier({ person, category: "chat", requested: t }).tier === t);
 }
 
 /** What a slot's options are read against: a pass (its `access` holds `thinking` or not). A bare band stands for that band's role-default pass, for a caller that has no person (tests). */

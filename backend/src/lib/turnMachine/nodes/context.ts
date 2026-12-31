@@ -943,7 +943,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // named minimum.
   const reasoning = decideReasoning(state);
   const surfaceClass = state.planBasis.surfaceClass ?? "spoken";
-  const thinking = state.budget.thinking_budget_tokens > 0 && reasoning.emit;
+  const thinking = (state.budget.thinking_budget_tokens > 0 || !!state.level) && reasoning.emit;
   const summaryItem: ContextItem[] = preview.summaryLine ? [{ id: "window-system-summary", text: preview.summaryLine, source: "window", subjects: [], disclosure: "child_ok" }] : [];
   const toolsFor = (ids: readonly string[]) => stableToolOrder(ids).map((id) => toolSpecFor(id, laneOfPerson(state.actor), state)).filter((t): t is NonNullable<typeof t> => t !== null);
   const countWithTools = (tools: ReturnType<typeof toolsFor>) => countTokens(contextToMessages([...items, ...summaryItem], input.utterance, state.persona, state.plan, state.signal, surfaceClass, pictureParts, false, state.topicBlock, state.robotName, state.languageLine, state.background?.scheduledPreviousResult, state.actor, !state.background, state.turnShape, state.prefixOptions), { tools });

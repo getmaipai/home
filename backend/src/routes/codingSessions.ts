@@ -1,3 +1,4 @@
+import { ensureEffortLevels } from "@/lib/effortLevels";
 import { spokenLineFor } from "@/lib/codingSpokenApproval";
 import { workStatus } from "@/lib/workStatus";
 import { FULL_ACCESS_WARNING, fullAccessOffered } from "@/lib/codingFullAccess";
@@ -135,6 +136,7 @@ codingSessionsRoutes.openapi(createR, async (c) => {
     const readiness = await codingReadiness({ fresh: true, worker: requested.worker });
     if (!readiness.ready) return c.json({ error: readinessLineFor(readiness, isOwnerOrAdmin(person)) }, 409);
   }
+  if (c.req.valid("json").tier && c.req.valid("json").tier !== "standard") await ensureEffortLevels();
   try { return c.json(createCodingSession(c.get("person"), c.req.valid("json")), 201); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
@@ -165,9 +167,10 @@ const tiersR = createRoute({
   method: "get", path: "/tiers", tags: ["Code"], summary: "The tiers this person may run for coding, and the one a new session starts on", middleware: [requireAuth] as const,
   responses: { 200: { content: { "application/json": { schema: z.object({ tiers: z.array(Tier), last: Tier }) } }, description: "Only tiers the person may run now (a tier they cannot use is absent)." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to this person" }) },
 });
-codingSessionsRoutes.openapi(tiersR, (c) => {
+codingSessionsRoutes.openapi(tiersR, async (c) => {
   const person = c.get("person"); const refusal = codingSessionRefusal(person);
   if (refusal) return c.json({ error: refusal }, 403);
+  await ensureEffortLevels();
   return c.json(offeredCodingTiers(person), 200);
 });
 
@@ -280,7 +283,8 @@ const tierR = createRoute({
   request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ tier: Tier }).strict() } } } },
   responses: { 200: { content: { "application/json": { schema: CodingSessionListed } }, description: "The session with its new tier." }, ...errorResponses(errors) },
 });
-codingSessionsRoutes.openapi(tierR, (c) => {
+codingSessionsRoutes.openapi(tierR, async (c) => {
+  await ensureEffortLevels();
   try { return c.json(setSessionTier(c.get("person"), c.req.valid("param").id, c.req.valid("json").tier), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 

@@ -1,6 +1,7 @@
 // Pins today's queue behavior for a local coding turn so later work on the local coder cannot change it by accident. It adds only what
 // tests/codingExternalQueue.test.ts and tests/codingSessions.test.ts do not hold: the exact queue record, the household setting (not the test override) as the
 // cap, what a running Boost or Max job does to coding turns and to other jobs, and that an outside turn neither takes nor rewrites a session's tier.
+import { __setEffortLevelsForTests } from "@/lib/effortLevels";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { isolateQueueProvidersForTests, registerQueueProvider, admit, refreshHouseholdQueue, type QueueJob, type QueueStoreEntry, type TierState } from "@/lib/jobs/householdQueue";
@@ -113,6 +114,7 @@ describe("a Boost or Max job holds other jobs exactly as today", () => {
 
 describe("an outside turn takes no tier and cannot change one", () => {
   test("it leaves the session's stored level where it was, reports no tier in the queue, and a later local turn is clamped as before", async () => {
+    __setEffortLevelsForTests({}); // the Stack has answered and lists no coding levels
     const a = person(); const s = createCodingSession(a, input());
     updateSession(s.id, { tier: "boost" }); // a stored wish above what coding offers today
     const ext = submitTurn(a, s.id, "outside", { runsOn: "external" }); await settled();
@@ -127,6 +129,15 @@ describe("an outside turn takes no tier and cannot change one", () => {
     const local = submitTurn(a, s.id, "inside"); await settled();
     expect(local.tier).toBe("standard");
     expect(getCodingSession(a, s.id)!.tier).toBe("standard"); // the local turn is the one that corrects it
+    agent.finishAll(); await turnFinished(local.turn_id);
+  });
+  test("PREP-52: a Max coding turn is a thinking level, so the queue treats it as Standard and drains nothing", async () => {
+    __setEffortLevelsForTests({ coding: [{ id: "max", thinking_budget_tokens: 16384, reply_tokens: 16384 }] });
+    const a = person("owner"); const s = createCodingSession(a, input());
+    updateSession(s.id, { tier: "max" });
+    const local = submitTurn(a, s.id, "inside"); await settled();
+    expect(local.tier).toBe("max");
+    expect(codingQueueProvider().find((e) => e.job.id === local.turn_id)!.job.tier).toBe("standard");
     agent.finishAll(); await turnFinished(local.turn_id);
   });
   test("with the household cap at one and a local turn running, an outside turn still starts and holds nothing", async () => {

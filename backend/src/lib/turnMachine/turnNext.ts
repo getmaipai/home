@@ -1,3 +1,4 @@
+import { turnLevelFor } from "@/lib/turnMachine/turnLevel";
 import { isMateriallyUnchanged } from "@/lib/schedules/unchangedGate";
 import { isAdultBand, isGuestRole } from "@/lib/audience";
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
@@ -211,8 +212,8 @@ export interface RunTurnNextOpts {
   // (thinking_budget_tokens, 0 on every real budget); true substitutes
   // thinking_budget_tokens_toggled for this turn only.
   thinking?: boolean;
-  /** RESEARCH-TIER-01: the page armed Max for this message; honored only while this person holds the Max lease. */
-  max?: boolean;
+  /** PREP-52: the level this message asked for; it runs only where thinking is allowed and the person may use it. */
+  level?: "boost" | "max";
   model?: string;
   // THIN-7C (ADMIN-COMPARE-01 b): the bare-mode bypass, chat surface only.
   // routes/turn.ts checks owner/admin and adult first (a clean 403); beginTurn()
@@ -914,9 +915,12 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const { budget: resolvedBudget, engineModelId } = await resolveTurnBudgetAndEngineModel(opts.model, band);
   __t("budget");
   // RESEARCH-TIER-01: the answer style this message runs under (Max also thinks); an adult's written turn only.
-  const answerStyle = answerStyleFor({ thinking: opts.thinking, band, surfaceClass, bare });
+  // PREP-52: Boost or Max turns thinking on, only where thinking is allowed (never a minor, a spoken or a guest turn); the Stack's level sizes it.
+  const level = opts.level && !bare ? await turnLevelFor({ actor, band, surface, spoken: opts.spoken === true, speakerEvidence: opts.speakerEvidence ?? null, deviceId: opts.deviceId, requested: opts.level }) : undefined;
+  const thinkingAsked = level ? true : opts.thinking;
+  const answerStyle = answerStyleFor({ thinking: thinkingAsked, band, surfaceClass, bare });
   const styledBudget = budgetForStyle(resolvedBudget, answerStyle);
-  const thinkingBudget: TurnBudget = opts.thinking === true || answerStyle === "max" || bare ? { ...styledBudget, thinking_budget_tokens: styledBudget.thinking_budget_tokens_toggled } : styledBudget;
+  const thinkingBudget: TurnBudget = thinkingAsked === true || answerStyle === "max" || bare ? { ...styledBudget, thinking_budget_tokens: styledBudget.thinking_budget_tokens_toggled } : styledBudget;
   // ANSWER-IMG-02 (rules 0 and 8): `show_images` is offered only when the
   // model's own record offers it AND this turn may show pictures; the
   // record keeps it out until ANSWER-IMG-05's bench passes.
@@ -952,6 +956,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
 
   const state: TurnState = {
     turnId,
+    ...(level ? { level } : {}),
     beginMs,
     conversationId: conversation.id,
     // ACCT-TAINT-02: the chat's own taint bits ride the state from the first

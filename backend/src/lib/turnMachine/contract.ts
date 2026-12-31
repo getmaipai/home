@@ -371,6 +371,8 @@ export interface TurnState {
    * one), so a node can read the running model's record; never sent to a client. */
   engineModelId?: string;
   signal: TurnSignal;
+  /** PREP-52: the Boost or Max level this turn runs at, absent for Standard. */
+  level?: import("@/lib/effortLevels").EffortLevel;
   budget: TurnBudget;
   /** U4b: resolved once in `turnNext.ts` (the same call already feeding
    * `planBasis.companion`'s engagement/complexity), never re-resolved

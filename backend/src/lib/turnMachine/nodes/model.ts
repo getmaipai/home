@@ -1,3 +1,4 @@
+import { sizeLevel } from "@/lib/effortLevels";
 import { RESEARCH_SEARCHES_MAX } from "@/lib/researchBudget";
 import { stableToolOrder } from "@/lib/turnMachine/budget";
 import { rememberSentUserMessage } from "../../sentUserMessages";
@@ -251,7 +252,14 @@ function readOnlyAccountTool(tool: ToolSpec): ToolSpec {
  * ceiling is the only cap, every round; a minor's typed turn and every
  * spoken or glance turn still fall through to the formula unchanged
  * (rule 0). */
-export function replyMaxTokensFor(state: Pick<TurnState, "planBasis" | "plan" | "budget" | "modelId" | "engineModelId">, thinking: boolean): number {
+export function replyMaxTokensFor(state: Pick<TurnState, "planBasis" | "plan" | "budget" | "modelId" | "engineModelId" | "level">, thinking: boolean): number {
+  if (!state.level) return standardReplyMaxTokens(state, thinking);
+  // PREP-52: a level only raises room. Its thinking budget is the listed one (no research factor, no Standard allowance).
+  const room = sizeLevel(state.level, { window: state.budget.context_window_tokens, reply: state.budget.reply_ceiling_tokens });
+  return thinking ? room.reply + room.budget : Math.max(standardReplyMaxTokens(state, false), room.reply);
+}
+
+function standardReplyMaxTokens(state: Pick<TurnState, "planBasis" | "plan" | "budget" | "modelId" | "engineModelId">, thinking: boolean): number {
   const isWrittenAdult = isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
   if (isWrittenAdult) return state.budget.reply_ceiling_tokens + (thinking ? state.budget.thinking_budget_tokens_toggled : 0);
   // MINOR-CEILING-01 (live, 2026-10-17): a child's and a teen's turn sends
@@ -442,7 +450,7 @@ async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], to
   // CONVO-PREWARM-02: the prefix a warm replays is the turn's FIRST round's tools block (what the next turn offers again), never a
   // phrasing round's empty list: the tools render inside the system message, so a warm sent without them missed from the first token.
   notePrefix(state.actor.id, state.planBasis.surfaceClass ?? "spoken", messages, state.lastTools.length > 0 ? state.lastTools : tools, state.modelId);
-  const started = await startCompleteStreamPieces("chat", messages, { model: state.modelId, tools: tools.length > 0 ? tools : undefined, tool_choice, thinking, max_tokens: maxTokens, ...(thinking && state.budget.thinking_budget_tokens_toggled > 0 ? { thinking_budget_tokens: state.budget.thinking_budget_tokens_toggled } : {}), dropReasoning: !state.reasoning.emit, // ACCT-TAINT-02: both bits set means the chat holds the person's own account
+  const started = await startCompleteStreamPieces("chat", messages, { model: state.modelId, tools: tools.length > 0 ? tools : undefined, tool_choice, thinking, max_tokens: maxTokens, ...(thinking && state.level ? { level: state.level.id } : thinking && state.budget.thinking_budget_tokens_toggled > 0 ? { thinking_budget_tokens: state.budget.thinking_budget_tokens_toggled } : {}), dropReasoning: !state.reasoning.emit, // ACCT-TAINT-02: both bits set means the chat holds the person's own account
     // content read out of an untrusted place, and only a Stack engine may answer it.
     flaggedConversation: state.conversationTaint?.private === true && state.conversationTaint?.untrusted === true }, roundAbort?.signal ?? signal);
   if (!started.ok) {
@@ -1443,7 +1451,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // search round simply comes without it.
   const researchToolRound = continuing && !isPhrasingRound;
   // The analysis (stage 4) was the thinking: when one was made, the writing round does not think again.
-  const thinkingOn = !researchToolRound && !(isPhrasingRound && state.researchAnalysis) && state.budget.thinking_budget_tokens > 0 && !minorThinkingOff && state.reasoning.emit;
+  const thinkingOn = !researchToolRound && !(isPhrasingRound && state.researchAnalysis) && (state.budget.thinking_budget_tokens > 0 || !!state.level) && !minorThinkingOff && state.reasoning.emit;
   const maxTokens = replyMaxTokensFor(state, thinkingOn);
   // Hold a plain media request until its tool call is known; also hold the follow-up after a successful music start,
   // even when the person's wording did not plainly name a song.

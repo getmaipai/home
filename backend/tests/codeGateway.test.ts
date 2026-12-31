@@ -33,6 +33,7 @@ let seen: Array<{ path: string; body: Record<string, unknown>; tier?: string | n
 let codingMode: "normal" | "coding" = "normal";
 let sharesChat = false;
 let modelsDown = false;
+let effortListed: Array<{ id: string; thinking_budget_tokens: number; reply_tokens: number }> | undefined;
 let selfTestPassed = true;
 let selfTestWorks = true;
 let engine: (path: string, body: Record<string, unknown>) => Response | Promise<Response> = defaultEngine;
@@ -106,12 +107,12 @@ beforeEach(() => {
   __resetRateLimiterForTests();
   __resetCodeGateForTests(2);
   __setMissingCodingPieceForTests(null); // The fixture Stack answers only the coding wires; pieces are tested in stackCodingPieces.test.ts.
-  seen = []; engine = defaultEngine; codingMode = "normal"; sharesChat = false; modelsDown = false; selfTestPassed = true; selfTestWorks = true;
+  seen = []; engine = defaultEngine; codingMode = "normal"; sharesChat = false; modelsDown = false; effortListed = undefined; selfTestPassed = true; selfTestWorks = true;
   stack = startStackFixture({
     "*": async (req) => {
       const path = new URL(req.url).pathname;
       if (req.method === "GET" && path === "/v1/models" && modelsDown) return new Response("down", { status: 500 });
-      if (req.method === "GET" && path === "/v1/models") return Response.json({ object: "list", data: [{ id: "qwen-coder-27b", role: "coding", context_length: 131072, thinking_budget_ceiling: 2000, shares_chat: sharesChat }] });
+      if (req.method === "GET" && path === "/v1/models") return Response.json({ object: "list", data: [{ id: "qwen-coder-27b", role: "coding", context_length: 131072, thinking_budget_ceiling: 2000, shares_chat: sharesChat, ...(effortListed ? { effort_levels: effortListed } : {}) }] });
       if (path === "/stack/v1/roles") return Response.json({ roles: [{ id: "coding", label: "Coding", wire: "chat", residency: "swap", endpoints: [], quality: [], sharesModelWith: null, state: { state: "ready", since: "2026-10-22T00:00:00Z" }, reason: null, model: null, check: { state: "passed", at: null, reason: null, stale: false } }] });
       if (path === "/stack/v1/coding/mode/self-test") { if (selfTestWorks) selfTestPassed = true; return Response.json({ accepted: selfTestWorks }, { status: selfTestWorks ? 202 : 503 }); }
       if (path === "/stack/v1/coding/mode") {
@@ -954,6 +955,32 @@ describe("a personal key picks its tier by the model name", () => {
 
 
 
+
+  test("PREP-52: a listed Max goes to the engine as `level` on every wire, not held to 2000, with room for budget plus reply", async () => {
+    effortListed = [{ id: "boost", thinking_budget_tokens: 8192, reply_tokens: 8192 }, { id: "max", thinking_budget_tokens: 16384, reply_tokens: 16384 }];
+    const { p, secret } = adultWithKey();
+    give(p, "tier.max:coding");
+    const wires = [["/code/v1/messages", "max_tokens"], ["/code/v1/chat/completions", "max_tokens"], ["/code/v1/responses", "max_output_tokens"]] as const;
+    for (const [path, field] of wires) {
+      const res = await call(path, { secret, body: { ...wiresBody[path], model: "maipai-coder-max", thinking_budget_tokens: 100 } });
+      expect(res.status).toBe(200);
+      expect(seen.at(-1)!.body.level).toBe("max");
+      expect(seen.at(-1)!.body[field]).toBe(32768);
+      expect(seen.at(-1)!.body.thinking_budget_tokens).toBeUndefined();
+      expect(seen.at(-1)!.body.thinking).toBeUndefined();
+    }
+  });
+
+  test("PREP-52: the default name sends no level, and a teen never gets one", async () => {
+    effortListed = [{ id: "boost", thinking_budget_tokens: 8192, reply_tokens: 8192 }];
+    const { secret } = adultWithKey();
+    expect((await ask(secret, "maipai-coder")).status).toBe(200);
+    expect(seen.at(-1)!.body.level).toBeUndefined();
+    const teen = minorWithKey("teen");
+    expect((await ask(teen.secret, "maipai-coder-boost")).status).toBe(403);
+    expect((await ask(teen.secret, "maipai-coder")).status).toBe(200);
+    expect(seen.at(-1)!.body.level).toBeUndefined();
+  });
 
   test("models lists the three names", async () => {
     const { secret } = adultWithKey();

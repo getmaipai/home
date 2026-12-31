@@ -19154,6 +19154,52 @@
         }
       }
     },
+    "/api/turn/levels": {
+      "get": {
+        "tags": [
+          "Turns"
+        ],
+        "summary": "The chat levels this person may pick",
+        "responses": {
+          "200": {
+            "description": "Only levels the person may use now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "boost",
+                          "max"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "levels"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/turn/{turn_id}/cancel": {
       "post": {
         "tags": [

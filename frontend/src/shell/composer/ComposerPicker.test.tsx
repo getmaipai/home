@@ -67,17 +67,22 @@ describe("Provider-first menu (PREP-42)", () => {
   test("Local's side menu: Standard, Boost, Max, then Thinking; a level and Thinking are picked there", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     signIn(view);
-    act(() => { view.queryClient.setQueryData(["code-tiers"], { tiers: ["standard", "boost", "max"] }); });
+    act(() => { view.queryClient.setQueryData(["chat-levels"], { levels: ["standard", "boost", "max"] }); });
     open(view, /^Who answers/);
     fireEvent.click(item(view, /^Local/));
     expect(leaf(view, /^Standard/).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(leaf(view, /^Max/));
-    expect(getPick().choice).toMatchObject({ kind: "code", agent: "local", model: "max" });
-    open(view, /^Who answers/);
-    fireEvent.click(item(view, /^Local/));
     fireEvent.click(item(view, /^Thinking.*Off/));
     fireEvent.click(leaf(view, /^On/));
     expect(modes).toEqual(["thinking"]);
+    open(view, /^Who answers/);
+    fireEvent.click(item(view, /^Local/));
+    fireEvent.click(leaf(view, /^Max/));
+    expect(getPick().choice).toMatchObject({ kind: "code", agent: "local", model: "max" });
+    // PREP-52: Max is a thinking level, so Thinking is On with nothing to switch.
+    open(view, /^Who answers/);
+    fireEvent.click(item(view, /^Local/));
+    expect(view.queryByRole("menuitem", { name: /^Thinking/ })).toBeNull();
+    expect(leaf(view, /^Thinking.*On/).getAttribute("aria-checked")).toBe("true");
   });
 
   test("a provider's side menu holds its models and Effort; the closed control says provider, model and effort", () => {
