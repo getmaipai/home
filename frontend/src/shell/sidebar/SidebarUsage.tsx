@@ -25,9 +25,9 @@ function Row({ worker }: { worker: WorkerUsage }) {
   const half = (w: UsageWindow | null | undefined, name: string) => ({ value: w?.usedPct ?? null, tone: w ? tone(w.state, "default") : "default", label: `${worker.label}: ${w ? w.words : `${name}, ${t("Not reported")}`}` }) as const;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
-      <span data-slot="usage-name" className="flex-1 whitespace-nowrap">{worker.label}</span>
+      <span data-slot="usage-name" className="w-24 flex-none whitespace-nowrap">{worker.label}</span>
       <span className="w-12 flex-none"><SplitProgress upper={half(short, t("5 hour"))} lower={half(week, t("Weekly"))} /></span>
-      <span data-slot="usage-figure" className="w-16 flex-none text-right text-supporting tabular-nums text-muted-foreground">{week ? `${short ? short.usedPct : "–"} · ${week.usedPct}%` : short ? `${short.usedPct}% · –` : "–"}</span>
+      <span data-slot="usage-figure" className="flex-1 whitespace-nowrap text-right text-supporting tabular-nums text-muted-foreground">{week ? `${short ? short.usedPct : "–"} · ${week.usedPct}%` : short ? `${short.usedPct}% · –` : "–"}</span>
     </span>
   );
 }

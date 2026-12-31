@@ -48,6 +48,8 @@ test("the card lists every set-up subscription with one split bar for both limit
   expect(figures(card, "claude-code")).toBe("– · 23%");
   expect(figures(card, "codex")).toBe("41 · 18%");
   expect(card.querySelector('[data-worker="claude-code"] [data-slot="usage-name"]')!.className).not.toContain("truncate");
+  // One fixed name column, so every bar starts at the same x.
+  for (const id of ["claude-code", "codex"]) expect(card.querySelector(`[data-worker="${id}"] [data-slot="usage-name"]`)!.className).toContain("w-24 flex-none");
   expect(card.querySelectorAll('[data-worker="codex"] [data-slot="split-progress"]').length).toBe(1);
   expect(card.querySelectorAll('[data-worker="codex"] [data-slot="split-progress-half"]').length).toBe(2);
 });
