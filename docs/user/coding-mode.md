@@ -41,6 +41,10 @@ If Code cannot show the whole change, there is no allow button. Press **No, do t
 
 The buttons wake up a moment after the card appears. Look-alike and hidden characters in a command are marked. In Ask mode, commands that only read files run without a card.
 
+## See the progress
+
+The list button at the top opens **Progress**: the plan, what is done, what is left and the results. A dot on the button means something needs you. Type **/todo** to open it from the message box.
+
 ## Go back to an earlier point
 
 Press **Undo** beside a restore point, or **Undo to checkpoint** on a project's worktree. You see which files would change, then press **Go back**.

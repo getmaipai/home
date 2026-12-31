@@ -12,7 +12,7 @@ const sessionWith = (tests: CodeSession["tests"]): CodeSession => ({
 });
 beforeEach(() => { globalThis.fetch = mock(() => Promise.resolve(Response.json({ available: true, files: [], diff: "", truncated: false }))) as unknown as typeof fetch; });
 afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
-const open = (tests: CodeSession["tests"]) => renderWithQueryClient(<ChangesTab session={sessionWith(tests)} activity={{ commands: [], files: [], plan: null }} context={undefined} busy={false} onUndo={() => {}} onPush={() => {}} onPullRequest={() => {}} />);
+const open = (tests: CodeSession["tests"]) => renderWithQueryClient(<ChangesTab session={sessionWith(tests)} activity={{ commands: [], files: [] }} context={undefined} busy={false} onUndo={() => {}} onPush={() => {}} onPullRequest={() => {}} />);
 
 describe("the test result in the Changes tab", () => {
   test("a passing run reads as passed with its summary and command", async () => {

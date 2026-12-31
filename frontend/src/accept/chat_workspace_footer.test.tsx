@@ -5,9 +5,9 @@ import { workspaceFooterFacts } from "@/shell/chatWorkspaceFacts";
 const session = { mode: "ask", changes: { files: 6, additions: 48, deletions: 12 }, repo: { kind: "github", full_name: "bramble-notes", base_branch: "main", work_branch: "ios-working-build" }, tier: "claude_code" } as never;
 
 describe("right pane tab order", () => {
-  test("Changes, Files, Terminal, Plan, Preview lead; the rest follow in their own order", () => {
-    const tabs = ["code-notes", "code-plan", "code-preview", "code-terminal", "code-activity", "code-files", "code-changes"].map((id) => ({ id, label: id, content: null }));
-    expect(orderWorkspaceTabs(tabs).map((tab) => tab.id)).toEqual(["code-changes", "code-files", "code-terminal", "code-plan", "code-preview", "code-notes", "code-activity"]);
+  test("Changes, Files, Terminal, Progress, Preview lead; the rest follow in their own order", () => {
+    const tabs = ["code-notes", "code-progress", "code-preview", "code-terminal", "code-activity", "code-files", "code-changes"].map((id) => ({ id, label: id, content: null }));
+    expect(orderWorkspaceTabs(tabs).map((tab) => tab.id)).toEqual(["code-changes", "code-files", "code-terminal", "code-progress", "code-preview", "code-notes", "code-activity"]);
   });
 });
 

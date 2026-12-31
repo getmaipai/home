@@ -101,6 +101,8 @@ import { getIcon } from "@maipai/ui/src/icons";
 
 const ColumnOpenIcon = getIcon("panel-left-open");
 import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
+import { ProgressIcon, useProgressButton } from "@/apps/progress/useProgressButton";
+import { StatusIndicator } from "@maipai/ui/src/ui/status";
 import { downloadChatExport } from "@/apps/chat/chatExport";
 import { useCompanionAvatar, useCompanionStills } from "@/apps/chat/useCompanionAvatar";
 import { ActivityGlyph } from "@maipai/ui/src/elements/activity-glyph";
@@ -240,6 +242,9 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const [startWorkspaceOpen, setStartWorkspaceOpen] = useState(false);
   const workspace = useChatWorkspace();
 
+  // PREP-51: one piece of work per header: the coding session a chat works in, else the chat itself.
+  const progress = useProgressButton(data?.codingSessionId ? { kind: "coding", id: data.codingSessionId } : data?.conversationExists === true && data.conversationId ? { kind: "chat", id: data.conversationId } : null, `${data?.assistantReplySignal ?? ""}:${data?.companionRing ?? ""}`);
+
   // Non-chat pages never call useSetChatHeaderData at all (they don't
   // import this file), so this is only ever null for one real reason:
   // /chat itself hasn't finished its own first render yet. Nothing
@@ -337,6 +342,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
   const actions = (
     <>
       {trailing}
+      {progress ? <Button type="button" variant="ghost" size="icon" data-header-slot="progress" aria-label={progress.name} title={progress.name} onClick={progress.open}><ProgressIcon aria-hidden />{progress.waiting ? <StatusIndicator data-slot="progress-dot" status="degraded" ping={false} inline /> : null}</Button> : null}
       {onPhone && openList && (shells || companionId) ? <Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} aria-controls="next-chat-threads" onClick={openList}><HistoryIcon className="size-[18px]" /></Button> : null}
       {data.companionRing === "working" || data.companionRing === "thinking" ? <ActivityGlyph variant="dots" label={data.companionActivityLine} /> : null}
       {room.inline.includes("workspace") ? !workspaceActive ? slotPlaceholder("workspace", i18n._({ id: "Show folder", message: "Show folder" })) : <Button type="button" variant="ghost" size="sm" data-header-slot="workspace" className="text-muted-foreground" aria-label={i18n._({ id: "Show folder", message: "Show folder" })} onClick={requestOpenWorkspacePane}><WorkspaceGlyph className="size-4" /><span className="max-lg:sr-only">{i18n._({ id: "Show folder", message: "Show folder" })}</span></Button> : null}
@@ -391,6 +397,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
             </Sheet>
             {newScreen ? null : <span className="truncate px-1 text-supporting text-muted-foreground">{data.codingSessionId && data.phoneSubline ? `${name} · ${data.phoneSubline}` : name}</span>}
           </div>}
+          {progress ? <Button type="button" variant="outline" size="icon-lg" shape="pill" data-header-slot="progress" aria-label={progress.name} title={progress.name} onClick={progress.open}><ProgressIcon aria-hidden />{progress.waiting ? <StatusIndicator data-slot="progress-dot" status="degraded" ping={false} inline /> : null}</Button> : null}
           <Button asChild variant="outline" size="icon-lg" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
           <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger asChild>
@@ -457,6 +464,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
           </Button>
           {phoneRow ? null : <span className="flex-1" aria-hidden />}
           {trailing}
+          {progress ? <Button type="button" variant="ghost" size="icon" data-header-slot="progress" aria-label={progress.name} title={progress.name} onClick={progress.open}><ProgressIcon aria-hidden />{progress.waiting ? <StatusIndicator data-slot="progress-dot" status="degraded" ping={false} inline /> : null}</Button> : null}
           <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger asChild>
               {/* Keep an 8px visual gap between the two independent

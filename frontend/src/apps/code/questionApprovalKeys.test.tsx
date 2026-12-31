@@ -63,7 +63,7 @@ test("without session scope key 2 says no and key 1 allows once", async () => {
   view.unmount();
 });
 
-// M5 / M3: at phone width (375) the answers stack one per row, and the plan is one thin row.
+// M5: at phone width (375) the answers stack one per row.
 const originalMatchMedia = window.matchMedia;
 const phoneWidth = () => { window.matchMedia = ((query: string) => ({ matches: query.includes("max-width"), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as never; };
 const restoreWidth = () => { window.matchMedia = originalMatchMedia; };
@@ -82,19 +82,6 @@ test("M5: on a phone the pinned question lists its answers one per row; on a des
   fireEvent.click(await within(desktop.container).findByRole("button", { name: "Answer" }));
   await waitFor(() => expect(desktop.container.querySelector('[data-layout]')).not.toBeNull());
   expect(desktop.container.querySelector('[data-layout]')!.getAttribute("data-layout")).toBe("inline");
-});
-
-test("M3: at 375 the plan is one thin row: a heading and a button, with the task card folded away", async () => {
-  phoneWidth();
-  try {
-    const view = open([msg(1, [{ type: "plan", items: [{ text: "Read the page", done: true }, { text: "Resize", done: false }] } as never])]);
-    const strip = await waitFor(() => { const el = view.container.querySelector('[data-slot="code-plan-strip"]'); if (!el) throw new Error("no strip"); return el as HTMLElement; });
-    expect(strip.textContent).toContain("Plan 1 of 2");
-    expect(strip.querySelector("button")!.getAttribute("aria-expanded")).toBe("false");
-    expect(strip.className).toContain("py-1");
-    expect(strip.className).not.toMatch(/sticky|fixed/);
-    expect(strip.children.length).toBeLessThanOrEqual(2);
-  } finally { restoreWidth(); }
 });
 
 // M5-PHONEQ: the pinned question sits in the kit's capped queue; the last answer must not stay clipped under the composer.

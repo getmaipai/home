@@ -74,17 +74,6 @@ describe("the chat view of a coding conversation", () => {
     expect(note.querySelector("button")?.textContent).toBe("Got it");
     expect(note.className).not.toMatch(/sticky|z-10|bg-background|\bh-\d/);
   });
-  test("G6 (plan strip): the plan strip is one thin row inside the scrolling thread, not pinned under the header", async () => {
-    messages.push({ id: "m9", seq: 9, role: "agent", created_at: at(20), parts: [{ type: "plan", items: [{ text: "One", done: true }, { text: "Two", done: false }] }] } as never);
-    try {
-      open();
-      await waitFor(() => expect(document.querySelector('[data-slot="code-plan-strip"]')).toBeTruthy());
-      const strip = document.querySelector('[data-slot="code-plan-strip"]')!;
-      expect(strip.closest('[data-slot="aui_thread-viewport"]')).not.toBeNull();
-      expect(strip.closest(".sticky")).toBeNull();
-      expect(strip.className).not.toMatch(/sticky|z-10|bg-background/);
-    } finally { messages.pop(); }
-  });
   test("dismissing the admin note is remembered", async () => {
     window.localStorage.removeItem("maipai.code.admin-note-dismissed");
     const first = open();

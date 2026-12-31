@@ -12,14 +12,11 @@ describe("activityOf", () => {
     ]);
     expect(a.files).toEqual(["src/a.ts"]);
     expect(a.commands.map((c) => [c.command, c.exitCode, c.status])).toEqual([["bun test", 1, "failed"]]);
-    expect(a.plan).toEqual({ steps: ["a", "b"], done: 2 });
+    // PREP-51: the browser derives no plan; the Progress tab reads the hub's record.
+    expect(a).not.toHaveProperty("plan");
   });
   test("an empty transcript has nothing", () => {
-    expect(activityOf([])).toEqual({ commands: [], files: [], plan: null });
-  });
-  test("the todo plan data reaches the existing Plan tab without reshaping", () => {
-    const items = [{ text: "Inspect routes", done: true }, { text: "Update tests", done: false }];
-    expect(activityOf([msg(1, [{ type: "plan", items }])]).plan).toEqual({ steps: ["Inspect routes", "Update tests"], done: 1 });
+    expect(activityOf([])).toEqual({ commands: [], files: [] });
   });
 });
 

@@ -14,8 +14,7 @@ import { createSttSocket } from "@/lib/voice/sttSocket";
 import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent, useAuiState } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
-import { InThreadTop } from "./InThreadTop";
-import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
+import { openProgress } from "@/apps/progress/progressEvents";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WaitingLine } from "./WaitingLine";
 import { ApprovalCard, type ApprovalChange } from "@maipai/ui/src/elements/approval-card";
@@ -172,7 +171,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
       else if (p.type === "subagent") content.push({ type: "tool-call", toolCallId: id, toolName: "subagent", args: { task: p.task, steps: p.steps, ok: p.ok }, result: {} });
-      else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
+      else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: {}, result: {} });
       else if (p.type === "compaction") content.push({ type: "tool-call", toolCallId: id, toolName: "compaction", args: { label: p.label, text: p.text }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
@@ -285,7 +284,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const steps = Number(args.steps ?? 0);
       return codeStepRow("agent", String(args.task ?? ""), <div className="text-supporting text-muted-foreground"><p>{steps === 1 ? i18n._({ id: "1 step", message: "1 step" }) : i18n._({ id: "{steps} steps", message: "{steps} steps", values: { steps } })}</p>{args.ok === false ? <p>{i18n._({ id: "The helper could not finish.", message: "The helper could not finish." })}</p> : null}</div>, args.ok === false);
     }
-    case "plan": return codeStepRow("plan", i18n._({ id: "Plan updated: {done} of {total} steps done.", message: "Plan updated: {done} of {total} steps done.", values: { done: Number(args.done ?? 0), total: Number(args.total ?? 0) } }));
+    case "plan": return codeStepRow("plan", i18n._({ id: "Plan updated.", message: "Plan updated." }));
     // S9: its own quiet line (never folded into a tool burst); the summary the agent kept opens on a click.
     case "compaction": return codeStepRow("compaction", i18n._({ id: "Conversation compacted", message: "Conversation compacted" }), <p className="whitespace-pre-wrap text-supporting text-muted-foreground">{String(args.text ?? "") || String(args.label ?? "")}</p>);
     // S8: a part kind this screen has no card for.
@@ -577,8 +576,6 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // leaves the turn running, since stopping takes its own double Escape here.
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
-  // One quiet line by default ("Plan 2 of 4"); the steps open on a click or /todo.
-  const [todoVisible, setTodoVisible] = useState(false);
   const [commandNotice, setCommandNotice] = useState<string | null>(null);
   // S7: Compact from the slash command or the thread's overflow menu runs here; the hub's one-line answer (or its failure line) is drawn quietly above the box.
   const compact = useCallback(async () => {
@@ -594,10 +591,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     return () => window.removeEventListener("maipai:compact-session", onEvent);
   }, [compact, sessionId]);
   const bodyRef = useRef<HTMLDivElement | null>(null);
-  const plan = [...messages].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan");
   const slashCommands = useMemo<ThreadSlashCommand[]>(() => [
     { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: () => compact() },
-    { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => setTodoVisible((shown) => !shown) },
+    { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => openProgress({ kind: "coding", id: sessionId }) },
     { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: () => setCommandNotice(codeStatusLine(session, state.context?.model_name)) },
   ], [compact, session, state.context?.model_name]);
   useEffect(() => {
@@ -630,10 +626,6 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         <ReadAloudBar />
 
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body" ref={bodyRef}>
-        {plan?.type === "plan" && plan.items.length > 0 ? <InThreadTop box={bodyRef}><section aria-label={i18n._({ id: "Task list", message: "Task list" })} data-slot="code-plan-strip" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-2 py-1">
-          <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
-          {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
-        </section></InThreadTop> : null}
         <OutHoldContext.Provider value={outHold}><Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), sendHeld: Boolean(outHold), ComposerHoldLine: OutHoldLine, ...(!phone && state.context ? { composerContext: { used: state.context.used_tokens, window: state.context.window_tokens } } : {}), composerModes: embedded ? (phone ? phoneComposerModes(composerModes, session.mode) : pickerComposerModes(composerModes)) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} /></OutHoldContext.Provider>
         </div>
       </MentionsContext.Provider></FitLineContext.Provider>

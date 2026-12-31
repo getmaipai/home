@@ -9,7 +9,6 @@ import { useOpenCodeSession } from "@/lib/openCodeSession";
 import { notify } from "@/lib/notify";
 import { getIcon } from "@maipai/ui/src/icons";
 import { TaskCard, type TaskCardState } from "@maipai/ui/src/elements/task-card";
-import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
@@ -54,14 +53,8 @@ export const CodeTaskRender: DataMessagePartComponent<CodeSessionPart> = ({ data
   return <TaskCard label={session.title} state={taskState(session.state)} meta={runs_on ? `${runs_on.computer} · ${stateWord(session.state)}` : stateWord(session.state)} />;
 };
 
-export const CodePlanRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
-  const view = useSession(data.session_id);
-  const messages = useMessages(data.session_id, view.data?.session.state);
-  const plan = [...parts(messages.data)].reverse().find((p) => p.type === "plan");
-  if (plan?.type !== "plan" || plan.items.length === 0) return null;
-  const next = plan.items.findIndex((i) => !i.done);
-  return <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((i) => i.text)} activeIndex={next === -1 ? plan.items.length : next} />;
-};
+/** PREP-51: the plan is read in the Progress tab, from the hub's own record; the thread no longer derives a copy from the transcript. */
+export const CodePlanRender: DataMessagePartComponent<CodeSessionPart> = () => null;
 
 /** The oldest held request of a session and the words that say what it is; null while there is none or the words are not there yet. */
 export function useHeld(id: string) {

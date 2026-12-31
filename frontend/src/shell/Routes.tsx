@@ -49,6 +49,9 @@ import { isMusicTab, musicPane, useMusicPane } from "@/shell/music/musicPane";
 import { OPEN_WORKSPACE_CHANGES_EVENT, OPEN_WORKSPACE_PANE_EVENT, setWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import { useChatWorkspace, mergeWorkspaceTabs, orderWorkspaceTabs, rememberCodingPane, recalledCodingPane } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
+import { ProgressTab } from "@/apps/progress/ProgressTab";
+import { OPEN_PROGRESS_EVENT, showWaiting } from "@/apps/progress/progressEvents";
+import type { WorkRef } from "@/apps/progress/workStatusApi";
 import { useCodeLinkTab } from "@/shell/useCodeLinkTab";
 import { ChatWorkspaceControls } from "@/shell/ChatWorkspaceControls";
 import { chatShellFrame } from "@/apps/chat/chatShellHeaderMode";
@@ -672,6 +675,21 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     // PREP-44: beside the chat the pane takes its own width so the column shrinks; floating, it covered messages and the composer.
     pinned={ambientPaneProps.pinned || onChatPage}
   /> : undefined;
+  // PREP-51: the Progress tab. A coding chat has it in its workspace strip; a plain chat gets a pane of its own.
+  const [progressRef, setProgressRef] = useState<WorkRef | null>(null);
+  useEffect(() => { setProgressRef(null); }, [location.pathname, location.search]);
+  useEffect(() => {
+    const open = (event: Event) => {
+      const ref = (event as CustomEvent<WorkRef>).detail;
+      // /apps/code draws its own pane (SessionView).
+      if (location.pathname.startsWith("/apps/code")) return;
+      if (paneState.open) updatePaneState({ ...paneState, open: false });
+      if (codingChat && ref.kind === "coding") { setProgressRef(null); setCodingTab("code-progress"); setCodingOpen(true); }
+      else setProgressRef(ref);
+    };
+    window.addEventListener(OPEN_PROGRESS_EVENT, open);
+    return () => window.removeEventListener(OPEN_PROGRESS_EVENT, open);
+  });
   // The workspace tabs are their own strip, never mixed into the companion's tabs. The companion's pane opens from its avatar and takes the column while it is open.
   const codingPane = codingChat && codingOpen && !paneState.open && orderedCodingTabs.length > 0 ? <RightPane
     open
@@ -692,8 +710,22 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     closeLabel={i18n._({ id: "Close pane", message: "Close pane" })}
     label={i18n._({ id: "Folder", message: "Folder" })}
   /> : undefined;
+  const progressPane = progressRef && !paneState.open ? <RightPane
+    open
+    onOpenChange={(open) => { if (!open) setProgressRef(null); }}
+    pinned={codingPinned && !narrowScreen}
+    onPinnedChange={setCodingPinned}
+    companionTab={{ id: "progress", label: i18n._({ id: "Progress", message: "Progress" }), content: <ProgressTab key={progressRef.id} workRef={progressRef} onShow={() => { if (narrowScreen) setProgressRef(null); showWaiting(); }} /> }}
+    activeTab="progress"
+    onActiveTabChange={() => undefined}
+    phoneFullScreen
+    avatar={null}
+    pinLabel={i18n._({ id: "Pin pane", message: "Pin pane" })}
+    closeLabel={i18n._({ id: "Close pane", message: "Close pane" })}
+    label={i18n._({ id: "Progress", message: "Progress" })}
+  /> : undefined;
   // PREP-44: the floating task card stays left of an open side pane, never over its buttons.
-  const taskFloatInset = onPhone ? undefined : codingPane ? "25rem" : ambient && paneState.open ? "22rem" : undefined;
+  const taskFloatInset = onPhone ? undefined : codingPane ? "25rem" : progressPane || (ambient && paneState.open) ? "22rem" : undefined;
   const { pinned: pinnedRoutes, togglePin } = usePinnedApps(person.id);
   const railItems = railItemsForCatalog(appCatalog, [...railApps(appCatalog, pinnedRoutes).filter((app) => app.pinned).map((app) => app.url), ...(approvalsWaiting > 0 ? [ACTIVITY_PATH] : [])], updatesRailDestination(pendingUpdates));
   const railVisiblePins = railPinnedRoutes(railItems);
@@ -809,7 +841,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             Notifications, System health, Incognito, Settings, help and Log
             out. Pages draw their own slim title bar; chat draws its own
             beside the history column. */}
-        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItems.map((item) => item.href === ACTIVITY_PATH && activityCountProps ? { ...item, ...activityCountProps } : item.href === "/chat" && chatWaitingProps ? { ...item, ...chatWaitingProps } : item), groups: RAIL_GROUPS.filter((group) => group.id !== "tools" || railVisiblePins.length > 0).map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label } ) : undefined })), expanded: railExpanded && !isChildBand(person.age_band) && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{!isGuestRole(person.role) ? <div className={ACTIVITY_CLUSTER_CLASS}>{activitySlots(activityPopover).map((slot) => <span key={slot.key} className={slot.className}><ActivityPopover {...slot.props} /></span>)}</div> : null}{onChatPage ? null : ambientTopRight}</>} hideMobileMenu={phoneChat} topRightBand={frame.titleBar} fallbackTitle={!frame.titleBar ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={codingPane ?? ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes).map((app) => ({ ...app, pinned: app.pinned && railVisiblePins.includes(app.url) }))} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} endInset={taskFloatInset} /> : null}</></HeaderSearchOptionsContext.Provider>}>
+        <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItems.map((item) => item.href === ACTIVITY_PATH && activityCountProps ? { ...item, ...activityCountProps } : item.href === "/chat" && chatWaitingProps ? { ...item, ...chatWaitingProps } : item), groups: RAIL_GROUPS.filter((group) => group.id !== "tools" || railVisiblePins.length > 0).map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label } ) : undefined })), expanded: railExpanded && !isChildBand(person.age_band) && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{!isGuestRole(person.role) ? <div className={ACTIVITY_CLUSTER_CLASS}>{activitySlots(activityPopover).map((slot) => <span key={slot.key} className={slot.className}><ActivityPopover {...slot.props} /></span>)}</div> : null}{onChatPage ? null : ambientTopRight}</>} hideMobileMenu={phoneChat} topRightBand={frame.titleBar} fallbackTitle={!frame.titleBar ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={codingPane ?? progressPane ?? ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes).map((app) => ({ ...app, pinned: app.pinned && railVisiblePins.includes(app.url) }))} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} endInset={taskFloatInset} /> : null}</></HeaderSearchOptionsContext.Provider>}>
           <Route path="chat" element={<ChatPage person={person} />} />
           <Route path="chat/projects" element={<ProjectsPage person={person} />} />
           <Route path="chat/projects/:id" element={<ChatPage person={person} />} />

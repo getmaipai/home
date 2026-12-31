@@ -18,22 +18,18 @@ export interface SessionActivity {
   commands: CommandRun[];
   /** Files the agent wrote, newest write last, each once. */
   files: string[];
-  /** The latest plan: its steps and how many are done. */
-  plan: { steps: string[]; done: number } | null;
 }
 
 export function activityOf(messages: readonly CodeMessage[]): SessionActivity {
   const commands: CommandRun[] = [];
   const files: string[] = [];
-  let plan: SessionActivity["plan"] = null;
   for (const message of messages) {
     message.parts.forEach((part, index) => {
       if (part.type === "tool" && part.tool === "command") commands.push({ key: `${message.id}:${index}`, command: part.summary, status: part.status, exitCode: part.exit_code ?? (part.status === "failed" ? 1 : 0), ...outputLines(part.output) });
       if (part.type === "tool" && part.tool === "file_write") { const at = files.indexOf(part.summary); if (at >= 0) files.splice(at, 1); files.push(part.summary); }
-      if (part.type === "plan") plan = { steps: part.items.map((item) => item.text), done: part.items.filter((item) => item.done).length };
     });
   }
-  return { commands, files, plan };
+  return { commands, files };
 }
 
 /** The Files tab's rows: folders then files, from the paths the agent wrote. */

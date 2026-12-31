@@ -3,6 +3,7 @@
 // the parts after the cursor, and a reconnect resumes from the last seq.
 import type { QueryClient } from "@tanstack/react-query";
 import { codeApi, type CodeMessage } from "./codeApi";
+import { WORK_STATUS_KEY } from "@/apps/progress/workStatusApi";
 import { mergeMessages, type TranscriptWindow } from "./transcriptWindow";
 
 export type SessionStreamFrame = { seq: number; type: "coding_message" | "coding_message_update"; data: CodeMessage } | { type: "cursor"; rev: number } | { type: "heartbeat" | "end" };
@@ -80,6 +81,8 @@ function run(id: string, client: QueryClient, startCursor: number, entry: Entry)
   const refreshNow = () => { lastRefresh = Date.now(); refreshTimer = null; void client.invalidateQueries({ queryKey: ["code-session", id] }); void client.invalidateQueries({ queryKey: ["code-context", id] }); void client.invalidateQueries({ queryKey: ["code-chat-messages", id] }); void client.invalidateQueries({ queryKey: ["code-sessions"] }); void client.invalidateQueries({ queryKey: ["code-sessions-list"] }); void client.invalidateQueries({ queryKey: ["code-filtered-list"] }); };
   // A frame (or a heartbeat) asks for one refresh; frames inside the gap share it. This is a one-shot timer started by an event, never a poll.
   const requestRefresh = () => {
+    // PREP-51: a change on this stream may have changed the progress read; only a mounted button or panel reads it again.
+    void client.invalidateQueries({ queryKey: [WORK_STATUS_KEY] });
     if (refreshTimer) return;
     const wait = Math.max(0, REFRESH_GAP_MS - (Date.now() - lastRefresh));
     if (wait === 0) refreshNow(); else refreshTimer = setTimeout(refreshNow, wait);

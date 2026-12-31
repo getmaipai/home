@@ -53,6 +53,10 @@ You can also correct MaiPai in the chat. If a reply used a skill you wrote and y
 
 A scheduled task can use a skill you wrote. Open **Reminders**, then **Tasks**, and pick it under **Use a skill**, or change it on the task's **Skill** line. MaiPai follows it each time the task runs. If the skill is deleted or you may no longer use it, the task still runs without it. A task you have allowed to do something without asking only follows a skill you wrote yourself.
 
+## See the progress
+
+When a chat has work in it, a list button shows at the top. Press it to open **Progress**: what is done, what is left and what was made. A dot on the button means something needs you. Press **Show** to go to it.
+
 ## Save a draft
 
 If you type in a saved chat and leave before sending, Chat keeps your draft on this device. Open that chat again and choose **Restore** to put the text back, or **Discard** to remove it. Sending the message clears the draft. Drafts are not saved in Incognito.

@@ -38,9 +38,8 @@ import "@/apps/chat/chatOriginHighlight.css";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 import { codeApi } from "@/apps/code/codeApi";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "@/apps/code/codeCommands";
-import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@maipai/ui/src/ui/button";
+import { openProgress } from "@/apps/progress/progressEvents";
+import { useQueryClient } from "@tanstack/react-query";
 
 type OriginHighlightStyle = CSSProperties & {
   "--origin-left": string;
@@ -133,15 +132,12 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const adultBand = !isMinor({ age_band: ageBand, role: "child" });
   const { sessionId: workspaceSessionId } = useChatWorkspace();
   const queryClient = useQueryClient();
-  const [todoVisible, setTodoVisible] = useState(true);
   const [, setCommandNotice] = useState<string | null>(null);
-  const workspaceTranscript = useQuery({ queryKey: ["code-messages", workspaceSessionId, "tail"], queryFn: async () => (await codeApi.messagePage(workspaceSessionId!, undefined, 50)).messages, enabled: adultBand && Boolean(workspaceSessionId), refetchInterval: 1000 });
-  const workspacePlan = useMemo(() => [...(workspaceTranscript.data ?? [])].reverse().flatMap((message) => message.parts).find((part) => part.type === "plan"), [workspaceTranscript.data]);
   const workspaceCommands = useMemo<ThreadSlashCommand[] | undefined>(() => {
     if (!adultBand || temporary || !workspaceSessionId) return undefined;
     return [
       { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: async () => { try { const result = await codeApi.compact(workspaceSessionId); setCommandNotice(result.message); void queryClient.invalidateQueries({ queryKey: ["code-messages", workspaceSessionId] }); } catch { setCommandNotice(compactFailureLine()); } } },
-      { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => setTodoVisible((shown) => !shown) },
+      { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => openProgress({ kind: "coding", id: workspaceSessionId }) },
       { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: async () => { try { const [view, context] = await Promise.all([codeApi.view(workspaceSessionId), codeApi.context(workspaceSessionId)]); setCommandNotice(codeStatusLine(view.session, context.model_name)); } catch { setCommandNotice(i18n._({ id: "Folder status is unavailable.", message: "Folder status is unavailable." })); } } },
     ];
   }, [adultBand, queryClient, temporary, workspaceSessionId]);
@@ -438,10 +434,6 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             BelowComposer: () => <>
               {THREAD_SLOTS.BelowComposer?.()}
               <ChatWorkspaceCards person={{ age_band: ageBand }} />
-              {workspacePlan?.type === "plan" && workspacePlan.items.length ? <section aria-label={i18n._({ id: "Task list", message: "Task list" })}>
-                <div><h2>{i18n._({ id: "Task list", message: "Task list" })}</h2><Button variant="ghost" size="sm" onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
-                {todoVisible ? <AgentPlan steps={workspacePlan.items.map((item) => item.done ? `✓ ${item.text}` : item.text)} activeIndex={workspacePlan.items.filter((item) => item.done).length} title={i18n._({ id: "Plan", message: "Plan" })} /> : null}
-              </section> : null}
             </>,
             onEditSend,
             sendHeld,

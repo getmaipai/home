@@ -5,7 +5,7 @@ import { modeName } from "./codeWords";
 
 export const codeCommandDescriptions = {
   compact: () => i18n._({ id: "Summarize earlier messages to free room", message: "Summarize earlier messages to free room" }),
-  todo: () => i18n._({ id: "Show or hide the task card", message: "Show or hide the task card" }),
+  todo: () => i18n._({ id: "Show the progress of this work", message: "Show the progress of this work" }),
   status: () => i18n._({ id: "Show mode, model and folder", message: "Show mode, model and folder" }),
 };
 

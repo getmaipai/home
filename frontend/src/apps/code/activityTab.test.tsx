@@ -14,7 +14,7 @@ const session: CodeSession = { id: "csess-record", title: "Record", repo: { kind
 
 test("events show in time order and the checkpoint row undoes", async () => {
   const undone: string[] = [];
-  const view = renderWithQueryClient(<ActivityTab session={session} activity={{ commands: [], files: [], plan: null }} onUndo={(id) => undone.push(id)} busy={false} />);
+  const view = renderWithQueryClient(<ActivityTab session={session} activity={{ commands: [], files: [] }} onUndo={(id) => undone.push(id)} busy={false} />);
   await within(view.container).findByText("Ran ls");
   const body = view.container.textContent!;
   const order = ["Ran ls", "Wrote a.txt", "You answered a request", "Blocked the site example.com", "Pushed the branch code/x"].map((words) => body.indexOf(words));
@@ -25,7 +25,7 @@ test("events show in time order and the checkpoint row undoes", async () => {
 });
 
 test("a person steps through the record one entry at a time", async () => {
-  const view = renderWithQueryClient(<ActivityTab session={session} activity={{ commands: [], files: [], plan: null }} onUndo={() => undefined} busy={false} />);
+  const view = renderWithQueryClient(<ActivityTab session={session} activity={{ commands: [], files: [] }} onUndo={() => undefined} busy={false} />);
   const at = within(view.container);
   fireEvent.click(await at.findByRole("button", { name: "Step through" }));
   expect(view.container.textContent).toContain("1 of 6");

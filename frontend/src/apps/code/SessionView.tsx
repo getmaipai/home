@@ -43,6 +43,9 @@ import { CodeThread } from "./CodeThread";
 import { useCodeReadiness } from "./useCodeReadiness";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { useSessionStream } from "./useSessionStream";
+import { ProgressIcon, useProgressButton } from "@/apps/progress/useProgressButton";
+import { StatusIndicator } from "@maipai/ui/src/ui/status";
+import { OPEN_PROGRESS_EVENT } from "@/apps/progress/progressEvents";
 
 const TerminalIcon = getIcon("terminal");
 const ChatIcon = getIcon("message-circle");
@@ -127,6 +130,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
       queryClient.setQueryData<TranscriptWindow>(["code-messages", id], (old) => ({ messages: mergeMessages(old?.messages ?? [], page.messages), hasEarlier: page.has_earlier }));
     } finally { setLoadingEarlier(false); }
   }, [id, queryClient]);
+  const progress = useProgressButton(embedded ? null : { kind: "coding", id });
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
   const [notices, setNotices] = useState<{ text: string }[]>([]);
   const [maxNext, setMaxNext] = useState(false);
@@ -140,6 +144,8 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
 
   const [pinned, setPinned] = useState(true);
+  // PREP-51: the header button and /todo open the Progress tab; in an embedded thread the shell owns the pane.
+  useEffect(() => { if (embedded) return; const open = () => { setPaneTab("progress"); setPaneOpen(true); }; window.addEventListener(OPEN_PROGRESS_EVENT, open); return () => window.removeEventListener(OPEN_PROGRESS_EVENT, open); }, [embedded]);
   const environments = useQuery({ queryKey: CODE_ENVIRONMENTS_KEY, queryFn: codeApi.environments, retry: false, enabled: view.data?.session.environment_id?.startsWith("cenv-pc") === true });
   const tree = useQuery({ queryKey: ["code-tree", id, view.data?.session.last_activity_at], queryFn: () => codeApi.tree(id), retry: false, enabled: view.data !== undefined });
   const [now, setNow] = useState(() => Date.now());
@@ -233,6 +239,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
           actions={<>
             {working ? <Button size="sm" variant="outline" onClick={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
             {session.archived_at ? <Button size="sm" variant="outline" data-slot="code-unarchive" onClick={() => void run(() => codeApi.archive(id, false), i18n._({ id: "Could not unarchive this session. Try again.", message: "Could not unarchive this session. Try again." }))}>{i18n._({ id: "Unarchive", message: "Unarchive" })}</Button> : null}
+            {progress ? <Button type="button" variant="ghost" size="icon" data-header-slot="progress" aria-label={progress.name} title={progress.name} onClick={progress.open}><ProgressIcon aria-hidden />{progress.waiting ? <StatusIndicator data-slot="progress-dot" status="degraded" ping={false} inline /> : null}</Button> : null}
             {!paneOpen || phone ? <Button size="sm" variant="ghost" onClick={() => setPaneOpen(true)}>{i18n._({ id: "Changes", message: "Changes" })}</Button> : null}
             {/* CODE-UI-04: the Chat and Terminal switch sits in the header, as in the references. */}
             {view.data.terminal_allowed ? <ToggleGroup type="single" variant="outline" size="sm" data-slot="code-surface" aria-label={i18n._({ id: "View", message: "View" })} value={surface} onValueChange={(next) => { if (next) setSurface(next as "chat" | "terminal"); }}>

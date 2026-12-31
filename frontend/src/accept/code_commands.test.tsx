@@ -38,16 +38,18 @@ test("unknown slash text is sent as ordinary text", async () => {
   await waitFor(() => expect(view.onSend).toHaveBeenCalledWith("/word"));
 });
 
-test("todo plan is one quiet line that opens to the steps, and empty plans stay hidden", async () => {
+test("PREP-51: the thread draws no plan from the transcript, and /todo asks for the Progress tab", async () => {
   const view = renderThread(todoMessages);
-  expect(view.container.textContent).toContain("Plan 1 of 2");
-  expect(view.container.textContent).not.toContain("Inspect the code");
-  fireEvent.click(view.getByRole("button", { name: "Show task card" }));
-  expect(view.container.textContent).toContain("Inspect the code");
-  expect(view.container.textContent).toContain("Make the change");
-  fireEvent.click(view.getByRole("button", { name: "Hide task card" }));
-  expect(view.container.textContent).not.toContain("Inspect the code");
-  expect(renderThread().container.textContent).not.toContain("Task list");
+  expect(view.container.querySelector('[data-slot="code-plan-strip"]')).toBeNull();
+  expect(view.container.textContent).not.toContain("Task list");
+  expect(view.container.textContent).not.toContain("Plan 1 of 2");
+  const asked = mock((_event: Event) => {});
+  window.addEventListener("maipai:open-progress", asked);
+  fireEvent.input(composer(view.container), { target: { textContent: "/" } });
+  await waitFor(() => expect(view.container.textContent).toContain("/todo"));
+  fireEvent.click(view.getByText("/todo"));
+  await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+  window.removeEventListener("maipai:open-progress", asked);
 });
 
 test("compaction is drawn as a quiet divider with its summary collapsed", () => {

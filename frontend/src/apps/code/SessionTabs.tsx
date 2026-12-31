@@ -4,7 +4,6 @@ import { i18n } from "@lingui/core";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatRelative } from "@/lib/format";
-import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { CodeDiff } from "@maipai/ui/src/elements/code-diff";
 import { CodeView } from "@maipai/ui/src/elements/code-view";
 import { Confirmation } from "@maipai/ui/src/elements/confirmation";
@@ -125,9 +124,4 @@ export function NotesTab({ sessionId }: { sessionId: string }) {
     </> : empty("book-open", i18n._({ id: "No note yet. The agent saves one when it learns something worth keeping about this project.", message: "No note yet. The agent saves one when it learns something worth keeping about this project." }))}
     {problem ? <ErrorState title={problem} retrying={false} layout="inline" /> : null}
   </Stack>;
-}
-
-export function PlanTab({ activity }: { activity: SessionActivity }) {
-  if (!activity.plan) return empty("layout-list", i18n._({ id: "The agent's plan shows here when it makes one.", message: "The agent's plan shows here when it makes one." }));
-  return <Stack data-slot="code-plan"><AgentPlan steps={activity.plan.steps} activeIndex={activity.plan.done} title={i18n._({ id: "Plan", message: "Plan" })} /></Stack>;
 }
