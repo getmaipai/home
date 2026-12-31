@@ -34,6 +34,12 @@ export function robotMoodCue(mood: string | null | undefined): RobotMoodCueMessa
   return typeof mood === "string" && REPLY_MOODS.includes(mood) ? { type: "cue", cue: "mood", mood } : null;
 }
 
+/** The capability a robot declares in its hello to receive a silent "go on" at a pause that sounds unfinished. */
+export const GO_ON_CUE_CAPABILITY = "go_on_cue";
+/** Optional Home to robot message: the person paused mid-thought, so nod and say nothing. Sent only to a robot that declares `go_on_cue`. */
+export interface RobotGoOnCueMessage { type: "cue"; cue: "go_on" }
+export const ROBOT_GO_ON_CUE: RobotGoOnCueMessage = { type: "cue", cue: "go_on" };
+
 const TWO_PI = Math.PI * 2;
 
 // Wraps a bearing into the range greater than -PI and at most PI.

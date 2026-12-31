@@ -88,7 +88,8 @@ type SentMsg =
   | { type: "look" }
   | { type: "command"; name: string }
   | { type: "cue"; cue: "notice" | "offer" | "relax"; bearing_rad?: number }
-  | { type: "cue"; cue: "mood"; mood: string };
+  | { type: "cue"; cue: "mood"; mood: string }
+  | { type: "cue"; cue: "go_on" };
 
 function micFrame(amplitude = 4000): Int16Array {
   const frame = new Int16Array(FRAME_SAMPLES);

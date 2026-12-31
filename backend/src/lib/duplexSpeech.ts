@@ -57,6 +57,9 @@ export function makeTranscriber(
       case "final":
         buffer.push({ type: "final", text: String(msg.v ?? "") });
         return;
+      case "hold":
+        buffer.push({ type: "hold" });
+        return;
       default:
         return;
     }

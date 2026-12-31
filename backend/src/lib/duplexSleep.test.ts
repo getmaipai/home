@@ -19,7 +19,8 @@ type SentMsg =
   | { type: "look" }
   | { type: "command"; name: string }
   | { type: "cue"; cue: "notice" | "offer" | "relax"; bearing_rad?: number }
-  | { type: "cue"; cue: "mood"; mood: string };
+  | { type: "cue"; cue: "mood"; mood: string }
+  | { type: "cue"; cue: "go_on" };
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 20;

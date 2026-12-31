@@ -9,7 +9,7 @@ import { ROBOT_STAGES } from "@/lib/robotTraceStages";
 import type { StageExtra, TraceStage } from "@/lib/robotTurnTrace";
 import { SAME_DIRECTION_RAD, nameVariants } from "@/lib/robotAddressed";
 import { heardInterruptedReply, noteInterruptedReply } from "@/lib/interruptedReply";
-import { robotCue, robotMoodCue, type RobotCueMessage, type RobotMoodCueMessage } from "@/lib/robotAddressedCue";
+import { ROBOT_GO_ON_CUE, robotCue, robotMoodCue, type RobotCueMessage, type RobotGoOnCueMessage, type RobotMoodCueMessage } from "@/lib/robotAddressedCue";
 import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
 import type { Geometry } from "@/lib/findThing";
 
@@ -115,7 +115,9 @@ export type TranscriptEvent =
   | { type: "speechEnd" }
   | { type: "partial"; text: string; /** The first silent stretch of a pause: the words so far are very likely the whole line. */ edge?: boolean }
   | { type: "final"; text: string }
-  | { type: "unheard" };
+  | { type: "unheard" }
+  /** The end-of-turn model heard a pause in the middle of a thought. */
+  | { type: "hold" };
 
 export type DuplexReplyOptions = {
   offerId?: string;
@@ -143,6 +145,7 @@ export type DuplexMessage =
   | RobotCommandMessage
   | RobotCueMessage
   | RobotMoodCueMessage
+  | RobotGoOnCueMessage
   /** ROBOT-TRACE-01: sent only while turn tracing is on; `on: false` once after it is switched off. */
   | { type: "trace"; on: boolean; id?: string; words?: boolean };
 
@@ -352,6 +355,8 @@ const OVERHEARD_PAD_S = 0.8;
 export type DuplexSession = {
   /** The robot declared `reply_mood` in its hello: send it the mood of a reply before the sentence it colors. Off until declared. */
   setReplyMood(on: boolean): void;
+  /** The robot declared `go_on_cue` in its hello: send it a silent nod cue at an unfinished pause. Off until declared. */
+  setGoOnCue(on: boolean): void;
   /** One 20 ms mic frame. */
   audio(pcm: Int16Array): void;
   /** OVERHEARD-01: the next `(started - ended)` ms of audio frames are a clip kept before the look, not live sound. */
@@ -1242,6 +1247,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   /** True when the robot declared `reply_mood` in its hello: only then does Home send a reply's mood (an optional, additive cue). */
   let replyMoodOn = false;
+  /** True when the robot declared `go_on_cue`: it nods at an unfinished pause. */
+  let goOnCueOn = false;
   let sawFrame = false;
   /** OVERHEARD-01: a clip is fed to the transcriber like live sound, then a little silence ends its utterance. Live audio follows as usual. */
   function audio(pcm: Int16Array) {
@@ -1363,6 +1370,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           else if (event.edge === true && deps.edge && currentOwner() === null) { // a kept clip starts no early model run before its verdict
             try { deps.edge(event.text, medianDirection(utteranceDirections)); } catch { /* an early start never affects the conversation */ }
           }
+          break;
+        }
+        case "hold": {
+          // Silent, and only in a call that is already engaged: no nodding along to talk in a quiet room.
+          if (goOnCueOn && !(clip !== null && clip.feeding) && !replyActive() && deps.now() - lastEngagedAt <= UNHEARD_ENGAGED_S) send(ROBOT_GO_ON_CUE);
           break;
         }
         case "unheard": {
@@ -1560,7 +1572,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   /** What the session holds about the speech so far, for tests and diagnostics (never sent anywhere). */
   const snapshot = () => ({ lastWords: lastWords ? [...lastWords] : null, hearTrace, openUtterances: utterances.length, clipOpen: clip !== null });
-  return { setReplyMood: (on: boolean) => { replyMoodOn = on; }, audio, overheard, direction, evidence, handled, played, robotTrace, tick, close, snapshot };
+  return { setReplyMood: (on: boolean) => { replyMoodOn = on; }, setGoOnCue: (on: boolean) => { goOnCueOn = on; }, audio, overheard, direction, evidence, handled, played, robotTrace, tick, close, snapshot };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */

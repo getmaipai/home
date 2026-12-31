@@ -4,7 +4,7 @@ import { makeTranscriber } from "@/lib/duplexSpeech";
 import { __resetSileroLoaderForTests, __setSileroLoaderForTests } from "@/lib/sttSession";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import type { TranscriptEvent } from "@/lib/duplexSession";
+import { createDuplexSession, type DuplexDeps, type DuplexMessage, type TranscriptEvent } from "@/lib/duplexSession";
 import { startStackFixture, type StackFixture } from "./stackFixture";
 
 let fixture: StackFixture;
@@ -60,4 +60,27 @@ test("a pause the model calls finished ends the turn (plan P11)", async () => {
   const events = await feed(t, quiet, 0.8);
   expect(events.some((e) => e.type === "final")).toBe(true);
   t.close();
+});
+
+/** The socket side: the real session over the real transcriber. */
+async function cuesFor(goOn: boolean): Promise<unknown[]> {
+  const sent: DuplexMessage[] = [];
+  const transcribe = makeTranscriber();
+  const session = createDuplexSession({ transcribe, now: () => Date.now() / 1000 } as unknown as DuplexDeps, (m) => sent.push(m));
+  session.setGoOnCue(goOn);
+  for (const [frame, n] of [[loud, 20], [quiet, 10]] as const) {
+    for (let i = 0; i < n; i++) { session.audio(frame); await Bun.sleep(12); }
+  }
+  await Bun.sleep(60);
+  session.audio(quiet);
+  session.close();
+  return sent.filter((m) => !(m instanceof Uint8Array) && m.type === "cue");
+}
+
+test("an unfinished pause sends one silent go-on cue (plan P12)", async () => {
+  expect(await cuesFor(true)).toEqual([{ type: "cue", cue: "go_on" }]);
+});
+
+test("a robot that did not declare the go-on cue is sent none (plan P12)", async () => {
+  expect(await cuesFor(false)).toEqual([]);
 });
