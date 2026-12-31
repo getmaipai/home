@@ -1,8 +1,8 @@
 {
   "counts": {
-    "routes": 1411,
-    "tables": 201,
-    "settings": 411,
+    "routes": 1413,
+    "tables": 202,
+    "settings": 414,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 136,
@@ -20,6 +20,24 @@
       "from": 1410,
       "to": 1411,
       "reason": "three read routes for a coding session's progress, steps and full output (STATUS-DESIGN section 12, slice 11)"
+    },
+    {
+      "count": "routes",
+      "from": 1411,
+      "to": 1413,
+      "reason": "two read routes, the admin diary (P58) and what Home remembers about people and places"
+    },
+    {
+      "count": "tables",
+      "from": 201,
+      "to": 202,
+      "reason": "one table, the seven-day diary_entries (P58)"
+    },
+    {
+      "count": "settings",
+      "from": 411,
+      "to": 414,
+      "reason": "three settings, robot liveliness and the spoken quiet time (plan P46 to P66)"
     }
   ]
 }
