@@ -1,3 +1,5 @@
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { listRobotsPairedUnderPerson, sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
 // CODE-AGENT-01 (slice two): the bridge between the agent's events and Home. The real Pi process and the sandbox call stay behind the
 // `CodingAgent` interface (lib/codingTurns.ts); this file is everything Home does with what the agent reports:
 //   - events become message parts in the transcript (redacted on the way in) and lines of the person's audit trail (lib/codingEvents.ts);
@@ -255,6 +257,12 @@ export function markReviewDone(personId: string, sessionId: string, requestId: s
 }
 
 /** The host object for one turn. `signal` ends any wait: an aborted turn denies what it was waiting for. */
+/** The person's own robots look up when a run waits on them: a wordless cue, no line. The robot holds it for quiet hours or sleep. */
+function cueWaitingOnPerson(personId: string): void {
+  if (getHouseholdSettingValue("robot.initiative.enabled") === false) return;
+  for (const deviceId of listRobotsPairedUnderPerson(personId)) sendEphemeralDeviceCommand(deviceId, "notify_gesture", { gesture: "perk" });
+}
+
 export function createTurnHost(input: { sessionId: string; personId: string; signal: AbortSignal }): CodingHost {
   const { sessionId, personId, signal } = input;
   let messageId: string | null = null;
@@ -394,6 +402,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once ? { session_scope: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
+      cueWaitingOnPerson(personId);
       return await new Promise<PermissionAnswer>((resolve) => {
         // P2 gap C: every ask, not only a computer's, expires to a no after `coding.ask_expire_minutes` (a computer's own shorter limit still applies). Nobody answering never holds the turn forever.
         // The local coder's exception stays: an unattended run on the hub keeps asking without a time limit (lib/codingLocalAskTimeout.ts).
