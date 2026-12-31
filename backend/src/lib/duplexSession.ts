@@ -297,6 +297,8 @@ export type DuplexDeps = {
   onSpeech?(): void;
   /** TURN-LINE-01: called with each finished turn's record (the same facts as its log line). For a bench or a test; no words. */
   onTurn?(record: TurnRecord): void;
+  /** False when another robot in the home already took this same line. */
+  claimLine?(text: string): boolean;
   /** PERCEPT-61: a robot that woke for an offer opens by saying the offer's plain line; the next words the person says answer that offer. */
   openingOffer?(): { offerId: string; line: string } | null;
   /** A plain-text notice Home sent this robot (the notify command): said once at the start, ahead of nothing else. */
@@ -1188,6 +1190,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       if (paused) {
         resumeReply();
       }
+      return;
+    }
+    // Another robot in the house already took these words: this one says and does nothing.
+    if (deps.claimLine?.(text) === false) {
+      dropped("partner_gate", "other_robot");
+      send({ type: "transcript", role: "user", text, final: true });
+      if (paused) resumeReply();
+      else if (!replyActive()) setState("listening");
       return;
     }
     history.push({ role: "user", text });
