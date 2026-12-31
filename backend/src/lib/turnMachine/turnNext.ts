@@ -166,6 +166,8 @@ export interface RunTurnNextOpts {
   pageContext?: unknown;
   /** COMPOSER-04: the chat composer's mode hint (spec TurnComposer), read on a written chat turn only. */
   composer?: unknown;
+  /** PREP-42: the person's local-coder pick (level and permission), used only for a coding session start. */
+  codePick?: import("@/lib/coding/toolSpec").CodePick;
   /** A skill the person picked by name in the composer, read on a written chat turn only. */
   skillId?: string;
   mentionCompanionId?: string;
@@ -1017,6 +1019,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(assistantOk ? { assistantAllowed: true } : {}),
     ...(calendarOk ? { calendarAllowed: true } : {}),
     ...(codeOk ? { codeAllowed: true } : {}),
+    ...(codeOk && opts.codePick ? { codePick: opts.codePick } : {}),
     ...(codeOk && attachedCodeSessionId ? { codeAttachedSessionId: attachedCodeSessionId } : {}),
     ...(householdIds.length > 0 ? { householdAllowed: householdIds } : {}),
     ...(musicBandOk ? { musicBandAllowed: true } : {}),
@@ -1113,6 +1116,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ?? (approvalOffer ? undefined : pendingAsk ? (resumesAsk(pendingAsk, text, askAnswer && "approved" in askAnswer ? askAnswer : undefined, pendingAskDecision, !isAdultBand(band), latestTurnId) ?? undefined) : undefined);
   const confirmResumes = pendingAsk?.kind === "confirm" && preConfirmed !== undefined
     && (askAnswer !== undefined || pendingAsk.turnId === latestTurnId);
+  // PREP-42: a tapped start runs with what its card stated, not with what the composer says now.
+  if (preConfirmed && pendingAsk?.kind === "confirm") state.codeStart = pendingAsk.codeStart;
   let offerContext: BegunTurn["offerContext"];
   if (answeredCard?.kind === "confirm" && answeredCard.packageId !== "approval_offer" &&
       (typedYes || (askAnswer && "approved" in askAnswer && askAnswer.approved)) && preConfirmed && !askAnswer?.edit &&

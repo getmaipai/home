@@ -5,6 +5,11 @@ export const CODE_TOOL_ID = "code";
 export const CODE_ACTIONS = ["places", "start", "status", "read", "send", "stop", "measure", "fix", "verify", "note"] as const;
 export type CodeAction = (typeof CODE_ACTIONS)[number];
 
+/** PREP-42: the person's composer pick for the local coder, from their own turn request. Never a tool argument: the model cannot set either value. */
+export interface CodePick { tier?: "standard" | "boost" | "max"; mode: "plan" | "ask" | "auto_edit" }
+/** What a start card states, kept with the parked ask so the tap starts exactly that. */
+export type CodeStart = Required<CodePick>;
+
 export const CODE_ARGS_SCHEMA = {
   type: "object",
   required: ["action"],

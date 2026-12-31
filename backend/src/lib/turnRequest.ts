@@ -42,6 +42,8 @@ export const turnRequestSchema = z.object({
   turn_id: str, resume_token: str,
   /** HOME-12 translation mode: the language the reply is written in, from the closed list (lib/replyLanguages.ts). */
   reply_language: z.enum(REPLY_LANGUAGES).optional(),
+  /** PREP-42: the composer's local-coder pick (level and permission) for a coding session this turn asks to start. Full access is not a value here. */
+  code_pick: z.object({ tier: z.enum(["standard", "boost", "max"]).optional(), mode: z.enum(["plan", "ask", "auto_edit"]) }).strict().optional(),
   ephemeral: bool, bare: bool, temporary: bool, spoken: bool, robot_speaking: bool,
   /** STT-SMARTTURN-01 */
   speculative: bool, interrupting: bool, confirm: bool,

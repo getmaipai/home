@@ -152,6 +152,12 @@ export function pickToCreateFields(state: ComposerPickState): PickCreateFields {
   if (choice.agent === "local") return choice.model === "standard" || choice.model === "boost" || choice.model === "max" ? { tier: choice.model, mode } : { mode };
   return { worker: choice.agent, model_id: choice.model, effort: choice.effort, mode };
 }
+/** PREP-42: what a plain chat turn carries so a coding session it starts uses the person's local-coder pick; nothing for any other pick. */
+export function pickToTurnCodePick(state: ComposerPickState): Pick<PickCreateFields, "tier" | "mode"> | undefined {
+  if (state.choice.kind !== "code" || state.choice.agent !== "local") return undefined;
+  const { tier, mode } = pickToCreateFields(state);
+  return { ...(tier ? { tier } : {}), mode };
+}
 /** S1: what the composer pick changes on an open session's own worker, sent just before a message (null when it already matches, is another worker, or is no code pick). */
 export function pickChangeForSend(state: ComposerPickState, session: { agent_kind?: string | undefined; model?: string | null | undefined; effort?: string | null | undefined }): { route: string; change: { model?: string; effort?: string } } | null {
   const choice = state.choice;

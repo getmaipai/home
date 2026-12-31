@@ -3,6 +3,7 @@ import { LocalRuntimeCore } from "@assistant-ui/core/internal";
 import { takeCarry } from "@/apps/chat/chatCarry";
 import type { ChatModelAdapter, ChatModelRunOptions, ChatModelRunResult, PendingAttachment, ThreadMessage } from "@assistant-ui/react";
 import { createChatModelAdapter, stripThinking, type ChatModelAdapterDeps } from "@/apps/chat/chatModelAdapter";
+import { resetPickStore, setPick } from "@/shell/composer/composerPick";
 import { ChatTurnError } from "@/apps/chat/chatTurnError";
 import { ApiError } from "@/lib/api";
 import { failureLine } from "@maipai/home-backend/src/lib/failureCopy";
@@ -2566,5 +2567,34 @@ describe("createChatModelAdapter answer blocks (GENUI-03b)", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+describe("PREP-42: the local-coder pick travels with the turn", () => {
+  async function bodyFor(pick: Parameters<typeof setPick>[0]): Promise<{ code_pick?: unknown }> {
+    let body: { code_pick?: unknown } = {};
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/api/turn/stream")) body = JSON.parse(String(init?.body ?? "{}"));
+      return Promise.resolve(new Response(ndjsonStream([{ type: "done", value: { reply: { text: "ok" }, source: "model", safety: SAFETY } }]), { status: 200, headers: ASSISTANT_STREAM_HEADERS }));
+    }) as unknown as typeof fetch;
+    try {
+      (globalThis as unknown as { AudioContext: unknown }).AudioContext = FakeAudioContext;
+      setPick(pick);
+      const adapter = createChatModelAdapter({ consumeThinking: () => false, consumeSupersedes: () => undefined, turnSchedulerRef: { current: null } });
+      const options = { messages: [fakeUserMessage("fix it")], runConfig: {}, abortSignal: new AbortController().signal, context: {}, unstable_getMessage: () => fakeUserMessage("fix it") } as unknown as ChatModelRunOptions;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      for await (const _ of runAdapter(adapter, options)) { /* drain */ }
+      return body;
+    } finally { globalThis.fetch = originalFetch; resetPickStore(); }
+  }
+  const local = { kind: "code" as const, agent: "local" as const, model: "boost", effort: "medium" as const };
+
+  test("a local coder pick sends its level and permission", async () => {
+    expect((await bodyFor({ choice: local, permission: "auto_edit" })).code_pick).toEqual({ tier: "boost", mode: "auto_edit" });
+  });
+  test("Auto and an outside agent send nothing", async () => {
+    expect((await bodyFor({ choice: { kind: "auto" }, permission: "auto_edit" })).code_pick).toBeUndefined();
+    expect((await bodyFor({ choice: { ...local, agent: "codex" }, permission: "ask" })).code_pick).toBeUndefined();
   });
 });

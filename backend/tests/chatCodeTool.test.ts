@@ -31,6 +31,7 @@ import { fakeAgent, fakeSandbox } from "./codingFakes";
 import { db } from "@/db";
 import { conversationTurns } from "@/db/schema";
 import type { PersonRow } from "@/types";
+import { parseTurnRequest } from "@/lib/turnRequest";
 
 let people: BenchPeople & { adult: PersonRow };
 let restoreProviders: () => void = () => undefined;
@@ -155,6 +156,37 @@ describe("choosing the agent (PREP-40)", () => {
       await tap(parked);
       expect(listCodingSessions(people.owner).map((s) => s.agent_kind)).toEqual(["codex"]);
     } finally { __resetOutsideForTests(); }
+  });
+});
+
+describe("the composer pick (PREP-42)", () => {
+  const sessions = () => listCodingSessions(people.owner).map((s) => ({ mode: s.mode, tier: s.tier }));
+  test("the card states the picked mode, and the tap starts exactly that, whatever the pick says then", async () => {
+    const parked = await turn(START, "fix the thermostat bug in code", { codePick: { tier: "boost", mode: "auto_edit" } });
+    expect(parked.reply.text).toContain("Auto-accept edits mode");
+    // Coding has the Standard level only today (lib/tiers.ts clampTier), so a Boost pick runs, and is described, as Standard.
+    expect(parked.reply.text).not.toContain("level");
+    await turn(null, "Yes", { conversationId: parked.conversation_id, ask_answer: { turn_id: parked.turn_id, approved: true }, codePick: { tier: "standard", mode: "plan" } });
+    expect(sessions()).toEqual([{ mode: "auto_edit", tier: "standard" }]);
+  });
+  test("the person's pick wins over the model's mode, and standard is not named", async () => {
+    const parked = await turn({ ...START, mode: "ask" }, "fix the thermostat bug in code", { codePick: { tier: "standard", mode: "plan" } });
+    expect(parked.reply.text).toContain("Plan mode");
+    expect(parked.reply.text).not.toContain("level");
+    await tap(parked);
+    expect(sessions()).toEqual([{ mode: "plan", tier: "standard" }]);
+  });
+  test("a pick that only appears at the tap changes nothing", async () => {
+    const parked = await turn(START, "fix the thermostat bug in code");
+    await turn(null, "Yes", { conversationId: parked.conversation_id, ask_answer: { turn_id: parked.turn_id, approved: true }, codePick: { tier: "max", mode: "auto_edit" } });
+    expect(sessions()).toEqual([{ mode: "ask", tier: "standard" }]);
+  });
+  test("the model cannot choose a level or auto-edit, and a request cannot carry full access", () => {
+    expect(validCodeArgs({ ...START, tier: "max" })).toBe(false);
+    expect(validCodeArgs({ ...START, mode: "auto_edit" })).toBe(false);
+    expect(Object.keys((codeToolSpec().args as { properties: object }).properties)).not.toContain("tier");
+    expect(parseTurnRequest({ text: "x", code_pick: { tier: "boost", mode: "auto_edit" } })).toMatchObject({ ok: true, request: { code_pick: { tier: "boost", mode: "auto_edit" } } });
+    expect(parseTurnRequest({ text: "x", code_pick: { mode: "full_access" } }).ok).toBe(false);
   });
 });
 

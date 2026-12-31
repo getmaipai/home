@@ -1407,6 +1407,8 @@ export interface PendingAsk {
   prompt: string;
   /** PC-CHATCODE-01: only the card's tap answers it (never the text of a later turn). */
   tapOnly?: boolean;
+  /** PREP-42: the mode and level a coding start card stated; the tapped start uses exactly these. */
+  codeStart?: import("@/lib/coding/toolSpec").CodeStart;
   packageId: string;
   args: Record<string, unknown>;
   /** Only for kind:"who": the name asked about, as the person said it,

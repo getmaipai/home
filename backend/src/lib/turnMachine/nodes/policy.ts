@@ -55,7 +55,7 @@ import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { planMealieShopping } from "@/lib/mealie/tool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
-import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
+import { CODE_TOOL_ID, codeAskPrompt, codeStartFor, validCodeArgs } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt, browserSensitiveRefused } from "@/lib/stack/browserTool";
 import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
 import { MAIL_TOOL_ID, mailEnvelopeFor, mailRefFor, mailRowFor } from "@/lib/accounts/mailTool";
@@ -899,13 +899,14 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       }
       const needsTap = action === "start" || (action === "send" && runTaint(state.context, state.conversationTaint).untrusted);
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
-      const prompt = needsTap && !resumedYes ? codeAskPrompt(state.actor, args) : null;
+      const codeStart = action === "start" ? codeStartFor(state.actor, args, state.codePick) : undefined;
+      const prompt = needsTap && !resumedYes ? codeAskPrompt(state.actor, args, codeStart) : null;
       // A call with nothing to show (no task, no such place or session) runs on to the tool, which says why and changes nothing without the tap.
       if (prompt) {
         if (denyMemoHit(proposal, call)) continue;
         parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
-        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: [], consequential: false, tapOnly: true } } });
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: [], consequential: false, tapOnly: true, ...(codeStart ? { codeStart } : {}) } } });
       } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }

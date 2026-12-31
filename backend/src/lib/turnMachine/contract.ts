@@ -90,6 +90,8 @@ export interface PendingAskInfo {
   consequential?: boolean;
   /** PC-CHATCODE-01: only a tap on the card answers this ask; a typed or spoken yes never does. */
   tapOnly?: boolean;
+  /** PREP-42: the mode and level a coding start card states. */
+  codeStart?: import("@/lib/coding/toolSpec").CodeStart;
 }
 
 /** GROUND-01 (state record, "1. Split the reason"): the live diagnosis
@@ -347,6 +349,9 @@ export interface TurnState {
   /** PC-CHATCODE-01: the `code` tool is offered this turn. */
   codeAllowed?: boolean;
   codeAttachedSessionId?: string | null;
+  /** PREP-42: the person's composer pick for a coding start, and the values a tapped card carried. Neither comes from the model. */
+  codePick?: import("@/lib/coding/toolSpec").CodePick;
+  codeStart?: import("@/lib/coding/toolSpec").CodeStart;
   /** INTEGRATION-READY-03: mail or calendar is not set up or needs a reconnect for this person, so the reply guard
    * also runs on turns that offered neither tool. */
   accountGap?: boolean;

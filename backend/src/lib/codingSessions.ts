@@ -241,6 +241,11 @@ function lastTierOf(personId: string): Tier {
   return last && isTier(last.tier) ? last.tier : "standard";
 }
 
+/** The level a new session of this person really starts at: the one asked for, else their last, clamped to what they may use. */
+export function codingTierFor(person: PersonRow, requested?: Tier): Tier {
+  return authorizeTier({ person, category: "coding", requested: requested ?? lastTierOf(person.id) }).tier;
+}
+
 /** CODE-UX-02 (N1): the environment every new session starts in until the person picks another (spec `coding-environment`). */
 export const DEFAULT_CODING_ENVIRONMENT_ID = "cenv-default";
 
@@ -302,7 +307,7 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
     if (computerFolder ? !computer.folders.includes(computerFolder) : computer.level !== "machine") throw new CodingSessionError("bad_input", "Pick a folder that the computer allows. Make sure it is connected, then start the session again.");
   }
   if (body.mode === "auto_edit" || body.mode === "unattended") requireEditsAllow(person, body.confirm === "allow");
-  const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
+  const tier = codingTierFor(person, body.tier);
   const at = new Date().toISOString();
   const row = db.insert(codingSessions).values({
     id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, ...(body.worker && body.worker !== "local" ? { worker: body.worker } : {}), ...(opts.parent ? { parentSessionId: opts.parent.session_id, parentKind: opts.parent.kind } : {}), ...(body.worker && body.worker !== "local" && body.model_id ? { workerModel: body.model_id } : {}), ...(body.worker && body.worker !== "local" && body.effort ? { effort: body.effort } : {}), mode: body.mode, ledger: { entries: [] }, state: "idle", tier,

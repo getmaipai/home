@@ -10,7 +10,7 @@ import { adultWhoAllowed } from "@/lib/apiKeys";
 import { audienceBand, isAdultBand, isPlainAdultRole } from "@/lib/audience";
 import { isOwnerOrAdmin } from "@/lib/access";
 import {
-  CodingSessionError, codingSessionRefusal, createCodingSession, getCodingSession, listCodingEnvironments, listCodingSessions, DEFAULT_CODING_ENVIRONMENT_ID, type CodingSessionWire,
+  CodingSessionError, codingSessionRefusal, codingTierFor, createCodingSession, getCodingSession, listCodingEnvironments, listCodingSessions, DEFAULT_CODING_ENVIRONMENT_ID, type CodingSessionWire,
 } from "@/lib/codingSessions";
 import { sendMessage, stopCodingSession } from "@/lib/codingTurns";
 import { computerOfEnvironment } from "@/lib/codingComputers";
@@ -19,7 +19,7 @@ import { readQuestionPartsFromParts } from "@/lib/codingReadFromParts";
 import { readCodingMessagesFromParts } from "@/lib/codingReadFromParts";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 
-import { CODE_ARGS_SCHEMA, CODE_TOOL_ID, type CodeAction } from "./toolSpec";
+import { CODE_ARGS_SCHEMA, CODE_TOOL_ID, type CodeAction, type CodePick, type CodeStart } from "./toolSpec";
 export { CODE_ACTIONS, CODE_TOOL_ID, codeToolSpec, type CodeAction } from "./toolSpec";
 
 const validate = new Ajv2020({ strict: false }).compile(CODE_ARGS_SCHEMA);
@@ -57,8 +57,21 @@ function placeFor(actor: PersonRow, args: Args) {
   return { env, folder: undefined } as const;
 }
 
+const isOutsideAgent = (agent: Args["agent"]): boolean => agent === "codex" || agent === "claude-code";
+
+/** PREP-42: the mode and level a local-coder start would run with: the person's pick first, else the model's plan or ask and the usual level.
+ * An outside agent takes neither from the pick. */
+export function codeStartFor(actor: PersonRow, args: Record<string, unknown>, pick?: CodePick): CodeStart | undefined {
+  const a = args as Args;
+  if (isOutsideAgent(a.agent)) return undefined;
+  return { mode: pick?.mode ?? a.mode ?? "ask", tier: codingTierFor(actor, pick?.tier) };
+}
+
+const MODE_WORDS: Record<CodeStart["mode"], string> = { plan: "Plan mode", ask: "Ask mode", auto_edit: "Auto-accept edits mode (it edits and runs commands without asking)" };
+const LEVEL_WORDS: Record<CodeStart["tier"], string> = { standard: "", boost: ", Boost level", max: ", Max level" };
+
 /** The words the confirm card shows before a start or a tainted send: where, how much, which folder and what. Null when the call cannot run at all. */
-export function codeAskPrompt(actor: PersonRow, args: Record<string, unknown>): string | null {
+export function codeAskPrompt(actor: PersonRow, args: Record<string, unknown>, start?: CodeStart): string | null {
   const a = args as Args;
   if (a.action === "send") {
     const session = a.session_id ? getCodingSession(actor, a.session_id) : null;
@@ -69,7 +82,8 @@ export function codeAskPrompt(actor: PersonRow, args: Record<string, unknown>): 
   if ("error" in place) return null;
   const where = place.env.id === DEFAULT_CODING_ENVIRONMENT_ID ? `this hub's sandbox (${place.env.computer})` : `${place.env.name}${place.env.level ? ` (${place.env.level} access)` : ""}${place.folder ? `, folder ${place.folder}` : ""}`;
   const who = a.agent === "codex" ? "a Codex session" : a.agent === "claude-code" ? "a Claude Code session" : "a coding session";
-  return `Start ${who} on ${where}, in ${a.mode === "plan" ? "Plan" : "Ask"} mode?\n\n${a.task.trim()}`;
+  const mode = MODE_WORDS[start?.mode ?? a.mode ?? "ask"];
+  return `Start ${who} on ${where}, in ${mode}${start ? LEVEL_WORDS[start.tier] : ""}?\n\n${a.task.trim()}`;
 }
 
 function placeLine(actor: PersonRow): string {
@@ -95,7 +109,7 @@ function readText(actor: PersonRow, id: string): string {
   return `${FENCE}\n<<<\n${body.replace(/<<<|>>>/g, "")}\n>>>`;
 }
 
-export interface CodeToolInput { actor: PersonRow; args: Record<string, unknown>; callId: string; allowed: boolean; approved: boolean; tainted: boolean; attachedSessionId?: string | null }
+export interface CodeToolInput { actor: PersonRow; args: Record<string, unknown>; callId: string; allowed: boolean; approved: boolean; tainted: boolean; attachedSessionId?: string | null; start?: CodeStart }
 
 export async function runCodeTool(input: CodeToolInput): Promise<ToolExecutionOutcome> {
   const { actor, callId } = input;
@@ -145,14 +159,18 @@ export async function runCodeTool(input: CodeToolInput): Promise<ToolExecutionOu
         if (!args.task?.trim()) return fail("Say what the coding agent should do.");
         const place = placeFor(actor, args);
         if ("error" in place) return fail(place.error!);
-        const outsideAgent = args.agent === "codex" || args.agent === "claude-code";
+        const outsideAgent = isOutsideAgent(args.agent);
+        const start = outsideAgent ? undefined : input.start;
+        if (start && codingTierFor(actor, start.tier) !== start.tier) return fail("Your coding level changed since the card was shown. Ask again to get a new card.");
         if (!outsideAgent) {
           const readiness = await codingReadiness({ fresh: true });
           if (!readiness.ready) return fail(readinessLineFor(readiness, isOwnerOrAdmin(actor)));
         }
         const session = createCodingSession(actor, {
           title: titleFor(args.task), repo: { kind: "none", base_branch: "main", work_branch: `maipai/chat-${Date.now().toString(36)}` },
-          environment_id: place.env.id, ...(place.folder ? { folder: place.folder } : {}), mode: args.mode ?? "ask",
+          environment_id: place.env.id, ...(place.folder ? { folder: place.folder } : {}), mode: start?.mode ?? args.mode ?? "ask",
+          // PREP-42: the tap on a card that named Auto-accept edits is the person's second yes; only their own pick can put that mode there.
+          ...(start ? { tier: start.tier, ...(start.mode === "auto_edit" ? { confirm: "allow" as const } : {}) } : {}),
           ...(args.agent ? { worker: args.agent } : {}),
         });
         sendMessage(actor, session.id, args.task.trim());

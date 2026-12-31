@@ -29,6 +29,7 @@ import { randomUuid } from "@/lib/randomUuid";
 import { unstable_defaultDirectiveFormatter } from "@assistant-ui/react";
 import type { PageContext as SpecPageContext } from "@maipai/spec/gen/ts/page-context.js";
 import { errorLine } from "@/lib/hubReachability";
+import { getPick, pickToTurnCodePick } from "@/shell/composer/composerPick";
 import { CAST_MENTION_PREFIX } from "@/apps/chat/castMentions";
 
 // The backend already emits the song job id; the pinned spec has not added it yet.
@@ -592,6 +593,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
             currentLocation,
             pageContext: reconnectAttempts === 0 ? deps.getPageContext?.() : undefined,
             composer: reconnectAttempts === 0 ? composerHint : undefined,
+            codePick: reconnectAttempts === 0 && !spokenTurn && !bare ? pickToTurnCodePick(getPick()) : undefined,
             // APPROVE-CARD-01: the same reconnectAttempts===0 gate as
             // packageScope/temporary/spoken above - a single-shot field
             // only ever meaningful on the first attempt of this send,
