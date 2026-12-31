@@ -412,7 +412,7 @@ describe("ambient companion shell slot", () => {
       expect(document.querySelector('[data-slot="right-pane-backdrop"]')).toBeNull();
       // One picture: none in the pane's header, none in the name row.
       expect(document.querySelector('[data-slot="right-pane"] aside > header')?.lastElementChild?.childElementCount).toBe(0);
-      expect(document.querySelector('[data-slot="right-pane"] aside [role="tabpanel"] header span.rounded-full')?.childElementCount).toBe(0);
+      expect(document.querySelector('[data-slot="right-pane"] aside [role="tabpanel"] header span.rounded-full')).toBeNull();
     } finally {
       (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL("about:blank");
       window.localStorage.removeItem("maipai.ambient.pane");

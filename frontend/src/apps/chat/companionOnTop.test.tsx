@@ -48,7 +48,7 @@ describe("companionOnTop", () => {
     cleanup();
     const open = await show(true).findByRole("button", { name: "Companion settings" });
     expect(open).toHaveTextContent("Sprout");
-    expect(open.querySelector("span.rounded-full")?.childElementCount).toBe(0);
+    expect(open.querySelector("span.rounded-full")).toBeNull();
   });
 
   test("replies carry no avatar, name or divider of their own", async () => {
