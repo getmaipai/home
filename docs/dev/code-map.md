@@ -431,7 +431,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/components/DataTableRowActions.tsx` | DataTableRowActions |
 | `frontend/src/shell/components/SearchTestResultBody.tsx` | SearchResultIcon, SearchTestResultBody |
 | `frontend/src/shell/components/dataTableModel.tsx` | useDataTableModel, tableColumns |
-| `frontend/src/shell/composer/ComposerPicker.tsx` | AGENT_ACCOUNTS_PATH, useComposerPickerProps |
+| `frontend/src/shell/composer/ComposerPicker.tsx` | useComposerPickerProps |
 | `frontend/src/shell/composer/ComposerSlot.tsx` | useWorkerLocked, ComposerRowPicker, ComposerSlot, useComposerSlashCommands |
 | `frontend/src/shell/composer/LevelControl.tsx` | LevelControl |
 | `frontend/src/shell/composer/ModeControl.tsx` | ModeControl |
@@ -619,6 +619,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/skip/ScanBadge.tsx` | scanWord, ScanBadge |
 | `frontend/src/shell/skip/SkipControls.tsx` | SkipRanges, SkippedPill, SkipButton, SkipTrack |
 | `frontend/src/shell/skip/SkipPrepStatus.tsx` | skipWatchLabel, SkipPrepStatus, adLineOf, EpisodeSkipPrep |
+| `frontend/src/shell/useAgentHandoffConfirm.tsx` | useAgentHandoffConfirm |
 | `frontend/src/shell/useAmbientCompanion.tsx` | useAmbientCompanion |
 | `frontend/src/shell/useSideChat.tsx` | SPOKEN_IDLE_NEW_CONVERSATION_MS, useSideChat |
 
@@ -851,7 +852,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codeStream.ts` | gateStream |
 | `backend/src/lib/codeWire.ts` | WIRE_PATH, CodeRequestError, parseBody, personText, DEFAULT_OUTPUT_TOKENS, shapeRequest |
 | `backend/src/lib/codeWorkspaceConversations.ts` | ensureWorkspaceConversation, workspaceConversationForSession, mirrorSessionToConversation, mirrorConversationToSession, ensureWorkspaceConversationsFor, setAfterWorkspaceSessionSelectionForTest |
-| `backend/src/lib/coding/chatTool.ts` | validCodeArgs, codeAllowed, codeAskPrompt, runCodeTool |
+| `backend/src/lib/coding/chatTool.ts` | validCodeArgs, codeAllowed, codeStartFor, codeAskPrompt, runCodeTool |
 | `backend/src/lib/coding/toolSpec.ts` | CODE_TOOL_ID, CODE_ACTIONS, CODE_ARGS_SCHEMA, codeToolSpec |
 | `backend/src/lib/codingAccounts.ts` | PROVIDERS, LOGIN_AGENTS, mayHaveExternalCredential, mayConnectAgents, setApiKey, clearApiKey |
 | `backend/src/lib/codingAcp.ts` | ACP_ADAPTERS, ACP_WORKERS, PI_RPC_WORKERS, PI_ACP_PIN, MCP_PASSTHROUGH_WORKERS, usesAcp |
