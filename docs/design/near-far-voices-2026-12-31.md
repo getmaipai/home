@@ -39,6 +39,20 @@ Design note, proposed. Scope: Home `docs/design/`; no code changes. “Speech so
 | Raw channels | **Read:** six-channel USB firmware maps processed outputs to channels 1 and 2 and raw microphones to channels 3 through 6. Raw channels need host-side gain for listening. **Unknown:** firmware update compatibility and capture performance on the assembled robot. | [Seeed six-channel firmware](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/master/xmos_firmwares/usb/readme.md); [channel routing](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/master/python_control/readme.md) |
 | Measured range | **Unknown:** no valid person-plus-speech-source test on this robot establishes a distance, level difference, angle gap or word-error-rate bound. | Measurement plan below |
 
+### Measured on the robot, 2026-12-31
+
+Read-only probes of one Reachy Mini Wireless on its stock image settle four of the unknowns above. Nothing was installed or changed.
+
+| Fact | Measured |
+|---|---|
+| Raw channels | The sound card captures six channels at 16 kHz, 16 bit, and the running capture uses all six. No firmware flash is needed for raw microphones. Which channel carries which microphone is still to be confirmed by a tap test. |
+| Beam angles | The daemon route `GET /api/audio/config/parameter/AEC_AZIMUTH_VALUES` returns four angles in radians and they move between reads. |
+| Beam speech energy | `AEC_SPENERGY_VALUES` returns four numbers; all were 0.0 in a room with no speech. Values during speech are not measured yet. |
+| Fixed beams | `AEC_FIXEDBEAMSAZIMUTH_VALUES` (two angles), `AEC_FIXEDBEAMSONOFF` and `AEC_FIXEDBEAMSGATING` are readable and marked writable in the robot SDK's parameter table; they read 0 (off). Writing them is not tested. |
+| Output routing | `AUDIO_MGR_OP_ALL` is readable and writable, so the two processed output channels can be pointed at different beams. Not tested. |
+
+So slice NF4 needs no flash, and the chip beam toward the person (two focused beams the host can aim) moves from "unknown control" to "measure first": aim one fixed beam at the person's face bearing and compare word recall with the auto-selected beam.
+
 ## Cues
 
 Costs are qualitative until the chosen implementation runs on the CM4. “Low” means scalar bookkeeping over current samples; “unknown” means no implementation benchmark. A cue can support a gate without making a reply eligible.
@@ -62,7 +76,7 @@ Costs are qualitative until the chosen implementation runs on the CM4. “Low”
 | Method | Expected gain or WER | Where | Latency | License | Verdict |
 |---|---|---|---|---|---|
 | Chip beam toward person | **Unknown** on Reachy. XMOS documents beams, not a Reachy person-over-TV gain. | XVF3800 | Chip path delay not measured here | XMOS firmware/tool terms; verify exact image | Measure first. The current daemon does not expose steering control. |
-| Steer a beam from raw channels | **Unknown**. Prior Home synthetic 0.2 to 0.4 dB plain steering used an assumed 3 cm circle, not this linear array. | Hub or CM4; prefer hub | Unknown; compute and buffering must be measured | New implementation license depends on chosen DSP code | Later. Six-channel firmware and geometry calibration first. |
+| Steer a beam from raw channels (prebuilt first: [ODAS](https://github.com/introlab/odas), [pyroomacoustics](https://github.com/LCAV/pyroomacoustics); no hand-built beamformer before both are tried) | **Unknown**. Prior Home synthetic 0.2 to 0.4 dB plain steering used an assumed 3 cm circle, not this linear array. | Hub or CM4; prefer hub | Unknown; compute and buffering must be measured | New implementation license depends on chosen DSP code | Later. Six-channel firmware and geometry calibration first. |
 | Null toward stored speech-source bearing | Prior synthetic best case 6.1 to 11.3 dB at 60/150 degrees, no echo, circular 3 cm array; **not Reachy evidence**. Same-line target and null coincide, so expected gain is unknown and can be zero. | Chip if firmware accepts null, otherwise raw-channel hub DSP | Unknown | Firmware/interface terms; own DSP license to choose | Measure first. Only candidate with a plausible low-cost first signal path. |
 | Target speaker extraction on hub from a voiceprint | No verified checkpoint or Reachy WER. A voiceprint can identify a replay as familiar, not make it live. | Home hub / Stack role | Unknown; needs segment buffering | WeSep toolkit Apache-2.0, but ready pretrained packages are under validation; checkpoint license unknown | Later, after local checkpoint, consent-policy, latency and WER review. |
 | Local source separation models | No compatible model’s Reachy WER verified. 2026 regional extraction paper reports +5.1 dB SI-SDRi over geometry-aware baselines on its own four-mic benchmark, not this array. | Hub only for first version | Unknown; benchmark needed | Paper does not establish deployable weights/license | Later. Do not claim that SI-SDRi as person-over-TV gain. |
@@ -85,7 +99,7 @@ Build spec first. Keep one `source_evidence` record per utterance, transient, wi
 | `replay_score`, `voice_match_score`, `overlap_score` | 0..1 or null | Home/Stack local models; never robot identity logic |
 | `source_votes` | enum set: `person_live`, `speech_source`, `mixed`, `unknown` | Home companion combines evidence and model output |
 
-Scores are evidence, not verdicts. The Home companion decides source class and whether the utterance can enter a turn. A live person at a speech-source bearing is a person cue, not a reason to suppress them. A person in the room who identifies a call makes that remote voice a trusted guest until silence or goodbye. Speech-source-only audio never answers. No cue bypasses wake/addressee mode.
+Scores are evidence, not verdicts. The Home companion decides source class and whether the utterance can enter a turn. A live person at a speech-source bearing is a person cue, not a reason to suppress them. A person in the room who identifies a call makes that remote voice a guest until silence or goodbye; the guest keeps every unknown-speaker gate and is never learned (rule I12). Speech-source-only audio never answers. No cue bypasses wake/addressee mode.
 
 | Layer | Owns exactly this work |
 |---|---|
@@ -138,9 +152,11 @@ NF4 and NF7 need a person in the room. NF8 needs the same person only after the 
 | Question | Recommended default |
 |---|---|
 | Should a first release require a visible face to promote an utterance from a speech-source bearing to a live person? | Yes. A face-at-voice or explicit room-person call cue is the only promotion; voice identity alone cannot prove live presence. |
-| May six-channel firmware be installed for the measurement slice? | Yes, after compatibility is checked and the original image is backed up; keep the feature optional and capability-gated. |
+| May six-channel firmware be installed for the measurement slice? | Answered by measurement on 2026-12-31: not needed, the stock image already captures six channels. |
 | What source-volume range defines “TV plays” for acceptance? | Use the plan’s 45 to 75 dBA sweep and report all levels, with no single universal range claim. |
 | Should target-speaker extraction be in the first shipped package? | No. Require a local, redistributable checkpoint and measured same-line benefit first. |
+
+Backlog row ROBOT-RECORDING-FILTER-01 has the same goal and is paused by the owner. This note does not restart it; slices NF7 and NF8 wait for the owner's word on that row.
 
 ## Supersedes
 
