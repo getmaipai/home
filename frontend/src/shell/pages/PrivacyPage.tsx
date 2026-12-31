@@ -38,35 +38,30 @@ function ConnectionRows({ rows, label }: { rows: PrivacyConnection[]; label: str
   ) : <p className="py-4 text-supporting text-muted-foreground">{i18n._({ id: "Nothing listed.", message: "Nothing listed." })}</p>;
 }
 
-/** Every face, voice and place store and watch this person may see, with why it is kept. */
-function StoredCard() {
+/** Every face, voice and place store and watch this person may see, with why it is kept; the page owns the Card. */
+function StoredRows() {
   const query = useQuery({ queryKey: ["privacy-stored"], queryFn: () => api.privacyStored() });
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-row">{i18n._({ id: "What Home remembers about people and places", message: "What Home remembers about people and places" })}</CardTitle></CardHeader>
-      <CardContent>
-        <AsyncState
-          data={query.data}
-          error={query.isError}
-          isFetching={query.isFetching}
-          onRetry={() => void query.refetch()}
-          errorMessage={errorLine(query.error, i18n._({ id: "Could not load what Home remembers.", message: "Could not load what Home remembers." }))}
-          loadingLabel={i18n._({ id: "Loading what Home remembers", message: "Loading what Home remembers" })}
-        >
-          {(data) => (
-            <dl className="flex flex-col divide-y divide-border">
-              {(data.stores ?? []).map((store) => (
-                <div key={store.id} className="flex min-w-0 flex-col py-3 first:pt-0 last:pb-0">
-                  <dt className="text-row font-semibold">{store.label}</dt>
-                  <dd className="text-supporting text-muted-foreground">{store.why}</dd>
-                  <dd className="break-words text-supporting">{store.items.length > 0 ? store.items.join(", ") : i18n._({ id: "Nothing stored.", message: "Nothing stored." })}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </AsyncState>
-      </CardContent>
-    </Card>
+    <AsyncState
+      data={query.data}
+      error={query.isError}
+      isFetching={query.isFetching}
+      onRetry={() => void query.refetch()}
+      errorMessage={errorLine(query.error, i18n._({ id: "Could not load what Home remembers.", message: "Could not load what Home remembers." }))}
+      loadingLabel={i18n._({ id: "Loading what Home remembers", message: "Loading what Home remembers" })}
+    >
+      {(data) => (
+        <dl className="flex flex-col divide-y divide-border">
+          {(data.stores ?? []).map((store) => (
+            <div key={store.id} className="flex min-w-0 flex-col py-3 first:pt-0 last:pb-0">
+              <dt className="text-row font-semibold">{store.label}</dt>
+              <dd className="text-supporting text-muted-foreground">{store.why}</dd>
+              <dd className="break-words text-supporting">{store.items.length > 0 ? store.items.join(", ") : i18n._({ id: "Nothing stored.", message: "Nothing stored." })}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </AsyncState>
   );
 }
 
@@ -126,7 +121,10 @@ export function PrivacyPage() {
               </Card>
             ) : null}
 
-            <StoredCard />
+            <Card>
+              <CardHeader><CardTitle className="text-row">{i18n._({ id: "What Home remembers about people and places", message: "What Home remembers about people and places" })}</CardTitle></CardHeader>
+              <CardContent><StoredRows /></CardContent>
+            </Card>
 
             <Card>
               <CardHeader><CardTitle className="text-row">{i18n._({ id: "What we never do", message: "What we never do" })}</CardTitle></CardHeader>

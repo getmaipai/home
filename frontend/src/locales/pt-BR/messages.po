@@ -791,7 +791,7 @@ msgid "{item} access for {person}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:124
+#: src/shell/pages/PrivacyPage.tsx:119
 msgid "{joinNames} work entirely on this computer and connect to nothing at all. So does everything MaiPai remembers, every conversation, and every profile in your household."
 msgstr ""
 
@@ -2269,7 +2269,7 @@ msgid "setting.generation.picture_quality.option.quick"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:115
+#: src/shell/pages/PrivacyPage.tsx:110
 msgid "A few things reach the internet, because you asked them to. Every one is listed below, in full. If it is not on this list, it does not happen."
 msgstr ""
 
@@ -4828,7 +4828,7 @@ msgid "App categories"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:151
+#: src/shell/pages/PrivacyPage.tsx:149
 msgid "App folders keep whatever an installed app saved until that app is removed."
 msgstr ""
 
@@ -6774,12 +6774,12 @@ msgid "Can run: {scenes}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:96
+#: src/shell/pages/PrivacyPage.tsx:91
 msgid "Can someone outside see what we say to MaiPai?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:105
+#: src/shell/pages/PrivacyPage.tsx:100
 msgid "Can someone reach into your house?"
 msgstr ""
 
@@ -10810,7 +10810,7 @@ msgid "Could not load the places the robot knows."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:87
+#: src/shell/pages/PrivacyPage.tsx:82
 msgid "Could not load the privacy page."
 msgstr ""
 
@@ -10891,7 +10891,7 @@ msgid "Could not load voices. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:53
+#: src/shell/pages/PrivacyPage.tsx:50
 msgid "Could not load what Home remembers."
 msgstr ""
 
@@ -19699,7 +19699,7 @@ msgid "In use"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:108
+#: src/shell/pages/PrivacyPage.tsx:103
 msgid "Inbound connections"
 msgstr ""
 
@@ -20964,7 +20964,7 @@ msgid "Label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:150
+#: src/shell/pages/PrivacyPage.tsx:148
 msgid "Label exports are made only when an operator runs the export tool. Names are replaced, and exports stay until someone deletes them."
 msgstr ""
 
@@ -22738,7 +22738,7 @@ msgid "Loading the message..."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:88
+#: src/shell/pages/PrivacyPage.tsx:83
 msgid "Loading the privacy page"
 msgstr ""
 
@@ -22798,7 +22798,7 @@ msgid "Loading weather"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:54
+#: src/shell/pages/PrivacyPage.tsx:51
 msgid "Loading what Home remembers"
 msgstr ""
 
@@ -25904,7 +25904,7 @@ msgid "Never connected"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:122
+#: src/shell/pages/PrivacyPage.tsx:117
 msgid "Never leaves your house"
 msgstr ""
 
@@ -27185,7 +27185,7 @@ msgid "No, needs {gb} GB"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:98
+#: src/shell/pages/PrivacyPage.tsx:93
 msgid "No. Everything you say to MaiPai, everything it remembers, and everyone in your household stays on this computer. It is never sent to us. We do not run a server your family's information passes through, and nothing in MaiPai reports back to us about how you use it."
 msgstr ""
 
@@ -27786,7 +27786,7 @@ msgid "Nothing skipped yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:62
+#: src/shell/pages/PrivacyPage.tsx:59
 msgid "Nothing stored."
 msgstr ""
 
@@ -27843,7 +27843,7 @@ msgid "Nothing yet. It has not spoken up on its own today."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:136
+#: src/shell/pages/PrivacyPage.tsx:134
 msgid "Nothing your family says is used to train anything."
 msgstr ""
 
@@ -28392,7 +28392,7 @@ msgid "Old copy of {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:148
+#: src/shell/pages/PrivacyPage.tsx:146
 msgid "Older backups can keep their data for up to three months. Restoring a whole older backup brings them back."
 msgstr ""
 
@@ -28818,7 +28818,7 @@ msgid "setting.robot.proactive.speak.option.safety_only"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:106
+#: src/shell/pages/PrivacyPage.tsx:101
 msgid "Only if an adult sets it up on purpose, for a specific app or device you choose."
 msgstr ""
 
@@ -29495,7 +29495,7 @@ msgid "Out until {when}"
 msgstr "Indisponível até {when}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:117
+#: src/shell/pages/PrivacyPage.tsx:112
 msgid "Outbound connections"
 msgstr ""
 
@@ -31326,7 +31326,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:12
 #: src/shell/pageHeaderTitle.tsx:109
-#: src/shell/pages/PrivacyPage.tsx:77
+#: src/shell/pages/PrivacyPage.tsx:72
 msgid "Privacy"
 msgstr ""
 
@@ -41950,7 +41950,7 @@ msgid "The hub refused the robot: it needs to be approved or paired again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:149
+#: src/shell/pages/PrivacyPage.tsx:147
 msgid "The hub's logs still mention them, without anything they said, for 7 days."
 msgstr ""
 
@@ -43138,7 +43138,7 @@ msgid "The work was not stopped"
 msgstr "O trabalho não foi parado"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:146
+#: src/shell/pages/PrivacyPage.tsx:144
 msgid "Their memories, conversations, settings and private files are deleted right away."
 msgstr ""
 
@@ -43158,7 +43158,7 @@ msgid "There are no folders in here. Use this folder, or make a new one."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:137
+#: src/shell/pages/PrivacyPage.tsx:135
 msgid "There is no MaiPai account, and no MaiPai server between your hub and anything else."
 msgstr ""
 
@@ -46732,7 +46732,7 @@ msgid "We could not open its current picture. Try again."
 msgstr "Não foi possível ler a imagem atual dele. Tente de novo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:135
+#: src/shell/pages/PrivacyPage.tsx:133
 msgid "We do not collect usage information, crash reports, or statistics of any kind."
 msgstr ""
 
@@ -47001,7 +47001,7 @@ msgid "area.What Home may notice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:46
+#: src/shell/pages/PrivacyPage.tsx:125
 msgid "What Home remembers about people and places"
 msgstr ""
 
@@ -47094,7 +47094,7 @@ msgid "What it told you today"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:114
+#: src/shell/pages/PrivacyPage.tsx:109
 msgid "What leaves your house ({count})"
 msgstr ""
 
@@ -47221,7 +47221,7 @@ msgid "What was asked and run"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:132
+#: src/shell/pages/PrivacyPage.tsx:130
 msgid "What we never do"
 msgstr ""
 
@@ -47302,7 +47302,7 @@ msgid "setting.robot.proactive.speak.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:138
+#: src/shell/pages/PrivacyPage.tsx:136
 msgid "When MaiPai does reach the internet, it goes straight there from your house, not through us."
 msgstr ""
 
@@ -47407,7 +47407,7 @@ msgid "setting.robot.perception.attributes.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:144
+#: src/shell/pages/PrivacyPage.tsx:142
 msgid "When someone is removed"
 msgstr ""
 
