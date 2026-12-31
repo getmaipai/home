@@ -113,3 +113,17 @@ test("after early cut-ins the robot waits longer for that person (plan P14)", as
   expect((await feed(t, quiet, 1)).some((e) => e.type === "final")).toBe(false);
   t.close();
 }, 30_000);
+
+test("the silence timeout stretches for a speaker who pauses long mid-sentence (plan P15)", async () => {
+  __resetLearnedWaitForTests();
+  const t = await robotTranscriber("person-slow");
+  await feed(t, loud, 0.5);
+  for (let i = 0; i < 2; i++) {
+    await feed(t, quiet, 0.7);
+    await feed(t, loud, 0.5);
+  }
+  for (let i = 0; i < 30; i++) if ((await feed(t, quiet, 0.1)).some((e) => e.type === "final")) break;
+  await feed(t, loud, 0.5);
+  expect((await feed(t, quiet, 0.8)).some((e) => e.type === "final")).toBe(false);
+  t.close();
+}, 30_000);

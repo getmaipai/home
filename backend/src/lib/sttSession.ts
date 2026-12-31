@@ -282,6 +282,7 @@ export class SttSession {
         this.startReplyPause();
       }
       if (this.silenceSamples > 0) {
+        this.cfg.adapt?.paused(this.silenceSamples / this.cfg.sampleRate);
         if (this.pendingEdge !== null) { const text = this.pendingEdge; this.pendingEdge = null; this.send({ t: "partial", v: text }); }
       }
       this.silenceSamples = 0;
