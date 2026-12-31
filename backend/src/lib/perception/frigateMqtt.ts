@@ -12,6 +12,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { FRIGATE_LOGIN_KEY, FRIGATE_NO_SIGNIN_KEY, FRIGATE_MQTT_LOGIN_KEY, FRIGATE_MQTT_URL_KEY, FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
 import { listCameraAlertRules } from "@/lib/perception/cameraAlertStore";
 import { evaluate, type AlertState } from "@/lib/perception/alertRules";
+import { createRepeatGuard } from "@/lib/perception/alertRepeat";
 import { trigger } from "@/lib/notifications";
 import { db } from "@/db";
 import { people } from "@/db/schema";
@@ -23,22 +24,43 @@ import { seenLately } from "@/lib/perception/recentlySeen";
 
 // In-memory cooldown is intentionally reset on restart; losing it is acceptable.
 const alertCooldowns = new Map<string, AlertState>();
-export async function deliverRecognitionToCameraAlerts(result: RecognitionResult, eventId: string, only?: (rule: ReturnType<typeof listCameraAlertRules>[number]) => boolean): Promise<void> {
-  const now = new Date();
+// SHB-05 (docs/design/smart-home-bots-and-cameras-2026-12-31.md section 4): one notice per object, one per area, again only after the area was quiet.
+type RuleExtra = { areas?: string[]; trigger?: "entered" | "present"; rearm_seconds?: number };
+type AlertRule = ReturnType<typeof listCameraAlertRules>[number];
+export type CameraAlertMeta = { moving?: boolean; area?: string | null; now?: number };
+let repeatGuard = createRepeatGuard();
+const repeatScope = (rule: AlertRule, camera: string, area: string | null | undefined): string =>
+  area && ((rule as AlertRule & RuleExtra).areas ?? []).includes(area) ? `area:${area}` : `camera:${camera}`;
+const frigateSourceId = (camera: string): string => `source-frigate-${camera.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+/** Test hook: forget every told object and cooldown. */
+export function __resetCameraAlertRepeatsForTests(): void { repeatGuard = createRepeatGuard(); alertCooldowns.clear(); }
+/** What Frigate already tracks when Home starts was there before anyone could be told; it is marked told, never announced. */
+export function seedCameraAlertRepeats(events: Array<{ eventId: string; camera: string; area: string | null }>, now: number): void {
+  const rules = listCameraAlertRules().filter((rule) => rule.enabled && !!(rule as AlertRule & RuleExtra).trigger);
+  repeatGuard.seed(rules.flatMap((rule) => events.map((event) => ({ ruleId: rule.id, scope: repeatScope(rule, frigateSourceId(event.camera), event.area), objectId: event.eventId }))), now);
+}
+export async function deliverRecognitionToCameraAlerts(result: RecognitionResult, eventId: string, only?: (rule: AlertRule) => boolean, meta?: CameraAlertMeta): Promise<void> {
+  const nowMs = meta?.now ?? Date.now();
+  const now = new Date(nowMs);
   // A camera that recognized only people seen in the last few minutes is not reporting a walk-in. A robot's own notices (`only`) are already filtered.
   const known = only ? [] : (result.people ?? []).map((person) => person.known?.person_id).filter((id): id is string => !!id);
-  const fresh = known.filter((id) => !seenLately(id, now.getTime()));
+  const fresh = known.filter((id) => !seenLately(id, nowMs));
   const residentsBack = known.length > 0 && known.length === result.people!.length && fresh.length === 0;
   for (const rule of listCameraAlertRules().filter((one) => only?.(one) ?? true)) {
     if (residentsBack && rule.id.startsWith("alert-rule-walk-in-")) continue;
-    const ctx = { localTime: { day: now.getDay(), hhmm: now.toTimeString().slice(0, 5) }, homeMode: "home" as const, cameraZones: (result as any).zones ?? [], eventId, camera: result.source_id };
-    const state = alertCooldowns.get(rule.id) ?? {};
-    const verdict = evaluate(rule, result, state, now.getTime(), ctx);
+    const extra = rule as AlertRule & RuleExtra;
+    const ctx = { localTime: { day: now.getDay(), hhmm: now.toTimeString().slice(0, 5) }, homeMode: "home" as const, cameraZones: (result as any).zones ?? [], eventId, camera: result.source_id, area: meta?.area ?? null };
+    // A rule with a trigger is paced by the repeat guard alone, so the guard sees every matching sighting; the cooldown would hide them.
+    const state = extra.trigger ? {} : alertCooldowns.get(rule.id) ?? {};
+    const verdict = evaluate(rule, result, state, nowMs, ctx);
     if (!verdict.send) continue;
+    if (extra.trigger && !repeatGuard.shouldAlert({ ruleId: rule.id, scope: repeatScope(rule, ctx.camera, ctx.area), objectId: eventId, moving: meta?.moving ?? true, trigger: extra.trigger, rearmSeconds: extra.rearm_seconds ?? 600, now: nowMs })) continue;
     const rows = db.select().from(people).where(inArray(people.id, rule.recipients)).all();
-    for (const recipient of rows) if (speakerAgeBand(recipient, now) === "adult") await trigger("camera.alert", { text: verdict.text }, { recipientId: recipient.id, channels: verdict.channels });
+    const repeat = extra.trigger ? { repeatKey: repeatGuard.repeatKey({ ruleId: rule.id, objectId: eventId }) } : {};
+    for (const recipient of rows) if (speakerAgeBand(recipient, now) === "adult") await trigger("camera.alert", { text: verdict.text }, { recipientId: recipient.id, channels: verdict.channels, ...repeat });
+    if (extra.trigger) continue;
     const scopeKey = rule.cooldown.scope === "camera" ? ctx.camera : rule.cooldown.scope === "rule" ? rule.id : eventId;
-    state[scopeKey] = now.getTime(); alertCooldowns.set(rule.id, state);
+    state[scopeKey] = nowMs; alertCooldowns.set(rule.id, state);
   }
 }
 
