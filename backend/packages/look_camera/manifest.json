@@ -29,6 +29,7 @@
     "type": "object",
     "properties": {
       "camera": { "type": "string" },
+      "area": { "type": "string" },
       "move": { "type": "string", "enum": ["left", "right", "up", "down", "zoom_in", "zoom_out"] }
     },
     "additionalProperties": false

@@ -1,23 +1,14 @@
 // SHB-04 (docs/design/smart-home-bots-and-cameras-2026-12-31.md section 3): one question, every camera in an area.
 // Pure module: the caller injects take and describe, so nothing here touches I/O.
 
+import { matchRoom } from "@/lib/house/looseName";
+
 export type AreaRef = { id: string; name: string; aliases?: string[] };
 export type CameraRef = { id: string; name: string };
 export type Taken = { ok: true; bytes: Uint8Array; mediaType: string } | { ok: false };
 
 const DEFAULT_TIMEOUT_MS = 5000;
 const DEFAULT_MAX = 8;
-
-function normalize(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-
-function appearsAsWholeWords(haystack: string, needle: string): boolean {
-  const words = new Set(normalize(haystack).split(" ").filter(Boolean));
-  const parts = normalize(needle).split(" ").filter(Boolean);
-  if (parts.length === 0) return false;
-  return parts.every((part) => words.has(part));
-}
 
 export function camerasForArea(input: {
   area: string;
@@ -26,12 +17,7 @@ export function camerasForArea(input: {
   areas: readonly AreaRef[];
   allowed?: readonly string[];
 }): { area: { id: string; name: string } | null; cameras: CameraRef[] } {
-  const spoken = input.area;
-  const found = input.areas.find(
-    (candidate) =>
-      appearsAsWholeWords(spoken, candidate.name) ||
-      (candidate.aliases ?? []).some((alias) => appearsAsWholeWords(spoken, alias)),
-  );
+  const found = matchRoom(input.area, input.areas);
   if (!found) return { area: null, cameras: [] };
   const wanted = new Set(input.cameras);
   const allowed = input.allowed ? new Set(input.allowed) : null;

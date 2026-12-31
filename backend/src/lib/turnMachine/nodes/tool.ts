@@ -568,6 +568,25 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     if (tool === "look_camera") {
+      // SHB-04: a look across an area, and every look on a bot that holds its own lists, takes the wide path.
+      const lookBot = houseBotForTurn({ surface: state.surface, deviceId: state.deviceId });
+      const lookArea = typeof args.area === "string" ? args.area.trim() : "";
+      if (lookBot || lookArea) {
+        const wideBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+        let wide: { text: string; failed: boolean; cameras: string[] };
+        try {
+          wide = !lookBot && !lookCameraAllowed(state.actor, wideBand)
+            ? { text: "Only an adult can look through a camera. Have an adult ask instead.", failed: false, cameras: [] }
+            : await lookCameraWide({ actor: state.actor, bot: lookBot, ...(lookArea ? { area: lookArea } : {}), ...(typeof args.camera === "string" ? { camera: args.camera } : {}), ...(typeof args.move === "string" && args.move.trim() ? { move: args.move } : {}) });
+        } catch {
+          wide = { text: "I could not reach the cameras just now. Check the Home Assistant connection and ask again.", failed: true, cameras: [] };
+        }
+        outcomes.push(wide.failed
+          ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "camera_unreachable", failureKind: "unavailable", userMessage: wide.text, durationMs: 0 })
+          : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text: wide.text }, data: { cameras: wide.cameras }, actions: [] }, durationMs: 0 }));
+        toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: wide.failed ? { text: wide.text, error_code: "unavailable" } : { text: wide.text } });
+        return;
+      }
       const asked = typeof args.camera === "string" ? args.camera.trim() : "";
       const cameras = listCameras();
       const chosen = asked && cameras.includes(asked) ? asked : cameras.length === 1 ? cameras[0] : "";

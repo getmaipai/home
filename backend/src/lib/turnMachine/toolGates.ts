@@ -254,7 +254,9 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   // ROBOT-LOOK-NOW-01: only a turn on a robot that has its camera on can look.
   const lookNowOk = !input.bare && input.surface === "robot" && !!input.deviceId && safeGate(() => lookNowAllowed(input.deviceId!));
   // PERCEPT-WIRED: an adult on a home that added at least one camera may look through it.
-  const lookCameraOk = !input.bare && safeGate(() => lookCameraAllowed(input.actor, input.band));
+  // SHB-04: on a bot that holds its own lists, the look is offered when the bot was given a camera, whoever speaks.
+  const lookBot = safeGate(() => !!houseBotForTurn({ surface: input.surface, deviceId: input.deviceId })) ? houseBotForTurn({ surface: input.surface, deviceId: input.deviceId }) : null;
+  const lookCameraOk = !input.bare && safeGate(() => (lookBot ? botCameras(lookBot).length > 0 : lookCameraAllowed(input.actor, input.band)));
   const investigateOk = !input.bare && input.hasVideoInConversation !== true && safeGate(() => investigateScreenAllowed(input.actor, input.band, input.hasPictureInConversation === true, lookNowOk));
   const identifyThingOk = !input.bare && safeGate(() => identifyThingAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));

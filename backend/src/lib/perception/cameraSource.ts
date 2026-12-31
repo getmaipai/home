@@ -104,6 +104,12 @@ export function removeCamera(actor: PersonRow, entityId: string): { ok: true } |
 export async function pictureFrom(actor: PersonRow, entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
   const adultGate = requireAdultActor(actor);
   if (!adultGate.ok) return adultGate;
+  return pictureFromAdded(entityId);
+}
+
+/** One picture from an added camera with no check on who asked. The caller has already decided that: an adult (`pictureFrom`),
+ * or a bot an admin gave this camera (SHB-04, RULES.md rule 0). */
+export async function pictureFromAdded(entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
   const added = requireCameraAdded(entityId);
   if (!added.ok) return added;
   const connection = homeConnection();
