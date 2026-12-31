@@ -45,15 +45,15 @@ const NAME = /^[A-Za-z0-9._-]{1,100}$/; const SHA = /^[0-9a-fA-F]{7,64}$/;
 
 const SCOPE_MESSAGE = "Home could not read the checks. Your token may need read access to checks.";
 const GITHUB_SCOPE_MESSAGE = "Home could not read the checks. Your token needs read access to Actions and Commit statuses.";
-const AUTH_MESSAGE = "The git host rejected your token. Replace the connection in Settings, Coding, then try again.";
+const AUTH_MESSAGE = "The git host rejected your token. Replace the git connection for this host, then try again.";
 const RATE_MESSAGE = "The git host asked Home to slow down. Home will check again later.";
 const PACED_MESSAGE = "Home is pacing its requests to the git host. It will check again in a moment.";
 const DOWN_MESSAGE = "Home could not reach the git host to read the checks. Home will try again soon.";
-const PRIVATE_MESSAGE = "That address is not a public https host Home can reach. Check the connection's host in Settings, Coding.";
+const PRIVATE_MESSAGE = "That address is not a public https host Home can reach. Check the host on your git connection.";
 const MISSING_MESSAGE = "The host does not have that pull request, or the token cannot see it. Check the token's access to the repository, then open the pull request again from the session.";
 const MOVED_MESSAGE = "The host moved or renamed this repository. Open the pull request again from the session.";
 const ODD_MESSAGE = "The host answered, but not with a pull request or checks Home can read. Try again in a moment.";
-const NO_CONNECTION_MESSAGE = "This git connection is not available. Reconnect it in Settings, Coding, then try again.";
+const NO_CONNECTION_MESSAGE = "This git connection is not available. Add the git connection again, then try again.";
 const BAD_TARGET_MESSAGE = "Home could not tell which pull request to read. Open the pull request again from the session.";
 
 const normHost = (host: string): string => { try { return new URL(`https://${host}`).host.toLowerCase(); } catch { return host.toLowerCase(); } };

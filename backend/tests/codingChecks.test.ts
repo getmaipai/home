@@ -192,7 +192,7 @@ describe("failures never throw and say what to do", () => {
   });
   test("a 401 marks the connection failing and stops with auth", async () => {
     const { who, target, conn } = connect(); on(PR, () => new Response("{}", { status: 401 }));
-    const r = await readWithFreshBucket(who, target); expect(r.stop).toBe("auth"); expect(message(r)).toContain("Settings");
+    const r = await readWithFreshBucket(who, target); expect(r.stop).toBe("auth"); expect(message(r)).toContain("Replace the git connection"); // Home has no screen for git connections yet, so the line names none
     expect(listGitConnections(who).find((c) => c.id === conn.id)!.status).toBe("failing"); expect(gitCredentialFor(who.id, conn.id)).toBeNull();
   });
   test("a 403 that is not a rate limit stops with scope and the plain line", async () => {

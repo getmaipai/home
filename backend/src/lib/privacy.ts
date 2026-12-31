@@ -189,7 +189,7 @@ export function platformConnections(): PrivacyConnection[] {
     }),
     // A person's own git host (CODE-PR-02): every call below carries that person's access token and names only the repository, never anything anyone said.
     row("git-host:token-check", gitHosts, {
-      when: "once, when an adult connects a git host in Settings, Coding",
+      when: "once, when an adult connects a git host",
       what: "one read of the account the access token belongs to. It carries the token, which proves who is asking, and your home's internet address. Nothing anyone in the house said, asked, or saved.",
     }),
     row("git-host:push", gitHosts, {

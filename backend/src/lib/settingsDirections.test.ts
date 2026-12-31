@@ -7,7 +7,7 @@ import { homeDirections } from "./diskPlan";
 
 const root = join(import.meta.dir, "../../..");
 // These point at the phone's, browser's or computer's own Settings app, not Home's.
-const OTHER_SETTINGS_APPS = /Settings > (General|Security|Websites|Sound|Privacy & Security|Privacy and security|Me)\b|Account Settings, API Keys|Frigate under Settings, Users/;
+const OTHER_SETTINGS_APPS = /Settings > (General|Security|Websites|Sound|Privacy & Security|Privacy and security|Me)\b|Account Settings, API Keys|Frigate under Settings, Users|ChatGPT[^.]*go to Settings, then Security/;
 const OTHER_APP_FILES = /(micGate\.tsx|micPermission\.ts)$/;
 
 type Section = { label: string; pages?: Array<{ label: string }> };
