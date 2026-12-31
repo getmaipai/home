@@ -28,12 +28,12 @@ export function useTaskFloatProps(enabled: boolean) {
     id: item.id,
     title: item.title,
     ...(item.percent == null ? {} : { progress: item.percent }),
-    state: "running",
+    state: item.kind === "chat_ask" ? "waiting" : "running",
     ...(item.thumbnailUrl ? { previewUrl: item.thumbnailUrl } : {}),
   }));
 
   return {
-    visible: enabled && Boolean(front) && !hiddenFor.includes(front?.id ?? "") && location.pathname !== ACTIVITY_PATH && location.pathname !== front?.href,
+    visible: enabled && Boolean(front) && !hiddenFor.includes(front?.id ?? "") && location.pathname !== ACTIVITY_PATH && `${location.pathname}${location.search}` !== front?.href && location.pathname !== front?.href,
     jobs,
     onOpen: () => navigate(front?.href ?? "/activity"),
     onStop,
