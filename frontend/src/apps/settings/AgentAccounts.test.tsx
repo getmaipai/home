@@ -28,30 +28,41 @@ const sage = { id: "p-sage", display_name: "Sage", role: "adult" } as never;
 const open = (node: React.ReactNode) => renderWithQueryClient(<MemoryRouter>{node}</MemoryRouter>);
 
 describe("Accounts page (states from the hub, no credentials)", () => {
-  test("lists the four agents with status and where each one runs", async () => {
+  const titles = (view: ReturnType<typeof open>) => [...view.container.querySelectorAll<HTMLElement>("[data-agent] [data-slot=item-title]")].map((el) => el.textContent);
+  const agentRow = (view: ReturnType<typeof open>, id: string) => view.container.querySelector<HTMLElement>(`[data-agent="${id}"]`)!;
+
+  test("one card, one row per agent: one line saying where the work goes, status on the right", async () => {
     const view = open(<AgentAccountsSettings person={sage} />);
-    const rows = [...view.container.querySelectorAll<HTMLElement>("[data-agent]")];
-    expect(rows.map((row) => row.querySelector("[data-slot=item-title]")?.textContent)).toEqual(["Local coder", "Claude Code", "Codex", "Claude API"]);
-    expect(within(rows[1]!).getByText("Runs on Anthropic")).toBeTruthy();
-    expect(view.getByText("Runs on OpenAI")).toBeTruthy();
-    expect(view.getByText("Runs in your home")).toBeTruthy();
     await waitFor(() => expect(view.getAllByText("Connected").length).toBe(2));
-    expect(view.getAllByText("Set up").length).toBeGreaterThan(0);
-  });
-
-  test("Claude Code and Codex use the sign-in on that computer; Home never holds the token", async () => {
-    const view = open(<AgentAccountsSettings person={sage} />);
-    expect(await view.findByText(/Uses the Claude Code sign-in\./)).toBeTruthy();
-    expect(view.getByText(/Uses your ChatGPT sign-in\./)).toBeTruthy();
-    expect(view.getAllByText(/Home never holds the token/i).length).toBe(2);
-  });
-
-  test("Claude API shows a disabled Add key stub and no key field", () => {
-    const view = open(<AgentAccountsSettings person={sage} />);
-    const add = view.getByRole("button", { name: "Add key" }) as HTMLButtonElement;
-    expect(add.disabled).toBe(true);
+    expect(view.container.querySelectorAll('[data-slot="item-group"]').length).toBe(1);
+    expect(titles(view)).toEqual(["Local coder", "Claude Code", "Codex"]);
+    for (const [id, text] of [["local", "Stays in your home"], ["claude-code", "Work goes to Anthropic"], ["codex", "Work goes to OpenAI"]] as const) {
+      const row = agentRow(view, id);
+      expect([...row.querySelectorAll('[data-slot="item-description"]')].map((el) => el.textContent)).toEqual([text]);
+    }
+    expect(within(agentRow(view, "local")).getByText("Ready")).toBeTruthy();
     expect(view.container.querySelector("input, textarea")).toBeNull();
-    expect(view.getByText(/not available yet/i)).toBeTruthy();
+  });
+
+  test("a Claude Code that is not signed in says so without a button", async () => {
+    globalThis.fetch = mock(() => Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_code", kind: "login", state: "not_set_up" }] }))) as unknown as typeof fetch;
+    const view = open(<AgentAccountsSettings person={sage} />);
+    await waitFor(() => expect(within(agentRow(view, "claude-code")).getByText("Not set up")).toBeTruthy());
+    expect(within(agentRow(view, "claude-code")).queryByRole("button")).toBeNull();
+  });
+
+  test("the Claude API row is hidden while adding a key is not available", async () => {
+    const view = open(<AgentAccountsSettings person={sage} />);
+    await waitFor(() => expect(view.getAllByText("Connected").length).toBe(2));
+    expect(view.queryByText("Claude API")).toBeNull();
+    expect(view.queryByRole("button", { name: "Add key" })).toBeNull();
+  });
+
+  test("a Claude API key that is already set up keeps its row", async () => {
+    globalThis.fetch = mock(() => Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_api", kind: "api_key", state: "ready" }] }))) as unknown as typeof fetch;
+    const view = open(<AgentAccountsSettings person={sage} />);
+    await waitFor(() => expect(within(agentRow(view, "claude-api")).getByText("Connected")).toBeTruthy());
+    expect(within(agentRow(view, "claude-api")).getByText("Work goes to Anthropic")).toBeTruthy();
   });
 
   test("no brand marks: only generic glyphs and written names", () => {
@@ -64,7 +75,7 @@ describe("Accounts page (states from the hub, no credentials)", () => {
 describe("Connect Codex (PREP-34)", () => {
   let signIn = "not_set_up";
   let calls: string[] = [];
-  const view_ = (state: string) => ({ state, url: state === "waiting" ? "https://auth.example.com/device" : null, code: state === "waiting" ? "ABCD-12345" : null, expires_at: null, message: state === "failed" ? "That program is not installed on this home yet." : null, command: null });
+  const view_ = (state: string) => ({ state, url: state === "waiting" ? "https://auth.example.com/device" : null, code: state === "waiting" ? "ABCD-12345" : null, expires_at: null, message: state === "failed" ? "That program is not installed on this home yet." : state === "timed_out" ? "The code expired. Tap Connect to get a new one." : null, command: null });
   const hub = (answer: string) => {
     calls = [];
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
@@ -82,24 +93,66 @@ describe("Connect Codex (PREP-34)", () => {
   };
   const row = (v: ReturnType<typeof open>) => within(v.container.querySelector<HTMLElement>('[data-agent="codex"]')!);
 
-  test("Connect shows the link and one-time code to type at the provider", async () => {
-    signIn = "not_set_up"; hub("waiting");
+  const box = (v: ReturnType<typeof open>) => v.container.querySelector<HTMLElement>('[data-slot="agent-sign-in"]');
+  const start = async (answer: string) => {
+    signIn = "not_set_up"; hub(answer);
     const v = open(<AgentAccountsSettings person={sage} />);
     fireEvent.click(await v.findByRole("button", { name: "Connect" }));
-    const link = (await v.findByRole("link", { name: /sign-in page/i })) as HTMLAnchorElement;
+    return v;
+  };
+
+  test("Connect shows the two steps, the code and the sign-in button in a box inside the Codex row", async () => {
+    const v = await start("waiting");
+    const link = (await v.findByRole("link", { name: "Open sign-in page" })) as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("https://auth.example.com/device");
     expect(link.getAttribute("target")).toBe("_blank");
-    expect(v.getByText("ABCD-12345")).toBeTruthy();
-    expect(v.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    const inset = within(box(v)!);
+    expect(inset.getByText("1. Copy your code")).toBeTruthy();
+    expect(inset.getByText("ABCD-12345").className).toContain("font-mono");
+    expect(inset.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(inset.getByText("2. Sign in to ChatGPT and paste it")).toBeTruthy();
+    expect(inset.getByText("Waiting for you. This updates by itself.")).toBeTruthy();
+    expect(row(v).getByRole("button", { name: "Cancel" })).toBeTruthy();
+    expect(inset.queryByRole("button", { name: "Cancel" })).toBeNull();
     expect(calls).toContain("POST /api/code/accounts/codex/connect");
     expect(v.container.querySelector("input, textarea")).toBeNull();
   });
 
-  test("a refusal says what to do", async () => {
+  test("Copy puts the code on the clipboard and says so", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { written.push(text); } } });
+    const v = await start("waiting");
+    fireEvent.click(await v.findByRole("button", { name: "Copy" }));
+    expect(await v.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(written).toEqual(["ABCD-12345"]);
+  });
+
+  test("Copy that the browser refuses says what to do", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new Error("no"); } } });
+    const v = await start("waiting");
+    fireEvent.click(await v.findByRole("button", { name: "Copy" }));
+    expect(await v.findByText(/Copy is not available in this browser/)).toBeTruthy();
+  });
+
+  test("a refusal says what to do, in the same box", async () => {
     signIn = "not_installed"; hub("failed");
     const v = open(<AgentAccountsSettings person={sage} />);
     fireEvent.click(await v.findByRole("button", { name: "Connect" }));
-    expect(await v.findByText(/not installed on this home yet/)).toBeTruthy();
+    await v.findByText(/not installed on this home yet/);
+    expect(within(box(v)!).getByText(/not installed on this home yet/)).toBeTruthy();
+    expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy();
+  });
+
+  test("an expired code says so in the same box", async () => {
+    const v = await start("timed_out");
+    expect(await v.findByText("The code expired. Tap Connect to get a new one.")).toBeTruthy();
+    expect(within(box(v)!).getByText(/code expired/)).toBeTruthy();
+  });
+
+  test("Cancel stops the attempt", async () => {
+    const v = await start("waiting");
+    fireEvent.click(await v.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(calls).toContain("POST /api/code/accounts/codex/connect/cancel"));
   });
 
   test("a connected account says Connected and can Disconnect", async () => {

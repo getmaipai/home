@@ -1,9 +1,9 @@
 import { i18n } from "@lingui/core";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { getIcon } from "@maipai/ui/src/icons";
 import type { Roster } from "@/lib/api";
 import { AGENT_ACCOUNTS, type AgentAccount } from "@/apps/settings/agentList";
@@ -22,21 +22,13 @@ type ShownState = AgentState | "checking";
 function statusLabel(account: AgentAccount, state: ShownState): string {
   if (!account.statusId) return t("Ready");
   if (state === "ready") return t("Connected");
-  if (state === "not_set_up") return t("Set up");
+  if (state === "not_set_up") return t("Not set up");
   if (state === "not_installed") return t("Not installed");
   return state === "checking" ? t("Loading.") : t("Not checked");
 }
 
-function line(account: AgentAccount, state: ShownState): string {
-  if (account.id === "local") return t("Runs on a model in your home. No account needed.");
-  if (account.id === "claude-code") return state === "ready"
-    ? t("Uses the Claude Code sign-in. Home never holds the token.")
-    : t("Uses the sign-in on that computer. Sign in to Claude Code there and it shows up here. Home never holds the token.");
-  if (account.id === "codex") return state === "ready"
-    ? t("Uses your ChatGPT sign-in. Home never holds the token.")
-    : t("Tap Connect and sign in with your own ChatGPT account. Home never asks for your password and never holds the token.");
-  return t("Pay per token with your own key, run through the same coding tools.");
-}
+const destination = (where: AgentAccount["where"]): string =>
+  where === "home" ? t("Stays in your home") : where === "anthropic" ? t("Work goes to Anthropic") : t("Work goes to OpenAI");
 
 export const useAccountStatus = (personId: string) => useQuery({ queryKey: ["coding-accounts", personId], queryFn: codingAccountsApi.status, retry: false });
 
@@ -45,15 +37,24 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
   const status = useAccountStatus(person.id);
   const codexState = status.data?.agents.find((a) => a.id === "codex")?.state;
   const signIn = useAgentSignIn(person.id, !status.data || codexState === "ready");
+  const [copied, setCopied] = useState<string | null>(null);
+  const [copyRefused, setCopyRefused] = useState(false);
+  const copy = async (code: string) => {
+    try { await navigator.clipboard.writeText(code); setCopyRefused(false); setCopied(code); } catch { setCopyRefused(true); }
+  };
+  const waitingFor = signIn.view?.state === "waiting" ? signIn.view : null;
+  const stateOf = (account: AgentAccount): ShownState => status.data?.agents.find((a) => a.id === account.statusId)?.state ?? (status.isPending ? "checking" : "not_checked");
+  // Adding a key is not available, so the Claude API row shows only once a key is already set up.
+  const accounts = AGENT_ACCOUNTS.filter((account) => account.id !== "claude-api" || stateOf(account) === "ready");
   return (
     <section aria-label={t("Coding agents for {name}", { name: person.display_name })} className="flex flex-col gap-3">
-      <p className="text-supporting text-muted-foreground">{t("Agents you can hand coding work to. Local coder stays in your home. The others send that work to Anthropic or OpenAI.")}</p>
       {status.isError ? <p role="status" className="text-supporting text-muted-foreground">{t("Could not load your accounts. Check that Home is running, then reopen this page.")}</p> : null}
       <ItemGroup variant="card">
-        {AGENT_ACCOUNTS.map((account, index) => {
+        {accounts.map((account, index) => {
           const Icon = getIcon(account.glyph);
-          const state: ShownState = status.data?.agents.find((a) => a.id === account.statusId)?.state ?? (status.isPending ? "checking" : "not_checked");
+          const state = stateOf(account);
           const on = !account.statusId || state === "ready";
+          const codexOff = account.id === "codex" && !on;
           return (
             <Fragment key={account.id}>
               {index > 0 ? <ItemSeparator variant="inset" /> : null}
@@ -61,31 +62,36 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
                 <ItemMedia variant="icon"><Icon aria-hidden="true" /></ItemMedia>
                 <ItemContent>
                   <ItemTitle>{agentName(account)}</ItemTitle>
-                  <ItemDescription clamp={false}>{line(account, state)}</ItemDescription>
-                  <ItemDescription clamp={false}>{whereLabel(account.where)}</ItemDescription>
-                  {account.id === "claude-api" && state !== "ready" ? <ItemDescription clamp={false}>{t("Adding a key is not available yet.")}</ItemDescription> : null}
+                  <ItemDescription clamp={false}>{destination(account.where)}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  {account.id === "claude-api" && state !== "ready" ? <Button variant="outline" size="sm" disabled>{t("Add key")}</Button> : null}
                   {account.id !== "codex" || on ? <Badge variant={account.statusId && on ? "secondary" : "outline"} tone={account.statusId && on ? "success" : "default"}>{statusLabel(account, state)}</Badge> : null}
                   {account.id === "codex" && on ? <Button variant="outline" size="sm" disabled={signIn.disconnect.isPending} onClick={() => signIn.disconnect.mutate()}>{t("Disconnect")}</Button> : null}
-                  {account.id === "codex" && !on && !signIn.waiting && state !== "checking" ? <Button variant="outline" size="sm" disabled={signIn.connect.isPending} onClick={() => signIn.connect.mutate()}>{signIn.connect.isPending ? t("Connecting.") : t("Connect")}</Button> : null}
+                  {codexOff && !signIn.waiting && state !== "checking" ? <Button variant="outline" size="sm" disabled={signIn.connect.isPending} onClick={() => signIn.connect.mutate()}>{signIn.connect.isPending ? t("Connecting.") : t("Connect")}</Button> : null}
+                  {codexOff && signIn.view?.state === "waiting" ? <Button variant="outline" size="sm" disabled={signIn.cancel.isPending} onClick={() => signIn.cancel.mutate()}>{t("Cancel")}</Button> : null}
                 </ItemActions>
+                {codexOff && (waitingFor || signIn.message) ? (
+                  <ItemFooter>
+                    <Item variant="muted" size="sm" data-slot="agent-sign-in">
+                      <ItemContent>
+                        {waitingFor ? (
+                          <div className="flex flex-col items-start gap-3">
+                            <ItemTitle>{t("1. Copy your code")}</ItemTitle>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <code className="font-mono text-title break-all select-all">{waitingFor.code}</code>
+                              {waitingFor.code ? <Button variant="outline" size="sm" onClick={() => void copy(waitingFor.code!)}>{copied === waitingFor.code ? t("Copied") : t("Copy")}</Button> : null}
+                            </div>
+                            {copyRefused ? <ItemDescription clamp={false} role="status">{t("Copy is not available in this browser. Select the text and copy it.")}</ItemDescription> : null}
+                            <ItemTitle>{t("2. Sign in to ChatGPT and paste it")}</ItemTitle>
+                            {waitingFor.url ? <Button asChild size="sm"><a href={waitingFor.url} target="_blank" rel="noreferrer">{t("Open sign-in page")}</a></Button> : null}
+                            <ItemDescription clamp={false} role="status">{t("Waiting for you. This updates by itself.")}</ItemDescription>
+                          </div>
+                        ) : <ItemDescription clamp={false} role="status">{signIn.message}</ItemDescription>}
+                      </ItemContent>
+                    </Item>
+                  </ItemFooter>
+                ) : null}
               </Item>
-              {account.id === "codex" && !on && (signIn.view?.state === "waiting" || signIn.message) ? (
-                <Item size="setting" data-slot="agent-sign-in">
-                  <ItemContent>
-                    {signIn.view?.state === "waiting" ? (
-                      <>
-                        <ItemTitle>{signIn.view.code}</ItemTitle>
-                        <ItemDescription clamp={false}>{t("Open the link, sign in with your own ChatGPT account, then type this code there. This page updates by itself.")}</ItemDescription>
-                        {signIn.view.url ? <ItemDescription clamp={false}><a href={signIn.view.url} target="_blank" rel="noreferrer">{t("Open the sign-in page")}</a></ItemDescription> : null}
-                      </>
-                    ) : <ItemDescription clamp={false} role="status">{signIn.message}</ItemDescription>}
-                  </ItemContent>
-                  {signIn.view?.state === "waiting" ? <ItemActions><Button variant="outline" size="sm" disabled={signIn.cancel.isPending} onClick={() => signIn.cancel.mutate()}>{t("Cancel")}</Button></ItemActions> : null}
-                </Item>
-              ) : null}
             </Fragment>
           );
         })}
