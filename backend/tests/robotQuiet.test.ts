@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { deviceCommands, people } from "@/db/schema";
@@ -19,6 +19,7 @@ const at = (minutes: number) => new Date(NOON.getTime() + minutes * 60_000);
 const runTurn = (() => Promise.resolve({ ok: false })) as never;
 
 beforeEach(() => { resetDb(); __resetSettingsCacheForTests(); setSystemTime(NOON); });
+afterEach(() => { setSystemTime(); });
 
 async function household() {
   const client = new TestClient();
