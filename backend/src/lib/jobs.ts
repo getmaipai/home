@@ -141,9 +141,10 @@ export function listJobsForViewer(actor: PersonRow): Record<string, unknown>[] {
   // APPROVE-CALM-01: a chat parked on the viewer's own yes or no (the
   // approval card in that chat) waits on them too. Only the owner of the
   // chat sees it; the panel opens the chat, where the card answers it.
+  // Web chats only (PREP-44): the page opens and answers no other surface, so a robot's question is answered at the robot.
   const waitingChats = db.select({ id: conversations.id, title: conversations.title, pendingAsk: conversations.pendingAsk, createdAt: conversations.createdAt, updatedAt: conversations.updatedAt })
     .from(conversations)
-    .where(and(eq(conversations.personId, actor.id), eq(conversations.status, "open"), isNotNull(conversations.pendingAsk)))
+    .where(and(eq(conversations.personId, actor.id), eq(conversations.surface, "chat"), eq(conversations.status, "open"), isNotNull(conversations.pendingAsk)))
     .all();
   for (const chat of waitingChats) {
     const pending = waitingCard(chat.pendingAsk, actor.id);

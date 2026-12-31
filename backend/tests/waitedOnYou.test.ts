@@ -34,6 +34,19 @@ test("a question waiting in a chat reaches the Activity list with how long it ha
   expect(list.items.find((row) => row.kind === "chat_ask")?.waited).toBe("Waiting 3 hours");
 });
 
+// PREP-44: the web opens web chats only, so a question waiting in a robot's chat is answered at the robot and never listed with an Open that fails.
+test("a question waiting in a robot's chat is not listed, since the web cannot open that chat", async () => {
+  const owner = new TestClient();
+  await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  const conversation = (await (await owner.post("/api/conversations", { surface: "chat" })).json()) as { id: string };
+  setPendingAsk(conversation.id, { kind: "confirm", prompt: "Read a bedtime story?", packageId: "bedtime-storybook", args: {}, turnId: "turn-1" });
+  db.update(conversations).set({ surface: "robot" }).where(eq(conversations.id, conversation.id)).run();
+  const list = (await (await owner.request("/api/activity")).json()) as { items: Array<{ kind?: string }> };
+  expect(list.items.find((row) => row.kind === "chat_ask")).toBeUndefined();
+  const jobs = (await (await owner.request("/api/jobs")).json()) as Array<{ kind: string }>;
+  expect(jobs.find((row) => row.kind === "chat_ask")).toBeUndefined();
+});
+
 test("a pending household approval says how long it has waited; a decided one does not", async () => {
   const owner = new TestClient();
   await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });

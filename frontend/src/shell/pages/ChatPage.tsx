@@ -1825,6 +1825,8 @@ export function ChatPage({ person }: { person: Roster }) {
   const requestedTurnId = pageSearchParams.get("turn") ?? undefined;
   const originMessageRole = pageSearchParams.get("message") === "user" ? "user" : "assistant";
   const openingConversationId = requestedConversationId !== unopenableConversationId ? requestedConversationId : undefined;
+  // PREP-44: a chat that will not open shows that one line and nothing of a new chat or of the chat itself (no welcome, composer or header).
+  const chatMissing = Boolean(requestedConversationId) && requestedConversationId === unopenableConversationId;
   // A greeting by name on an empty chat, the same line until another chat is opened. The lines are English only, so other languages keep the stock question.
   const greetingKey = `${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`;
   const greetingPick = useMemo(() => Math.random(), [greetingKey]);
@@ -2057,7 +2059,7 @@ export function ChatPage({ person }: { person: Roster }) {
             re-deriving the same number a second, guessable way. */}
         <div data-slot="chat-shell" className="flex h-full flex-col overflow-hidden">
           {/* Below lg the column is a sheet, opened from this row. */}
-          {companionShells ? (chatColumnBreakpoint.atLeast(960) ? null : <ChatHeaderBar shells onHistory={() => setSheetOpen(true)} onCall={callReady ? openVoiceFromHeader : undefined} />) : barOnPhone ? null : <div className="flex items-center gap-1 border-b border-border pb-2 lg:hidden">
+          {chatMissing ? null : companionShells ? (chatColumnBreakpoint.atLeast(960) ? null : <ChatHeaderBar shells onHistory={() => setSheetOpen(true)} onCall={callReady ? openVoiceFromHeader : undefined} />) : barOnPhone ? null : <div className="flex items-center gap-1 border-b border-border pb-2 lg:hidden">
             <Button variant="ghost" size="icon" aria-label={sheetOpen ? "Hide threads" : "Show threads"} aria-expanded={sheetOpen} aria-controls="next-chat-threads" onClick={() => setSheetOpen((open) => !open)}>
               <span aria-hidden>☰</span>
             </Button>
@@ -2078,7 +2080,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   way Claude's is (owner, 2026-10-06): the controls just
                   sit at the top. While the history column is hidden, its
                   show control sits at this header's left edge, in flow. */}
-              {companionShells ? (chatColumnBreakpoint.atLeast(960) ? <ChatHeaderBar shells onCall={callReady ? openVoiceFromHeader : undefined} /> : null) : <header data-slot="chat-header" className="hidden min-h-13 shrink-0 items-center gap-1 ps-5 pe-40 has-[header]:pe-5 lg:flex">
+              {chatMissing ? null : companionShells ? (chatColumnBreakpoint.atLeast(960) ? <ChatHeaderBar shells onCall={callReady ? openVoiceFromHeader : undefined} /> : null) : <header data-slot="chat-header" className="hidden min-h-13 shrink-0 items-center gap-1 ps-5 pe-40 has-[header]:pe-5 lg:flex">
                 {column.collapsed ? <SectionSidebarShowButton label={i18n._({ id: "Show conversations", message: "Show conversations" })} controls={CHAT_COLUMN_ID} onClick={() => column.setCollapsedPreference(false)} /> : null}
                 <ChatHeaderBar chatSettings />
               </header>}
@@ -2106,12 +2108,11 @@ export function ChatPage({ person }: { person: Roster }) {
               <ConnectionStateContext.Provider value={{ ...connection, setConnection }}>
                 <PageContext.Provider value={projectPage?.context ?? null}>
                 <CompanionSpeechContext.Provider value={{ isSpeaking, liveVoiceListening: voiceSession.mode === "listening" }}>
-                {requestedConversationId && requestedConversationId === unopenableConversationId ? (
+                {chatMissing ? (
                   <p data-slot="chat-missing-conversation" role="status" className="px-4 pt-2 text-center text-supporting text-muted-foreground">
                     {i18n._({ id: "This chat could not be found.", message: "This chat could not be found." })} <Link to="/chat" className="underline underline-offset-2">{i18n._({ id: "Start a new chat", message: "Start a new chat" })}</Link>
                   </p>
-                ) : null}
-                {embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
+                ) : embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
                   <WelcomeGreetingContext.Provider value={greeting}>
                   <ChatThread
                     personId={person.id}
