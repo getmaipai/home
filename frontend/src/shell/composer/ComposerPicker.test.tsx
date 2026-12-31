@@ -44,9 +44,8 @@ describe("Provider-first menu (PREP-42)", () => {
     open(view, /^Who answers/);
     for (const word of ["Leaves your home", "Codex", "Claude", "Claude API", "Set up"]) expect(view.queryByText(word)).toBeNull();
     expect(leaf(view, /^Standard/).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(leaf(view, /^Max/));
-    expect(getPick().choice).toMatchObject({ kind: "code", agent: "local", model: "max" });
-    open(view, /^Who answers/);
+    // PREP-50: with no level named by the hub, Boost and Max are not offered.
+    for (const name of [/^Boost/, /^Max/]) expect(view.queryByRole("menuitemradio", { name })).toBeNull();
     fireEvent.click(item(view, /^Thinking/));
     fireEvent.click(leaf(view, /^On/));
     expect(modes).toEqual(["thinking"]);
@@ -68,6 +67,7 @@ describe("Provider-first menu (PREP-42)", () => {
   test("Local's side menu: Standard, Boost, Max, then Thinking; a level and Thinking are picked there", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     signIn(view);
+    act(() => { view.queryClient.setQueryData(["code-tiers"], { tiers: ["standard", "boost", "max"] }); });
     open(view, /^Who answers/);
     fireEvent.click(item(view, /^Local/));
     expect(leaf(view, /^Standard/).getAttribute("aria-checked")).toBe("true");

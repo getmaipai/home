@@ -90,8 +90,9 @@ const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 export function mergeLiveAgents(fixtures: readonly CodeAgentFixture[], live: LiveAgentData): readonly CodeAgentFixture[] {
   return fixtures.filter((agent) => agent.id !== "claude-api").map((agent): CodeAgentFixture => {
     if (agent.id === "local") {
-      if (!live.tiers || live.tiers.length === 0) return agent;
-      const models = live.tiers.map((tier) => agent.models.find((m) => m.value === tier) ?? { value: tier, label: cap(tier) });
+      // Only levels that run are offered (PREP-50): until the hub names them, the default alone.
+      const tiers = live.tiers?.length ? live.tiers : [agent.defaultModel];
+      const models = tiers.map((tier) => agent.models.find((m) => m.value === tier) ?? { value: tier, label: cap(tier) });
       return { ...agent, models, defaultModel: models.some((m) => m.value === agent.defaultModel) ? agent.defaultModel : models[0]!.value };
     }
     const options = agent.id === "codex" ? live.codex : agent.id === "claude-code" ? live["claude-code"] : undefined;
@@ -134,7 +135,9 @@ export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "th
   const agent = agents.find((entry) => entry.id === shown.agent);
   const name = providerName(shown.agent);
   if (detail === "name") return name;
-  const model = agent?.models.find((entry) => entry.value === shown.model)?.label ?? shown.model;
+  // A local level picked before and no longer offered runs as the default level, so that is the one named.
+  const offered = agent?.models.find((entry) => entry.value === shown.model) ?? (shown.agent === "local" ? agent?.models.find((entry) => entry.value === agent.defaultModel) : undefined);
+  const model = offered?.label ?? shown.model;
   // A model name that already starts with the provider's word is not prefixed twice.
   const head = model.startsWith(`${name} `) ? model : `${name} ${model}`;
   // The local coder's "model" is its level, so where the Level control already shows it the label is the provider alone.
