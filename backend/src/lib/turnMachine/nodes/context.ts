@@ -37,6 +37,7 @@ import { memoryScopeForRun } from "@/lib/memoryScope";
 import { mergeRecallMatches, splitQueryClauses } from "@/lib/memoryQuery";
 import { entityForSpeaker, subjectRosterFor } from "@/lib/subjects";
 import { volunteerGate } from "./noVolunteer";
+import { familyBirthdaysLine } from "@/lib/familyBirthdays";
 import type { PersonRow } from "@/types";
 import { subjectsForTurn } from "@/lib/askNames";
 import { autoLeadImageAllowed } from "@/lib/answerImages/turn";
@@ -898,6 +899,10 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       items.push({ ...item, source: "scene", subjects: [], disclosure: item.id === "now-playing" ? "teen_ok" : "child_ok" });
     }
   }
+
+  // Family birthdays (month and day only) and the family links that lead to them, for every speaker, guests included.
+  const birthdays = familyBirthdaysLine(state.actor, !speakerIsAnonymous(state));
+  if (birthdays) items.push({ id: "family-birthdays", text: birthdays, source: "profile", subjects: [], disclosure: "child_ok" });
 
   // The roster: who this household has, so "he"/"she"/a name resolves
   // against real people without a pronoun-guessing rule. One item per
