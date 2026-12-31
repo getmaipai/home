@@ -1747,6 +1747,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pendingLogin.ts` | issuePendingLogin, consumePendingLogin, getPendingLoginPerson, __resetPendingLoginsForTests, __pendingLoginTtlForTests |
 | `backend/src/lib/peopleGate.ts` | GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_ALIGN_MS, GATE_MIN_FACE_PX, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema, sourceGateVerdict |
 | `backend/src/lib/perception/actionWindow.ts` | WINDOW_MS, createActionWindow |
+| `backend/src/lib/perception/alertRepeat.ts` | createRepeatGuard |
 | `backend/src/lib/perception/alertRules.ts` | evaluate |
 | `backend/src/lib/perception/arrivals.ts` | noteFaces, markGreeted, __resetArrivalsForTests |
 | `backend/src/lib/perception/cameraAlertStore.ts` | listCameraAlertRules, getCameraAlertRule, saveCameraAlertRule, deleteCameraAlertRule |
@@ -1761,7 +1762,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/factCorrection.ts` | parseCorrection, correctHeardFact |
 | `backend/src/lib/perception/focusPhone.ts` | onFocusLook |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
-| `backend/src/lib/perception/frigateMqtt.ts` | deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings, __setRecentFrigateRecognitionsForTests, recentFrigateRecognitions |
+| `backend/src/lib/perception/frigateMqtt.ts` | __resetCameraAlertRepeatsForTests, seedCameraAlertRepeats, deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
 | `backend/src/lib/perception/greetOnArrival.ts` | greetingMode, greetArrivals, greetStrangers, __resetStrangersForTests |
 | `backend/src/lib/perception/greetingLine.ts` | SEEN_RECENTLY_MS, greetingLine, __resetGreetingLinesForTests |
