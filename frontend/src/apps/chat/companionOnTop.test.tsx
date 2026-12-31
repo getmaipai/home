@@ -8,6 +8,7 @@ import { ChatThread } from "@/apps/chat/ChatThread";
 import { ChatHeaderBar } from "@/apps/chat/chatHeaderBar";
 import { ChatHeaderDataProvider, useSetChatHeaderData, type ChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
+import { CompanionPaneOpenProvider } from "@/shell/ambientHeaderContext";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(cleanup);
@@ -38,6 +39,16 @@ describe("companionOnTop", () => {
     expect(pill.className.split(/\s+/)).toContain("flex-col");
     fireEvent.click(view.getByRole("button", { name: "Trip plans" }));
     await waitFor(() => expect(view.getByRole("textbox", { name: "Rename conversation" })).toBeTruthy());
+  });
+
+  test("with the companion pane open the header shows the name without a picture", async () => {
+    const show = (open: boolean) => renderWithQueryClient(<MemoryRouter><CompanionPaneOpenProvider value={open}><ChatHeaderDataProvider><Publish /><ChatHeaderBar /></ChatHeaderDataProvider></CompanionPaneOpenProvider></MemoryRouter>);
+    const closed = await show(false).findByRole("button", { name: "Companion settings" });
+    expect(closed.querySelector("img, svg.lucide, [data-slot*=avatar]") ?? closed.querySelector("span.rounded-full")?.firstElementChild).toBeTruthy();
+    cleanup();
+    const open = await show(true).findByRole("button", { name: "Companion settings" });
+    expect(open).toHaveTextContent("Sprout");
+    expect(open.querySelector("span.rounded-full")?.childElementCount).toBe(0);
   });
 
   test("replies carry no avatar, name or divider of their own", async () => {

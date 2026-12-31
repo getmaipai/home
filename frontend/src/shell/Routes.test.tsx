@@ -378,6 +378,48 @@ describe("ambient companion shell slot", () => {
       window.matchMedia = originalMatchMedia;
     }
   });
+  test("on /chat an open companion pane sits beside the chat and holds the only picture (PREP-44)", async () => {
+    const originalFetch = globalThis.fetch;
+    window.localStorage.setItem("maipai.ambient.pane", JSON.stringify({ open: true, pinned: false }));
+    const conversation = { id: "conv-1", title: "Hello", created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z", companion_id: "companion-1", pinned: false, archived: false, settings: {} };
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input.toString(), "http://home");
+      if (url.pathname === "/api/setup-checklist" || url.pathname === "/api/apps" || url.pathname === "/api/jobs") return Promise.resolve(Response.json([]));
+      if (url.pathname === "/api/settings") return Promise.resolve(Response.json([
+        { scope: "person:person-abc123", key: "companions.allowed", value: true },
+        { scope: "person:person-abc123", key: "companions.dock", value: true },
+      ]));
+      if (url.pathname === "/api/companions") return Promise.resolve(Response.json({ allowed: true, can_create: false, can_discover: false, default_id: "companion-1", companions: [{ id: "companion-1", name: "Companion", type: "adult", type_label: "Adult", tagline: "Calm", who_can_use: "Everyone", dials: [], voice: "", is_default: true, is_household: false, portrait: null, status: "ready", chats: 0, can_edit: false, can_copy: false }], discover: [] }));
+      if (url.pathname === "/api/companions/companion-1/activity") return Promise.resolve(Response.json({ activity: [] }));
+      if (url.pathname === "/api/companions/avatar") return Promise.resolve(Response.json({ avatar: null }));
+      if (url.pathname === "/api/conversations") return Promise.resolve(Response.json([conversation]));
+      if (url.pathname === "/api/conversations/conv-1") return Promise.resolve(Response.json(conversation));
+      if (url.pathname === "/api/conversations/conv-1/turns") return Promise.resolve(Response.json([]));
+      if (url.pathname === "/api/health") return Promise.resolve(healthResponse());
+      if (url.pathname === "/api/voice/wakewords") return Promise.resolve(Response.json({ installed: false, detectors: [] }));
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+    try {
+      (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL("http://localhost/?conversation=conv-1");
+      renderWithQueryClient(<MemoryRouter initialEntries={["/chat?conversation=conv-1"]}><ToastProvider><Routes person={makePerson()} onSignedIn={() => {}} /></ToastProvider></MemoryRouter>);
+      await waitFor(() => expect(document.querySelector('[data-slot="right-pane"]')).not.toBeNull(), { timeout: 4000 });
+      const talk = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="right-pane"] [role="tab"]')).find((tab) => tab.textContent === "Talk")!;
+      fireEvent.mouseDown(talk);
+      fireEvent.click(talk);
+      await waitFor(() => expect(document.querySelector('[data-slot="right-pane"] aside [role="tabpanel"] header')).not.toBeNull(), { timeout: 4000 });
+      // In flow beside the chat column (which shrinks), never a layer over it.
+      expect(document.querySelector('[data-slot="right-pane"][data-pinned]')).not.toBeNull();
+      expect(document.querySelector('[data-slot="right-pane-backdrop"]')).toBeNull();
+      // One picture: none in the pane's header, none in the name row.
+      expect(document.querySelector('[data-slot="right-pane"] aside > header')?.lastElementChild?.childElementCount).toBe(0);
+      expect(document.querySelector('[data-slot="right-pane"] aside [role="tabpanel"] header span.rounded-full')?.childElementCount).toBe(0);
+    } finally {
+      (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL("about:blank");
+      window.localStorage.removeItem("maipai.ambient.pane");
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   test("a running errand rings the header avatar as working (COMP-05)", async () => {
     const originalFetch = globalThis.fetch;
     const originalMatchMedia = window.matchMedia;

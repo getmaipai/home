@@ -109,7 +109,7 @@ import { CodingSessionDialogs, type SessionAction } from "@/apps/code/codingSess
 import { requestOpenWorkspacePane, useWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import type { PresenceRing } from "@/apps/chat/chatPresence";
 import { companionImageUrl } from "@/apps/chat/companionImage";
-import { useAmbientHeader } from "@/shell/ambientHeaderContext";
+import { useAmbientHeader, useCompanionPaneOpen } from "@/shell/ambientHeaderContext";
 import { isMinor } from "@/lib/audience";
 
 const PencilIcon = getIcon("pencil");
@@ -224,6 +224,7 @@ const HELPER_KINDS = [
 
 export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMenu, menuExpanded, menuControls, onHistory, onCall, chatSettings = false }: { phoneRow?: boolean; trailing?: ReactNode; chatSettings?: boolean } & ShellsProps = {}) {
   const ambient = useAmbientHeader();
+  const paneOpen = useCompanionPaneOpen();
   const { probe, width: rowWidth } = useParentWidth();
   const onPhone = useIsPhoneLayout();
   const workspacePaneOpen = useWorkspacePaneOpen();
@@ -418,7 +419,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     return (
       <>
         <span ref={probe} hidden />
-        <WithCompanion size="header" companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader identityLayout="stacked" reserveEnd={reserveEnd} name={newScreen ? "" : name} media={newScreen ? null : media} mediaSize="md" activityLine={newScreen ? data.companionActivityLine : data.codingSessionId && data.phoneSubline ? room.subline : data.companionActivityLine} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} start={newScreen ? undefined : <Button type="button" variant="ghost" size="sm" align="start" data-chat-header-title className="min-w-0 max-w-full shrink" onClick={() => setRenaming(true)}><span className="truncate">{title}</span></Button>} actions={<>{actions}{onCall ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Call {name}", message: "Call {name}", values: { name } })} onClick={onCall}><PhoneGlyph aria-hidden="true" /></Button> : null}</>} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
+        <WithCompanion size="header" companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <ChatHeader identityLayout="stacked" reserveEnd={reserveEnd} name={newScreen ? "" : name} media={newScreen || paneOpen ? null : media} mediaSize="md" activityLine={newScreen ? data.companionActivityLine : data.codingSessionId && data.phoneSubline ? room.subline : data.companionActivityLine} onOpenCompanionPane={newScreen ? undefined : () => window.dispatchEvent(new Event("maipai:open-companion-pane"))} identityLabel={name} end={ambient} onMenu={onMenu} start={newScreen ? undefined : <Button type="button" variant="ghost" size="sm" align="start" data-chat-header-title className="min-w-0 max-w-full shrink" onClick={() => setRenaming(true)}><span className="truncate">{title}</span></Button>} actions={<>{actions}{onCall ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Call {name}", message: "Call {name}", values: { name } })} onClick={onCall}><PhoneGlyph aria-hidden="true" /></Button> : null}</>} menuExpanded={menuExpanded} menuControls={menuControls} />}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
             <DialogHeader><DialogTitle>{i18n._({ id: "Rename", message: "Rename" })}</DialogTitle><DialogDescription>{title}</DialogDescription></DialogHeader>
