@@ -43,11 +43,19 @@ export function parseWatchSentence(text: string): WatchSentence | null {
 
   return null;
 }
-const WALK_IN_FORM = /^(?:some(?:one|body)|any(?:one|body))\s+(?:walks|comes|gets)\s+in(?:to the (?:house|room))?$|^(?:some(?:one|body)|any(?:one|body))\s+(?:arrives|walks through the door)$/i;
+export type WatchKind = "walk_in" | "visitor" | "doze";
+const SOMEONE = "(?:some(?:one|body)|any(?:one|body))";
+const CAMERA_FORMS: Array<[WatchKind, RegExp]> = [
+  ["walk_in", new RegExp(`^${SOMEONE}\\s+(?:(?:walks|comes|gets)\\s+in(?:to the (?:house|room))?|arrives|walks through the door)$`, "i")],
+  ["visitor", /^(?:(?:a|any) visitor\s+(?:comes(?: in| over)?|arrives|shows up|is here)|(?:there(?: is|'s)) a visitor|(?:a stranger|some(?:one|body) i don'?t know)\s+(?:comes in|is here))$/i],
+  ["doze", new RegExp(`^${SOMEONE}\\s+(?:dozes off|nods off|falls asleep|is (?:dozing|asleep|sleeping))$`, "i")],
+];
 
-/** "Tell me when someone walks in": a watch on the cameras, not on mail or a calendar. */
-export function isWalkInSentence(text: string): boolean {
+/** "Tell me when someone walks in" and its kin: a watch on the cameras, not on mail or a calendar. */
+export function cameraWatchKind(text: string): WatchKind | null {
   const body = stripTrailingPeriod(text.trim());
   const opener = OPENERS.find((one) => body.toLowerCase().startsWith(one));
-  return opener !== undefined && WALK_IN_FORM.test(body.slice(opener.length).trim());
+  if (opener === undefined) return null;
+  const rest = body.slice(opener.length).trim();
+  return CAMERA_FORMS.find(([, form]) => form.test(rest))?.[0] ?? null;
 }

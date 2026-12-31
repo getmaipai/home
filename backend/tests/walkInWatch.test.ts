@@ -11,7 +11,7 @@ import * as notifications from "@/lib/notifications";
 import { __setFaceModelForTests } from "@/lib/robotFaces";
 import { __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame } from "@/lib/robotVision";
 import { listCameraAlertRules } from "@/lib/perception/cameraAlertStore";
-import { __resetWalkInForTests } from "@/lib/perception/walkInWatch";
+import { __resetWalkInForTests, __setDozeJudgeForTests, addWalkInWatch, removeWalkInWatch } from "@/lib/perception/walkInWatch";
 import { deliverRecognitionToCameraAlerts } from "@/lib/perception/frigateMqtt";
 import { __setPicturedForTests } from "@/lib/picturedRegions";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -58,4 +58,72 @@ test("the spoken sentence creates a rule and a face arriving at a robot notifies
     await deliverRecognitionToCameraAlerts({ source_id: "source-front-door", at: new Date(now + 11 * 60_000).toISOString(), objects: [], people: [{ score: 0.9 }], vehicles: [], packages: [], carriers: [], narration: "Someone is at the front door.", confidence: 0.9, tiers: [], withheld: [] } as never, "event-1");
     expect(sent.mock.calls.filter((call) => call[0] === "camera.alert")).toHaveLength(2);
   } finally { sent.mockRestore(); setSystemTime(); }
+});
+
+const MIN = 60_000;
+const notices = (sent: { mock: { calls: unknown[][] } }) => sent.mock.calls.filter((call) => call[0] === "camera.alert").map((call) => (call[1] as { text: string }).text);
+/** One picture from the robot through the real path, at a chosen time. */
+async function lookAt(deviceId: string, at: number, caption = "A person in a room.") {
+  setSystemTime(new Date(at));
+  __setCaptionForTests(async () => caption);
+  expect((await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: at })).ok).toBe(true);
+  await Bun.sleep(100);
+}
+async function ask(sentence: string) {
+  const call = [{ id: "watch-1", name: "assistant", args: JSON.stringify({ action: "watch_words", text: sentence }) }];
+  const first = await withStub({ calls: (q) => q.tools?.some((t) => t.function.name === "assistant") ? call : undefined, reply: () => "Okay." }, () => runTurnNext(people.owner, "chat", sentence));
+  if (!first.ok || first.kind !== "immediate") throw new Error("expected an immediate turn");
+  expect(first.value.source).toBe("confirm");
+  expect((await withStub({ calls: () => undefined, reply: () => "Done." }, () => runTurnNext(people.owner, "chat", "yes", { conversationId: first.value.conversation_id }))).ok).toBe(true);
+}
+
+test("someone seen in the last few minutes coming back is not a walk-in (plan P62)", async () => {
+  const { deviceId } = issueDeviceToken(people.owner.id, "robot", "Reachy Mini");
+  const start = Date.now() + 60 * MIN;
+  const sent = spyOn(notifications, "trigger").mockResolvedValue();
+  try {
+    await lookAt(deviceId, start);
+    expect(addWalkInWatch(people.owner)).not.toBeNull();
+    await lookAt(deviceId, start + 3 * MIN);
+    expect(notices(sent)).toEqual([]);
+    await lookAt(deviceId, start + 12 * MIN);
+    expect(notices(sent)).toEqual(["Someone walked in."]);
+  } finally { sent.mockRestore(); setSystemTime(); }
+});
+
+test("a visitor is told only when asked, and only after two looks minutes apart (plan P66)", async () => {
+  const { deviceId } = issueDeviceToken(people.owner.id, "robot", "Reachy Mini");
+  const start = Date.now() + 120 * MIN;
+  const sent = spyOn(notifications, "trigger").mockResolvedValue();
+  try {
+    await lookAt(deviceId, start);
+    await lookAt(deviceId, start + 3 * MIN);
+    expect(notices(sent)).toEqual([]);
+    await ask("tell me when a visitor is here");
+    await lookAt(deviceId, start + 20 * MIN);
+    expect(notices(sent)).toEqual([]);
+    await lookAt(deviceId, start + 23 * MIN);
+    expect(notices(sent)).toEqual(["Someone I do not recognize is here."]);
+  } finally { sent.mockRestore(); setSystemTime(); }
+});
+
+test("dozing is told only when asked, after two dozing looks minutes apart, until stopped (plan P66)", async () => {
+  __setDozeJudgeForTests(async (caption) => caption.includes("asleep"));
+  const { deviceId } = issueDeviceToken(people.owner.id, "robot", "Reachy Mini");
+  const start = Date.now() + 240 * MIN;
+  const asleep = "A person asleep on a couch.";
+  const sent = spyOn(notifications, "trigger").mockResolvedValue();
+  try {
+    await ask("tell me when someone dozes off");
+    const [rule] = listCameraAlertRules();
+    await lookAt(deviceId, start, asleep);
+    expect(notices(sent)).toEqual([]);
+    await lookAt(deviceId, start + 1 * MIN, "A person reading.");
+    await lookAt(deviceId, start + 3 * MIN, asleep);
+    expect(notices(sent)).toEqual([]);
+    await lookAt(deviceId, start + 6 * MIN, asleep);
+    expect(notices(sent)).toEqual(["Someone seems to be dozing."]);
+    expect(removeWalkInWatch(people.owner, rule!.id)).toBe(true);
+    expect(listCameraAlertRules()).toEqual([]);
+  } finally { sent.mockRestore(); setSystemTime(); __setDozeJudgeForTests(null); }
 });

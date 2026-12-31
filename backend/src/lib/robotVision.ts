@@ -816,13 +816,15 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   };
   if (look) labelSharedLook(input.deviceId, look.objects.map((o) => ({ label: o.label, count: o.count })), input.now ?? Date.now());
   if (faces) void import("@/lib/perception/greetOnArrival").then(({ greetArrivals, greetStrangers }) => { greetArrivals(input.deviceId, faces!.names, now); greetStrangers(input.deviceId, faces!.unknown, now); }).catch(() => undefined);
-  if (faces) void import("@/lib/perception/walkInWatch").then(({ noteRobotFaces }) => noteRobotFaces(input.deviceId, faces!.names.length + faces!.unknown, now)).catch(() => undefined);
+  if (faces) void import("@/lib/perception/walkInWatch").then(({ noteRobotFaces }) => noteRobotFaces(input.deviceId, faces!.names, faces!.unknown, now)).catch(() => undefined);
   if (now >= (forgottenAt.get(input.deviceId) ?? 0)) {
     scenes.set(input.deviceId, result);
     if (caption) noteHistory(input.deviceId, caption, now);
     // PERCEPT-34: while a task runs on this device, each newly described scene is judged. Only with a live task, so no model call
     // otherwise. Fire and forget; errors are swallowed.
     if (caption && activeTask(input.deviceId, now)) void onScene(input.deviceId, caption, now).catch(() => undefined);
+    // A spoken "tell me when someone dozes off" watch reads new descriptions; with no such watch this does nothing.
+    if (caption) void import("@/lib/perception/walkInWatch").then(({ noteRobotCaption }) => noteRobotCaption(input.deviceId, caption, now)).catch(() => undefined);
     // PERCEPT-47: the frame itself goes through the action window while a task runs; a call with no task only empties it.
     void onTaskFrame(input.deviceId, input.bytes, now).catch(() => undefined);
     // A focus task reads this fresh Look only, never labels carried over from earlier pictures.

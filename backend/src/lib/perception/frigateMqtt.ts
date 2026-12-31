@@ -19,12 +19,18 @@ import { inArray } from "drizzle-orm";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { createFrigateSession, type FrigateSessionDeps } from "@/lib/perception/frigateSession";
 import { __recordWhereSighting } from "@/lib/whereIs";
+import { seenLately } from "@/lib/perception/recentlySeen";
 
 // In-memory cooldown is intentionally reset on restart; losing it is acceptable.
 const alertCooldowns = new Map<string, AlertState>();
 export async function deliverRecognitionToCameraAlerts(result: RecognitionResult, eventId: string, only?: (rule: ReturnType<typeof listCameraAlertRules>[number]) => boolean): Promise<void> {
   const now = new Date();
+  // A camera that recognized only people seen in the last few minutes is not reporting a walk-in. A robot's own notices (`only`) are already filtered.
+  const known = only ? [] : (result.people ?? []).map((person) => person.known?.person_id).filter((id): id is string => !!id);
+  const fresh = known.filter((id) => !seenLately(id, now.getTime()));
+  const residentsBack = known.length > 0 && known.length === result.people!.length && fresh.length === 0;
   for (const rule of listCameraAlertRules().filter((one) => only?.(one) ?? true)) {
+    if (residentsBack && rule.id.startsWith("alert-rule-walk-in-")) continue;
     const ctx = { localTime: { day: now.getDay(), hhmm: now.toTimeString().slice(0, 5) }, homeMode: "home" as const, cameraZones: (result as any).zones ?? [], eventId, camera: result.source_id };
     const state = alertCooldowns.get(rule.id) ?? {};
     const verdict = evaluate(rule, result, state, now.getTime(), ctx);

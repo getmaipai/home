@@ -26,7 +26,7 @@ import { ruleSentence } from "@/lib/ruleSentence";
 import { parsePlainRule } from "@/lib/plainRuleDecision";
 import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { addPersonalWatch, listPersonalWatches, removePersonalWatch } from "@/lib/personalWatches";
-import { isWalkInSentence, parseWatchSentence } from "@/lib/parseWatchSentence";
+import { cameraWatchKind, parseWatchSentence } from "@/lib/parseWatchSentence";
 import { addWalkInWatch, mayWatchWalkIns, removeWalkInWatch } from "@/lib/perception/walkInWatch";
 import { watchFields, type WatchFields } from "@/lib/watchDraft";
 import { addNote, checkNoteDraft, noteCard, NOTE_KINDS } from "@/lib/noteStore";
@@ -75,13 +75,15 @@ function trackerDraftOf(args: AssistantArgs): TrackerCreate {
   return { title: args.title, columns: args.columns, starter: args.starter, ...(args.scope === "person" || args.scope === "household" ? { scope: args.scope } : {}), source: "chat" };
 }
 
+const CAMERA_WATCH_WORDS = { walk_in: "someone walks in, from your cameras and robots", visitor: "a robot keeps seeing someone it does not recognize", doze: "a robot sees someone dozing" };
+
 export function assistantToolSpec(): ToolSpec {
   return {
     id: ASSISTANT_TOOL_ID,
     description:
       "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; household adults when the person says it is for the family, so every adult can see and answer it, or family when the children may read it too; errand_answer id with choice or free-text answer), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
       "changing or holding one of your scheduled messages (schedule_list shows them; schedule_update with id or match, a part of its words, and message, time, days or paused true or false; or task_update, task_pause by id), " +
-      "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch, or being told when someone walks in, from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
+      "a price watch (watch_add url below; watch_confirm id), or a personal mail/calendar watch, or being told when someone walks in, a visitor is here or someone dozes off, from the person's exact request (watch_words text; then personal_watch_confirm id), listed by status and stopped with personal_watch_stop id; " +
       "a mail or calendar watch with its own title, sentence and schedule (watch_create title, what_to_check, source mail or calendar, about, from, every_hours 1 to 24, daily_cap; say the draft in your answer first; Home asks the person before it saves); " +
       "a small table the household keeps, like a chore chart or a habit tracker (tracker_list shows them with ids and columns; tracker_create title, columns as name and kind text, number, check, date or person, scope household or person, or starter chore_chart or habit_tracker; tracker_add_row id or title with values keyed by column name; tracker_tick id or title with values naming the row, such as the chore, and done false to untick, no question needed; say the plan in your answer first, Home asks the person before it saves); " +
       "a note, a journal entry or a log line the person says in one sentence, like note that the boiler was serviced, add to my journal, or log: ran 5 km (note_add kind note, journal or log, and text: their words, short and in first person for a journal; say the words in your answer first, Home asks the person before it saves; they go to the person's own Notes, Journal or Log on the Trackers page, with today's date), " +
@@ -165,7 +167,8 @@ function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
     return price === undefined ? null : `Home read ${row.currency ?? ""} ${price} for ${name}. Is that the right price to watch (tell you at ${row.below} or less)?`;
   }
   if (args.action === "watch_words") {
-    if (isWalkInSentence(args.text ?? "")) return mayWatchWalkIns(actor) ? "Tell you when someone walks in, from your cameras and robots? You get at most one notice every 10 minutes, with no names." : null;
+    const camera = cameraWatchKind(args.text ?? "");
+    if (camera) return mayWatchWalkIns(actor) ? `Tell you when ${CAMERA_WATCH_WORDS[camera]}? You get at most one notice every 10 minutes, with no names.` : null;
     const parsed = parseWatchSentence(args.text ?? "");
     return parsed ? `Start a personal ${parsed.source} watch for "${parsed.about}"${parsed.from ? ` from ${parsed.from}` : ""}? It will check during the day and notify only you.` : null;
   }
@@ -335,9 +338,10 @@ async function perform(actor: PersonRow, args: AssistantArgs, companionId: strin
     case "watch_confirm": return (await confirmWatch(actor.id, args.id ?? "")) ? "Watching that price now." : fail("that watch has nothing to confirm");
     case "watch_stop": return removeWatch(actor.id, args.id ?? "") ? "Stopped watching that price." : fail("there is no price watch like that");
     case "watch_words": {
-      if (isWalkInSentence(args.text ?? "")) {
-        const id = addWalkInWatch(actor);
-        return id ? `Saved watch ${id}: I will tell you when someone walks in. Ask me to stop that watch any time (personal_watch_stop).` : fail("only an adult owner or admin can ask to be told when someone walks in");
+      const camera = cameraWatchKind(args.text ?? "");
+      if (camera) {
+        const id = addWalkInWatch(actor, camera);
+        return id ? `Saved watch ${id}: I will tell you when ${CAMERA_WATCH_WORDS[camera]}. Ask me to stop that watch any time (personal_watch_stop).` : fail("only an adult owner or admin can ask to be told what a camera sees");
       }
       const parsed = parseWatchSentence(args.text ?? "");
       if (!parsed) return fail("I could not understand that watch request");
