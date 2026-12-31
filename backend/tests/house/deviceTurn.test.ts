@@ -130,7 +130,7 @@ describe("which bot a turn belongs to", () => {
     ...over,
   });
   test("a robot turn gets that robot's lists", () => {
-    expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-reachy" }, deps())).toEqual({ kind: "robot", ownerId: "person-oliver", assignedBand: "adult", see: "entity:camera.driveway", control: "area:kitchen" });
+    expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-reachy" }, deps())).toEqual({ kind: "robot", id: "device-reachy", ownerId: "person-oliver", assignedBand: "adult", see: "entity:camera.driveway", control: "area:kitchen" });
   });
   test("no robot, no lists", () => {
     expect(houseDeviceForTurn({ surface: "chat", deviceId: "device-reachy" }, deps())).toBeNull();
@@ -143,7 +143,7 @@ describe("which bot a turn belongs to", () => {
     expect(houseBotForTurn({ surface: "robot", deviceId: "device-reachy" }, deps())?.control).toBe("area:kitchen");
   });
   test("an unset list is empty and the owner's band is carried", () => {
-    expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-reachy" }, deps({ setting: () => undefined, ownerBand: () => "child" }))).toEqual({ kind: "robot", ownerId: "person-oliver", assignedBand: "child", see: "", control: "" });
+    expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-reachy" }, deps({ setting: () => undefined, ownerBand: () => "child" }))).toEqual({ kind: "robot", id: "device-reachy", ownerId: "person-oliver", assignedBand: "child", see: "", control: "" });
   });
 });
 

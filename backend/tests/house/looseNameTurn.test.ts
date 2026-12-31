@@ -1,0 +1,123 @@
+// SHB-08 part 2: loose names on a bot, through the real tool runner. "Turn off the ceiling light": when Home cannot place the
+// name itself, Home Assistant's match-only call names the device, the bot's room breaks a tie, and one question is asked otherwise.
+import { describe, expect, test } from "bun:test";
+import { houseToolSpec, runHouseTool, type HouseToolDeps } from "../../src/lib/house/tool.js";
+import type { HouseDevice } from "../../src/lib/house/deviceAccess.js";
+import type { HouseEntity } from "../../src/lib/house/registry.js";
+import type { HouseActor } from "../../src/lib/house/access.js";
+
+const light = (id: string, area: string, name: string): HouseEntity => ({ id, area, kind: "light", sensitive: null, name, state: "on", deviceClass: null, rgb: null, brightness: null, sceneMembers: null });
+const officeMain = light("light.office_main", "office", "Main");
+const kitchenMain = light("light.kitchen_main", "kitchen", "Main");
+const officeDesk = light("light.office_desk", "office", "Desk");
+const areas = [{ id: "office", name: "Office" }, { id: "kitchen", name: "Kitchen" }];
+const nobody: HouseActor = { role: "unknown", band: "child", id: null };
+const bot: HouseDevice = { kind: "robot", assignedBand: "adult", ownerId: "person-oliver", see: "", control: "area:office,area:kitchen" };
+
+function setup(matched: string[] | null, room: string | null = null, entities: HouseEntity[] = [officeMain, kitchenMain, officeDesk]) {
+  const performed: string[] = []; const sentences: string[] = []; const rooms: string[] = [];
+  let current = room;
+  const deps: HouseToolDeps = {
+    loadRegistry: async () => ({ ok: true, areas, entities }), permissionsOf: () => [], brakeMode: () => "do",
+    perform: async (entity) => { performed.push(entity.id); return { ok: true, before: { state: "on", brightness: null, rgb: null, percentage: null, temperature: null }, after: { state: "off", brightness: null, rgb: null, percentage: null, temperature: null }, undo: { name: "turn_on" } }; },
+    audit: () => undefined, undo: () => ({ id: "undo-1", expiresAt: new Date().toISOString() }),
+    parseSentence: async (sentence) => { sentences.push(sentence); return matched === null ? { ok: false } : { ok: true, intent: "HassTurnOff", matched }; },
+    botRoom: { get: () => current, set: (name) => { current = name; rooms.push(name); } },
+  };
+  const say = (args: Record<string, unknown>) => runHouseTool({ actor: nobody, band: "child", args, callId: "call-loose", deps, device: bot });
+  return { say, performed, sentences, rooms };
+}
+const text = (out: unknown): string => JSON.stringify(out);
+
+describe("a loose name on a bot", () => {
+  test("a name Home places itself never asks Home Assistant", async () => {
+    const x = setup([]);
+    await x.say({ action: "turn_off", targets: [{ name: "Desk" }] });
+    expect(x.performed).toEqual([officeDesk.id]);
+    expect(x.sentences).toEqual([]);
+  });
+  test("a name Home cannot place is matched by Home Assistant, and the device is switched", async () => {
+    const x = setup([officeDesk.id], "Office");
+    await x.say({ action: "turn_off", targets: [{ name: "reading lamp thing" }] });
+    expect(x.sentences).toEqual(["turn off the reading lamp thing in the Office"]);
+    expect(x.performed).toEqual([officeDesk.id]);
+  });
+  test("the same name in two rooms goes to the bot's own room", async () => {
+    const x = setup([officeMain.id, kitchenMain.id], "Office");
+    await x.say({ action: "turn_off", targets: [{ name: "Main" }] });
+    expect(x.performed).toEqual([officeMain.id]);
+  });
+  test("the same name in two rooms with no known room asks which room, and acts on nothing", async () => {
+    const x = setup([officeMain.id, kitchenMain.id]);
+    const out = await x.say({ action: "turn_off", targets: [{ name: "Main" }] });
+    expect(text(out)).toContain("Which room am I in?");
+    expect(x.performed).toEqual([]);
+    expect(x.sentences).toEqual(["turn off the Main"]);
+  });
+  test("the answer to that question is stored once, by the room's own name", async () => {
+    const x = setup([officeMain.id, kitchenMain.id]);
+    const out = await x.say({ action: "set_room", targets: [{ area: "the office" }] });
+    expect(x.rooms).toEqual(["Office"]);
+    expect(text(out)).toContain("Office");
+    await x.say({ action: "turn_off", targets: [{ name: "Main" }] });
+    expect(x.performed).toEqual([officeMain.id]);
+  });
+  test("a room nobody has is not stored", async () => {
+    const x = setup([]);
+    const out = await x.say({ action: "set_room", targets: [{ area: "the moon" }] });
+    expect(x.rooms).toEqual([]);
+    expect(text(out)).toContain("I do not know a room by that name");
+  });
+  test("no match asks one clarifying question; a match the bot was not given counts as no match", async () => {
+    const none = setup([], "Office");
+    expect(text(await none.say({ action: "turn_off", targets: [{ name: "disco ball" }] }))).toContain("I did not find a disco ball in the Office. Which ball do you mean?");
+    const outside = setup(["light.garage_main"], "Office");
+    expect(text(await outside.say({ action: "turn_off", targets: [{ name: "disco ball" }] }))).toContain("I did not find a disco ball in the Office.");
+    expect([...none.performed, ...outside.performed]).toEqual([]);
+  });
+  test("Home Assistant not answering leaves the plain not-found answer", async () => {
+    const x = setup(null, "Office");
+    const out = await x.say({ action: "turn_off", targets: [{ name: "disco ball" }] });
+    expect(text(out)).toContain("could not find");
+    expect(x.performed).toEqual([]);
+  });
+  test("off a bot nothing changes: no match call and no room action", async () => {
+    const x = setup([officeDesk.id]);
+    const deps = { loadRegistry: async () => ({ ok: true as const, areas, entities: [officeDesk] }), permissionsOf: () => [], brakeMode: () => "do" as const, parseSentence: async (s: string) => { x.sentences.push(s); return { ok: false as const }; } } as HouseToolDeps;
+    const owner = { id: "person-oliver", role: "owner", band: "adult" } as HouseActor;
+    await runHouseTool({ actor: owner, band: "adult", args: { action: "turn_off", targets: [{ name: "disco ball" }] }, callId: "c1", deps });
+    const out = await runHouseTool({ actor: owner, band: "adult", args: { action: "set_room", targets: [{ area: "office" }] }, callId: "c2", deps });
+    expect(x.sentences).toEqual([]);
+    expect(out.status).not.toBe("succeeded");
+  });
+});
+
+describe("what the model is told on a bot", () => {
+  test("a bot gets the room action and no schedules or server actions; a person does not get the room action", () => {
+    const onBot = houseToolSpec({ visible: [officeDesk], areas, actor: { id: "person-oliver", role: "owner", band: "adult" }, bot: true });
+    const actions = (onBot.args as { properties: { action: { enum: string[] } } }).properties.action.enum;
+    expect(actions).toContain("set_room");
+    expect(actions.some((action) => action.startsWith("restart_") || action === "reboot_host" || action === "schedule")).toBe(false);
+    expect(onBot.description).toContain("set_room");
+    const person = houseToolSpec({ visible: [officeDesk], areas, actor: { id: "person-oliver", role: "owner", band: "adult" } });
+    expect((person.args as { properties: { action: { enum: string[] } } }).properties.action.enum).not.toContain("set_room");
+  });
+});
+
+describe("the bot's room is kept on its own device row", () => {
+  test("stored once and read back", async () => {
+    const { db } = await import("@/db");
+    const { devices, people } = await import("@/db/schema");
+    const { botRoomFor } = await import("../../src/lib/house/deviceTurn.js");
+    const { resetDb } = await import("../reset-db");
+    const stamp = new Date().toISOString();
+    db.insert(people).values({ id: "person-oliver", displayName: "Oliver", role: "owner", avatarSeed: "x", source: "test", createdAt: stamp, updatedAt: stamp, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+    db.insert(devices).values({ id: "device-rivet", kind: "robot", name: "Rivet", area: null, capabilities: "[]", personId: "person-oliver", offlineScope: "[]", watermarks: "{}", lastSeenAt: stamp, offlineNotifiedAt: null, createdAt: stamp, updatedAt: stamp, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+    const room = botRoomFor("device-rivet");
+    expect(room.get()).toBeNull();
+    room.set("Office");
+    expect(botRoomFor("device-rivet").get()).toBe("Office");
+    expect(botRoomFor(undefined).get()).toBeNull();
+    resetDb();
+  });
+});

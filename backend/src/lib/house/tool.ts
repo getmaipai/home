@@ -18,6 +18,9 @@ import { loadHouseRegistries } from "./cache";
 import type { HouseArea, HouseEntity, HouseKind } from "./registry";
 import { canRestartServer, houseAccess, visibleEntities, type EffectivePermission, type HouseActor, type HouseBand } from "./access";
 import type { HouseDevice } from "./deviceAccess";
+import { matchRoom, pickLooseTargets } from "./looseName";
+import { parseSentenceWithHomeAssistant, type ParseResult } from "./haParse";
+import { botRoomFor } from "./deviceTurn";
 import { houseServiceCall, performHouseAction, readHouseState, performHouseServerAction, supportedActions, type HouseActionInput, type HouseActionName, type HouseActionResult, type HouseAddon, type HouseServerAction } from "./act";
 import { clearHouseRegistry } from "./cache";
 import { fetchEntityHistory, type HouseHistoryResult } from "./history";
@@ -30,7 +33,7 @@ export { HOUSE_TOOL_ID } from "./ids";
 const kinds = ["light", "switch", "scene", "cover", "lock", "fan", "climate", "media_player"] as const;
 /** Audit rows take the action name only from this closed list; anything else the model typed is just "invalid". */
 export function safeHouseAction(value: unknown): string { return typeof value === "string" && (HOUSE_ACTIONS as readonly string[]).includes(value) ? value : "invalid"; }
-export const HOUSE_ACTIONS = ["find", "history", "turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "open", "close", "lock", "unlock", "activate", "set_temperature", "restart_core", "restart_addon", "reboot_host", ...SCHEDULE_ACTIONS] as const;
+export const HOUSE_ACTIONS = ["find", "history", "turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "open", "close", "lock", "unlock", "activate", "set_temperature", "restart_core", "restart_addon", "reboot_host", "set_room", ...SCHEDULE_ACTIONS] as const;
 /** Small models often send `target` (one object, or a JSON string of it) or put area, name and kind at the top level instead of a
  * `targets` list, or say "lights" for kind. This reshapes the MODEL'S OWN ARGUMENTS into the one shape; it never reads the person's words. */
 export function normalizeHouseArgs(raw: unknown): unknown {
@@ -85,6 +88,10 @@ const argsShape = z.object({
 const argsSchema = z.preprocess(normalizeHouseArgs, argsShape);
 type HouseArgs = z.infer<typeof argsShape>;
 export type HouseToolDeps = {
+  /** SHB-08: Home Assistant's match-only call for a name Home could not place. Never acts. */
+  parseSentence?: (sentence: string) => Promise<ParseResult>;
+  /** SHB-08: the room this bot was told it is in (the room's own name), read and stored once. */
+  botRoom?: { get: () => string | null; set: (name: string) => void };
   loadRegistry?: () => Promise<{ ok: true; areas: HouseArea[]; entities: HouseEntity[] } | { ok: false; kind: "unreachable" | "refused" | "timeout" }>;
   permissionsOf?: (personId: string) => EffectivePermission[];
   perform?: (entity: HouseEntity, action: HouseActionInput) => Promise<HouseActionResult>;
@@ -136,22 +143,24 @@ async function availableAddons(deps: HouseToolDeps): Promise<HouseAddon[]> {
   } catch { return []; }
 }
 
-export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[]; actor?: HouseActor; addons?: HouseAddon[] }): ToolSpec {
+export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[]; actor?: HouseActor; addons?: HouseAddon[]; /** SHB-08: the turn is on a bot that holds its own lists. */ bot?: boolean }): ToolSpec {
   const areaIds = new Set(ctx.visible.flatMap((entity) => entity.area ? [entity.area] : []));
   const areaNames = [...new Set(ctx.areas.filter((area) => areaIds.has(area.id)).map((area) => area.name))].sort((a, b) => a.localeCompare(b)).slice(0, 40);
-  const owner = canRestartServer(ctx.actor);
-  const schedules = canUseSchedules(ctx.actor);
-  const actions = HOUSE_ACTIONS.filter((action) => (owner || (!action.startsWith("restart_") && action !== "reboot_host")) && (schedules || !isScheduleAction(action)));
+  // On a bot the speaker's role adds nothing: no server actions and no schedules, and the bot may be told its room.
+  const owner = !ctx.bot && canRestartServer(ctx.actor);
+  const schedules = !ctx.bot && canUseSchedules(ctx.actor);
+  const actions = HOUSE_ACTIONS.filter((action) => (ctx.bot || action !== "set_room") && (owner || (!action.startsWith("restart_") && action !== "reboot_host")) && (schedules || !isScheduleAction(action)));
   // Rule 1: the argument exists only when this speaker can see more than one instance; with one it is implied.
   const instances = visibleInstances(ctx.visible);
   return {
     id: HOUSE_TOOL_ID,
     description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. Use action find with an area to see what is there, and action history with a device name to ask when it was last opened, on or unlocked."
+      + (ctx.bot ? " If you asked which room you are in and the person answered, call action set_room with targets [{area: the room they said}]. When a call comes back with a question, ask the person that question in the same words." : "")
       + (schedules ? " For a device or scene at a later time or on a repeat use action schedule with do (turn_on, turn_off, set_brightness or activate) and when ({time:\"HH:MM\", days:[1..7]} or {once_at:ISO time}); list_schedules shows the speaker's own; cancel_schedule takes targets. Reminders and timers use remind and timer." : ""),
     args: { type: "object", required: schedules ? ["action"] : ["action", "targets"], properties: {
       ...(schedules ? { do: { type: "string", enum: [...SCHEDULE_DO] }, when: { type: "object", properties: { time: { type: "string" }, days: { type: "array", items: { type: "integer", minimum: 1, maximum: 7 } }, once_at: { type: "string" } }, additionalProperties: false } } : {}),
       action: { type: "string", enum: actions },
-      targets: { type: "array", maxItems: 25, items: { type: "object", properties: { area: { type: "string", ...(areaNames.length ? { enum: areaNames } : {}) }, name: { type: "string" }, kind: { type: "string", enum: kinds } }, additionalProperties: false } },
+      targets: { type: "array", maxItems: 25, items: { type: "object", properties: { area: { type: "string", ...(areaNames.length && !ctx.bot ? { enum: areaNames } : {}) }, name: { type: "string" }, kind: { type: "string", enum: kinds } }, additionalProperties: false } },
       ...(instances.length > 1 ? { instance: { type: "string", enum: instances.map((item) => item.instance), description: `Which home: ${instances.map((item) => `${item.instance} is ${item.label}`).join("; ")}. Leave out to search all of them.` } } : {}),
       value: { type: "number" }, rgb: { type: "array", minItems: 3, maxItems: 3, items: { type: "integer", minimum: 0, maximum: 255 } },
       ...(owner ? { addon: { type: "string", enum: (ctx.addons ?? []).map((addon) => addon.id) } } : {}),
@@ -205,6 +214,8 @@ export function planHouseCall({ actor, band, args, tainted = false, approved = f
   if (!device && (!houseActor.id || houseActor.role === "unknown" || isGuestRole(houseActor.role))) return { kind: "refuse", reason: "unknown_speaker", text: "Home controls are not available for this speaker.", count: 0, rejected: true };
   if (device && (isScheduleAction(input.action) || input.action.startsWith("restart_") || input.action === "reboot_host")) return { kind: "refuse", reason: "device_not_allowed", text: "That is not something I can do from here. Use the MaiPai app.", count: 0 };
   if (mode === "never") return { kind: "refuse", reason: "mode_never", text: "Home controls are turned off for this household.", count: 0, rejected: true };
+  // SHB-08: telling a bot its room changes nothing in the house; the tool runner stores it. Off a bot there is no such action.
+  if (input.action === "set_room") return device ? { kind: "run", input, actor: houseActor, permissions, registry, matches: [], action: { name: "find" as HouseActionName }, mode, count: 0 } : { kind: "refuse", reason: "unsupported", text: "That is not available here.", count: 0 };
   const allVisible = visibleHouseEntities({ actor: houseActor, permissions, entities: registry.entities, ...(device ? { device } : {}) });
   // An instance argument narrows to that instance; one the speaker cannot see reads as nothing found there.
   const visible = input.instance === undefined ? allVisible : allVisible.filter((entity) => (entity.instance ?? "default") === input.instance);
@@ -338,7 +349,34 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
   if (serverKind === "restart_addon" && !(await availableAddons(deps)).some((addon) => addon.id === args.addon)) return fail(callId, recorded, "Choose a Home Assistant add-on from the available list.", "failed", false, "bad_arguments");
   const permissions = (deps.permissionsOf ?? effectivePermissions)(personId);
   const mode = brakeModeOf((deps.brakeMode ?? (() => getHouseholdSettingValue("tools.house.mode")))());
-  const plan = planHouseCall({ actor, band: bandIn, args, tainted, registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
+  const planFor = (callArgs: Record<string, unknown>) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
+  let plan = planFor(args);
+  if (device) {
+    // SHB-08 (docs/design/smart-home-bots-and-cameras-2026-12-31.md, "Loose names"). The sentence is built from the tool's own arguments,
+    // goes only to the household's Home Assistant, and is never logged or recorded.
+    const room = deps.botRoom ?? botRoomFor(device.id);
+    const targets = Array.isArray(args.targets) ? args.targets as Array<{ area?: unknown; name?: unknown }> : [];
+    if (args.action === "set_room") {
+      const said = targets.map((target) => (typeof target.area === "string" ? target.area : typeof target.name === "string" ? target.name : "")).find((value) => value.trim()) ?? "";
+      const found = matchRoom(said, registry.areas);
+      if (!found) return fail(callId, { action: "set_room" }, `I do not know a room by that name. The rooms I know are ${registry.areas.map((area) => area.name).slice(0, 12).join(", ")}.`, "failed", false, "found_nothing");
+      room.set(found.name);
+      return reply(callId, { action: "set_room" }, `Okay, I am in the ${found.name}.`);
+    }
+    const name = targets.length === 1 && typeof targets[0]!.name === "string" ? targets[0]!.name.trim() : "";
+    if (name && plan.kind === "refuse" && (plan.reason === "missing" || plan.reason === "ambiguous")) {
+      const here = matchRoom(room.get() ?? "", registry.areas);
+      const verb = String(args.action).replaceAll("_", " ");
+      const parsed: ParseResult = await (deps.parseSentence ?? parseSentenceWithHomeAssistant)(`${verb} the ${name}${here ? ` in the ${here.name}` : ""}`).catch(() => ({ ok: false as const }));
+      if (parsed.ok) {
+        const usable = visibleHouseEntities({ actor: canonicalActor(actor, bandIn), permissions, entities: registry.entities, device }).filter((entity) => houseAccess({ actor: canonicalActor(actor, bandIn), permissions, entity, level: "control", device }).allowed);
+        const pick = pickLooseTargets({ matched: parsed.matched, usable, botArea: here?.id ?? null, lookedFor: name, areas: registry.areas });
+        if (pick.kind !== "match") return fail(callId, recorded, pick.say, "failed", false, "found_nothing");
+        const areaNameOf = (entity: HouseEntity) => registry.areas.find((area) => area.id === entity.area && (area.instance ?? "default") === (entity.instance ?? "default"))?.name;
+        plan = planFor({ ...args, targets: pick.entities.map((entity) => ({ name: entity.name, ...(areaNameOf(entity) ? { area: areaNameOf(entity) } : {}) })) });
+      }
+    }
+  }
   // A malformed call is a tool error, not an answer, so the reply cannot claim it worked.
   if (plan.kind === "refuse" && ["invalid", "missing", "ambiguous", "bulk", "unsupported"].includes(plan.reason)) return fail(callId, recorded, plan.text, "failed", false, plan.reason === "missing" ? "found_nothing" : "bad_arguments");
   if (plan.kind === "refuse") return plan.rejected ? outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "rejected", via: "tool_call", args: recorded, durationMs: 0, reason: "unconfirmed", userMessage: plan.text } as Parameters<typeof outcomeOf>[0]) : reply(callId, recorded, plan.text);

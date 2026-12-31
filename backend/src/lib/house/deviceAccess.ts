@@ -3,7 +3,7 @@
 
 import type { HouseEntity } from "./registry.js";
 
-export type HouseDevice = { kind: string; assignedBand: "child" | "teen" | "adult" | "guest" | null; see: string; control: string; /** The person this bot is assigned to; audit rows for an unrecognized speaker go to them. */ ownerId?: string };
+export type HouseDevice = { kind: string; assignedBand: "child" | "teen" | "adult" | "guest" | null; see: string; control: string; /** The person this bot is assigned to; audit rows for an unrecognized speaker go to them. */ ownerId?: string; /** The device row id, for what the bot itself remembers (its room). */ id?: string };
 export type DeviceAccessResult = { allowed: boolean; confirm: boolean; reason: "device_list" | "not_listed" | "not_a_bot" | "minor_device" | "read_only" };
 
 type Target = { instance: string; kind: "entity" | "area"; id: string };

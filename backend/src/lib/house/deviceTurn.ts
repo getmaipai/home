@@ -30,7 +30,7 @@ export function houseDeviceForTurn(turn: { surface: string; deviceId?: string | 
   };
   const row = read.deviceRow(turn.deviceId);
   if (!row || row.kind !== "robot") return null;
-  return { kind: "robot", ownerId: row.personId, assignedBand: read.ownerBand(row.personId), see: listText(read.setting(turn.deviceId, "device.house.see")), control: listText(read.setting(turn.deviceId, "device.house.control")) };
+  return { kind: "robot", id: turn.deviceId, ownerId: row.personId, assignedBand: read.ownerBand(row.personId), see: listText(read.setting(turn.deviceId, "device.house.see")), control: listText(read.setting(turn.deviceId, "device.house.control")) };
 }
 
 /** The bot whose lists decide this turn, or null. A robot nobody gave a list keeps the older path: an unrecognized voice's
@@ -45,4 +45,11 @@ export function houseOfferFor(input: { bare: boolean; spoken: boolean; surfaceCl
   if (input.bare || input.houseMode === "never") return "none";
   if (input.surface === "robot") return input.device && (input.device.see.trim() !== "" || input.device.control.trim() !== "") ? "bot" : "none";
   return !input.spoken && input.surfaceClass === "written" && input.role !== "guest" ? "person" : "none";
+}
+/** SHB-08: the room a bot was told it is in. It is the device row's own area field, so every surface that names the bot's place agrees. */
+export function botRoomFor(deviceId: string | undefined): { get: () => string | null; set: (name: string) => void } {
+  return {
+    get: () => (deviceId ? db.select({ area: devices.area }).from(devices).where(eq(devices.id, deviceId)).get()?.area ?? null : null),
+    set: (name: string) => { if (deviceId) db.update(devices).set({ area: name, updatedAt: new Date().toISOString() }).where(eq(devices.id, deviceId)).run(); },
+  };
 }

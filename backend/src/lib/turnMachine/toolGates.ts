@@ -148,7 +148,7 @@ export interface TurnToolGateResult {
   codeOk: boolean;
   /** HOUSEHOLD-TOOLS-00: ids of the household service tools offered this turn. */
   householdIds: string[];
-  houseContext?: { visible: HouseEntity[]; areas: HouseArea[] };
+  houseContext?: { visible: HouseEntity[]; areas: HouseArea[]; bot?: boolean };
 }
 
 /** Calculates the conditional offers for a real turn and for its cache warm-up. */
@@ -263,7 +263,7 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   const identifyThingOk = !input.bare && safeGate(() => identifyThingAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const inspiredVoiceOk = !input.bare && !input.spoken && input.surface === "chat" && input.surfaceClass === "written" && mayUseClipVoices(input.actor);
-  let houseContext: { visible: HouseEntity[]; areas: HouseArea[] } | undefined;
+  let houseContext: { visible: HouseEntity[]; areas: HouseArea[]; bot?: boolean } | undefined;
   const registry = peekHouseRegistries();
   const houseMode = getHouseholdSettingValue("tools.house.mode");
   // SHB-02 rule 0: on a robot turn the house tool follows the bot's own lists, whoever speaks.
@@ -275,7 +275,7 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
       const band = (isChildBand(input.band) || isTeenBand(input.band) ? input.band : "adult") as HouseBand;
       const visible = visibleHouseEntities({ actor: { id: input.actor.id, role: input.actor.role as import("@/lib/house/access").HouseActor["role"], band }, permissions: effectivePermissions(input.actor.id), entities: registry.entities, device: houseOffer === "bot" ? houseDevice : null });
       houseOk = visible.length > 0;
-      if (houseOk) houseContext = { visible, areas: registry.areas };
+      if (houseOk) houseContext = { visible, areas: registry.areas, ...(houseOffer === "bot" ? { bot: true } : {}) };
     } else { warmHouseRegistries(); houseOk = false; }
   } else houseOk = false;
   const uptimeOk = safeGate(() => uptimeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
