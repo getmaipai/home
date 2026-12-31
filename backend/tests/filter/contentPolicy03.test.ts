@@ -58,6 +58,8 @@ beforeEach(() => {
   __setChildSafetyRunnerForTests(async (images) => images.map(() => SAFE));
 });
 afterEach(() => {
+  image.restore();
+  video.restore();
   __setAgeCheckRunnerForTests(async (images) => images.map(() => NONE));
   __setChildSafetyRunnerForTests(null);
   __setChildRewriteCompleterForTests(null);

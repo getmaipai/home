@@ -16,10 +16,12 @@ import { patchLoraOnStack } from "@/lib/loras/stackAdmin";
 import { app } from "@/app";
 import { household, unlock, unlockHeader } from "./fixtures/adultLock";
 import { putLora, secretLora, SECRET_STRINGS } from "./fixtures/lora";
-import { fakeLoraStack } from "./helpers/fakeLoraStack";
+import { fakeLoraStack, resetLegacyLoras } from "./helpers/fakeLoraStack";
 
 setDefaultTimeout(30_000);
-beforeEach(() => { resetDb(); __resetAdultLockForTests(); __resetThrottleForTests(); });
+// These tests assert on the whole library, so they start without the per-media fakes an earlier file in the same process left registered
+// (preload hooks run once per process, not once per file).
+beforeEach(() => { resetLegacyLoras(); resetDb(); __resetAdultLockForTests(); __resetThrottleForTests(); });
 
 const textOf = async (res: Response): Promise<string> => res.text();
 const STYLES = "/api/loras/stack";

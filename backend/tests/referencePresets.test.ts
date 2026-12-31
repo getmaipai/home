@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { TestClient } from "./client";
+import { unregisterSidecar } from "@/lib/sidecars";
+import { KIWIX_SIDECAR_ID } from "@/lib/kiwixSidecar";
 import { resetDb } from "./reset-db";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setReferenceCatalogUrlForTests, planReference, applyReference, getReferenceState, controlReferenceJob } from "@/lib/referencePresetEngine";
@@ -29,6 +31,8 @@ server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req): Response {
 afterEach(() => __setClassDirForTests("reference", null));
 afterAll(() => { server.stop(true); });
 beforeEach(() => {
+  // No Library is registered here: one left by an earlier file in the same process would make remove() run the real kiwix-manage on these fake ZIM files.
+  unregisterSidecar(KIWIX_SIDECAR_ID);
   resetDb(); bodies.clear();
   for (const book of ["vikidia_en_all", "wikipedia_en-simple_all", "wikipedia_en_all", "wiktionary_en-simple_all", "wiktionary_en_all", "wikivoyage_en_all", "wikibooks_en_all", "stackexchange"]) for (const flavor of ["nopic", "mini", "maxi"]) bodies.set(`${book}:${flavor}`, `${book} ${flavor} snapshot`);
   for (const book of ["theworldfactbook_en_all", "medlineplus.gov_en_all"]) bodies.set(`${book}:`, `${book} snapshot`);

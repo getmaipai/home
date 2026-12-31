@@ -17,7 +17,7 @@ import { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
 import { createHost, __resetSearchCacheForTests, __resetSearxngEnginesCacheForTests } from "@/lib/packageHost";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { registerSidecar } from "@/lib/sidecars";
+import { registerSidecar, unregisterSidecar } from "@/lib/sidecars";
 import { KIWIX_SIDECAR_ID } from "@/lib/kiwixSidecar";
 import { __resetReferenceCountersForTests, referenceCounters } from "@/lib/retrieval/referenceCounters";
 import { __resetReferenceReaderCachesForTests } from "@/lib/retrieval/referenceReader";
@@ -54,6 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   kiwix?.stop();
   kiwix = null;
+  unregisterSidecar(KIWIX_SIDECAR_ID); // the registry is process-wide: a later file in this shard must not see a Library that is gone
   for (const s of servers.splice(0)) s.stop(true);
   if (savedWiki === undefined) delete process.env.MAIPAI_WIKIPEDIA_BASE_URL;
   else process.env.MAIPAI_WIKIPEDIA_BASE_URL = savedWiki;

@@ -44,7 +44,7 @@ export async function encryptFile(plainPath: string, outPath: string, onChunk?: 
       createReadStream(plainPath),
       tap(onChunk),
       cipher,
-      createWriteStream(outPath, { autoClose: false, start: headerSize, mode: 0o600 }),
+      createWriteStream(outPath, { start: headerSize, mode: 0o600 }),
     );
     const tag = cipher.getAuthTag();
     const header = Buffer.concat([iv, tag]);
@@ -92,7 +92,7 @@ export async function decryptFile(inPath: string, outPath: string, onChunk?: (ch
     createReadStream(inPath, { start: AES_GCM_IV_BYTES + AES_GCM_AUTH_TAG_BYTES }),
     decipher,
     tap(onChunk),
-    createWriteStream(outPath, { autoClose: false, mode: 0o600 }),
+    createWriteStream(outPath, { mode: 0o600 }),
   ).catch((err: unknown) => {
     // Only a failed tag check means the key or the archive is wrong. A full disk or a folder that cannot be
     // written is a different problem, and saying "wrong key" would send the person the wrong way.
