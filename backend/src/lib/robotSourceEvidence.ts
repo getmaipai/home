@@ -78,7 +78,9 @@ export function makeEmptyDirections(): EmptyDirections {
       if (directionRad === undefined || !Number.isFinite(directionRad)) return;
       const entry = find(directionRad);
       if (summary.faceAtVoice) {
-        // A face and a remembered source can share one bearing. The face proves this utterance came from a person, not that the source moved.
+        // A person talking over a loudspeaker (a mixed line) does not touch the loudspeaker's mark. A clean face lifts the suspicion but keeps
+        // the place one empty look from marked again: a person can stand in front of a TV, and the TV is still there when they stop talking.
+        if (entry && summary.mixed !== true) entry.count = EMPTY_LOOKS_FOR_LOUDSPEAKER - 1;
         return;
       }
       if (!summary.noFaceAtVoice) return;
