@@ -324,6 +324,8 @@ export type DuplexDeps = {
   sleepNames?: () => string[];
   /** A robot that obeys spoken commands: the exact command a line is, with the one line to say and what its body gets. Null for every other line. */
   robotCommand?(text: string): RobotCommandOutcome | null;
+  /** True while this robot is muted: its sound is dropped before anything reads it. */
+  muted?(): boolean;
   /** A robot that can turn: "look over here" sends it the command before the reply starts. */
   turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. `overheard` is set when the line is a clip the robot kept before it was looked at. */
@@ -1252,7 +1254,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let sawFrame = false;
   /** OVERHEARD-01: a clip is fed to the transcriber like live sound, then a little silence ends its utterance. Live audio follows as usual. */
   function audio(pcm: Int16Array) {
-    if (closed) return;
+    if (closed || deps.muted?.() === true) return;
     if (deps.takeTurns?.() === true && replyActive()) return;
     if (clipSkip > 0) {
       const take = Math.min(pcm.length, clipSkip);

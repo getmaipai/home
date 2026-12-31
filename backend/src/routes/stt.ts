@@ -2,6 +2,7 @@
 // server half. Any signed-in person, no role gate - the same posture
 // /api/llm/chat and /api/tts already take: transcribing your own voice
 // isn't a privileged action.
+import { robotMuted } from "@/lib/robotQuiet";
 import { openSpokenApproval } from "@/lib/codingSpokenApproval";
 import { robotHearsTone } from "@/lib/robotDefaults";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -133,7 +134,7 @@ sttRoutes.get(
       onMessage(evt, ws) {
         if (!session && (typeof evt.data === "string" || evt.data instanceof ArrayBuffer)) {
           // Hold messages that arrive before the optional lookup settles.
-          if (evt.data instanceof ArrayBuffer && evt.data.byteLength % 4 === 0) {
+          if (evt.data instanceof ArrayBuffer && evt.data.byteLength % 4 === 0 && !(isRobot && deviceId && robotMuted(deviceId))) {
             pendingPcm.push(new Float32Array(evt.data));
           }
           return;
@@ -175,6 +176,7 @@ sttRoutes.get(
         // WSMessageReceive's type) is a browser-client shape that never
         // occurs server-side under Bun.
         if (!(evt.data instanceof ArrayBuffer)) return;
+        if (isRobot && deviceId && robotMuted(deviceId)) return;
         // A code review (2026-09-06) found this threw an uncaught
         // RangeError (verified live) for a frame whose byte length isn't
         // a multiple of 4 - a truncated or buggy-client frame silently

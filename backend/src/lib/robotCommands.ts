@@ -22,6 +22,7 @@ export const ROBOT_COMMAND_IDS = [
   "say_again",
   "be_quiet_for",
   "talk_again",
+  "mute",
 ] as const;
 export type RobotCommandId = (typeof ROBOT_COMMAND_IDS)[number];
 
@@ -63,6 +64,8 @@ export type RobotCommandContext = {
   setVolume(level: number): boolean;
   /** Stores how many minutes the robot stays quiet; 0 ends it. False when this person may not change it. */
   setQuiet?(minutes: number): boolean;
+  /** Stores the mute. There is no spoken way back: a muted robot hears nothing. */
+  mute?(): boolean;
 };
 
 const LEAD_INS = ["can you", "could you", "would you", "will you", "you can", "all right", "alright", "okay", "please", "just", "hey", "ok", "so", "um", "uh", "a little", "a bit", "little", "bit", "much"];
@@ -94,6 +97,7 @@ const RULES: { id: RobotCommandId; re: RegExp; repeat?: boolean }[] = [
   { id: "look_down", re: /^look down$/ },
   { id: "face_front", re: /^(face (the )?front|(look|face) (forward|straight|ahead|straight ahead)|come back|back to front)$/ },
   { id: "hold_still", re: /^(stop moving|hold still|stay still|be still|freeze|dont move|do not move|stay put)$/ },
+  { id: "mute", re: /^(mute( yourself)?|turn off your (mic|microphone|ears)|privacy mode( on)?)$/ },
   { id: "be_quiet", re: /^(be quiet|stop talking|stop speaking|quiet|hush|shush|silence)$/ },
 ];
 const SET_RE = new RegExp(`^(set )?${VOLUME_NOUN} (to |at )?(\\d{1,3})( percent)?$`);
@@ -209,6 +213,9 @@ export function runRobotCommand(command: ParsedRobotCommand, ctx: RobotCommandCo
     case "talk_again":
       if (!ctx.setQuiet?.(0)) return { say: "I can't change that for you. Ask an adult to change it in this robot's settings.", messages: [] };
       return { say: "Okay, I'm back.", messages: [] };
+    case "mute":
+      if (!ctx.mute?.()) return { say: "I can't mute for you. Ask an adult to turn on Muted in this robot's settings.", messages: [] };
+      return { say: "Okay, muted. Turn my microphone back on in my settings.", messages: [] };
     case "say_again":
       return { say: "Okay.", messages: [], repeatLast: true };
   }

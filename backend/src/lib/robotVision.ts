@@ -7,6 +7,7 @@
 // memory, the library, a backup, a log or a stat, never returned by any route, never shown to another person; there is no
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
+import { robotMuted } from "@/lib/robotQuiet";
 import { noteFacePassMs } from "@/lib/faceTiming";
 import type { AnswerScope } from "@/lib/answerScope";
 import { MORE_VISIBLE_LINE } from "@/lib/answerScope";
@@ -43,6 +44,7 @@ export const RECAPTION_MIN_GAP_MS = 10_000;
 export const CAPTION_STALE_MS = 30_000;
 export const MAX_FRAME_BYTES = 512 * 1024;
 export function robotVisionMode(deviceId: string): RobotVisionMode {
+  if (robotMuted(deviceId)) return "none"; // a muted robot's pictures are not taken
   const value = getDeviceSettingValue(deviceId, ROBOT_VISION_KEY);
   return value === "on_demand" || value === "none" ? value : "continual";
 }

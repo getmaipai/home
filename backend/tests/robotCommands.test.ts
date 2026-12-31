@@ -75,7 +75,7 @@ describe("running a command", () => {
     return { writes, ctx: { currentVolume: () => current, setVolume: (n: number) => { writes.push(n); return true; } } };
   };
   test("ids are the spec'd list", () => {
-    expect(ROBOT_COMMAND_IDS).toEqual(["volume_up", "volume_down", "volume_set", "turn_around", "look_at_me", "look_left", "look_right", "look_up", "look_down", "hold_still", "face_front", "be_quiet", "say_again", "be_quiet_for", "talk_again"]);
+    expect(ROBOT_COMMAND_IDS).toEqual(["volume_up", "volume_down", "volume_set", "turn_around", "look_at_me", "look_left", "look_right", "look_up", "look_down", "hold_still", "face_front", "be_quiet", "say_again", "be_quiet_for", "talk_again", "mute"]);
   });
   test("volume goes down 10 points through the setting and the robot is told the level", () => {
     const v = vol(70);

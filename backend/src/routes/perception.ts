@@ -1,5 +1,6 @@
 // RECOG-05: the doors to recognize() for robots, the app and outside agents on the home network
 // (docs/design/recognition-service-2026-12-22.md section 1). Pictures stay in memory; nothing here is stored or logged.
+import { robotMuted } from "@/lib/robotQuiet";
 import { createRoute, z } from "@hono/zod-openapi";
 import { createMiddleware } from "hono/factory";
 import { bodyLimit } from "hono/body-limit";
@@ -42,7 +43,7 @@ function callerOf(c: Context<AppEnv>): Caller | { refuse: string } {
   if (c.get("apiKey")) return isAdult(person) ? { surface: "agent", person } : { refuse: "A perception key must belong to an adult. Make the key as an adult in Settings." };
   const token = getCookie(c, "session");
   const deviceId = token ? resolveSessionDeviceId(token) : null;
-  if (deviceId && getDeviceById(deviceId)?.kind === "robot") return { surface: "robot", person, deviceId };
+  if (deviceId && getDeviceById(deviceId)?.kind === "robot") return robotMuted(deviceId) ? { refuse: "This robot is muted, so Home takes no pictures from it. Turn Muted off in the robot's settings." } : { surface: "robot", person, deviceId };
   return isAdult(person) ? { surface: "chat", person } : { refuse: "Picture recognition is for adults. Ask an adult in the household to check the picture." };
 }
 

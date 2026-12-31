@@ -75,9 +75,9 @@ import { quickReaction } from "@/lib/quickReaction";
 import { createCueEchoFilter } from "@/lib/cueEcho";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
 import { takeRobotNotice } from "@/lib/robotNotices";
-import { robotQuiet } from "@/lib/robotQuiet";
+import { robotMuted, robotQuiet } from "@/lib/robotQuiet";
 import { publishSettingsChanged } from "@/lib/deviceCommands";
-import { ROBOT_QUIET_UNTIL_KEY } from "@/settings/robotQuietKeys";
+import { ROBOT_MUTED_KEY, ROBOT_QUIET_UNTIL_KEY } from "@/settings/robotQuietKeys";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { hearIntroduction } from "@/lib/perception/nameFromSpeech";
 import { hearLine } from "@/lib/learning/fastLoop";
@@ -317,6 +317,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         return typeof value === "number" && Number.isFinite(value) ? value : 70;
       },
       setVolume: (level) => setValue(actor, `device:${deviceId}`, "robot.volume", Math.max(VOLUME_FLOOR, level)).ok,
+      mute: () => tellRobot(deviceId, ROBOT_MUTED_KEY, true),
       setQuiet: (minutes) => tellRobot(deviceId, ROBOT_QUIET_UNTIL_KEY, minutes > 0 ? new Date(Date.now() + minutes * 60_000).toISOString() : ""),
     });
   }
@@ -849,7 +850,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(searchTarget ? { searchTarget, setGeometry: (value: Geometry) => { geometry = value; if (robotDeviceId) rememberGeometry(robotDeviceId, value); } } : {}),
-    ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),
+    ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId), muted: () => robotMuted(robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }
       : {}),
