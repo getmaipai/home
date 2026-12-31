@@ -188,11 +188,13 @@ describe("duplex session", () => {
   test("an edge partial reaches the edge hook once with its words and the bearing; a plain partial and a stop word do not", async () => {
     const f = makeFakes({ transcriptScript: [[{ type: "partial", text: "what is the time" }], [{ type: "partial", text: "what is the time", edge: true }], [{ type: "partial", text: "stop", edge: true }]], sentences: ["Hi."] });
     const edges: Array<[string, number | undefined]> = [];
-    f.deps.edge = (text, directionRad) => { edges.push([text, directionRad]); };
+    const clips: number[] = [];
+    f.deps.edge = (text, directionRad, heard) => { edges.push([text, directionRad]); clips.push(heard?.clip.length ?? 0); };
     const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
     session.direction(1.5);
     for (let i = 0; i < 3; i += 1) { f.advance(0.02); session.audio(micFrame()); await settle(); }
     expect(edges).toEqual([["what is the time", 1.5]]);
+    expect(clips[0]).toBeGreaterThan(0); // the clip so far goes with the words, for the voice check
   });
 
   test("a robot is asked once for what it sees, and the samples sent during a line reach the gate with that line", async () => {

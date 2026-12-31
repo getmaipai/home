@@ -211,6 +211,12 @@ export function renderScene(scene: FusedScene, now: number, actor: PersonRow, ho
 function severityRank(value: string): number { return ({ extreme: 4, severe: 3, moderate: 2, minor: 1 } as Record<string, number>)[value.toLowerCase()] ?? 0; }
 function weatherTokenShare(lines: string[]): number { return countWeatherSceneWords(lines); }
 
+/** A held (speculative) run records nothing until the final words confirm it; an ordinary run records at once. */
+function afterConfirmed(state: Pick<TurnState, "speculation">, write: () => void): void {
+  if (!state.speculation) write();
+  else void state.speculation.confirmed.then((ok) => { if (ok) write(); });
+}
+
 /** "Reasoning is a second output" (the owner's ruling): decided once,
  * here, from the surface and the pass - "the typed chat screen is the
  * only surface that may emit it" and, on it, only a person whose pass
@@ -815,7 +821,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     );
     if (opening) {
       if (opening.thread) {
-        recordThreadOffer(state.actor.id, conversation.id, opening.thread.record_id, state.turnId);
+        const threadId = opening.thread.record_id;
+        afterConfirmed(state, () => recordThreadOffer(state.actor.id, conversation.id, threadId, state.turnId));
         // FEEL-3: the plan is a typed fact, so a greeting that carries a thread is allowed (and, unless a dial forbids it, asked) the question the thread is for.
         state.planBasis = { ...state.planBasis, threadOffered: true };
         state.plan = planFor({ ...state.planBasis, evidence: { choices: 0, sources: 0, deliverable: false } });
@@ -881,7 +888,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // HUM-MOOD-01: read the mood left by earlier talks first, then let this turn leave its own for the next one (an identified person only).
     const moodKnown = !speakerIsAnonymous(state);
     const mood = moodKnown ? moodFact(state.actor.id, now.getTime()) : null;
-    if (moodKnown) noteTurnMood(state.actor.id, state.signal, isAdultBand(state.signal.age_band), now.getTime());
+    if (moodKnown) afterConfirmed(state, () => noteTurnMood(state.actor.id, state.signal, isAdultBand(state.signal.age_band), now.getTime()));
     items.push({ id: "self-facts", text: renderSelfFactsBlock(selfFactsForTurn({ surface: state.surface, deviceId: state.deviceId, now: now.getTime(), asked: null, mood })), source: "scene", subjects: [], disclosure: "child_ok" });
   }
 

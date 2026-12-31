@@ -211,6 +211,17 @@ function isCommandInPlaceOfAnswer(text: string, actor: PersonRow): boolean {
   return false;
 }
 
+/** The judge's still-unasked question this line answers: only a bare answer shape that names nobody else, about the question in
+ *  play, on the conversation that raised it. Changes nothing but lapsed rows. */
+export function openQuestionAnsweredBy(actor: PersonRow, text: string, conversationId: string) {
+  const openPending = nextOpenQuestionInPlay(actor.id, text, { history: [], subjects: lastTurnSubjects(conversationId) });
+  if (!openPending || openPending.kind !== "who" || !openPending.subjectId) return null;
+  const about = openQuestionName(openPending);
+  const here = openPending.conversationId === conversationId || lastTurnSubjects(conversationId).some((s) => s.type === "household" && s.entity_id === openPending.subjectId);
+  if (!about || !here || !looksLikeWhoAnswer(text, about)) return null;
+  return { openPending, about };
+}
+
 /** The `who` branch of the old engine's resolvePendingAsk(), on the stored pending
  * ask, and the answer of a judge's open question that arrives before it is put.
  * Returns the reply when this turn was an answer or a cancel, or null when the
@@ -255,13 +266,10 @@ export function answerWhoTurn(input: { actor: PersonRow; text: string; conversat
     };
   }
   if (temporary) return null;
-  // A question the judge queued but has not asked yet can be answered before it is put: only a bare answer
-  // shape that names nobody else, about the question in play, on the conversation that raised it.
-  const openPending = nextOpenQuestionInPlay(actor.id, text, { history: [], subjects: lastTurnSubjects(conversationId) });
-  if (!openPending || openPending.kind !== "who" || !openPending.subjectId) return null;
-  const about = openQuestionName(openPending);
-  const here = openPending.conversationId === conversationId || lastTurnSubjects(conversationId).some((s) => s.type === "household" && s.entity_id === openPending.subjectId);
-  if (!about || !here || !looksLikeWhoAnswer(text, about)) return null;
+  // A question the judge queued but has not asked yet can be answered before it is put.
+  const found = openQuestionAnsweredBy(actor, text, conversationId);
+  if (!found) return null;
+  const { openPending, about } = found;
   const parsed = parseWhoAnswer(text, about);
   if (!parsed || parsed === "declined" || !parsed.kind) return null;
   const outcome = applyWhoAnswer(actor, { name: about, subjectId: openPending.subjectId }, parsed, turnId);

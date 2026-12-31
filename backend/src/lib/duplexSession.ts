@@ -268,6 +268,9 @@ export function yawFromBearing(rad: number): number {
   return Math.max(-60, Math.min(60, Math.round(deg * 10) / 10));
 }
 
+/** The line so far at the edge of a pause, for checking whose voice it is before the final words come. */
+export type EdgeHeard = { clip: Float32Array; evidence: unknown[]; /** Seconds since Home received each evidence sample. */ evidenceAgeS: number[] };
+
 export type DuplexDeps = {
   /** ROBOT-TRACE-01: the turn trace. `begin` returns null while tracing is off. */
   trace?: {
@@ -306,7 +309,7 @@ export type DuplexDeps = {
   synthesize(sentence: string): SpeechSource | Promise<SpeechSource>;
   now(): number;
   /** The words so far at the edge of a pause, with the bearing heard so far. Work that only costs time (never a turn, never a stored thing) may start here; the final words decide whether its result is used. */
-  edge?(text: string, directionRad?: number): void;
+  edge?(text: string, directionRad?: number, heard?: EdgeHeard): void;
   /** Primes the prompt cache while the person is still speaking. Fire and forget; never starts a reply. */
   warm?(): void;
   /** Fills the kept audio of this companion's holding lines (idle time; errors swallowed). */
@@ -1382,7 +1385,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           if (isStopWords(event.text)) stop = true;
           else if (event.edge === true && deps.edge && currentOwner() === null) { // a kept clip starts no early model run before its verdict
-            try { deps.edge(event.text, medianDirection(utteranceDirections)); } catch { /* an early start never affects the conversation */ }
+            try { deps.edge(event.text, medianDirection(utteranceDirections), { clip: clipSoFar(), evidence: [...utteranceEvidence], evidenceAgeS: utteranceEvidenceAt.map((at) => deps.now() - at) }); } catch { /* an early start never affects the conversation */ }
           }
           break;
         }

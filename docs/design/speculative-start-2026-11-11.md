@@ -192,3 +192,5 @@ and left to their next turn, which warms them again. One warm per conversation s
 ## Robot duplex call (owner-approved 2026-12-20)
 
 The robot's duplex path starts a held turn on the edge partial (0.1 s into a pause) and reuses it only when the final words match exactly. The turn runs with the robot's ordinary band and gates; a crisis, repair or hub-target turn is dropped, and nothing is released, spoken or stored until the final words match and the safety and addressed gates pass. Counts-only logs as for chat.
+
+At the edge the voice is checked on the clip heard so far. A confirmed adult speaker starts the held turn with that evidence, and it is reused only when the final check finds the same person, evidence level, basis, presence, age band and open-to-everyone state; anything else runs the turn again. A held turn writes nothing until confirmed: commands, pending asks, the owner's approval ask, thread offers and mood all wait, and none starts while a confirmation is waiting. A confirmed speaker's evidence is stored on the turn row so the memory judge can read it.

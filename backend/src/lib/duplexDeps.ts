@@ -20,7 +20,7 @@ import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeWaitAdapter } from "@/lib/learnedWait";
 import { collectFrames, framesOf, holdingAudio, makeSynthesizer, makeTranscriber, trimLeadingSilence } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
-import type { DuplexDeps, GateResult } from "@/lib/duplexSession";
+import type { DuplexDeps, EdgeHeard, GateResult } from "@/lib/duplexSession";
 import type { PersonRow } from "@/types";
 import { StreamSafetyRefusal, conversationInCrisis, type StreamOutcome } from "@/lib/turnShared";
 import { SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, SPECULATIVE_START_KEY, newSpeculationHold, noteSpeculation, wordCount, type SpeculationHold } from "@/lib/speculation";
@@ -69,6 +69,7 @@ import { beginTurnTrace, noteTurnStage, noteTurnWords } from "@/lib/robotTurnTra
 import { peopleGateOn } from "@/lib/peopleGate";
 import { isOpenPhrase, isOpenToEveryone, openToEveryone } from "@/lib/openToEveryone";
 import { homeSpeakerEvidence, lookedRecently, summarizeEvidence } from "@/lib/robotSourceEvidence";
+import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { modelDeclinesOverheard, type OverheardDecline } from "@/lib/robotOverheardDecline";
@@ -607,7 +608,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   // tokens are kept here; nothing is spoken, stored or executed until the final words match exactly and every gate has passed, because
   // reply() is only called then. A different final, a crisis, repair or hub-target turn, a failed start, or 20 s of waiting discards it.
   type TurnResult = Awaited<ReturnType<RunTurn>>;
-  type HeldRun = { text: string; speakerId: string | null; hold: SpeculationHold; controller: AbortController; chunks: string[]; done: boolean; outcome: StreamOutcome | undefined; error: unknown; wake: (() => void) | null; timer: ReturnType<typeof setTimeout>; result: Promise<TurnResult | null>; iterator: AsyncIterator<string> | null };
+  type HeldRun = { text: string; speakerId: string | null; who: Promise<Who | null>; standing: string; hold: SpeculationHold; controller: AbortController; chunks: string[]; done: boolean; outcome: StreamOutcome | undefined; error: unknown; wake: (() => void) | null; timer: ReturnType<typeof setTimeout>; result: Promise<TurnResult | null>; iterator: AsyncIterator<string> | null };
   let held: HeldRun | null = null;
   const same = (a: string, b: string): boolean => a.trim() === b.trim();
   function discardHeld(kind: "discarded" | "aborted" = "discarded"): void {
@@ -620,7 +621,24 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     void run.iterator?.return?.(undefined as never)?.catch?.(() => undefined);
     noteSpeculation(kind);
   }
-  function startHeld(text: string): void {
+  /** The speaker the edge clip proves, by the same check the final line gets; null when it proves nobody, and then the held run carries no evidence. */
+  async function edgeWho(heard: EdgeHeard): Promise<Who | null> {
+    try {
+      const voice = await computeVoiceVerdict({ person: actor, clip: heard.clip, sampleRate: DUPLEX_SAMPLE_RATE }, {
+        embed: async () => { const data = await embeddingData(heard.clip); if (!data) throw new Error("no speaker embedding"); return data; },
+      });
+      const faces = heard.evidence.length ? summarizeEvidence(heard.evidence) : undefined;
+      const who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(heard.evidence, heard.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
+      return who.speakerEvidence.level === "confirmed" ? who : null;
+    } catch { return null; } finally { embeddings.delete(heard.clip); } // the print lives only as long as the check (rule A2a)
+  }
+  /** Everything about the speaker and the room a prompt is built from: a held run is reused only when the final check gives the same. */
+  const standingOf = (who: Who | null): string => JSON.stringify([
+    who?.speakerEvidence.person ?? null, who?.speakerEvidence.level ?? "unknown", who?.speakerEvidence.basis ?? "unknown", who?.present ?? [],
+    robotDeviceId ? turnAgeBand("robot", actor, (who ?? UNKNOWN_WHO).speakerEvidence, new Date(), robotDeviceId) : null,
+    robotDeviceId ? isOpenToEveryone(robotDeviceId) : null,
+  ]);
+  function startHeld(text: string, heard?: EdgeHeard): void {
     if (getHouseholdSettingValue(SPECULATIVE_START_KEY) !== true) return;
     if (text.trim() === "" || wordCount(text) > SPECULATION_MAX_WORDS) return;
     if (held && same(held.text, text)) return;
@@ -629,13 +647,18 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (conversationId && getPendingAsk(conversationId)) return;
     const hold = newSpeculationHold();
     const controller = new AbortController();
-    const run: HeldRun = { text, speakerId: robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null, hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),
+    const checking = robotDeviceId && heard && speakerAgeBand(actor, new Date()) === "adult" ? edgeWho(heard) : null;
+    const run: HeldRun = { text, speakerId: robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null, who: checking ?? Promise.resolve(null), standing: standingOf(null), hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),
       timer: setTimeout(() => { if (held === run) discardHeld("aborted"); }, SPECULATION_HOLD_MS) };
     (run.timer as { unref?: () => void }).unref?.();
     held = run;
     noteSpeculation("started");
     run.result = (async () => {
-      const result: any = await runTurn(actor, "robot", text, { spoken: true, conversationId, signal: controller.signal, speculation: { confirmed: hold.promise }, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) });
+      // With no clip to check there is nothing to wait for, and the run starts at once.
+      const early = checking ? await checking : null;
+      if (held !== run) return null;
+      run.standing = standingOf(early);
+      const result: any = await runTurn(actor, "robot", text, { spoken: true, conversationId, signal: controller.signal, speculation: { confirmed: hold.promise }, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(early ? { speakerEvidence: early.speakerEvidence, present: early.present } : {}) });
       if (!result?.ok || result.kind !== "stream") { if (held === run) discardHeld("aborted"); return null; }
       if (conversationInCrisis(result.conversationId) || result.cueSuppressed || result.signal?.repair !== "none" || result.signal?.target === "hub") {
         noteSpeculation("refused", "crisis, repair or hub-target turn");
@@ -669,16 +692,18 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return result as TurnResult;
     })().catch(() => { if (held === run) discardHeld("aborted"); return null; });
   }
-  /** The held run's result when the final words are exactly its words; otherwise it is discarded and null comes back. */
-  async function takeHeld(text: string, offerId: string | undefined, needsEvidence = false): Promise<TurnResult | null> {
+  /** The held run's result when the final words are exactly its words and it was built for the same speaker and room; otherwise it is
+   *  discarded and null comes back. `finalWho` is the final line's confirmed speaker, or null. */
+  async function takeHeld(text: string, offerId: string | undefined, visualSeek: boolean, finalWho: Who | null): Promise<TurnResult | null> {
     const run = held;
     if (!run) return null;
     const finalSpeakerId = robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null;
-    // A speculative answer is reusable only when its prompt was built with the same confirmed
-    // speaker. In particular, an unknown early speaker cannot inherit a later identity: that
-    // would expose the speaker's memories and could run with a less restrictive age band.
-    // ONE-WIRE-02: a held run began on the edge partial, before Home had the clip to name the speaker, so it carries no evidence.
-    if (offerId !== undefined || needsEvidence || !same(run.text, text) || (robotDeviceId && run.speakerId !== finalSpeakerId)) { discardHeld(); return null; }
+    if (offerId !== undefined || visualSeek || !same(run.text, text) || (robotDeviceId && run.speakerId !== finalSpeakerId)) { discardHeld(); return null; }
+    // A speculative answer is reusable only when its prompt was built with the same speaker evidence, presence, age band and
+    // open-to-everyone state: an unknown early speaker never inherits a later identity, and a confirmed one never outlives it.
+    await run.who;
+    if (held !== run) return null;
+    if (run.standing !== standingOf(finalWho)) { discardHeld(); return null; }
     const result = await run.result;
     if (result === null || held !== run) return null;
     held = null;
@@ -740,7 +765,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         }
         await seeking;
       }
-      const heldResult = await takeHeld(text, options?.offerId, visualSeek || who?.speakerEvidence.level === "confirmed");
+      const heldResult = await takeHeld(text, options?.offerId, visualSeek, who?.speakerEvidence.level === "confirmed" ? who : null);
       const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
@@ -878,7 +903,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     ...(addressed && robotDeviceId ? { stareWoke: () => {
       if (robotLookToWake(robotDeviceId) && robotVisionMode(robotDeviceId) !== "none") addressed.woke();
     } } : {}),
-    edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
+    edge: (text: string, directionRad?: number, heard?: EdgeHeard) => { addressed?.prefetch(text, directionRad); startHeld(text, heard); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(searchTarget ? { searchTarget, isPersonSearch: (text: string) => robotDeviceId !== undefined && parsePersonSearch(text, searchablePeople(robotDeviceId)) !== null, setGeometry: (value: Geometry) => { geometry = value; if (robotDeviceId) rememberGeometry(robotDeviceId, value); } } : {}),

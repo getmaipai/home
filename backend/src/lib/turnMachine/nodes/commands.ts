@@ -26,7 +26,8 @@ import { outcomeOf } from "@/lib/turnContext";
 import { isOpenGuestTurn } from "@/lib/openToEveryone";
 import { robotMemoryOff, speakerIsAnonymous, touchesMemory } from "../speaker";
 import { usableReply } from "@/lib/composer";
-import { answerWhoTurn } from "@/lib/askNames";
+import { answerWhoTurn, openQuestionAnsweredBy } from "@/lib/askNames";
+import { speculationConfirmed } from "@/lib/speculation";
 import { classifyTurnSignal } from "@/lib/turnSignal";
 import { COMPUTED_WILDCARD_RESOLVERS, NEVER_FIRES_WILDCARDS } from "@/lib/manifestLint";
 import type { Node, NodeOutcome } from "../contract";
@@ -92,7 +93,11 @@ function remindListAction(pattern: string): "add_items" | "remove_items" | "show
   return null;
 }
 
-export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, input) => {
+export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, input, signal) => {
+  // A held (speculative) run changes nothing: every command below that writes waits here for the final words to confirm it.
+  const beforeWrite = async (): Promise<void> => {
+    if (state.speculation && !(await speculationConfirmed(state.speculation.confirmed, signal))) throw new Error("speculative turn discarded before its command ran");
+  };
   if (state.inbound) return { outcome: { ok: true }, output: { matched: false } };
   // INITIATIVE-01: the answer to a robot offer comes first; the prepared text is the reply and no model runs.
   if (state.offer) {
@@ -105,6 +110,7 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   // question answered before it is put, comes before every command, as on the old path
   // (after `safety`, before routing). The deterministic parser reads it; no model runs.
   // Not on a bare, ephemeral, continuation or crisis turn: nothing is learned there and the crisis reply stays the crisis reply.
+  if (state.speculation && !state.temporary && openQuestionAnsweredBy(state.actor, input.utterance, state.conversationId)) await beforeWrite();
   const answered = state.bare || state.ephemeral || state.continuation || state.crisis ? null : answerWhoTurn({ actor: state.actor, text: input.utterance, conversationId: state.conversationId, turnId: state.turnId, pendingWho: state.pendingWho ?? null, temporary: state.temporary });
   if (answered) {
     state.whoAnswer = true;
@@ -124,6 +130,7 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   // nothing to forget and touches nothing.
   const forget = parseForgetCommand(input.utterance);
   if (forget) {
+    await beforeWrite();
     const text = state.temporary ? "There's nothing to forget in a temporary chat." : forgetFromConversation(state.actor, state.conversationId, forget.topic, state.turnId).reply;
     const outcome = outcomeOf({ callId: `command:${FORGET_COMMAND_ID}`, packageId: FORGET_COMMAND_ID, status: "succeeded", via: "command", userMessage: text });
     return { outcome: { ok: true }, output: { matched: true, text, outcome } };
@@ -141,6 +148,7 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   // COMP-15: "talk to Nova" switches this chat's companion, answered by the engine and never by the model.
   // A guest or an unrecognized robot speaker never switches (the model answers); the others change their own default, no one else's.
   const switchTo = state.temporary || speakerIsAnonymous(state) ? null : parseCompanionSwitch(input.utterance);
+  if (switchTo) await beforeWrite();
   const switched = switchTo ? switchCompanionByName(state.actor, switchTo.name) : null;
   if (switched?.handled) {
     if (switched.persona) updateConversationCompanion(state.actor, state.conversationId, switched.persona.id);
@@ -156,6 +164,7 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
       const decision = plainRuleDecision(rules, "house.change");
       if (decision === "block" || decision === "ask") return { outcome: { ok: true }, output: { matched: false } };
     }
+    await beforeWrite();
     const result = await runCommand(custom);
     const outcome = outcomeOf({
       callId: `command:${custom.id}`,
@@ -275,6 +284,7 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
         const outcome = outcomeOf({ callId: `pattern:${id}`, packageId: id, status: "failed", via: "pattern", args, errorCode: "unknown_speaker", userMessage: ALARM_UNKNOWN_SPEAKER });
         return { outcome: { ok: true }, output: { matched: true, text: ALARM_UNKNOWN_SPEAKER, outcome } };
       }
+      await beforeWrite();
       const result = await runPlugin(id, state.actor, args, { id: state.turnId, conversationId: state.conversationId });
       // An alarm that could not be set answers in the alarm's own fixed words, so the model never explains or invents what happened.
       if (alarmAction && !result.ok) {
