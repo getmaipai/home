@@ -67,7 +67,8 @@ import { peopleGateOn } from "@/lib/peopleGate";
 import { homeSpeakerEvidence, lookedRecently, summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
-import type { AddressedJudge } from "@/lib/robotAddressed";
+import { modelDeclinesOverheard, type OverheardDecline } from "@/lib/robotOverheardDecline";
+import { nameUse, type AddressedJudge } from "@/lib/robotAddressed";
 import { QUICK_REACTION_KEY } from "@/settings/robotQuickReactionKeys";
 import { quickReaction } from "@/lib/quickReaction";
 import { createCueEchoFilter } from "@/lib/cueEcho";
@@ -177,7 +178,7 @@ export function partnerNameFor(actor: PersonRow): string {
   return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
 }
 
-export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"]; find?: RecognizeDeps["find"] } = {}): DuplexDeps {
+export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook: the reply model's second look at an overheard line. */ decline?: OverheardDecline; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"]; find?: RecognizeDeps["find"] } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
   let geometry: Geometry | undefined;
@@ -525,6 +526,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         const content = await automaticTvDirectionDropForTurn({ ...tvArgs, readOnly: true, ...(verdict.verdict === "answer" ? {} : { noContentJudge: true }) });
         if (content.drop) return "drop";
         if (verdict.verdict === "answer") learnLater = content.apply;
+      }
+      // The reply model may decline a line that does not call the robot by name. Nothing is committed, said or kept when it does.
+      if (verdict.verdict === "answer" && nameUse(input.text, robotNames()) !== "address" && !carriesCrisisSignal(evaluateSafety(input.text, speakerAgeBand(actor, new Date())))) {
+        const declined = await (opts.decline ?? modelDeclinesOverheard)({ text: input.text, names: robotNames() }).catch(() => false);
+        if (declined) return "drop";
       }
       const final = verdict.commit ? verdict.commit() : verdict;
       if (final.verdict !== "ignore") learnLater?.();
