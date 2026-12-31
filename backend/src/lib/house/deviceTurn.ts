@@ -33,6 +33,13 @@ export function houseDeviceForTurn(turn: { surface: string; deviceId?: string | 
   return { kind: "robot", ownerId: row.personId, assignedBand: read.ownerBand(row.personId), see: listText(read.setting(turn.deviceId, "device.house.see")), control: listText(read.setting(turn.deviceId, "device.house.control")) };
 }
 
+/** The bot whose lists decide this turn, or null. A robot nobody gave a list keeps the older path: an unrecognized voice's
+ * home change goes to the owner as a question (socialAsk), so giving a bot nothing never makes it act or go quiet differently. */
+export function houseBotForTurn(turn: { surface: string; deviceId?: string | null }, deps?: DeviceTurnDeps): HouseDevice | null {
+  const device = houseDeviceForTurn(turn, deps);
+  return device && (device.see.trim() !== "" || device.control.trim() !== "") ? device : null;
+}
+
 /** Who gets the house tool this turn: a written person turn, a robot turn with a bot that holds a list, or nothing. */
 export function houseOfferFor(input: { bare: boolean; spoken: boolean; surfaceClass: string; surface: string; role: string; houseMode: string; device: HouseDevice | null }): "person" | "bot" | "none" {
   if (input.bare || input.houseMode === "never") return "none";

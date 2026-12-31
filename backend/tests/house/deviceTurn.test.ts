@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { houseAccess, type HouseActor } from "../../src/lib/house/access.js";
 import { planHouseCall, runHouseTool, visibleHouseEntities, type HouseToolDeps } from "../../src/lib/house/tool.js";
-import { houseDeviceForTurn, houseOfferFor } from "../../src/lib/house/deviceTurn.js";
+import { houseBotForTurn, houseDeviceForTurn, houseOfferFor } from "../../src/lib/house/deviceTurn.js";
 import type { HouseDevice } from "../../src/lib/house/deviceAccess.js";
 import type { HouseEntity } from "../../src/lib/house/registry.js";
 import { eq } from "drizzle-orm";
@@ -137,6 +137,10 @@ describe("which bot a turn belongs to", () => {
     expect(houseDeviceForTurn({ surface: "robot" }, deps())).toBeNull();
     expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-missing" }, deps())).toBeNull();
     expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-tv" }, deps())).toBeNull();
+  });
+  test("a robot with no list is not a permission holder, so the older owner-asks path still runs", () => {
+    expect(houseBotForTurn({ surface: "robot", deviceId: "device-reachy" }, deps({ setting: () => undefined }))).toBeNull();
+    expect(houseBotForTurn({ surface: "robot", deviceId: "device-reachy" }, deps())?.control).toBe("area:kitchen");
   });
   test("an unset list is empty and the owner's band is carried", () => {
     expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-reachy" }, deps({ setting: () => undefined, ownerBand: () => "child" }))).toEqual({ kind: "robot", ownerId: "person-oliver", assignedBand: "child", see: "", control: "" });

@@ -23,7 +23,7 @@ import { resolveWeatherPlace } from "@/lib/places";
 import { runTaint } from "@/lib/accounts/taint";
 import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
-import { houseDeviceForTurn } from "@/lib/house/deviceTurn";
+import { houseBotForTurn } from "@/lib/house/deviceTurn";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, runPaperlessTool } from "@/lib/paperless/tool";
@@ -857,7 +857,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
 
     if (tool === HOUSE_TOOL_ID) {
       const tainted = runTaint(state.context, state.conversationTaint).untrusted;
-      const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") || wasGranted(state, callId), device: houseDeviceForTurn({ surface: state.surface, deviceId: state.deviceId }), ...(state.background ? { unattended: {} } : {}) });
+      const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") || wasGranted(state, callId), device: houseBotForTurn({ surface: state.surface, deviceId: state.deviceId }), ...(state.background ? { unattended: {} } : {}) });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });

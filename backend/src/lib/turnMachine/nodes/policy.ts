@@ -52,7 +52,7 @@ import { isAlarmActionCall, isRemindForOther } from "@/lib/alarmCalls";
 import { parseReminder, reminderTimePhrase, withoutRemindOpening } from "@/lib/reminderParsing";
 import { remindTarget } from "@/lib/remindFor";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
-import { houseDeviceForTurn } from "@/lib/house/deviceTurn";
+import { houseBotForTurn } from "@/lib/house/deviceTurn";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { planMealieShopping } from "@/lib/mealie/tool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
@@ -949,7 +949,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const mode: BrakeMode = rawMode === "do" || rawMode === "never" ? rawMode : "ask";
       // Only the call the speaker just said yes to (same tool, same arguments, an id the engine built as resumed:) runs without asking again.
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
-      const planned = planHouseCall({ actor: state.actor, band, args, tainted, approved: resumedYes || grantedYes, registry, permissions, mode, device: houseDeviceForTurn({ surface: state.surface, deviceId: state.deviceId }) });
+      const planned = planHouseCall({ actor: state.actor, band, args, tainted, approved: resumedYes || grantedYes, registry, permissions, mode, device: houseBotForTurn({ surface: state.surface, deviceId: state.deviceId }) });
       const action = safeHouseAction(args.action);
       const hardRefusal = planned.kind === "refuse" && (planned.reason === "unknown_speaker" || planned.reason === "mode_never");
       // SOCIAL-ROBUST-04: an unrecognized voice never completes a home change from a spoken yes; the owner's own screen gets one limited ask
