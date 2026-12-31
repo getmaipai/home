@@ -1517,12 +1517,12 @@ msgid "{path}, line {line}"
 msgstr "{path}, linha {line}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:15
+#: src/shell/sidebar/SidebarUsage.tsx:18
 msgid "{percent}% 5 hour"
 msgstr "{percent}% de 5 horas"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:101
+#: src/shell/composer/workerUsage.ts:103
 msgid "{percent}% of the {window} limit used"
 msgstr "{percent}% do limite {window} usado"
 
@@ -1535,17 +1535,17 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPickerGroups.ts:17
-#: src/shell/sidebar/SidebarUsage.tsx:45
+#: src/shell/sidebar/SidebarUsage.tsx:12
 msgid "{percent}% used"
 msgstr "{percent}% usado"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:92
+#: src/shell/composer/workerUsage.ts:94
 msgid "{percent}% used."
 msgstr "{percent}% usado."
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:15
+#: src/shell/sidebar/SidebarUsage.tsx:18
 msgid "{percent}% weekly"
 msgstr "{percent}% semanal"
 
@@ -2102,12 +2102,12 @@ msgid "setting.alarms.snooze_minutes.option_label.5"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:101
+#: src/shell/composer/workerUsage.ts:103
 msgid "5 hour"
 msgstr "de 5 horas"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:75
+#: src/shell/composer/workerUsage.ts:77
 msgid "5 hour limit"
 msgstr "Limite de 5 horas"
 
@@ -27431,7 +27431,7 @@ msgid "Not recorded. Ready to install: {available}. Install the update from here
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:91
+#: src/shell/composer/workerUsage.ts:93
 #: src/shell/pages/StatusPage.tsx:87
 msgid "Not reported"
 msgstr ""
@@ -29438,12 +29438,12 @@ msgid "Out of date"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:69
+#: src/shell/composer/workerUsage.ts:71
 msgid "Out of usage"
 msgstr "Sem uso disponível"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:69
+#: src/shell/composer/workerUsage.ts:71
 msgid "Out until {when}"
 msgstr "Indisponível até {when}"
 
@@ -33837,7 +33837,7 @@ msgid "Reset {text}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:92
+#: src/shell/composer/workerUsage.ts:94
 msgid "Reset time not reported"
 msgstr "Horário de redefinição não informado"
 
@@ -33853,7 +33853,7 @@ msgid "Reset to the synth"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:56
+#: src/shell/composer/workerUsage.ts:58
 msgid "Resets {when}"
 msgstr "Reinicia {when}"
 
@@ -46784,7 +46784,7 @@ msgid "Weekends"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:101
+#: src/shell/composer/workerUsage.ts:103
 msgid "weekly"
 msgstr "semanal"
 
@@ -46792,10 +46792,10 @@ msgstr "semanal"
 #: src/shell/pages/status/StatusBoard.tsx:111
 #: src/shell/pages/status/StatusBoard.tsx:111
 msgid "Weekly"
-msgstr ""
+msgstr "Semanal"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:76
+#: src/shell/composer/workerUsage.ts:78
 msgid "Weekly limit"
 msgstr "Limite semanal"
 

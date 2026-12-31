@@ -24,6 +24,8 @@ export interface UsageWindow {
 export interface WorkerUsage {
   id: AgentId;
   label: string;
+  /** The program is set up and answering. */
+  ready: boolean;
   /** Every window the worker reports; null when it reports none (hide the meter). */
   windows: readonly UsageWindow[] | null;
   /** The worst window's state. */
@@ -110,7 +112,7 @@ export function buildWorkerUsage(sources: readonly UsageSource[]): WorkerUsage[]
     const state = windows ? windows.reduce<WorkerUsageState>((worst, w) => (RANK[w.state] > RANK[worst] ? w.state : worst), "ok") : "unavailable";
     const other = source.ready ? source.limits.filter((l) => !windowName(l.label)).map((l) => ({ label: l.label, usedPct: Math.round(l.percent), resets: resetsWords(l) })) : [];
     const out = source.ready ? outOf(source) : undefined;
-    return { id: source.id, label: source.name, windows, state, ...(other.length ? { other } : {}), ...(out ? { out } : {}) };
+    return { id: source.id, label: source.name, ready: source.ready, windows, state, ...(other.length ? { other } : {}), ...(out ? { out } : {}) };
   });
 }
 
