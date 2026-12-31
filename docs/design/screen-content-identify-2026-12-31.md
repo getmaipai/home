@@ -57,7 +57,7 @@ Today `investigateScreen.ts` sends words through Home’s `householdSearch({webO
 | MusicBrainz | Song or artist clues, recordings and releases | No API key; meaningful User-Agent required. Search terms leave the home. It is music metadata, not TV episode identification. | Use for music metadata only; not a general media-title resolver. |
 | Local Jellyfin/Kodi/Home Assistant metadata adapters | Exact title, episode and series from a household player/library | Local connection and household credentials already configured; no third-party query. | Preferred when an integration already exposes “now playing”; do not add another catalog mirror. |
 
-For media clues, send only selected words: title-card text, up to two short caption lines, a channel mark, or a public performer name. Remove household names and person descriptions before search. A model-generated synopsis may use returned pages as evidence, but may not add private text or image bytes to a query. I5 forbids words describing a person as well as any words copied from a private screen. A still of published media is only eligible under the exact I18 gate; this design does not need it.
+On an addressed ask only ("what is this", "what are we watching"), send selected words: title-card text, up to two short caption lines, a channel mark, or a public performer name. A look nobody asked for sends at most a title or product name and its kind, never heard or read words (rule I24). Remove household names and person descriptions before search. A model-generated synopsis may use returned pages as evidence, but may not add private text or image bytes to a query. I5 forbids words describing a person as well as any words copied from a private screen. A still of published media is only eligible under the exact I18 gate; this design does not need it.
 
 ## Models and timing
 
@@ -75,7 +75,7 @@ The current `investigateScreen` path captures one still. That is inadequate for 
 
 ## Design for the gaps
 
-Record the contract first in commons `spec`, then implement consumers. Existing generic records and capabilities remain the only copies of shared machinery.
+Before any new piece, search Home and commons for an existing function that does it and extend that one. Record the contract first in commons `spec`, then implement consumers. Existing generic records and capabilities remain the only copies of shared machinery.
 
 | Layer | Work |
 |---|---|
@@ -91,7 +91,7 @@ A sound source is ignored for wake and turn attribution when classified as a lou
 
 I1 permits identification without a request on a source whose existing camera/listening gates allow it. It does not grant unsolicited speech or body movement. Passive looks use an existing permitted camera cadence; do not add a fresh periodic camera loop. On an addressed “what is this/what are we watching” turn, take a burst only when the source can provide it and stop at the turn’s bounded deadline. While media-word capture is enabled, robot commons `MediaWordsSender` checks Home every 10 seconds and sends at most four seconds per clip; Home retains text for 60 seconds. Those are current cadence/retention values, not permission to extend capture.
 
-Keep only the minimum title/series clue needed for the current reaction and later addressed question, in process memory, per device, no more than 60 seconds. Drop frames, audio, transcripts, screen text, evidence and title knowledge at expiry, restart, source change, private/unsure classification, or explicit forget. Never create durable memory from a screen. Replies happen only after wake, soft wake or always-respond mode. A bot never announces a TV title unasked.
+Drop each frame and every crop when the call that reads it returns (rule R1), and each audio clip once it is classified or transcribed (rules A1 and I1). Nothing but words outlives a call. Keep only the title or series name and its kind, in process memory, per device, for no more than 60 seconds; drop it at expiry, restart, source change, a private or unsure verdict, or an explicit forget. Never create durable memory from a screen. Replies happen only after wake, soft wake or always-respond mode. A bot never announces a TV title unasked.
 
 ## Slices
 
@@ -99,7 +99,7 @@ At most eight slices, ordered by dependency. Slice 1 is the first robot proof an
 
 | ID, layer and repo | Files | Current failing test | Proof line | Real robot and screen? |
 |---|---|---|---|---|
-| 1. Addressed screen answer, Home companion | `backend/src/lib/investigateScreen.ts`, turn tool offer/dispatch and addressed-turn context; reuse `whatIsPlaying.ts` | `backend/tests/accept/whats_playing.test.ts`, `a frame with a title on it is named, and a blank frame is not` | `whats-playing-robot: PASS title_named=1 private_screen_words=0 replies_unasked=0` | Yes, real robot and screen. About 10 minutes with person present, including setup and three asks. |
+| 1. Addressed screen answer, Home companion | `backend/src/lib/investigateScreen.ts`, turn tool offer/dispatch and addressed-turn context; reuse `whatIsPlaying.ts` | `backend/tests/accept/whats_playing.test.ts`, `a frame with a title on it is named, and a blank frame is not` (backlog PERCEPT-ACCEPT-01) | `whats-playing-robot: PASS title_named=1 private_screen_words=0 replies_unasked=0` | Yes, real robot and screen. About 10 minutes with person present, including setup and three asks. |
 | 2. Repair robot voice adapter and bearing reflex, robot repo | `agent/home_client.py`, actual installed `DuplexPlayer` call site, `sound_out.py` only if confirmed by trace | `backend/tests/accept/sound_glance.test.ts`, both cases | `sound-glance-robot: PASS bearing_turn=1 while_speaking_turn=0` | Yes, robot and a sound source. About 10 minutes. |
 | 3. Shared loudspeaker source/habituation, commons `bot-host` plus Home | `bot-host/src/maipai_bot_host/presence/*`, Home `reactionListening.ts`, `intake.ts` | `backend/tests/accept/media_dialogue.test.ts`, tool-not-reached assertion | `media-source-robot: PASS tv_wake=0 room_call_wake=1 media_words=1` | Yes, robot, TV/speaker and person cueing a call. About 15 minutes. |
 | 4. Ordered frame burst, spec then bot-host and robot seam | `spec/schemas/perception-input.schema.json`, bot-host source capture capability, robot camera adapter, Home `investigateScreen.ts` | `whats_playing.test.ts`, title-card/blank-frame cases | `screen-burst-robot: PASS ordered_frames=1 title_found=1 private_read=0` | Yes, robot and changing title/caption screen. About 15 minutes. |
