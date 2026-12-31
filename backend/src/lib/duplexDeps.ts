@@ -33,7 +33,8 @@ import { getDeviceById } from "@/lib/devices";
 import { currentPlace } from "@/lib/placeRoom";
 import { rememberedBearing, rememberedElevation, recordSighting } from "@/lib/placeMemory";
 import { waitForFindPicture, robotBearingOffset } from "@/lib/findAim";
-import { findThing, parseFindTarget, type Geometry } from "@/lib/findThing";
+import { findThing, parseFindTarget, parsePersonSearch, type Geometry } from "@/lib/findThing";
+import { locatePerson, searchablePeople } from "@/lib/robotFaces";
 import { rememberGeometry } from "@/lib/robotGeometry";
 import { priorFor, requestUnknownPrior } from "@/lib/placeLabels";
 import { readRobotTvDirections } from "@/lib/robotTvDirection";
@@ -189,7 +190,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null => {
     const whereTarget = parseWhereTarget(request);
     const requestedTarget = whereTarget ? `look for the ${whereTarget}` : request;
-    const target = parseFindTarget(requestedTarget);
+    // A named person is looked for by face, only for an adult whose own voice the gate matched on this very line.
+    const person = parsePersonSearch(request, searchablePeople(robotDeviceId));
+    if (person && whoByLine.get(request.trim())?.who.speakerEvidence.level !== "confirmed") return null;
+    const target = person ? "person" : parseFindTarget(requestedTarget);
     if (robotVisionMode(robotDeviceId) === "none" || !target) return null;
     if (!geometry) return whereTarget ? whereIs(actor, whereTarget).then((answer) => answer ?? "I can't say where that is.") : null;
     const current = currentPlace(robotDeviceId);
@@ -197,13 +201,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const remembered = current ? rememberedBearing(current.placeId, target) : null;
     let pose: import("@/lib/findThing").Pose | undefined;
     const sourceId = `source-robot-${robotDeviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
-    requestUnknownPrior(target);
+    if (!person) requestUnknownPrior(target);
     return (async () => {
       if (whereTarget) {
         const answer = await whereIs(actor, whereTarget);
         if (answer) return answer;
       }
       const result = await findThing(target, {
+      ...(person ? { name: person.name } : {}),
       geometry,
       aim: async (aim) => {
         const aimId = `aim-${randomSuffix(12)}`;
@@ -214,6 +219,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         return result;
       },
       detect: async (jpeg) => {
+        if (person) return (await locatePerson(jpeg, robotDeviceId, person.personId)).map((box) => ({ label: "person", score: 0.9, box }));
         const result = await recognize({ source_id: sourceId, media: { kind: "inline" }, context: { surface: "robot", asker_id: actor.id, want: ["find"], deadline_ms: 4000, learn: false }, find: { queries: [target] } }, jpeg, {
           geometry, pose,
           // Pose is added by the one-shot route result to each AimResult, then copied into this per-call closure below.
@@ -849,7 +855,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     edge: (text: string, directionRad?: number) => { addressed?.prefetch(text, directionRad); startHeld(text); },
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
-    ...(searchTarget ? { searchTarget, setGeometry: (value: Geometry) => { geometry = value; if (robotDeviceId) rememberGeometry(robotDeviceId, value); } } : {}),
+    ...(searchTarget ? { searchTarget, isPersonSearch: (text: string) => robotDeviceId !== undefined && parsePersonSearch(text, searchablePeople(robotDeviceId)) !== null, setGeometry: (value: Geometry) => { geometry = value; if (robotDeviceId) rememberGeometry(robotDeviceId, value); } } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId), muted: () => robotMuted(robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }

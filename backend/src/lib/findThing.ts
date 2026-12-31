@@ -5,7 +5,7 @@ export type Pose = { yaw_deg: number; pitch_deg: number; body_yaw_deg: number; s
 export type Detection = { label: string; score: number; box: [number, number, number, number] };
 export type AimRequest = { yaw_deg?: number; pitch_deg?: number; max_deg_per_s: number; hold_s: number };
 export type AimResult = { jpeg: Uint8Array; pose: Pose; light?: "dark" | "dim" | "bright" } | { blocked: "held" | "lying" } | { none: true };
-export type FindDeps = { geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[] | { detections: Detection[]; unavailable?: boolean }>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; rememberedPitch?(): number | null; hints?(): { heard?: number; near: number[]; away: number[] }; verify?(jpeg: Uint8Array, box: Detection["box"]): Promise<"yes" | "no" | "unsure">; sighted?(s: { bearing_deg: number | null; elevation_deg?: number; looked_deg: number[] }): void };
+export type FindDeps = { /** Set when a named person is searched for; the spoken lines use it. */ name?: string; geometry: Geometry; aim(r: AimRequest): Promise<AimResult>; detect(jpeg: Uint8Array): Promise<Detection[] | { detections: Detection[]; unavailable?: boolean }>; say(line: string): void; shouldStop(): boolean; now(): number; remembered(): number | null; rememberedPitch?(): number | null; hints?(): { heard?: number; near: number[]; away: number[] }; verify?(jpeg: Uint8Array, box: Detection["box"]): Promise<"yes" | "no" | "unsure">; sighted?(s: { bearing_deg: number | null; elevation_deg?: number; looked_deg: number[] }): void };
 export type FindOutcome = "found" | "unsure" | "not_found" | "stopped" | "blocked" | "no_picture" | "cannot";
 export type FindResult = { outcome: FindOutcome; line: string };
 
@@ -78,6 +78,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
   let finalBearing: number | null = null;
   let finalElevation: number | undefined;
   let unavailable = false;
+  const thing = deps.name ?? `${article(label)} ${spoken(label)}`;
 
   const stop = async (): Promise<FindResult> => {
     try { await deps.aim({ hold_s: 0, max_deg_per_s: 30 }); } catch { /* best effort final stop */ }
@@ -88,7 +89,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if (["found", "unsure", "not_found"].includes(outcome) && !["person", "dog", "cat"].includes(label)) deps.sighted?.({ bearing_deg: finalBearing, ...(finalElevation === undefined ? {} : { elevation_deg: finalElevation }), looked_deg: [...covered] });
   };
   const sayLooking = (): void => {
-    if (!lookingSaid) { deps.say(`Looking for the ${spoken(label)}.`); lookingSaid = true; }
+    if (!lookingSaid) { deps.say(`Looking for ${deps.name ?? `the ${spoken(label)}`}.`); lookingSaid = true; }
   };
   const waitForPicture = async (request: AimRequest): Promise<{ jpeg: Uint8Array; pose: Pose; light?: "dark" | "dim" | "bright" } | { blocked: "held" | "lying" } | { none: true } | null> => {
     if (checkStop()) return null;
@@ -156,14 +157,14 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
       outcome = answer === "yes" ? "found" : "unsure";
     }
     finishSight(outcome);
-    return { outcome, line: outcome === "found" ? "Found it." : "I think that's it." };
+    return { outcome, line: outcome === "found" ? (deps.name ? `Found ${deps.name}.` : "Found it.") : "I think that's it." };
   };
 
   // A slow first look must not leave the person in silence.
   const slow = setTimeout(sayLooking, 1000);
   const first = await look({ max_deg_per_s: 30, hold_s: 0 }).finally(() => clearTimeout(slow));
   if (first.outcome) return first.outcome;
-  if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
+  if (unavailable) return { outcome: "cannot", line: `I can't look for ${thing} right now.` };
   const firstHit = findMatch(first.detections);
   if (firstHit) { const result = await finalizeHit(firstHit, first.pose!, first.jpeg!); if (result) return result; }
   const g = deps.geometry;
@@ -201,7 +202,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if (deps.now() - start >= 25000) break;
     const result = await look({ yaw_deg: yaw, pitch_deg: pitchRows[0], max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (result.outcome) return result.outcome;
-    if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
+    if (unavailable) return { outcome: "cannot", line: `I can't look for ${thing} right now.` };
     if (!result.pose) { lastNoneStop = yaw; continue; }
     const hit = findMatch(result.detections);
     if (hit) { const found = await finalizeHit(hit, result.pose, result.jpeg!); if (found) return found; }
@@ -209,7 +210,7 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
       const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: pitchRows[0], max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
       lastNoneStop = null;
       if (retry.outcome) return retry.outcome;
-      if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
+      if (unavailable) return { outcome: "cannot", line: `I can't look for ${thing} right now.` };
       const retryHit = retry.pose && findMatch(retry.detections);
       if (retryHit) { const found = await finalizeHit(retryHit, retry.pose!, retry.jpeg!); if (found) return found; }
     }
@@ -219,20 +220,32 @@ export async function findThing(target: string, deps: FindDeps): Promise<FindRes
     if (deps.now() - start >= 25000) break;
     const result = await look({ yaw_deg: yaw, pitch_deg: pitch, max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (result.outcome) return result.outcome;
-    if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
+    if (unavailable) return { outcome: "cannot", line: `I can't look for ${thing} right now.` };
     const hit = result.pose && findMatch(result.detections);
     if (hit) { const found = await finalizeHit(hit, result.pose!, result.jpeg!); if (found) return found; }
   }
   if (lastNoneStop !== null && deps.now() < start + 25000) {
     const retry = await look({ yaw_deg: lastNoneStop, pitch_deg: pitchRows[0], max_deg_per_s: SWEEP_DEG_PER_S, hold_s: 30 });
     if (retry.outcome) return retry.outcome;
-    if (unavailable) return { outcome: "cannot", line: `I can't look for ${article(label)} ${spoken(label)} right now.` };
+    if (unavailable) return { outcome: "cannot", line: `I can't look for ${thing} right now.` };
     const hit = retry.pose && findMatch(retry.detections);
     if (hit) { const found = await finalizeHit(hit, retry.pose!, retry.jpeg!); if (found) return found; }
   }
   const full = spansCircle(covered, g.hfov_deg);
-  const line = unavailable ? `I can't look for ${article(label)} ${spoken(label)} right now.` : full ? `I looked all the way around and didn't see ${article(label)} ${spoken(label)}.` : `I didn't see ${article(label)} ${spoken(label)} in front of me. I couldn't check behind me.`;
+  const line = unavailable ? `I can't look for ${thing} right now.` : full ? `I looked all the way around and didn't see ${thing}.` : `I didn't see ${thing} in front of me. I couldn't check behind me.`;
   const result: FindResult = allDark ? { outcome: "not_found", line: "It's too dark for me to see." } : { outcome: "not_found", line };
   finishSight("not_found");
   return result;
+}
+
+/** "find Oliver", "look for Oliver", "where is Oliver": the named person, when the line asks for one of these names and nothing else. */
+export function parsePersonSearch<T extends { name: string }>(text: string, people: readonly T[]): T | null {
+  const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/gu, " ").trim();
+  if (/\b(stop|never|don't|dont|do not)\b/u.test(line)) return null;
+  const asked = line.match(/\b(?:find|look for|search for|where is|where's) (.+?)(?: (?:please|now|for me|again))*$/u)?.[1];
+  if (!asked) return null;
+  const full = people.find((person) => person.name.toLowerCase() === asked);
+  if (full) return full;
+  const first = people.filter((person) => person.name.toLowerCase().split(" ")[0] === asked);
+  return first.length === 1 ? first[0]! : null;
 }

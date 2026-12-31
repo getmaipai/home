@@ -347,6 +347,8 @@ export type DuplexDeps = {
   conversation?(): { id: string; personId: string } | null;
   /** Bounded visual search hooks. The target stays in the live turn only. */
   setGeometry?(geometry: Geometry): void;
+  /** The line asks for a household member this robot may look for by face. */
+  isPersonSearch?(text: string): boolean;
   searchTarget?(text: string, move: (message: DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null;
 };
 
@@ -1224,7 +1226,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       return;
     }
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
-    const targetSearch = deps.turnOnRequest === true && isNamedLookRequest(text);
+    const targetSearch = deps.turnOnRequest === true && (isNamedLookRequest(text) || deps.isPersonSearch?.(text) === true);
     if (targetSearch && deps.searchTarget) {
       targetSearchStopped = false;
       let search: Promise<string> | null = null;

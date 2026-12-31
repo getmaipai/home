@@ -58,6 +58,43 @@ export function enrolledFaces(deviceId: string): EnrolledFace[] {
   return faces;
 }
 
+/** The household members (never a guest) this robot may look for: each has a live face print and naming is not off for them or the robot. */
+export function searchablePeople(deviceId: string): Array<{ personId: string; name: string }> {
+  const device = robotCameraWatchLevel(deviceId);
+  const found = new Map<string, string>();
+  for (const face of enrolledFaces(deviceId)) {
+    const role = db.select({ role: people.role, deletedAt: people.deletedAt }).from(people).where(eq(people.id, face.personId)).get();
+    if (role && !role.deletedAt && !isGuestRole(role.role) && namedUnder(face.watch, device)) found.set(face.personId, face.name);
+  }
+  return [...found].map(([personId, name]) => ({ personId, name }));
+}
+
+/** Where one searched-for person's face is in one picture, as fractions [x1, y1, x2, y2]. It only matches: no unnamed face is
+ * remembered, no attributes are guessed, and nothing is kept. */
+export async function locatePerson(jpeg: Uint8Array, deviceId: string, personId: string): Promise<Array<[number, number, number, number]>> {
+  if (!searchablePeople(deviceId).some((person) => person.personId === personId)) return [];
+  // PLACE-06: a face on a screen or in a photograph is nobody here.
+  const safe = await maskPictured(jpeg);
+  if (!safe) return [];
+  const enrolled = enrolledFaces(deviceId);
+  const seam = seamForTests ?? LOCAL_SEAM;
+  try {
+    const png = await seam.toPng(safe);
+    const { width, height } = await sharp(Buffer.from(png)).metadata();
+    if (!width || !height) return [];
+    const boxes: Array<[number, number, number, number]> = [];
+    for (const face of await seam.detect(png)) {
+      const vector = await seam.embed(png, face);
+      if (!vector || bestMatch(vector, enrolled, enrolled)?.personId !== personId) continue;
+      const [x, y, w, h] = face.bbox;
+      boxes.push([x / width, y / height, (x + w) / width, (y + h) / height]);
+    }
+    return boxes;
+  } catch {
+    return [];
+  }
+}
+
 /** True while this person may still be named: their face print is live, they are not deleted, and their watch level is not now off. */
 export function stillNameable(personId: string): boolean {
   return listPrintsForSync().some((print) => print.person_id === personId && print.vision_watch !== "off")
