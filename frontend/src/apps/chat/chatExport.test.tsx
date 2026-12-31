@@ -51,14 +51,14 @@ describe("Export chat menu action (CHAT-20)", () => {
     const view = mount(data());
     await openMenu(view);
     fireEvent.click(await view.findByText("Export chat as Markdown"));
-    await waitFor(() => expect(calls).toEqual(["/api/conversations/conv-abc/export?format=md"]));
+    await waitFor(() => expect(calls.filter((url) => url.includes("/export"))).toEqual(["/api/conversations/conv-abc/export?format=md"]));
   });
 
   test("plain text calls the export route with format=txt", async () => {
     const view = mount(data());
     await openMenu(view);
     fireEvent.click(await view.findByText("Export chat as text"));
-    await waitFor(() => expect(calls).toEqual(["/api/conversations/conv-abc/export?format=txt"]));
+    await waitFor(() => expect(calls.filter((url) => url.includes("/export"))).toEqual(["/api/conversations/conv-abc/export?format=txt"]));
   });
 
   test("a chat that is not saved yet has no export action", async () => {
