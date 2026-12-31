@@ -1751,6 +1751,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pendingLogin.ts` | issuePendingLogin, consumePendingLogin, getPendingLoginPerson, __resetPendingLoginsForTests, __pendingLoginTtlForTests |
 | `backend/src/lib/peopleGate.ts` | GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_ALIGN_MS, GATE_MIN_FACE_PX, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema, sourceGateVerdict |
 | `backend/src/lib/perception/actionWindow.ts` | WINDOW_MS, createActionWindow |
+| `backend/src/lib/perception/alertAsk.ts` | ALERT_LINES, alertLine, alertPlace, askedAlertId, askedAlertRule, askAlert |
+| `backend/src/lib/perception/alertAskTurn.ts` | homeAskAlertDeps, askAlertForTurn |
 | `backend/src/lib/perception/alertRepeat.ts` | createRepeatGuard |
 | `backend/src/lib/perception/alertRules.ts` | evaluate |
 | `backend/src/lib/perception/arrivals.ts` | noteFaces, markGreeted, __resetArrivalsForTests |
@@ -1765,7 +1767,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/faceInView.ts` | noteUnnamedInView, unnamedInView, forgetFacesInView |
 | `backend/src/lib/perception/factCorrection.ts` | parseCorrection, correctHeardFact |
 | `backend/src/lib/perception/focusPhone.ts` | onFocusLook |
-| `backend/src/lib/perception/frigateCameras.ts` | __resetFrigateCamerasForTests, frigateSlug, frigateEntityId, listFrigateCameras, peekFrigateCameras, frigateCameraEntities |
+| `backend/src/lib/perception/frigateCameras.ts` | __resetFrigateCamerasForTests, __setFrigateCamerasForTests, frigateSlug, frigateEntityId, listFrigateCameras, peekFrigateCameras |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/frigateMqtt.ts` | __resetCameraAlertRepeatsForTests, seedCameraAlertRepeats, deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
