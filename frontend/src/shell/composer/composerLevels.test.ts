@@ -1,7 +1,7 @@
 // PREP-52: Boost and Max are thinking levels. Plain chat sends the picked one as `level`, and the menu shows Thinking On, not switchable.
 import { describe, expect, test } from "bun:test";
 import { chatLevelOfPick, codeAgentFixtures, mergeLiveAgents, pickLabel, readPick } from "./composerPick";
-import { buildPickerGroups } from "./composerPickerGroups";
+import { buildPickerGroups, buildPickerPanel } from "./composerPickerGroups";
 
 const local = (model: string) => ({ kind: "code" as const, agent: "local" as const, model, effort: "medium" as const });
 const agents = mergeLiveAgents(codeAgentFixtures(), { tiers: ["standard", "boost", "max"] });
@@ -24,18 +24,15 @@ describe("the level plain chat sends", () => {
 
 describe("the menu at Boost or Max", () => {
   test("Thinking shows On and cannot be switched", () => {
+    const thinking = (model: string) => buildPickerPanel({ agents, choice: local(model), handlers }).providers[0]!.segments!.find((segments) => segments.id === "thinking")!;
     for (const model of ["boost", "max"]) {
-      const groups = buildPickerGroups({ codingOn: true, agents, choice: local(model), chat: [], handlers });
-      const row = groups[0]!.items.find((item) => item.name === "Thinking")!;
-      expect(row.meta).toBe("On");
-      expect(row.submenu).toBeUndefined();
+      expect(thinking(model)).toMatchObject({ value: "on", disabled: true });
       expect(pickLabel(local(model), (id) => id, "full", { thinking: false }, agents)).toContain("Thinking");
     }
-    const standard = buildPickerGroups({ codingOn: true, agents, choice: local("standard"), chat: [], handlers });
-    expect(standard[0]!.items.find((item) => item.name === "Thinking")!.submenu?.rows).toHaveLength(2);
+    expect(thinking("standard")).toMatchObject({ value: "off", disabled: false });
   });
   test("with coding off the hub's levels are listed only when there is more than Standard", () => {
-    const off = (levels: string[]) => buildPickerGroups({ codingOn: false, choice: { kind: "auto" }, chat: [], handlers, levels });
+    const off = (levels: string[]) => buildPickerGroups({ choice: { kind: "auto" }, chat: [], levels });
     expect(off(["standard"]).some((group) => group.id === "level")).toBe(false);
     expect(off(["standard", "boost"]).find((group) => group.id === "level")!.items.map((item) => item.id)).toEqual(["level:standard", "level:boost"]);
   });

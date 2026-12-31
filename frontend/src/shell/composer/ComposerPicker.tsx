@@ -8,7 +8,7 @@ import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-picker";
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
-import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
+import { buildPickerGroups, buildPickerPanel } from "@/shell/composer/composerPickerGroups";
 import { useChatLevels, useLiveAgents, useRetryWorkerOptions, useWorkerUsage } from "@/shell/composer/useWorkerOptions";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { defaultChoiceForAgent, pickLabel, pickerLabelDetail, setPick, workerRoute, takeMenuRequest, providerName, DEFAULT_PICK, type CodeAgentFixture, type CodeAgentId, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
@@ -70,36 +70,30 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
     // Wide rows, hung from the composer box; the locked sheet's one-line header already names the worker, so its detail title is left out.
     menuWidth: "wide" as const, anchor: "composer" as const, side: "below" as const, hideTitle: locked,
     ...(locked ? { lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: choice.kind === "code" ? providerName(choice.agent) : "" } }) } : {}),
-    groups: buildPickerGroups({
-      codingOn, agents, usage, choice, chat, levels: offeredLevels, level: chatLevel,
+    groups: codingOn ? [] : buildPickerGroups({ choice, chat, levels: offeredLevels, level: chatLevel }),
+    panel: !codingOn ? undefined : buildPickerPanel({
+      agents, usage, choice,
       show: { locked },
       handlers: {
         permission, onPermission: (mode) => setPick({ permission: mode }),
         thinking, onThinking: adult && capability === "switchable" ? (on: boolean) => setMode(on ? "thinking" : "instant") : undefined,
         onModel: pickModel,
         onRetry: retry,
+        onProvider: (agent) => setPick({ choice: defaultChoiceForAgent(agent) }),
         onEffort: (agent, effort) => { applyLive(agent, { effort }); setPick({ choice: { kind: "code", agent: agent.id, model: choice.kind === "code" && choice.agent === agent.id ? choice.model : agent.defaultModel, effort } }); },
       },
     }),
     onSelect: (id: string) => {
       if (id === "auto") { setPick({ choice: { kind: "auto" } }); return; }
       if (id.startsWith("chat:")) { const mode = id.slice(5) as "instant" | "thinking"; setMode(mode); setPick({ choice: { kind: "chat", id: mode } }); return; }
-      if (id.startsWith("level:") && !codingOn) {
+      if (id.startsWith("level:")) {
         const level = id.slice(6);
         setPick({ level: level === "boost" || level === "max" ? level : undefined });
-        return;
       }
-      if (id.startsWith("level:")) {
-        const own = agents.find((entry) => entry.id === "local");
-        if (own) pickModel(own, id.slice(6));
-        return;
-      }
-      const agent = agents.find((entry) => `code:${entry.id}` === id);
-      if (agent && !(choice.kind === "code" && choice.agent === agent.id)) setPick({ choice: defaultChoiceForAgent(agent) });
     },
   };
   if (!helper) return picker;
-  return { ...picker, label: helper, ariaLabel: i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: helper } }), locked: true, hideTitle: true,
+  return { ...picker, label: helper, ariaLabel: i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: helper } }), locked: true, hideTitle: true, panel: undefined,
     lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: helper } }),
     groups: [{ id: "locked", items: [{ id: "helper", name: helper, icon: workerIconOfKind("claude_helper"), selected: true }] }], onSelect: () => {} };
 }

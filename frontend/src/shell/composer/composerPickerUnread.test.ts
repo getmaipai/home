@@ -1,7 +1,7 @@
 // PREP-47: a provider that is set up but whose lists cannot be read stays in the menu, with the reason and a Retry.
 import { describe, expect, test } from "bun:test";
 import { codeAgentFixtures, mergeLiveAgents } from "./composerPick";
-import { buildPickerGroups } from "./composerPickerGroups";
+import { buildPickerPanel } from "./composerPickerGroups";
 
 const LINE = "Codex did not answer in time. Try again in a moment.";
 describe("a set-up provider whose lists cannot be read", () => {
@@ -9,11 +9,11 @@ describe("a set-up provider whose lists cannot be read", () => {
     let retried = "";
     const agents = mergeLiveAgents(codeAgentFixtures(), { codex: { state: "not_responding", line: LINE, models: [], efforts: [], current: { model: null, effort: null } } });
     const handlers = { onModel: () => {}, onEffort: () => {}, onRetry: (id: string) => { retried = id; } } as never;
-    const groups = buildPickerGroups({ codingOn: true, agents, choice: { kind: "auto" }, chat: [], handlers });
-    const codex = groups.flatMap((g) => [...g.items]).find((item) => item.id === "code:codex");
-    const rows = codex?.submenu?.rows ?? [];
-    expect(rows.map((row) => row.label)).toEqual([LINE, "Retry"]);
-    rows[1]!.onSelect?.();
+    const codex = buildPickerPanel({ agents, choice: { kind: "auto" }, handlers }).providers.find((provider) => provider.id === "codex")!;
+    expect(codex.caption).toBe("Leaves your home");
+    expect(codex.models).toEqual([]);
+    expect(codex.notice?.text).toBe(LINE);
+    codex.notice?.action?.onSelect();
     expect(retried).toBe("codex");
   });
 });

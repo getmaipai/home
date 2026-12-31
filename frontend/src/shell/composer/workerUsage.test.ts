@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { buildWorkerUsage, limitState, windowLines, workerUsage, type LiveUsage } from "@/shell/composer/workerUsage";
-import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
+import { buildWorkerUsage, limitState, workerUsage, type LiveUsage } from "@/shell/composer/workerUsage";
+import { buildPickerPanel } from "@/shell/composer/composerPickerGroups";
 import { codeAgentFixtures, mergeLiveAgents } from "@/shell/composer/composerPick";
 
 /** What the hub's options routes report (the only source of a meter). */
@@ -9,7 +9,6 @@ const LIVE: LiveUsage = {
   codex: { state: "ready", limits: { windows: [{ window: "5 hour", label: "5-hour window", used_percent: 41 }, { window: "weekly", label: "Weekly limit", used_percent: 18 }], exhausted: false } },
 };
 const HANDLERS = { permission: "ask" as const, onPermission() {}, onModel() {}, onEffort() {} };
-const items = (groups: ReturnType<typeof buildPickerGroups>) => groups.flatMap((g) => g.items);
 
 test("a limit is ok, near at 80%, capped at 100%", () => {
   expect(limitState(41)).toBe("ok");
@@ -41,13 +40,11 @@ test("a worker that is not ready shows no meter even with windows", () => {
   expect(worker.windows).toBeNull();
 });
 
-test("with no usage data the picker has no meter, no percent and no dollar string for any worker", () => {
-  const groups = buildPickerGroups({ codingOn: true, choice: { kind: "auto" }, chat: [], handlers: HANDLERS, agents: codeAgentFixtures(), usage: workerUsage(true) });
-  for (const item of items(groups)) {
-    expect(item.meta).toBeUndefined();
-    expect(item.metaHint).toBeUndefined();
-    expect(item.detail?.meters ?? []).toEqual([]);
-    expect(`${item.description ?? ""} ${item.detail?.note ?? ""}`).not.toMatch(/%|\$/);
+test("with no usage data the picker has no bar, no percent and no dollar string for any worker", () => {
+  const panel = buildPickerPanel({ choice: { kind: "auto" }, handlers: HANDLERS, agents: codeAgentFixtures(), usage: workerUsage(true) });
+  for (const provider of panel.providers) {
+    expect(provider.meters).toBeUndefined();
+    expect(`${provider.line} ${provider.notice?.text ?? ""}`).not.toMatch(/%|\$/);
   }
   const live = mergeLiveAgents(codeAgentFixtures(), {});
   expect(JSON.stringify(live.map((a) => [a.usage, a.meters]))).not.toMatch(/%|\$/);
@@ -84,15 +81,13 @@ test("the worst window sets the worker's state; a missing window is not drawn", 
   expect(rows[1]!.state).toBe("unavailable");
 });
 
-test("the picker row renders its figure from the same definition", () => {
+const panelMeters = (usage: ReturnType<typeof workerUsage>, id: string) =>
+  buildPickerPanel({ choice: { kind: "auto" }, handlers: HANDLERS, agents: codeAgentFixtures().map((agent) => ({ ...agent, confirmed: true })), usage }).providers.find((provider) => provider.id === id)!.meters;
+
+test("the picker's meters come from the same definition, and the local coder has none", () => {
   const usage = workerUsage(true, LIVE);
-  const claude = usage.find((w) => w.id === "claude-code")!;
-  const agents = codeAgentFixtures().map((agent) => ({ ...agent, confirmed: true }));
-  const groups = buildPickerGroups({ codingOn: true, choice: { kind: "auto" }, chat: [], handlers: HANDLERS, agents, usage });
-  const item = items(groups).find((i) => i.id === "code:claude-code")!;
-  expect(item.meta).toBe(`${claude.windows![0]!.usedPct}% used`);
-  expect(item.metaHint).toBe(claude.windows![0]!.words);
-  expect(items(groups).find((i) => i.id === "code:local")!.meta).toBeUndefined();
+  expect(panelMeters(usage, "codex")!.map((m) => [m.label, m.percent])).toEqual([["5 hour limit", 41], ["Weekly limit", 18]]);
+  expect(panelMeters(usage, "local")).toBeUndefined();
 });
 
 // PREP-49: a worker with any full window is out; the lines name every window, and a window the program did not report says so.
@@ -114,11 +109,14 @@ test("out is never guessed: room left or a passed reset is not out, and a missin
   expect(codexWith([], true).out).toEqual({ until: null });
 });
 
-test("every window has a line: percent and reset, or that it was not reported", () => {
-  const lines = windowLines(codexWith([{ window: "five_hour", label: "5h", used_percent: 100, resets_at: at(HOUR) }]));
-  expect(lines.map((l) => l.label)).toEqual(["5 hour limit", "Weekly limit"]);
-  expect(lines[0]!.value).toMatch(/^100% used\. Resets .+\d/);
-  expect(lines[1]!.value).toBe("Not reported");
-  expect(windowLines(codexWith([{ window: "weekly", label: "w", used_percent: 7 }]))[1]!.value).toBe("7% used. Reset time not reported");
-  expect(windowLines(codexWith([{ window: "gpt-pool", label: "Spark pool", used_percent: 100, resets_at: at(HOUR) }])).map((l) => l.label)).toEqual(["5 hour limit", "Weekly limit", "Spark pool"]);
+test("every window has a meter: percent, bar and reset, or that it was not reported", () => {
+  const usage = (windows: Parameters<typeof codexWith>[0]) => workerUsage(true, { codex: { state: "ready", limits: { windows, exhausted: false } } });
+  const full = panelMeters(usage([{ window: "five_hour", label: "5h", used_percent: 100, resets_at: at(HOUR) }]), "codex")!;
+  expect(full.map((m) => m.label)).toEqual(["5 hour limit", "Weekly limit"]);
+  expect(full[0]).toMatchObject({ percent: 100, tone: "destructive" });
+  expect(full[0]!.value).toMatch(/^100% used\. Resets .+\d/);
+  expect(full[1]).toMatchObject({ value: "Not reported" });
+  expect(full[1]!.percent).toBeUndefined();
+  expect(panelMeters(usage([{ window: "weekly", label: "w", used_percent: 85 }]), "codex")![1]).toMatchObject({ value: "85% used. Reset time not reported", tone: "warning" });
+  expect(panelMeters(usage([{ window: "gpt-pool", label: "Spark pool", used_percent: 100, resets_at: at(HOUR) }]), "codex")!.map((m) => m.label)).toEqual(["5 hour limit", "Weekly limit", "Spark pool"]);
 });

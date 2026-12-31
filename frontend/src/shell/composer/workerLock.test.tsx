@@ -51,8 +51,8 @@ describe("worker lock", () => {
     act(() => setPick({ choice: { kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" } }));
     fireEvent.click(await picker(view));
     expect(view.queryByLabelText(/This session stays with/)).toBeNull();
-    fireEvent.click(await view.findByRole("menuitem", { name: /^Codex/ }));
-    fireEvent.click(view.getByRole("menuitemradio", { name: /GPT-6 Luna/ }));
+    fireEvent.click(await view.findByRole("menuitem", { name: /Change$/ }));
+    fireEvent.click(view.getByRole("menuitemradio", { name: /^Codex/ }));
     expect(getPick().choice).toMatchObject({ agent: "codex" });
   });
 
@@ -65,12 +65,10 @@ describe("worker lock", () => {
     // The locked sheet offers no other worker to pick; the worker stays, its model and effort stay changeable.
     expect(view.queryByText("Codex")).toBeNull();
     expect(getPick().choice).toMatchObject({ agent: "claude-code" });
-    fireEvent.click(view.getByRole("menuitem", { name: /^Claude/ }));
-    fireEvent.click(view.getByRole("menuitemradio", { name: /Opus 5.5/ }));
+    expect(view.queryByRole("menuitem", { name: /Change$/ })).toBeNull();
+    fireEvent.click(await view.findByRole("menuitemradio", { name: /Opus 5.5/ }));
     fireEvent.click(view.getByRole("button", { name: /^Who answers/ }));
-    fireEvent.click(view.getByRole("menuitem", { name: /^Claude/ }));
-    fireEvent.click(view.getByRole("menuitem", { name: /^Effort/ }));
-    fireEvent.click(view.getByRole("menuitemradio", { name: /^Low/ }));
+    fireEvent.click(view.getByRole("radio", { name: "Low" }));
     expect(getPick().choice).toEqual({ kind: "code", agent: "claude-code", model: "opus-5.5", effort: "low" });
   });
 
@@ -81,10 +79,9 @@ describe("worker lock", () => {
     fireEvent.click(await picker(view));
     await waitFor(() => expect(view.getByLabelText("This session stays with Codex")).toBeTruthy());
     expect(view.queryByText("Claude Code")).toBeNull();
-    fireEvent.click(view.getByRole("menuitem", { name: /^Codex/ }));
-    expect(view.getByRole("menuitemradio", { name: /GPT-6 Luna/ })).toBeTruthy();
-    fireEvent.click(view.getByRole("menuitem", { name: /^Effort/ }));
-    fireEvent.click(view.getByRole("menuitemradio", { name: /^High/ }));
+    expect(view.queryByRole("menuitem", { name: /Change$/ })).toBeNull();
+    expect(await view.findByRole("menuitemradio", { name: /GPT-6 Luna/ })).toBeTruthy();
+    fireEvent.click(view.getByRole("radio", { name: "High" }));
     expect(getPick().choice).toEqual({ kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" });
   });
 
@@ -94,8 +91,6 @@ describe("worker lock", () => {
     act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "medium" } }));
     fireEvent.click(await picker(view));
     await waitFor(() => expect(view.getByLabelText("This session stays with Local")).toBeTruthy());
-    const local = view.queryByRole("menuitem", { name: /^Local/ });
-    if (local) fireEvent.click(local);
     expect(view.getByRole("menuitemradio", { name: /^Standard/ })).toBeTruthy();
   });
 

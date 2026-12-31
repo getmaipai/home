@@ -1549,7 +1549,7 @@ msgid "{percent}% 5 hour"
 msgstr "{percent}% 5 hour"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:103
+#: src/shell/composer/workerUsage.ts:96
 msgid "{percent}% of the {window} limit used"
 msgstr "{percent}% of the {window} limit used"
 
@@ -1561,13 +1561,12 @@ msgid "{percent}% uptime"
 msgstr "{percent}% uptime"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:17
 #: src/shell/sidebar/SidebarUsage.tsx:12
 msgid "{percent}% used"
 msgstr "{percent}% used"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:94
+#: src/shell/composer/composerPickerGroups.ts:22
 msgid "{percent}% used."
 msgstr "{percent}% used."
 
@@ -2135,7 +2134,7 @@ msgid "setting.alarms.snooze_minutes.option_label.5"
 msgstr "5"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:103
+#: src/shell/composer/workerUsage.ts:96
 msgid "5 hour"
 msgstr "5 hour"
 
@@ -5447,7 +5446,7 @@ msgstr "Authenticator setup QR code"
 
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPick.ts:142
-#: src/shell/composer/composerPickerGroups.ts:78
+#: src/shell/composer/composerPickerGroups.ts:100
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -9495,7 +9494,7 @@ msgid "Companion and controls"
 msgstr "Companion and controls"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:78
+#: src/shell/composer/composerPickerGroups.ts:100
 msgid "companion decides"
 msgstr "companion decides"
 
@@ -14090,7 +14089,7 @@ msgid "Effects"
 msgstr "Effects"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:53
+#: src/shell/composer/composerPickerGroups.ts:58
 msgid "Effort"
 msgstr "Effort"
 
@@ -21386,7 +21385,7 @@ msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr "Leaves music and audiobooks out of the daily media minutes."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:98
+#: src/shell/composer/composerPickerGroups.ts:40
 msgid "Leaves your home"
 msgstr "Leaves your home"
 
@@ -21903,7 +21902,7 @@ msgstr "Lets your key connect through your Tailscale when you are out."
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
 #: src/shell/ChatWorkspaceControls.tsx:64
-#: src/shell/composer/composerPickerGroups.ts:80
+#: src/shell/composer/composerPickerGroups.ts:102
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Level"
@@ -25150,11 +25149,6 @@ msgid "setting.ease.contrast.help"
 msgstr "More makes text stand out at 7 to 1. \"Preset\" follows your ease of use choice."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:55
-msgid "More models"
-msgstr "More models"
-
-#. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:161
 msgid "More options for {name}"
 msgstr "More options for {name}"
@@ -27553,7 +27547,7 @@ msgid "Not recorded. Ready to install: {available}. Install the update from here
 msgstr "Not recorded. Ready to install: {available}. Install the update from here to keep track."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:93
+#: src/shell/composer/composerPickerGroups.ts:20
 #: src/shell/pages/StatusPage.tsx:87
 msgid "Not reported"
 msgstr "Not reported"
@@ -28047,7 +28041,7 @@ msgstr "off"
 #: src/apps/settings/RobotBody.tsx:219
 #: src/apps/settings/SafetyChangesSection.tsx:13
 #: src/lib/settingCopy.ts:55
-#: src/shell/composer/composerPickerGroups.ts:49
+#: src/shell/composer/composerPickerGroups.ts:16
 #: src/shell/pages/dashboard/ArrangeHome.tsx:106
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:17
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:43
@@ -28523,8 +28517,7 @@ msgstr "on"
 #: src/apps/settings/RobotBody.tsx:219
 #: src/apps/settings/SafetyChangesSection.tsx:13
 #: src/lib/settingCopy.ts:54
-#: src/shell/composer/composerPickerGroups.ts:45
-#: src/shell/composer/composerPickerGroups.ts:49
+#: src/shell/composer/composerPickerGroups.ts:15
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:43
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:50
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:67
@@ -28655,7 +28648,7 @@ msgid "On this device only"
 msgstr "On this device only"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:79
+#: src/shell/composer/composerPickerGroups.ts:101
 msgid "On this Home"
 msgstr "On this Home"
 
@@ -29945,6 +29938,11 @@ msgstr "Paused: {title}"
 #: src/lib/settingCopy.generated.ts:321
 msgid "setting.coding.yield_to_chat.help"
 msgstr "Pauses coding while chat is answering so chat can respond sooner."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:28
+msgid "Pay per use"
+msgstr "Pay per use"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2296
@@ -33972,7 +33970,7 @@ msgid "Reset {text}"
 msgstr "Reset {text}"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:94
+#: src/shell/composer/composerPickerGroups.ts:22
 msgid "Reset time not reported"
 msgstr "Reset time not reported"
 
@@ -34266,7 +34264,7 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/apps/trackers/TrackerList.tsx:91
 #: src/apps/trackers/TrackerPage.tsx:85
-#: src/shell/composer/composerPickerGroups.ts:40
+#: src/shell/composer/composerPickerGroups.ts:43
 #: src/shell/GlobalMiniPlayer.tsx:167
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
@@ -39449,6 +39447,11 @@ msgid "Stay close"
 msgstr "Stay close"
 
 #. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:27
+msgid "Stays in your home"
+msgstr "Stays in your home"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:207
 #: src/shell/pages/MusicWorkspacePage.tsx:64
 #: src/shell/pages/MusicWorkspacePage.tsx:88
@@ -40051,6 +40054,11 @@ msgstr "Styles"
 #: src/shell/pages/MakeSongPage.tsx:163
 msgid "Styles could not be loaded. Open this page again."
 msgstr "Styles could not be loaded. Open this page again."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:28
+msgid "Subscription"
+msgstr "Subscription"
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NoteSuggestions.tsx:52
@@ -43366,8 +43374,7 @@ msgstr "Things made"
 #: src/apps/settings/RobotBody.tsx:21
 #: src/shell/composer/composerPick.ts:156
 #: src/shell/composer/ComposerPicker.tsx:50
-#: src/shell/composer/composerPickerGroups.ts:45
-#: src/shell/composer/composerPickerGroups.ts:50
+#: src/shell/composer/composerPickerGroups.ts:49
 #: src/shell/pages/companionFlow/TryItChat.tsx:38
 #: src/shell/pages/settings/RuntimeSkillTry.tsx:41
 msgid "Thinking"
@@ -43908,7 +43915,7 @@ msgstr "This session sat unused for a while, so its agent was stopped. Your file
 
 #. js-lingui-explicit-id
 #: src/shell/composer/ComposerPicker.tsx:72
-#: src/shell/composer/ComposerPicker.tsx:103
+#: src/shell/composer/ComposerPicker.tsx:97
 msgid "This session stays with {name}"
 msgstr "This session stays with {name}"
 
@@ -47016,7 +47023,7 @@ msgid "Weekends"
 msgstr "Weekends"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:103
+#: src/shell/composer/workerUsage.ts:96
 msgid "weekly"
 msgstr "weekly"
 
@@ -47924,7 +47931,7 @@ msgstr "Who answers"
 
 #. js-lingui-explicit-id
 #: src/shell/composer/ComposerPicker.tsx:64
-#: src/shell/composer/ComposerPicker.tsx:102
+#: src/shell/composer/ComposerPicker.tsx:96
 msgid "Who answers: {name}"
 msgstr "Who answers: {name}"
 

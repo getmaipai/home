@@ -87,13 +87,6 @@ export function windowMeters(worker: WorkerUsage): WindowMeter[] {
   ];
 }
 
-/** The same windows as text, for the picker's notes under a provider. */
-export function windowLines(worker: WorkerUsage): { id: string; label: string; value: string }[] {
-  return windowMeters(worker).map((m) => ({ id: m.id, label: m.label, value: m.used === null
-    ? i18n._({ id: "Not reported", message: "Not reported" })
-    : [i18n._({ id: "{percent}% used.", message: "{percent}% used.", values: { percent: m.used } }), m.resets || i18n._({ id: "Reset time not reported", message: "Reset time not reported" })].join(" ") }));
-}
-
 function toWindow(limit: UsageSource["limits"][number]): UsageWindow | null {
   const usedPct = Math.round(limit.percent);
   const window = windowName(limit.label);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ChatAgeBandContext, ThinkingModeCapabilityContext, ThinkingModeContext } from "@/apps/chat/chatThreadContexts";
 import { ComposerAgentPicker, useComposerPickerProps } from "@/shell/composer/ComposerPicker";
@@ -37,80 +37,79 @@ afterEach(cleanup);
 const item = (view: View, name: RegExp) => view.getByRole("menuitem", { name });
 const leaf = (view: View, name: RegExp) => view.getByRole("menuitemradio", { name });
 
-describe("Provider-first menu (PREP-42)", () => {
-  test("no provider set up: no heading, no Set up row, and the menu opens straight to Local's choices", () => {
+const change = (view: View) => fireEvent.click(item(view, /Change$/));
+const to = (view: View, name: RegExp) => { change(view); fireEvent.click(leaf(view, name)); };
+const radio = (view: View, group: string, name: string) => within(view.getByRole("radiogroup", { name: group })).getByRole("radio", { name });
+
+describe("The one-panel menu (PREP-56)", () => {
+  test("no provider set up: no Change row, and the panel is Local's choices", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     // Not set up: the hub refuses the options route, so there is nothing for that provider (a set-up one always answers with a state).
     open(view, /^Who answers/);
-    for (const word of ["Leaves your home", "Codex", "Claude", "Claude API", "Set up"]) expect(view.queryByText(word)).toBeNull();
+    for (const word of ["Change", "Leaves your home", "Codex", "Claude", "Claude API", "Set up"]) expect(view.queryByText(word)).toBeNull();
+    expect(view.getByText("Stays in your home")).toBeTruthy();
     expect(leaf(view, /^Standard/).getAttribute("aria-checked")).toBe("true");
     // PREP-50: with no level named by the hub, Boost and Max are not offered.
     for (const name of [/^Boost/, /^Max/]) expect(view.queryByRole("menuitemradio", { name })).toBeNull();
-    fireEvent.click(item(view, /^Thinking/));
-    fireEvent.click(leaf(view, /^On/));
+    fireEvent.click(radio(view, "Thinking", "On"));
     expect(modes).toEqual(["thinking"]);
   });
 
-  test("Local first, then what leaves the home: only the providers that are set up; no Auto, Instant or Thinking top rows and no right-hand pane", () => {
+  test("Change swaps the panel to the set-up providers; picking one makes it the answerer and shows its models", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     expect(view.getByRole("button", { name: "Who answers: Local Standard" })).toBeTruthy();
     signIn(view);
     open(view, /^Who answers/);
+    change(view);
+    expect(view.getAllByRole("menuitemradio").map((row) => row.textContent)).toEqual(["LocalStays in your home", "ClaudeSubscription", "CodexSubscription"]);
+    fireEvent.click(leaf(view, /^Codex/));
+    expect(getPick().choice).toMatchObject({ kind: "code", agent: "codex", model: "gpt-6-luna" });
     expect(view.getByText("Leaves your home")).toBeTruthy();
-    const names = view.getAllByRole("menuitem").map((row) => row.querySelector('[data-slot="composer-agent-name"]')?.textContent);
-    expect(names).toEqual(["Local", "Claude", "Codex"]);
-    for (const word of ["Auto", "Instant", "Local coder", "On this Home", "Outside agents"]) expect(view.queryByText(word)).toBeNull();
-    expect(view.queryByRole("radiogroup")).toBeNull();
+    expect(leaf(view, /^GPT-6 Luna/).getAttribute("aria-checked")).toBe("true");
+    for (const word of ["Auto", "Instant", "On this Home"]) expect(view.queryByText(word)).toBeNull();
     expect(view.container.ownerDocument.body.textContent).not.toMatch(/\d%|\$\d/);
   });
 
-  test("Local's side menu: Standard, Boost, Max, then Thinking; a level and Thinking are picked there", () => {
+  test("Local: Standard, Boost, Max and Thinking; a level and Thinking are picked there", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     signIn(view);
     act(() => { view.queryClient.setQueryData(["chat-levels"], { levels: ["standard", "boost", "max"] }); });
     open(view, /^Who answers/);
-    fireEvent.click(item(view, /^Local/));
     expect(leaf(view, /^Standard/).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(item(view, /^Thinking.*Off/));
-    fireEvent.click(leaf(view, /^On/));
+    fireEvent.click(radio(view, "Thinking", "On"));
     expect(modes).toEqual(["thinking"]);
-    open(view, /^Who answers/);
-    fireEvent.click(item(view, /^Local/));
     fireEvent.click(leaf(view, /^Max/));
     expect(getPick().choice).toMatchObject({ kind: "code", agent: "local", model: "max" });
     // PREP-52: Max is a thinking level, so Thinking is On with nothing to switch.
     open(view, /^Who answers/);
-    fireEvent.click(item(view, /^Local/));
-    expect(view.queryByRole("menuitem", { name: /^Thinking/ })).toBeNull();
-    expect(leaf(view, /^Thinking.*On/).getAttribute("aria-checked")).toBe("true");
+    expect(radio(view, "Thinking", "On").getAttribute("aria-checked")).toBe("true");
+    expect((radio(view, "Thinking", "Off") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  test("a provider's side menu holds its models and Effort; the closed control says provider, model and effort", () => {
+  test("a provider's panel holds its models, More models and Effort; the closed control says provider, model and effort", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     act(() => view.queryClient.setQueryData(["code-worker-options", "claude-code"], { state: "ready", line: null, models: ["Opus 5.5", "Sonnet 5.6", "Haiku 5.5", "Fable 5.2", "Opus 5"].map((name) => ({ id: name.toLowerCase().replace(" ", "-"), name })), efforts: ["low", "medium"].map((id) => ({ id, name: id })), current: { model: "sonnet-5.6", effort: "medium" } }));
     open(view, /^Who answers/);
-    fireEvent.click(item(view, /^Claude(?! API)/));
+    to(view, /^Claude(?! API)/);
     expect(view.queryByRole("menuitemradio", { name: /^Opus 5$/ })).toBeNull();
     fireEvent.click(item(view, /^More models/));
     expect(leaf(view, /^Opus 5$/)).toBeTruthy();
+    fireEvent.click(item(view, /^More models/));
     fireEvent.click(leaf(view, /^Sonnet 5.6/));
     expect(view.getByRole("button", { name: "Who answers: Claude Sonnet 5.6 \u00b7 Medium" })).toBeTruthy();
     open(view, /^Who answers/);
-    fireEvent.click(item(view, /^Claude(?! API)/));
-    fireEvent.click(item(view, /^Effort.*Medium/));
-    fireEvent.click(leaf(view, /^Low/));
+    fireEvent.click(radio(view, "Effort", "Low"));
     expect(getPick().choice).toEqual({ kind: "code", agent: "claude-code", model: "sonnet-5.6", effort: "low" });
   });
 
   test("a started session shows its own provider alone, locked, and its choices still change", () => {
     const view = renderWithQueryClient(<Harness codingOn locked />);
+    signIn(view);
     act(() => setPick({ choice: { kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" } }));
     open(view, /^Who answers/);
     expect(view.getByLabelText("This session stays with Codex")).toBeTruthy();
-    expect(view.getAllByRole("menuitem").length).toBe(1);
-    fireEvent.click(item(view, /^Codex/));
-    fireEvent.click(item(view, /^Effort/));
-    fireEvent.click(leaf(view, /^Low/));
+    expect(view.queryByRole("menuitem", { name: /Change$/ })).toBeNull();
+    fireEvent.click(radio(view, "Effort", "Low"));
     expect(getPick().choice).toMatchObject({ agent: "codex", effort: "low" });
   });
 
@@ -178,11 +177,11 @@ describe("The level shows once (P3, P5)", () => {
 });
 
 describe("Kit 1033 props", () => {
-  test("the picker menu is wide and hangs from the composer; a locked sheet leaves out the repeated title", () => {
+  test("the picker menu is one narrow panel and hangs from the composer; a locked sheet leaves out the repeated title", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     expect(view.container.querySelector("[data-slot=composer-agent-picker]")?.getAttribute("data-anchor")).toBe("composer");
     open(view, /^Who answers/);
-    expect(view.getByRole("menu", { name: "Who answers" }).className).toContain("w-max");
+    expect(view.getByRole("menu", { name: "Who answers" }).className.split(/\s+/)).toContain("w-80");
   });
 });
 
@@ -191,17 +190,19 @@ describe("a provider that is out of usage (PREP-49)", () => {
     view.queryClient.setQueryData(["code-worker-options", "codex"], { ...ready(["GPT-6 Luna"], ["low", "high"]), limits: { windows: [{ window: "five_hour", label: "5h", used_percent: 100, resets_at: new Date(Date.now() + 3_600_000).toISOString() }], exhausted: true } });
   });
 
-  test("its row says when it comes back, its models and effort cannot be picked, and the menu lists every window", () => {
+  test("its line says when it comes back, its models and effort cannot be picked, and every window is listed", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     signOut(view);
     open(view, /^Who answers/);
-    const codex = item(view, /^Codex/);
-    expect(codex.textContent).toContain("Out until ");
-    fireEvent.click(codex);
+    change(view);
+    expect(leaf(view, /^Codex/).textContent).toContain("Out until ");
+    fireEvent.click(leaf(view, /^Codex/));
+    // Looked at, never picked.
+    expect(getPick().choice.kind).toBe("auto");
     expect((leaf(view, /^GPT-6 Luna/) as HTMLButtonElement).disabled).toBe(true);
-    expect((item(view, /^Effort/) as HTMLButtonElement).disabled).toBe(true);
-    const notes = view.container.querySelector('[data-slot="composer-agent-notes"]')!.textContent!;
-    expect(notes).toMatch(/5 hour limit100% used\. Resets .+Weekly limitNot reported/);
+    expect((radio(view, "Effort", "Low") as HTMLButtonElement).disabled).toBe(true);
+    const meters = view.container.querySelector('[data-slot="composer-agent-meters"]')!.textContent!;
+    expect(meters).toMatch(/5 hour limit100% used\. Resets .+Weekly limitNot reported/);
     fireEvent.click(leaf(view, /^GPT-6 Luna/));
     expect(getPick().choice.kind).toBe("auto");
   });
@@ -212,7 +213,6 @@ describe("a provider that is out of usage (PREP-49)", () => {
     // PREP-52: Max is offered only when the hub lists it.
     act(() => { view.queryClient.setQueryData(["chat-levels"], { levels: ["standard", "boost", "max"] }); });
     open(view, /^Who answers/);
-    fireEvent.click(item(view, /^Local/));
     fireEvent.click(leaf(view, /^Max/));
     expect(getPick().choice).toMatchObject({ agent: "local", model: "max" });
   });
