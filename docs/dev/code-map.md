@@ -1765,6 +1765,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/faceInView.ts` | noteUnnamedInView, unnamedInView, forgetFacesInView |
 | `backend/src/lib/perception/factCorrection.ts` | parseCorrection, correctHeardFact |
 | `backend/src/lib/perception/focusPhone.ts` | onFocusLook |
+| `backend/src/lib/perception/frigateCameras.ts` | __resetFrigateCamerasForTests, frigateSlug, frigateEntityId, listFrigateCameras, peekFrigateCameras, frigateCameraEntities |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/frigateMqtt.ts` | __resetCameraAlertRepeatsForTests, seedCameraAlertRepeats, deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
@@ -1780,6 +1781,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/linkVoiceFace.ts` | newLinkState, observeSpeech, linkedFace |
 | `backend/src/lib/perception/logoMark.ts` | cropMark, describeMark, matchMark |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
+| `backend/src/lib/perception/lookArea.ts` | camerasForArea, lookAcross |
+| `backend/src/lib/perception/lookCameraWide.ts` | BOT_LOOK_SYSTEM, botCameras, lookCameraWide |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
 | `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, sweepMediaWords, keepMediaWords, mediaWords, dropMediaWords |
 | `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, createGuest, householdNames, metVoiceStore, hearForMeeting |
