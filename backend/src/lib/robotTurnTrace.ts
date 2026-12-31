@@ -2,6 +2,7 @@
 // It holds no names or record ids (rule 6a): a stage is a name from the spec's closed list, a time offset and short machine tokens. The only
 // words are the heard and reply lines of rule 6a's turn record exception, for adult turns, in these files alone. The last MAX_TRACES turns
 // younger than MAX_AGE_MS are kept, and switching the setting off deletes them.
+import { maskHeardCodes } from "@/lib/house/voiceTurn";
 import { chmodSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -99,7 +100,8 @@ export function startTurnTraceSweep(): void {
 export function noteTurnWords(id: string | null | undefined, kind: "heard" | "reply", text: string): void {
   if (!id || !turnTraceOn()) return;
   const trace = load().find((row) => row.id === id);
-  const line = text.replace(/\s+/g, " ").trim();
+  // SHB-03: a bot's spoken unlock code never reaches the trace.
+  const line = (kind === "heard" ? maskHeardCodes(text) : text).replace(/\s+/g, " ").trim();
   if (!trace || !line) return;
   trace[kind] = (kind === "reply" && trace.reply ? `${trace.reply} ${line}` : line).slice(0, MAX_WORDS);
   persist();

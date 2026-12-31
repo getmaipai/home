@@ -1,3 +1,4 @@
+import { takeCodeFromRobotWords } from "@/lib/house/voiceTurn";
 import { turnLevelFor } from "@/lib/turnMachine/turnLevel";
 import { isMateriallyUnchanged } from "@/lib/schedules/unchangedGate";
 import { isAdultBand, isGuestRole } from "@/lib/audience";
@@ -1568,6 +1569,8 @@ function resolveRobotPersona(deviceId: string, actor?: import("@/types").PersonR
 
 export async function runTurnNext(actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts = {}): Promise<TurnImmediateResult> {
   text = formSubmitText(text, opts);
+  // SHB-03: a bot's spoken unlock code is checked and masked here, before the model, the turn record or any trace.
+  text = takeCodeFromRobotWords(surface, text, opts.deviceId);
   const begun = await beginTurn(actor, surface, text, opts);
   if (!begun.ok) return begun.result;
   const { state, lease } = begun.value;
@@ -1647,6 +1650,8 @@ async function* drainDeltaQueue(channel: StatusChannel<string>): AsyncGenerator<
  * `finalizedValue` first and never logs a second time. */
 export async function runTurnNextStream(actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts = {}): Promise<TurnStreamResult> {
   text = formSubmitText(text, opts);
+  // SHB-03: a bot's spoken unlock code is checked and masked here, before the model, the turn record or any trace.
+  text = takeCodeFromRobotWords(surface, text, opts.deviceId);
   const begun = await beginTurn(actor, surface, text, opts);
   if (!begun.ok) return begun.result;
   // THIN-0C: anything below that throws before machineDone exists (its

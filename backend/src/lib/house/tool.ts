@@ -21,6 +21,8 @@ import type { HouseDevice } from "./deviceAccess";
 import { matchRoom, pickLooseTargets } from "./looseName";
 import { parseSentenceWithHomeAssistant, type ParseResult } from "./haParse";
 import { botRoomFor } from "./deviceTurn";
+import { voiceGuard, type createVoiceGuard } from "./voiceGuard";
+import { unlockByVoiceReady } from "./voiceTurn";
 import { houseServiceCall, performHouseAction, readHouseState, performHouseServerAction, supportedActions, type HouseActionInput, type HouseActionName, type HouseActionResult, type HouseAddon, type HouseServerAction } from "./act";
 import { clearHouseRegistry } from "./cache";
 import { fetchEntityHistory, type HouseHistoryResult } from "./history";
@@ -81,6 +83,8 @@ const argsShape = z.object({
   value: z.number().finite().optional(),
   rgb: z.tuple([z.number().int().min(0).max(255), z.number().int().min(0).max(255), z.number().int().min(0).max(255)]).optional(),
   addon: z.string().min(1).max(128).optional(),
+  /** SHB-03: on a bot, the person said yes to the question the last call came back with. */
+  confirm: z.boolean().optional(),
   instance: z.string().min(1).max(31).optional(),
   do: z.enum(SCHEDULE_DO).optional(),
   when: whenShape.optional(),
@@ -92,6 +96,8 @@ export type HouseToolDeps = {
   parseSentence?: (sentence: string) => Promise<ParseResult>;
   /** SHB-08: the room this bot was told it is in (the room's own name), read and stored once. */
   botRoom?: { get: () => string | null; set: (name: string) => void };
+  /** SHB-03: the lock guard and whether this bot may unlock by voice. */
+  voice?: { guard?: ReturnType<typeof createVoiceGuard>; ready?: () => boolean };
   loadRegistry?: () => Promise<{ ok: true; areas: HouseArea[]; entities: HouseEntity[] } | { ok: false; kind: "unreachable" | "refused" | "timeout" }>;
   permissionsOf?: (personId: string) => EffectivePermission[];
   perform?: (entity: HouseEntity, action: HouseActionInput) => Promise<HouseActionResult>;
@@ -155,6 +161,7 @@ export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[];
   return {
     id: HOUSE_TOOL_ID,
     description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. Use action find with an area to see what is there, and action history with a device name to ask when it was last opened, on or unlocked."
+      + (ctx.bot ? " For a lock or a garage door the call first comes back with a yes or no question: ask it, and after the person says yes call again with the same arguments and confirm true. Never ask anyone to repeat a code and never say one." : "")
       + (ctx.bot ? " If you asked which room you are in and the person answered, call action set_room with targets [{area: the room they said}]. When a call comes back with a question, ask the person that question in the same words." : "")
       + (schedules ? " For a device or scene at a later time or on a repeat use action schedule with do (turn_on, turn_off, set_brightness or activate) and when ({time:\"HH:MM\", days:[1..7]} or {once_at:ISO time}); list_schedules shows the speaker's own; cancel_schedule takes targets. Reminders and timers use remind and timer." : ""),
     args: { type: "object", required: schedules ? ["action"] : ["action", "targets"], properties: {
@@ -162,6 +169,7 @@ export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[];
       action: { type: "string", enum: actions },
       targets: { type: "array", maxItems: 25, items: { type: "object", properties: { area: { type: "string", ...(areaNames.length && !ctx.bot ? { enum: areaNames } : {}) }, name: { type: "string" }, kind: { type: "string", enum: kinds } }, additionalProperties: false } },
       ...(instances.length > 1 ? { instance: { type: "string", enum: instances.map((item) => item.instance), description: `Which home: ${instances.map((item) => `${item.instance} is ${item.label}`).join("; ")}. Leave out to search all of them.` } } : {}),
+      ...(ctx.bot ? { confirm: { type: "boolean" } } : {}),
       value: { type: "number" }, rgb: { type: "array", minItems: 3, maxItems: 3, items: { type: "integer", minimum: 0, maximum: 255 } },
       ...(owner ? { addon: { type: "string", enum: (ctx.addons ?? []).map((addon) => addon.id) } } : {}),
     }, additionalProperties: false },
@@ -205,7 +213,7 @@ function canonicalActor(actor: PersonRow | HouseActor, bandIn: HouseBand): House
 }
 
 /** Pure call-time access and brake decision shared by policy and execution. */
-export function planHouseCall({ actor, band, args, tainted = false, approved = false, registry, permissions, mode, zone, now, device }: { actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; tainted?: boolean; approved?: boolean; registry: { ok: true; areas: HouseArea[]; entities: HouseEntity[] }; permissions: EffectivePermission[]; mode: BrakeMode; zone?: string; now?: Date; device?: HouseDevice | null }): HouseCallPlan {
+export function planHouseCall({ actor, band, args, tainted = false, approved = false, registry, permissions, mode, zone, now, device, voiceOk = false }: { /** SHB-03: the spoken yes or the spoken code for this exact call was already taken. */ voiceOk?: boolean; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; tainted?: boolean; approved?: boolean; registry: { ok: true; areas: HouseArea[]; entities: HouseEntity[] }; permissions: EffectivePermission[]; mode: BrakeMode; zone?: string; now?: Date; device?: HouseDevice | null }): HouseCallPlan {
   const parsed = argsSchema.safeParse(args);
   if (!parsed.success) return { kind: "refuse", reason: "invalid", text: "That home request was invalid. Name an area or device and try again.", count: 0 };
   const houseActor = canonicalActor(actor, band);
@@ -255,14 +263,14 @@ export function planHouseCall({ actor, band, args, tainted = false, approved = f
   if (resolved.matches.some((entity) => !supportedActions(entity).includes(action.name))) return { kind: "refuse", reason: "unsupported", text: "That action is not available for the selected device. Choose a supported action and try again.", count: resolved.matches.length };
   const control = resolved.matches.map((entity) => ({ entity, access: houseAccess({ actor: houseActor, permissions, entity, level: "control", ...(device ? { device } : {}) }) }));
   if (control.some((item) => !item.access.allowed)) return { kind: "refuse", reason: "access", text: "You are not set up to control that.", count: control.length };
-  if (device && control.some(({ entity }) => !!entity.sensitive)) return { kind: "refuse", reason: "device_sensitive", text: "I cannot do that by voice yet. Use the MaiPai app.", count: control.length };
+  if (device && !voiceOk && control.some(({ entity }) => !!entity.sensitive)) return { kind: "refuse", reason: "device_sensitive", text: "I cannot do that by voice yet. Use the MaiPai app.", count: control.length };
   const confirm = control.some(({ entity }) => !!entity.sensitive && houseAccess({ actor: houseActor, permissions, entity, level: "confirm", ...(device ? { device } : {}) }).confirm);
   const byId = new Map(registry.entities.map((entity) => [keyOf(entity), entity]));
   const sceneNeedsAsk = control.some(({ entity }) => entity.kind === "scene" && (entity.sceneMembers === null || entity.sceneMembers.some((id) => !byId.get(keyOf(entity, id)) || !!byId.get(keyOf(entity, id))!.sensitive)));
   const mustAsk = sceneNeedsAsk || confirm || control.some(({ entity }) => !!entity.sensitive && houseAccess({ actor: houseActor, permissions, entity, level: "confirm", ...(device ? { device } : {}) }).reason === "no_grant");
   // approved = the speaker answered yes to exactly this parked call; it lifts the ask, never a never and never a minor's need for a parent.
   if (device && tainted && !approved) return { kind: "refuse", reason: "device_not_allowed", text: "I cannot do that right now. Use the MaiPai app.", count: control.length };
-  const brake = approved ? { decision: "do" as const, reason: undefined } : /* SHB-02: a bot has no card to show. What an admin put on its list runs at once; a run that read outside content does not act. */ device ? { decision: "do" as const, reason: undefined } : brakeFor({ tool: "house", action: input.action, confirm: mustAsk, targets: control.length, tainted, mode, actor: { id: houseActor.id!, role: houseActor.role, band: houseActor.band }, args });
+  const brake = approved || (device && voiceOk) ? { decision: "do" as const, reason: undefined } : /* SHB-02: a bot has no card to show. What an admin put on its list runs at once; a run that read outside content does not act. */ device ? { decision: "do" as const, reason: undefined } : brakeFor({ tool: "house", action: input.action, confirm: mustAsk, targets: control.length, tainted, mode, actor: { id: houseActor.id!, role: houseActor.role, band: houseActor.band }, args });
   if (brake.decision === "never") return { kind: "refuse", reason: brake.reason ?? "never", text: "Home controls are turned off for this household.", count: control.length };
   const kinds = [...new Set(control.map(({ entity }) => entity.kind))];
   if (brake.decision === "ask") return { kind: "ask", reason: brake.reason ?? "confirmation_required", action: input.action, count: control.length, kinds, labels: control.map(({ entity }) => houseLabel(entity, registry.areas)) };
@@ -335,7 +343,7 @@ function highRiskForUnattended(plan: HouseCallPlan, registry: { entities: HouseE
     || (entity.kind === "scene" && (entity.sceneMembers === null || entity.sceneMembers.some((id) => registry.entities.some((item) => item.id === id && (item.instance ?? "default") === (entity.instance ?? "default") && (!!item.sensitive || ["lock", "alarm", "cover", "camera"].includes(item.kind)))))));
 }
 
-export async function runHouseTool({ actor, band: bandIn, args, callId, tainted = false, approved = false, unattended, deps = {}, device }: { actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; unattended?: HouseUnattended; deps?: HouseToolDeps; device?: HouseDevice | null }): Promise<ToolExecutionOutcome> {
+export async function runHouseTool({ actor, band: bandIn, args, callId, tainted = false, approved = false, unattended, deps = {}, device, turnId }: { /** SHB-03: the turn this call belongs to; a spoken yes only counts in a later turn than its question. */ turnId?: string; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; unattended?: HouseUnattended; deps?: HouseToolDeps; device?: HouseDevice | null }): Promise<ToolExecutionOutcome> {
   // On a bot an unrecognized speaker has no id: the audit row and the undo receipt go to the person the bot is assigned to.
   const personId = actor.id ?? device?.ownerId ?? "";
   // Rule 6a: a schedule action records its name only. The device names, instance and time stay out of every outcome, refusal and trace.
@@ -349,7 +357,7 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
   if (serverKind === "restart_addon" && !(await availableAddons(deps)).some((addon) => addon.id === args.addon)) return fail(callId, recorded, "Choose a Home Assistant add-on from the available list.", "failed", false, "bad_arguments");
   const permissions = (deps.permissionsOf ?? effectivePermissions)(personId);
   const mode = brakeModeOf((deps.brakeMode ?? (() => getHouseholdSettingValue("tools.house.mode")))());
-  const planFor = (callArgs: Record<string, unknown>) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
+  const planFor = (callArgs: Record<string, unknown>, voiceOk = false) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, voiceOk, registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
   let plan = planFor(args);
   if (device) {
     // SHB-08 (docs/design/smart-home-bots-and-cameras-2026-12-31.md, "Loose names"). The sentence is built from the tool's own arguments,
@@ -378,6 +386,27 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
     }
   }
   // A malformed call is a tool error, not an answer, so the reply cannot claim it worked.
+  if (device && plan.kind === "refuse" && plan.reason === "device_sensitive") {
+    // SHB-03 (RULES.md rule 0): locking and closing take a spoken yes in a later turn; anything else on a lock, garage or alarm takes
+    // this bot's spoken code, which was checked and masked before the model saw the words. The code is never an argument.
+    const guard = deps.voice?.guard ?? voiceGuard;
+    const botId = device.id ?? "";
+    const named = (Array.isArray(args.targets) ? args.targets as Array<{ name?: unknown; area?: unknown }> : []).map((target) => [target.area, target.name].filter((part) => typeof part === "string" && part.trim()).join(" ")).filter(Boolean).join(" and ") || "that";
+    const key = `${String(args.action)}|${JSON.stringify(args.targets ?? [])}`;
+    const turn = turnId ?? callId;
+    if (args.action === "lock" || args.action === "close") {
+      const yes = args.confirm === true ? guard.takeYes(botId, key, turn) : "none";
+      if (yes !== "ok") {
+        guard.askYes(botId, key, turn);
+        return fail(callId, { action: args.action }, `Do you want me to ${String(args.action)} the ${named}? Say yes and I will.`, "failed", true, "unavailable");
+      }
+    } else {
+      if (!(deps.voice?.ready ?? (() => unlockByVoiceReady(device.id)))()) return fail(callId, { action: args.action }, "I cannot do that by voice. Use the MaiPai app.", "failed", false, "unavailable");
+      const verdict = guard.takeCode(botId);
+      if (verdict !== "ok") return fail(callId, { action: args.action }, verdict === "paused" ? "Too many wrong codes. Wait five minutes or use the MaiPai app." : verdict === "wrong" ? "That code is not right." : "Say my unlock code along with what to do.", "failed", false, "unavailable");
+    }
+    plan = planFor(args, true);
+  }
   if (plan.kind === "refuse" && ["invalid", "missing", "ambiguous", "bulk", "unsupported"].includes(plan.reason)) return fail(callId, recorded, plan.text, "failed", false, plan.reason === "missing" ? "found_nothing" : "bad_arguments");
   if (plan.kind === "refuse") return plan.rejected ? outcomeOf({ callId, packageId: HOUSE_TOOL_ID, status: "rejected", via: "tool_call", args: recorded, durationMs: 0, reason: "unconfirmed", userMessage: plan.text } as Parameters<typeof outcomeOf>[0]) : reply(callId, recorded, plan.text);
   // HOME-03: an unattended step is a grant at work, so it is never a minor's call, and anything riskier than a light, switch or scene keeps the card.
