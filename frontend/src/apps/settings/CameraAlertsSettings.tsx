@@ -17,7 +17,7 @@ import { isMinor } from "@/lib/audience";
 
 const kinds = [["person", "Any person"], ["known_person", "Known person"], ["unknown_person", "Unknown person"], ["vehicle", "Vehicle"], ["known_plate", "Known plate"], ["unknown_plate", "Unknown plate"], ["package_left", "Package left"], ["package_taken", "Package taken"], ["carrier", "Delivery carrier"], ["animal", "Animal"]] as const;
 const carrierNames = ["amazon", "ups", "fedex", "usps", "dhl"] as const;
-const freshRule = (): CameraAlertRule => ({ id: `alert-rule-${Math.random().toString(36).slice(2, 10)}`, name: "", enabled: false, cameras: [], match: { kind: "person" }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: .7, cooldown: { seconds: 600, scope: "camera" }, recipients: [], channels: ["in_app"], wording: "narration" });
+const freshRule = (): CameraAlertRule => ({ id: `alert-rule-${Math.random().toString(36).slice(2, 10)}`, name: "", enabled: false, rearm_seconds: 600, cameras: [], match: { kind: "person" }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: .7, cooldown: { seconds: 600, scope: "camera" }, recipients: [], channels: ["in_app"], wording: "narration" });
 const split = (value: string) => value.split(",").map((part) => part.trim()).filter(Boolean);
 
 export function CameraAlertsSettings({ role }: { role: string }) {
