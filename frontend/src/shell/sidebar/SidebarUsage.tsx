@@ -1,10 +1,10 @@
 // The foot of the sidebar for people with coding on: one line, the subscription closest to a limit. It opens a card with one compact row per
-// set-up subscription (5 hour and weekly side by side), and a row opens a panel with each limit's reset time. The figures come from workerUsage(),
+// set-up subscription (5 hour and weekly in one split bar), and a row opens a panel with each limit's reset time. The figures come from workerUsage(),
 // the same definition the worker picker uses. Nothing reported: nothing drawn.
 import { i18n } from "@lingui/core";
 import { Link } from "react-router-dom";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
-import { Progress, ProgressLabel, ProgressValue } from "@maipai/ui/src/dashboard/components/ui/progress";
+import { Progress, ProgressLabel, ProgressValue, SplitProgress } from "@maipai/ui/src/dashboard/components/ui/progress";
 import { windowMeters, type UsageWindow, type WorkerUsage } from "@/shell/composer/workerUsage";
 import { useWorkerUsage } from "@/shell/composer/useWorkerOptions";
 
@@ -19,15 +19,15 @@ const figure = (w: UsageWindow) => (w.window === "weekly" ? i18n._({ id: "{perce
 
 const tightest = (windows: readonly UsageWindow[]) => windows.reduce<UsageWindow | null>((best, w) => (!best || w.usedPct > best.usedPct ? w : best), null);
 
-const COLUMNS = "grid flex-1 grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-3";
-
-function Cell({ worker, window }: { worker: WorkerUsage; window: UsageWindow["window"] }) {
-  const w = tightest((worker.windows ?? []).filter((x) => x.window === window));
-  if (!w) return <span data-slot="usage-cell" className="text-muted-foreground">–</span>;
+/** One bar per subscription: the upper half is the 5 hour limit, the lower half the weekly one; a limit not reported shows a dash. */
+function Row({ worker }: { worker: WorkerUsage }) {
+  const [short, week] = (["5 hour", "weekly"] as const).map((window) => tightest((worker.windows ?? []).filter((x) => x.window === window)));
+  const half = (w: UsageWindow | null | undefined, name: string) => ({ value: w?.usedPct ?? null, tone: w ? tone(w.state, "default") : "default", label: `${worker.label}: ${w ? w.words : `${name}, ${t("Not reported")}`}` }) as const;
   return (
-    <span data-slot="usage-cell" className="flex items-center gap-1.5">
-      <span className="w-10"><Progress value={w.usedPct} tone={tone(w.state, "default")} aria-label={`${worker.label}: ${w.words}`} /></span>
-      <span className="text-supporting tabular-nums text-muted-foreground">{w.usedPct}%</span>
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      <span className="min-w-0 flex-1 truncate">{worker.label}</span>
+      <span className="w-14 flex-none"><SplitProgress upper={half(short, t("5 hour"))} lower={half(week, t("Weekly"))} /></span>
+      <span data-slot="usage-figure" className="w-16 flex-none text-right text-supporting tabular-nums text-muted-foreground">{week ? `${short ? short.usedPct : "–"} · ${week.usedPct}%` : short ? `${short.usedPct}% · –` : "–"}</span>
     </span>
   );
 }
@@ -76,23 +76,15 @@ export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
           <span className="whitespace-nowrap tabular-nums text-muted-foreground">{figure(w)}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" width="auto" data-slot="sidebar-usage-card">
-          <div className="flex w-80 max-w-[calc(100vw-2rem)] flex-col">
-            <div className="flex items-center gap-1.5 px-1.5 py-1 text-supporting text-muted-foreground">
-              <span className={COLUMNS}>
-                <span className="font-medium text-foreground">{t("Usage")}</span>
-                <span>{t("5 hour")}</span>
-                <span>{t("Weekly")}</span>
-              </span>
-              <span className="size-4" />
+          <div className="flex w-60 flex-col">
+            <div className="flex items-center justify-between gap-2 px-1.5 py-1 text-supporting">
+              <span className="font-medium">{t("Usage")}</span>
+              <span className="text-muted-foreground">{t("5h · week")}</span>
             </div>
             {workers.map((each) => (
               <DropdownMenuSub key={each.id}>
                 <DropdownMenuSubTrigger data-worker={each.id}>
-                  <span className={COLUMNS}>
-                    <span className="truncate">{each.label}</span>
-                    <Cell worker={each} window="5 hour" />
-                    <Cell worker={each} window="weekly" />
-                  </span>
+                  <Row worker={each} />
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent><Details worker={each} /></DropdownMenuSubContent>
               </DropdownMenuSub>

@@ -39,14 +39,16 @@ async function openCard(view: Awaited<ReturnType<typeof renderUsage>>) {
   await act(async () => { fireEvent.pointerDown(row, { pointerType: "touch" }); fireEvent.mouseDown(row); fireEvent.pointerUp(row, { pointerType: "touch" }); fireEvent.mouseUp(row); fireEvent.click(row, { detail: 1 }); });
   return waitFor(() => { const el = document.querySelector('[data-slot="sidebar-usage-card"]'); if (!el) throw new Error("no card"); return el; });
 }
-const cells = (card: Element, id: string) => Array.from(card.querySelectorAll(`[data-worker="${id}"] [data-slot="usage-cell"]`)).map((c) => (c.lastElementChild ?? c).textContent);
+const figures = (card: Element, id: string) => card.querySelector(`[data-worker="${id}"] [data-slot="usage-figure"]`)!.textContent;
 
-test("the card lists every set-up subscription with both limits side by side, a dash where none is reported", async () => {
+test("the card lists every set-up subscription with one split bar for both limits, a dash where none is reported", async () => {
   const view = await renderUsage(true);
   const card = await openCard(view);
-  expect(card.textContent).toContain("Usage5 hourWeekly");
-  expect(cells(card, "claude-code")).toEqual(["–", "23%"]);
-  expect(cells(card, "codex")).toEqual(["41%", "18%"]);
+  expect(card.textContent).toContain("Usage5h · week");
+  expect(figures(card, "claude-code")).toBe("– · 23%");
+  expect(figures(card, "codex")).toBe("41 · 18%");
+  expect(card.querySelectorAll('[data-worker="codex"] [data-slot="split-progress"]').length).toBe(1);
+  expect(card.querySelectorAll('[data-worker="codex"] [data-slot="split-progress-half"]').length).toBe(2);
 });
 
 test("a provider row opens its details: name, each limit, manage link", async () => {
