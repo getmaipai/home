@@ -110,7 +110,7 @@ Say its name, then one short request. The robot does it and answers with one sho
 
 - **Volume:** "lower your volume", "louder", "volume 50 percent". Each step is 10 points, and the robot never goes under 20.
 - **Turning:** "turn around", "look left", "look right", "look up", "look down", "look at me", "face front". The robot turns slowly.
-- **Stopping:** "hold still" keeps the body still for two minutes. "Be quiet" stops the talking.
+- **Stopping:** "hold still" keeps the body still for two minutes. "Be quiet" stops the talking. "Be quiet for 20 minutes" also stops the robot from speaking first for that long, even if the hub or robot restarts. "You can talk again" ends it early. Alarms, timers and safety alerts still sound.
 
 A request has to be the whole sentence. "Turn the TV down" or "tell him to turn around" goes to the robot as ordinary talk and changes nothing. If the robot ignores a request, say its name first. If a child's profile may not change settings, the robot says it can't change its volume.
 

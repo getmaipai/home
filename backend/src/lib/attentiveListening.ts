@@ -16,6 +16,7 @@ import { ATTENTIVE_COOLDOWN_KEY, ATTENTIVE_ENABLED_KEY, ATTENTIVE_WHO_KEY } from
 
 import { noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
 import { peopleTalking } from "@/lib/robotPeopleTalking";
+import { robotQuiet } from "@/lib/robotQuiet";
 export type WhoCounts = "facing_me" | "facing_or_close" | "anyone_near";
 export type AttentionFrame = {
   /** Is the nearest face turned toward the robot's camera? "unknown" means no face or no reading. */
@@ -121,7 +122,7 @@ function contextFor(deviceId: string, frame: Pick<AttentionFrame, "speaker_perso
   const mayAddress = speaker ? getPersonSettingValue(speaker, "person.robot.may_address") !== false : true;
   const ctx: AttentionContext = {
     deviceId, speaker, minor, mayAddress,
-    quiet: quietPerson ? quietHours(quietPerson, new Date(now)).active : false,
+    quiet: robotQuiet(deviceId, now) || (quietPerson ? quietHours(quietPerson, new Date(now)).active : false),
     media: mediaPlaying(deviceId, now),
     inCall: callInProgress(deviceId),
     budgetSpent: quietPerson ? unpromptedSpent(quietPerson.id, now) : false,

@@ -75,6 +75,8 @@ import { quickReaction } from "@/lib/quickReaction";
 import { createCueEchoFilter } from "@/lib/cueEcho";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
 import { takeRobotNotice } from "@/lib/robotNotices";
+import { robotQuiet } from "@/lib/robotQuiet";
+import { ROBOT_QUIET_UNTIL_KEY } from "@/settings/robotQuietKeys";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { hearIntroduction } from "@/lib/perception/nameFromSpeech";
 import { hearLine } from "@/lib/learning/fastLoop";
@@ -307,6 +309,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         return typeof value === "number" && Number.isFinite(value) ? value : 70;
       },
       setVolume: (level) => setValue(actor, `device:${deviceId}`, "robot.volume", Math.max(VOLUME_FLOOR, level)).ok,
+      setQuiet: (minutes) => setValue(actor, `device:${deviceId}`, ROBOT_QUIET_UNTIL_KEY, minutes > 0 ? new Date(Date.now() + minutes * 60_000).toISOString() : "").ok,
     });
   }
 
@@ -797,7 +800,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   } : undefined;
   /** A notice Home sent this robot as plain text: said once, first, when the notify command woke it. */
   const openingNotice = robotDeviceId ? () => {
-    const notice = takeRobotNotice(robotDeviceId);
+    const notice = takeRobotNotice(robotDeviceId, Date.now(), robotQuiet(robotDeviceId));
     // Like the offer: the notice is the robot speaking, so what the person says next is an answer to it and the addressed gate must know.
     if (notice && addressed) { addressed.robotReplying(); addressed.robotReplied(notice.text); }
     return notice;

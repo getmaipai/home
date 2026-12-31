@@ -20,6 +20,8 @@ export const ROBOT_COMMAND_IDS = [
   "face_front",
   "be_quiet",
   "say_again",
+  "be_quiet_for",
+  "talk_again",
 ] as const;
 export type RobotCommandId = (typeof ROBOT_COMMAND_IDS)[number];
 
@@ -32,7 +34,7 @@ export const MAX_TURN_DEG_PER_S = 30;
 /** How long hold_still keeps the body still unless told otherwise. */
 const HOLD_STILL_SECONDS = 120;
 
-export type ParsedRobotCommand = { id: RobotCommandId; level?: number; /** Repeat the previous reply without changing volume. */ repeat?: boolean };
+export type ParsedRobotCommand = { id: RobotCommandId; level?: number; minutes?: number; /** Repeat the previous reply without changing volume. */ repeat?: boolean };
 
 export type RobotCommandMessage =
   | { type: "command"; name: "aim"; command_id: "aim"; aim_id: string; yaw_deg?: number; pitch_deg?: number; max_deg_per_s: number; hold_s: number }
@@ -59,6 +61,8 @@ export type RobotCommandContext = {
   currentVolume(): number;
   /** Writes robot.volume. False when this person may not change it. */
   setVolume(level: number): boolean;
+  /** Stores how many minutes the robot stays quiet; 0 ends it. False when this person may not change it. */
+  setQuiet?(minutes: number): boolean;
 };
 
 const LEAD_INS = ["can you", "could you", "would you", "will you", "you can", "all right", "alright", "okay", "please", "just", "hey", "ok", "so", "um", "uh", "a little", "a bit", "little", "bit", "much"];
@@ -94,6 +98,22 @@ const RULES: { id: RobotCommandId; re: RegExp; repeat?: boolean }[] = [
 ];
 const SET_RE = new RegExp(`^(set )?${VOLUME_NOUN} (to |at )?(\\d{1,3})( percent)?$`);
 
+const UNITS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90 };
+const QUIET_FOR_RE = /^(?:be quiet|stop talking|quiet|hush|shush|dont talk|do not talk) for (.+)$/;
+
+/** "20 minutes", "twenty five minutes", "half an hour", "two hours" as minutes, at most a day. Null when it is not a length of time. */
+function spokenMinutes(text: string): number | null {
+  if (text === "half an hour") return 30;
+  const match = /^(.+?) (minutes?|mins?|hours?)$/.exec(text);
+  if (!match) return null;
+  const parts = match[1]!.split(" ");
+  const value = (word: string) => (/^\d+$/.test(word) ? Number(word) : word === "a" || word === "an" ? 1 : TENS[word] ?? (UNITS.indexOf(word) + 1 || Number.NaN));
+  const count = parts.length === 1 ? value(parts[0]!) : parts.length === 2 && TENS[parts[0]!] ? TENS[parts[0]!]! + value(parts[1]!) : Number.NaN;
+  const minutes = count * (match[2]!.startsWith("h") ? 60 : 1);
+  return Number.isFinite(minutes) && minutes > 0 ? Math.min(minutes, 24 * 60) : null;
+}
+
 /** The one command a remark is, or null. Pure; never touches the robot. */
 export function parseRobotCommand(text: string, names: string[] = ["reachy"]): ParsedRobotCommand | null {
   const called = nameVariants(names.length > 0 ? names : ["reachy"]);
@@ -107,6 +127,9 @@ export function parseRobotCommand(text: string, names: string[] = ["reachy"]): P
     .split(/\s+/u)
     .filter(Boolean);
   if (words.length === 0 || words.length > 12) return null;
+  // Read before the trimming below, which takes "again" and "you can" off a line.
+  const whole = words.filter((w) => !called.includes(w) && !["okay", "ok", "hey", "please", "alright", "now"].includes(w)).join(" ");
+  if (/^((you (can|may) )?(talk|speak) again|you (can|may) (talk|speak))$/.test(whole)) return { id: "talk_again" };
   for (;;) {
     const head = leading(words, leads);
     if (head > 0) words = words.slice(head);
@@ -116,6 +139,9 @@ export function parseRobotCommand(text: string, names: string[] = ["reachy"]): P
   }
   const core = words.join(" ");
   if (!core) return null;
+  const quietFor = QUIET_FOR_RE.exec(core);
+  const minutes = quietFor ? spokenMinutes(quietFor[1]!) : null;
+  if (minutes !== null) return { id: "be_quiet_for", minutes };
   const set = SET_RE.exec(core);
   if (set) {
     const level = Number(set[4]);
@@ -174,6 +200,15 @@ export function runRobotCommand(command: ParsedRobotCommand, ctx: RobotCommandCo
       return { say: "Okay, holding still.", messages: [{ type: "command", name: "hold_still", command_id: "hold_still", seconds: HOLD_STILL_SECONDS }] };
     case "be_quiet":
       return { say: "Okay.", messages: [] };
+    case "be_quiet_for": {
+      const minutes = command.minutes ?? 0;
+      if (!ctx.setQuiet?.(minutes)) return { say: "I can't stay quiet on a timer for you. Ask an adult to change it in this robot's settings.", messages: [] };
+      const length = minutes % 60 === 0 ? (minutes === 60 ? "an hour" : `${minutes / 60} hours`) : `${minutes} minutes`;
+      return { say: `Okay, I'll be quiet for ${length}.`, messages: [] };
+    }
+    case "talk_again":
+      if (!ctx.setQuiet?.(0)) return { say: "I can't change that for you. Ask an adult to change it in this robot's settings.", messages: [] };
+      return { say: "Okay, I'm back.", messages: [] };
     case "say_again":
       return { say: "Okay.", messages: [], repeatLast: true };
   }

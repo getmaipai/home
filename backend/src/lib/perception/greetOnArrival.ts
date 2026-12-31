@@ -7,6 +7,7 @@ import { robotShipsOn } from "@/lib/robotDefaults";
 import { getDeviceById } from "@/lib/devices";
 import { callInProgress, mediaPlaying } from "@/lib/sceneAutoStates";
 import { noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
+import { robotQuiet } from "@/lib/robotQuiet";
 import { sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
 import { greetingLine } from "@/lib/perception/greetingLine";
 import { markGreeted, noteFaces } from "@/lib/perception/arrivals";
@@ -36,6 +37,7 @@ export function greetArrivals(deviceId: string, names: Array<{ personId: string;
     if (callInProgress(deviceId)) { hold("call"); continue; }
     if (mediaPlaying(deviceId, now)) { hold("media"); continue; }
     if (unpromptedSpent(person.id, now)) { hold("budget_spent"); continue; }
+    if (robotQuiet(deviceId, now)) { hold("robot_quiet"); continue; }
 
     if (!greeted) {
       const useName = getPersonSettingValue(person, "person.robot.greet_by_name") === true;

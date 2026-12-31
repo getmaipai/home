@@ -20,6 +20,7 @@ import { ROBOT_MAY_ADDRESS_KEY, getDeviceSettingValue, getHouseholdSettingValue,
 import { offersAllowed } from "@/lib/sceneAutoStates";
 import { unpromptedSpent } from "@/lib/unpromptedBudget";
 import { peopleTalking } from "@/lib/robotPeopleTalking";
+import { robotQuiet } from "@/lib/robotQuiet";
 import { unpromptedAllowed } from "@/lib/unpromptedDial";
 import { unpromptedLevelOf } from "@/lib/proactivePause";
 
@@ -32,7 +33,7 @@ const HOUR_MS = 60 * 60_000;
 export type OfferRow = typeof robotOffers.$inferSelect;
 
 export type OfferHold =
-  | "disabled" | "tier_not_allowed" | "may_address" | "quiet_hours" | "call_in_progress" | "no_robot" | "not_allowed_here" | "rate_limit" | "backoff" | "outstanding" | "snoozed" | "dial" | "people_talking";
+  | "disabled" | "robot_quiet" | "tier_not_allowed" | "may_address" | "quiet_hours" | "call_in_progress" | "no_robot" | "not_allowed_here" | "rate_limit" | "backoff" | "outstanding" | "snoozed" | "dial" | "people_talking";
 
 export interface CreateOfferInput {
   personId: string;
@@ -94,6 +95,7 @@ function sentSince(deviceId: string, sinceMs: number): OfferRow[] {
 export function offerHold(offer: OfferRow, deviceId: string, now: Date): OfferHold | null {
   if (offer.provenance !== "task:watch" && offer.provenance !== "notice:sound" && !unpromptedAllowed(unpromptedLevelOf(offer.personId), "suggestion")) return "dial";
   if (offer.snoozedUntil && Date.parse(offer.snoozedUntil) > now.getTime()) return "snoozed";
+  if (offer.provenance !== "notice:sound" && robotQuiet(deviceId, now.getTime())) return "robot_quiet";
   if (getHouseholdSettingValue("robot.initiative.enabled") === false) return "disabled";
   if (!tierSpoken(offer.tier)) return "tier_not_allowed";
   const person = personRow(offer.personId);

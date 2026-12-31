@@ -10,6 +10,7 @@ import { noteSaid, ringFor } from "@/lib/phrasingRing";
 import { openerOf, pickIntent, safetyLine, writeLine, type Intent, type Writer } from "@/lib/proactive/phrasing";
 import { listRobotsPairedUnderPerson, sendEphemeralDeviceCommand, sendEphemeralDeviceCommandForAck, type CommandAckResult } from "@/lib/deviceCommands";
 import { noteUnprompted } from "@/lib/unpromptedBudget";
+import { robotQuiet } from "@/lib/robotQuiet";
 import { isChildBand } from "@/lib/audience";
 import { inMeetingNow } from "@/lib/calendarBusy";
 
@@ -72,6 +73,8 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   if (decision.action !== "say") return done(decision);
   // Ambient and social words wait while the person is in a calendar meeting; safety, timers and time-bound items do not.
   if (decision.tier >= 3 && await inMeetingNow(owner.id, now)) return done({ ...decision, action: "wait", reason: "calendar_busy" });
+  // Told to be quiet: only the safety tier speaks.
+  if (decision.tier !== 1 && robotQuiet(p.deviceId, now)) return done({ ...decision, action: "wait", reason: "robot_quiet" });
 
   // The words: a fixed reviewed line (tier 1 or a child band) or the companion's own, with an intent and the last 8 openers.
   let text = p.plain; let intent: Intent = "direct"; let precursor: PrecursorKind = "none"; let bodyCue = false;
@@ -107,6 +110,7 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   const bodies = [p.deviceId, ...listRobotsPairedUnderPerson(owner.id).filter((id) => id !== p.deviceId)];
   let ack: CommandAckResult | null = null; let spokeOn = p.deviceId; let reason = "not_connected"; let reached = false;
   for (const body of bodies) {
+    if (decision.tier !== 1 && robotQuiet(body, now)) continue;
     for (let attempt = 0; attempt < 2; attempt++) {
       const waiting = sendEphemeralDeviceCommandForAck(body, "announce", payload, timeout);
       if (!waiting) { reason = "not_connected"; break; }

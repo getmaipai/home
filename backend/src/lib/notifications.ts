@@ -26,6 +26,7 @@
 // manifest's `config[]` (already-spec'd, docs/SETTINGS.md), not by
 // editing this file.
 import { queueRobotNotice } from "@/lib/robotNotices";
+import { robotQuiet } from "@/lib/robotQuiet";
 import { isAdultRole } from "@/lib/audience";
 import { assistantNameFor } from "@/lib/assistantName";
 import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";
@@ -391,9 +392,12 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
         ? { notification_id: notificationId, person_id: recipient.id, text }
         : { notification_id: notificationId, person_id: recipient.id, form: "waiting" as const };
       for (const robot of robots) {
+        // Alarms, timers and safety alerts still reach a quiet robot.
+        const urgent = BYPASS_NOTIFICATION_TYPES.has(type.id) || type.id.startsWith("safety.") || type.id.startsWith("urgent.") || type.id.endsWith("_alarm");
+        if (!urgent && robotQuiet(robot.id, now.getTime())) continue;
         try {
           issueDeviceCommand(robot.id, "notify", payload);
-          if ("text" in payload) queueRobotNotice(robot.id, { id: notificationId, text });
+          if ("text" in payload) queueRobotNotice(robot.id, { id: notificationId, text, urgent });
         } catch (error) {
           console.error(`[notifications] robot delivery failed for ${notificationId}: ${(error as Error).message}`);
         }
