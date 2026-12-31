@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -112,6 +112,8 @@ describe("TALENT-01 synth store", () => {
   });
 
   test("migrates owner.json into the manifest and removes the old file", async () => {
+    // The migration sweeps every companion folder, and the data folder is shared by the files of one test process: start from none.
+    rmSync(join(process.env.MAIPAI_DATA_DIR!, "companions"), { recursive: true, force: true });
     const { row } = await owner();
     const made = createHouseholdCompanion(invented, { display_name: row.displayName, person_id: row.id });
     expect(made.ok).toBe(true);

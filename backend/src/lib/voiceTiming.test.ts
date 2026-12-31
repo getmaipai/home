@@ -80,12 +80,12 @@ test("each turn is stamped with the machine load and the report splits busy from
   const record = beginVoiceTimingFor("turn-load", 100, 200);
   expect(typeof record.load_pct === "number" || record.load_pct === undefined).toBe(true);
   markVoiceTiming(record, "stt_ms", 750);
+  record.load_pct = 120; // before the next mark: the report reads what was saved, and only a mark saves
   markVoiceTiming(record, "first_playback_ms", 2000);
-  record.load_pct = 120;
   const quiet = beginVoiceTimingFor("turn-quiet", 100, 200);
   markVoiceTiming(quiet, "stt_ms", 750);
-  markVoiceTiming(quiet, "first_playback_ms", 1500);
   quiet.load_pct = 20;
+  markVoiceTiming(quiet, "first_playback_ms", 1500);
   const report = voiceTimingReport();
   expect(report).toMatch(/load under 70 percent: median \d+ ms/);
   expect(report).toMatch(/load 70 percent or more: median \d+ ms/);

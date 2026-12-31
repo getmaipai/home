@@ -46,7 +46,7 @@ export function listSynthCreditItems(actor: PersonRow, synth: { id: string; subj
     WHERE (cc.synth_id = ? OR (? != '' AND cc.subject_id = ?))
       AND ${fileVisibilitySql(actor, "a", "s.visible")}
       AND NOT ${lockedFilterSql(actor, meta, proof)}
-    ORDER BY c.created_at DESC, c.id DESC LIMIT 500`).all(actor.id, synthId, subjectId, subjectId, actor.id, actor.id);
+    ORDER BY c.created_at DESC, c.rowid DESC LIMIT 500`).all(actor.id, synthId, subjectId, subjectId, actor.id, actor.id);
   const items: CreditItem[] = [];
   for (const row of rows) {
     const body = JSON.parse(row.body) as Creation;

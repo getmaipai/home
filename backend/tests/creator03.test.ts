@@ -1,6 +1,6 @@
 // CREATOR-03 (CREATOR-PORT-2026-11-13): the credits of a synth read from the stored cast link, under the Library's viewer rule, and a film's rolling credits
 // read from the same link.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { resetDb } from "./reset-db";
 import { household, unlock, unlockHeader } from "./fixtures/adultLock";
 import { makePicture } from "./fixtures/adultLockPicture";
@@ -38,8 +38,10 @@ describe("CREATOR-03 credits from the stored cast link", () => {
     const f = await fixture();
     const picture = await makePicture(f.sage, "all-ages", "Moss at the pond");
     const film = await makePicture(f.sage, "all-ages", "Moss, the film");
+    setSystemTime(new Date()); // both records in the same millisecond: the later one is still the newer
     recordCreation(f.sage, { kind: "picture", fileIds: [picture.id], recipe: { tool: "pictures", route: "text" }, cast: cast(f, "subject") });
     recordCreation(f.sage, { kind: "film", fileIds: [film.id], recipe: { tool: "make_film", route: "film" }, cast: cast(f, "lead") });
+    setSystemTime();
     const { status, body } = await credits(f.h.owner, f.synthId);
     expect(status).toBe(200);
     expect(body!.credits.map((item) => item.kind).sort()).toEqual(["film", "picture"]);
