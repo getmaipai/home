@@ -2815,6 +2815,7 @@ commons_archive_sha256() {
     ui-v0.5.1069) printf '%s\n' "790ae3a91928f5a62767e109b326d42e4624d358c7281c367d597f5cc48dcf3c" ;;
     ui-v0.5.1070) printf '%s\n' "eb80c2098a9ea9947fb50fc03d7d6d81ae7593ff93c7dfb4be20c60d85abcbb6" ;;
     ui-v0.5.1071) printf '%s\n' "aafae7bcdfc2cd41a594ff7c44580142d4ae646fd537d3985e0bdba1366fa0ae" ;;
+    ui-v0.5.1072) printf '%s\n' "2280a8915b0ed5e8d67d56ea92d5ccd1d5a442326453da97e02a7d25adf9ddc5" ;;
     *) return 1 ;;
   esac
 }
