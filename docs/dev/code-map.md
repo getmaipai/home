@@ -1102,6 +1102,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
 | `backend/src/lib/editSummary.ts` | editSummary |
+| `backend/src/lib/effortLevels.ts` | parseEffortLevels, effortLevels, effortLevel, effortLevelsKnown, sizeLevel, refreshEffortLevels |
 | `backend/src/lib/elementSheets.ts` | sheetTimeWords, elementSheetTakes, elementSheetStatus, elementSheetMakers, sheetJobState, __waitSheetJobsForTests |
 | `backend/src/lib/elementsApp.ts` | elementRows, elementsAppData |
 | `backend/src/lib/elementsDetail.ts` | entryFor, elementFacts, elementPictures, elementFilms, elementActions, elementEditRows |
@@ -2294,6 +2295,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, narrowedToStudy, mailRoleOverride, calendarRoleOverride, browserMinorsOverride |
 | `backend/src/lib/turnMachine/toolGuidance.ts` | TOOL_GUIDANCE |
 | `backend/src/lib/turnMachine/trace.ts` | TraceRecorder |
+| `backend/src/lib/turnMachine/turnLevel.ts` | turnLevelFor |
 | `backend/src/lib/turnMachine/turnNext.ts` | isTypedRefusal, reportedServedModel, answeredByFor, conversationPersona, mentionedConversationPersona, runTurnNext |
 | `backend/src/lib/turnMachine/warmup.ts` | turnWarmupPrompt, turnWarmupRequest |
 | `backend/src/lib/turnMachine/whisperLine.ts` | WHISPER_LINE, WHISPER_MODE_LINE, whisperLineFor |
