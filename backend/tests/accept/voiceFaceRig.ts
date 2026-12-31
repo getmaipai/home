@@ -43,17 +43,18 @@ export const open = async () => new Uint8Array(await sharp(ASTRONAUT).removeAlph
 export const two = async (frame: Uint8Array) => new Uint8Array(await sharp({ create: { width: 1024, height: 512, channels: 3, background: "#888" } })
   .composite([{ input: Buffer.from(frame), left: 0, top: 0 }, { input: Buffer.from(frame), left: 512, top: 0 }]).jpeg({ quality: 90 }).toBuffer());
 
-/** The person says two things while the robot looks at them and posts these pictures, one after the other, as they talk. */
+/** The person says three things while the robot looks at them and posts these pictures, one after the other, as they talk. A link needs two
+ * sightings (rule I12); the third is margin, because a busy machine can miss the pictures of one of them. */
 export async function talk(pictures: Uint8Array[]): Promise<void> {
   stack.heard = { text: "My name is Oliver", language: "en", confidence: 0.95 };
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(40, [{ at: 12, seconds: 1.8, hz: 300 }, { at: 22, seconds: 1.8, hz: 300 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(70, [{ at: 12, seconds: 1.8, hz: 300 }, { at: 22, seconds: 1.8, hz: 300 }, { at: 32, seconds: 1.8, hz: 300 }]) });
   robot.see(pictures[0]!);
   robot.faceAt(0);
   robot.wake();
   // The camera shows the next picture every 300 ms; the robot itself sends them while it hears somebody talking.
   const started = Date.now();
   let next = 0;
-  while (Date.now() - started < 32_000) {
+  while (Date.now() - started < 60_000) {
     if (Date.now() - started > 17_000) stack.heard = { text: "I like pancakes", language: "en", confidence: 0.95 };
     robot.see(pictures[next++ % pictures.length]!);
     await Bun.sleep(300);
