@@ -874,7 +874,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, STILL_WORKING_LINE, holdForRestore, bindCheckpointSeam, CHECKPOINT_MAX_FILES |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, spawnChild |
-| `backend/src/lib/codingCodexReading.ts` | setCodexReading, lastCodexWindows |
+| `backend/src/lib/codingCodexReading.ts` | setCodexReading, setStoredLimits, lastCodexWindows, storedLimits |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
 | `backend/src/lib/codingComputerHistory.ts` | HISTORY_PROTOCOL, historyWait, historyAsksOpen, folderResult, beforeTurn, afterTurn |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
