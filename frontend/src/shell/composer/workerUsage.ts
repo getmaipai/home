@@ -68,21 +68,28 @@ function outOf(source: UsageSource): WorkerUsage["out"] {
 export const outWords = (out: NonNullable<WorkerUsage["out"]>): string =>
   out.until ? i18n._({ id: "Out until {when}", message: "Out until {when}", values: { when: resetWhen(out.until) } }) : i18n._({ id: "Out of usage", message: "Out of usage" });
 
-/** Every window with its percent and reset, 5 hour and weekly always, so one the program did not report is said, not left out. */
-export function windowLines(worker: WorkerUsage): { id: string; label: string; value: string }[] {
-  const line = (usedPct: number, resets: string) => [i18n._({ id: "{percent}% used.", message: "{percent}% used.", values: { percent: usedPct } }), resets || i18n._({ id: "Reset time not reported", message: "Reset time not reported" })].join(" ");
+/** One entry per window, the 5 hour and weekly ones always, so one the program did not report is said, not left out. used null: not reported. */
+export type WindowMeter = { id: string; label: string } & ({ used: null } | { used: number; resets: string; state: UsageWindow["state"] });
+export function windowMeters(worker: WorkerUsage): WindowMeter[] {
   const names: { window: LimitWindowName; label: string }[] = [
     { window: "5 hour", label: i18n._({ id: "5 hour limit", message: "5 hour limit" }) },
     { window: "weekly", label: i18n._({ id: "Weekly limit", message: "Weekly limit" }) },
   ];
   return [
-    ...names.flatMap(({ window, label }) => {
+    ...names.flatMap(({ window, label }): WindowMeter[] => {
       const found = (worker.windows ?? []).filter((w) => w.window === window);
-      if (found.length === 0) return [{ id: window, label, value: i18n._({ id: "Not reported", message: "Not reported" }) }];
-      return found.map((w, index) => ({ id: `${window}-${index}`, label, value: line(w.usedPct, w.resets) }));
+      if (found.length === 0) return [{ id: window, label, used: null }];
+      return found.map((w, index) => ({ id: `${window}-${index}`, label, used: w.usedPct, resets: w.resets, state: w.state }));
     }),
-    ...(worker.other ?? []).map((w, index) => ({ id: `other-${index}`, label: w.label, value: line(w.usedPct, w.resets) })),
+    ...(worker.other ?? []).map((w, index) => ({ id: `other-${index}`, label: w.label, used: w.usedPct, resets: w.resets, state: limitState(w.usedPct) })),
   ];
+}
+
+/** The same windows as text, for the picker's notes under a provider. */
+export function windowLines(worker: WorkerUsage): { id: string; label: string; value: string }[] {
+  return windowMeters(worker).map((m) => ({ id: m.id, label: m.label, value: m.used === null
+    ? i18n._({ id: "Not reported", message: "Not reported" })
+    : [i18n._({ id: "{percent}% used.", message: "{percent}% used.", values: { percent: m.used } }), m.resets || i18n._({ id: "Reset time not reported", message: "Reset time not reported" })].join(" ") }));
 }
 
 function toWindow(limit: UsageSource["limits"][number]): UsageWindow | null {

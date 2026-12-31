@@ -1522,7 +1522,7 @@ msgid "{percent}% 5 hour"
 msgstr "{percent}% de 5 horas"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:94
+#: src/shell/composer/workerUsage.ts:101
 msgid "{percent}% of the {window} limit used"
 msgstr "{percent}% do limite {window} usado"
 
@@ -1535,11 +1535,12 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPickerGroups.ts:17
+#: src/shell/sidebar/SidebarUsage.tsx:45
 msgid "{percent}% used"
 msgstr "{percent}% usado"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:73
+#: src/shell/composer/workerUsage.ts:92
 msgid "{percent}% used."
 msgstr "{percent}% usado."
 
@@ -2101,7 +2102,7 @@ msgid "setting.alarms.snooze_minutes.option_label.5"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:94
+#: src/shell/composer/workerUsage.ts:101
 msgid "5 hour"
 msgstr "de 5 horas"
 
@@ -27430,7 +27431,7 @@ msgid "Not recorded. Ready to install: {available}. Install the update from here
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:81
+#: src/shell/composer/workerUsage.ts:91
 #: src/shell/pages/StatusPage.tsx:87
 msgid "Not reported"
 msgstr ""
@@ -33836,7 +33837,7 @@ msgid "Reset {text}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:73
+#: src/shell/composer/workerUsage.ts:92
 msgid "Reset time not reported"
 msgstr "Horário de redefinição não informado"
 
@@ -46783,7 +46784,7 @@ msgid "Weekends"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/workerUsage.ts:94
+#: src/shell/composer/workerUsage.ts:101
 msgid "weekly"
 msgstr "semanal"
 

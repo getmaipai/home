@@ -69,6 +69,23 @@ test("tapping a worker lists every window, and says when one was not reported", 
   // A finger: pointer, mouse, then click, as a browser sends them.
   await act(async () => { fireEvent.pointerDown(row, { pointerType: "touch" }); fireEvent.mouseDown(row); fireEvent.pointerUp(row, { pointerType: "touch" }); fireEvent.mouseUp(row); fireEvent.click(row, { detail: 1 }); });
   const panel = await waitFor(() => { const el = document.querySelector('[data-slot="sidebar-usage-windows"]'); if (!el) throw new Error("no panel"); return el; });
+  expect(panel.querySelector('[data-slot="popover-title"]')!.textContent).toBe("Claude Code");
   expect(panel.textContent).toContain("5 hour limitNot reported");
-  expect(panel.textContent).toContain("Weekly limit23% used. Reset time not reported");
+  expect(panel.querySelector('[data-slot="progress-label"]')!.textContent).toBe("Weekly limit");
+  expect(panel.querySelector('[data-slot="progress-value"]')!.textContent).toBe("23% used");
+  expect(panel.querySelectorAll('[data-slot="progress-track"]').length).toBe(1);
+  expect(panel.querySelector('[data-slot="usage-reset"]')!.textContent).toBe("Reset time not reported");
+});
+
+test("the meter turns warning at 80% and destructive at 100%", async () => {
+  const view = renderWithQueryClient(<SidebarUsage />);
+  await act(async () => {
+    view.queryClient.setQueryData(["code-worker-options", "codex"], limits([{ window: "5 hour", label: "5-hour window", used_percent: 100 }, { window: "weekly", label: "Weekly limit", used_percent: 80 }]));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  const row = rowFor(view.container, "Codex");
+  expect(row.querySelector('[data-slot="progress-indicator"]')!.getAttribute("data-tone")).toBe("destructive");
+  await act(async () => { fireEvent.click(row, { detail: 1 }); });
+  const panel = await waitFor(() => { const el = document.querySelector('[data-slot="sidebar-usage-windows"]'); if (!el) throw new Error("no panel"); return el; });
+  expect(Array.from(panel.querySelectorAll('[data-slot="progress-indicator"]')).map((e) => e.getAttribute("data-tone"))).toEqual(["destructive", "warning"]);
 });
