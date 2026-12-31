@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db } from "@/db";
 import { __setLoginProbeForTests, detectLogin } from "@/lib/codingAccounts";
-import { __setLoginSpawnerForTests, __setLoginTimingForTests, cancelConnect, connectState, startConnect, type Spawner } from "@/lib/codingOutsideLogin";
+import { __setLoginSpawnerForTests, __setLoginTimingForTests, cancelConnect, connectState, startConnect, submitConnectCode, type Spawner } from "@/lib/codingOutsideLogin";
 import { __setPersonHomeRootForTests, personAgentEnv } from "@/lib/codingPersonHome";
 import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
@@ -135,16 +135,10 @@ describe("sign in on a headless hub", () => {
     expect(v.state).toBe("timed_out"); expect(v.message).toMatch(/not finished in time.*Connect/); expect(v.code).toBeNull(); expect(s.killed.length).toBeGreaterThan(0);
     expect((await startConnect(a.id, "codex")).state).toBe("waiting"); expect(s.spawned).toHaveLength(2);
   });
-  test("cancel stops the program and reads cancelled; claude_code is never started by Home (its code is pasted back, which Home does not carry)", async () => {
+  test("cancel stops the program and reads cancelled", async () => {
     const s = stub(); __setLoginSpawnerForTests(s.spawner);
     const a = person("adult"); await startConnect(a.id, "codex");
     expect(cancelConnect(a.id, "codex").state).toBe("cancelled"); expect(s.killed.length).toBeGreaterThan(0);
-    const c = await startConnect(a.id, "claude_code");
-    expect(c.state).toBe("terminal_required"); expect(c.message).toMatch(/terminal/); expect(s.spawned).toHaveLength(1);
-    const other = person("adult");
-    expect(c.url).toBeNull(); expect(c.code).toBeNull();
-    expect(c.command).toBe(`HOME='${personAgentEnv(a.id).HOME}' CLAUDE_CONFIG_DIR='${personAgentEnv(a.id).CLAUDE_CONFIG_DIR}' claude auth login`);
-    expect(c.command).not.toContain(other.id); expect(JSON.stringify(connectState(a.id, "claude_code"))).not.toMatch(/https?:/);
   });
 });
 
@@ -158,15 +152,6 @@ describe("whole link and code", () => {
     __setLoginSpawnerForTests(splitStub(["Open https://auth.example.com/d", "evice code ABCD-12345"]));
     const r = await startConnect(person("adult").id, "codex");
     expect(r).toMatchObject({ state: "waiting", url: "https://auth.example.com/device", code: "ABCD-12345" });
-  });
-  test("the Claude Code command escapes an apostrophe in the config path", async () => {
-    __setPersonHomeRootForTests(join(root, "it's here"));
-    const a = person("adult"); const c = await startConnect(a.id, "claude_code");
-    const dir = personAgentEnv(a.id).CLAUDE_CONFIG_DIR!;
-    expect(dir).toContain("it's here");
-    const q = (v: string): string => `'${v.replace(/'/g, "'\\''")}'`;
-    expect(c.command).toBe(`HOME=${q(personAgentEnv(a.id).HOME!)} CLAUDE_CONFIG_DIR=${q(dir)} claude auth login`);
-    expect(c.command).toContain("it'\\''s here");
   });
 });
 
@@ -237,9 +222,6 @@ describe("admin overview", () => {
       expect(body.people.find((p) => p.person_id === a.id)!.codex).toBe(want);
     }
   });
-  test("the terminal message names no paired computer (the command carries this home's folder)", async () => {
-    expect((await startConnect(person("adult").id, "claude_code")).message).not.toMatch(/paired/i);
-  });
 });
 
 describe("routes", () => {
@@ -254,8 +236,86 @@ describe("routes", () => {
     expect(poll.status).toBe(200); expect(await poll.json()).toMatchObject({ state: "waiting" });
     const cancel = await c.post("/api/code/accounts/codex/connect/cancel", {});
     expect(await cancel.json()).toMatchObject({ state: "cancelled", url: null });
-    const claude = await c.post("/api/code/accounts/claude_code/connect", {});
-    expect(await claude.json()).toMatchObject({ state: "terminal_required", url: null, command: expect.stringContaining("claude auth login") });
     expect((await new TestClient().get("/api/code/accounts/codex/connect")).status).toBe(401);
+  });
+});
+
+/** A stand-in for `claude auth login`, as measured with the real program 2.1.355: it prints the link and a paste prompt, reads the code on its input,
+ *  exits 0 when the code is accepted and exits 1 with a sentence when it is not. */
+const CLAUDE_LINK = "https://claude.example.com/oauth/authorize?code=true&state=abc";
+function claudeStub(opts: { accept?: boolean; hang?: boolean } = {}) {
+  const spawned: { cmd: string[]; env: Record<string, string> }[] = []; const written: string[] = []; const killed: number[] = [];
+  const spawner: Spawner = (cmd, env) => {
+    spawned.push({ cmd, env });
+    let ctl!: ReadableStreamDefaultController<Uint8Array>; const enc = new TextEncoder();
+    const stdout = new ReadableStream<Uint8Array>({ start(c) { ctl = c; } });
+    const say = (t: string) => { try { ctl.enqueue(enc.encode(t)); } catch { /* closed */ } };
+    let finish: (n: number) => void = () => undefined;
+    const exited = new Promise<number>((r) => { finish = (n) => { try { ctl.close(); } catch { /* closed */ } r(n); }; });
+    say(`Opening browser to sign in\u2026\nIf the browser didn't open, visit:\n${CLAUDE_LINK}\nPaste code here if prompted > `);
+    const stdin = { write: (text: string) => { written.push(text); }, end: () => {
+      if (opts.hang) return;
+      if (opts.accept !== false) { writeFileSync(join(env.CLAUDE_CONFIG_DIR!, "login.json"), TOKEN); say(`Login successful ${TOKEN}\n`); finish(0); }
+      else { say("Couldn't log in: That code wasn't accepted.\n"); finish(1); }
+    } };
+    return { stdout, stderr: null, stdin, kill: () => { killed.push(1); finish(143); }, exited };
+  };
+  return { spawner, spawned, written, killed };
+}
+const claudeProbe = async (_agent: string, env: Record<string, string>) => ({ ran: true, exit: 0, out: JSON.stringify({ loggedIn: existsSync(join(env.CLAUDE_CONFIG_DIR ?? "", "login.json")) }) });
+const PASTE = "PASTEDCODE-91c2#STATE-7f3a";
+
+describe("Claude Code sign-in with a pasted code", () => {
+  beforeEach(() => { __setLoginProbeForTests(claudeProbe); });
+  test("start runs `claude auth login` in that person's own folders and returns only the link", async () => {
+    const s = claudeStub(); __setLoginSpawnerForTests(s.spawner);
+    const a = person("adult"); const r = await startConnect(a.id, "claude_code");
+    expect(r).toMatchObject({ state: "waiting", url: CLAUDE_LINK, code: null, command: null });
+    expect(s.spawned[0]!.cmd.slice(1)).toEqual(["auth", "login"]);
+    expect(s.spawned[0]!.env.HOME).toBe(personAgentEnv(a.id).HOME!); expect(s.spawned[0]!.env.CLAUDE_CONFIG_DIR).toBe(personAgentEnv(a.id).CLAUDE_CONFIG_DIR!);
+    expect(await startConnect(a.id, "claude_code")).toEqual(r); expect(s.spawned).toHaveLength(1);
+    expect(connectState(person("adult").id, "claude_code").state).toBe("idle");
+  });
+  test("the pasted code goes to the program's input once and reads signed in; no code or token is returned, logged or stored", async () => {
+    const s = claudeStub(); __setLoginSpawnerForTests(s.spawner);
+    const a = person("owner"); await startConnect(a.id, "claude_code");
+    const done = await submitConnectCode(a.id, "claude_code", PASTE);
+    expect(done.state).toBe("signed_in"); expect(s.written).toEqual([`${PASTE}\n`]);
+    expect(outsideWorkerAllowed(a.id, "claude-code")).toBe(true);
+    const all = JSON.stringify([done, connectState(a.id, "claude_code"), await submitConnectCode(a.id, "claude_code", PASTE)]) + logs.join("\n")
+      + JSON.stringify(db.$client.query("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => db.$client.query(`SELECT * FROM "${(t as { name: string }).name}"`).all()));
+    expect(all).not.toContain("PASTEDCODE-91c2"); expect(all).not.toContain(TOKEN);
+    expect(s.written).toHaveLength(1);
+  });
+  test("a refused code ends failed with a sentence that says what to do", async () => {
+    const s = claudeStub({ accept: false }); __setLoginSpawnerForTests(s.spawner);
+    const a = person("adult"); await startConnect(a.id, "claude_code");
+    const r = await submitConnectCode(a.id, "claude_code", "wrong");
+    expect(r.state).toBe("failed"); expect(r.message).toMatch(/code.*Connect/);
+  });
+  test("a program that never finishes times out and is stopped", async () => {
+    __setLoginTimingForTests({ waitMs: 50, lifeMs: 120 }); const s = claudeStub({ hang: true }); __setLoginSpawnerForTests(s.spawner);
+    const a = person("adult"); await startConnect(a.id, "claude_code");
+    expect((await submitConnectCode(a.id, "claude_code", PASTE)).state).toBe("starting");
+    await new Promise((r) => setTimeout(r, 200)); await tick();
+    expect(connectState(a.id, "claude_code").state).toBe("timed_out"); expect(s.killed.length).toBeGreaterThan(0);
+  });
+  test("a code with no attempt running writes nothing", async () => {
+    const s = claudeStub(); __setLoginSpawnerForTests(s.spawner);
+    expect((await submitConnectCode(person("adult").id, "claude_code", PASTE)).state).toBe("idle");
+    expect(s.written).toEqual([]);
+  });
+  test("the code route: the caller's own attempt, never cached, one line only, adults only", async () => {
+    const s = claudeStub(); __setLoginSpawnerForTests(s.spawner);
+    const c = new TestClient();
+    await c.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    await c.post("/api/code/accounts/claude_code/connect", {});
+    const two = await c.post("/api/code/accounts/claude_code/connect/code", { code: "abc\nrm -rf" });
+    expect(two.status).toBe(400); expect(await two.text()).not.toContain("rm -rf"); expect(s.written).toEqual([]);
+    const res = await c.post("/api/code/accounts/claude_code/connect/code", { code: `  ${PASTE}  ` });
+    expect(res.status).toBe(200); expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toMatchObject({ state: "signed_in" }); expect(s.written).toEqual([`${PASTE}\n`]);
+    expect((await new TestClient().post("/api/code/accounts/claude_code/connect/code", { code: PASTE })).status).toBe(401);
+    expect((await c.post("/api/code/accounts/codex/connect/code", { code: PASTE })).status).toBe(400);
   });
 });

@@ -5,7 +5,7 @@ import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isOwnerOrAdmin } from "@/lib/access";
-import { cancelConnect, connectState, disconnect, startConnect } from "@/lib/codingOutsideLogin";
+import { cancelConnect, connectState, disconnect, startConnect, submitConnectCode } from "@/lib/codingOutsideLogin";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import type { PersonRow } from "@/types";
@@ -78,14 +78,23 @@ const Connect = z.object({
   url: z.string().nullable(), code: z.string().nullable(), expires_at: z.string().nullable(), message: z.string().nullable(), command: z.string().nullable(),
 });
 const ConnectParams = z.object({ agent: z.enum(LOGIN_AGENTS) });
-const connectR = createRoute({ method: "post", path: "/{agent}/connect", tags: ["Code"], summary: "Start the program's own sign-in inside my own config home; returns the link and one-time code to finish it on my phone (Home types and keeps no credential). One attempt at a time; a second call returns the one running", middleware: [requireAuth] as const,
+const connectR = createRoute({ method: "post", path: "/{agent}/connect", tags: ["Code"], summary: "Start the program's own sign-in inside my own config home; returns the link to finish it on my phone, with the one-time code to type there, or (Claude Code) waits for the code to paste back (Home keeps no credential). One attempt at a time; a second call returns the one running", middleware: [requireAuth] as const,
   request: { params: ConnectParams },
-  responses: { ...ok(Connect, "The attempt: state waiting carries the link and code; failed and timed_out carry a plain message; terminal_required means the sign-in is done in a terminal."), ...errorResponses({ 401: "Not signed in", 403: "Adults only" }) } });
+  responses: { ...ok(Connect, "The attempt: state waiting carries the link and code; failed and timed_out carry a plain message."), ...errorResponses({ 401: "Not signed in", 403: "Adults only" }) } });
 codingAccountsRoutes.openapi(connectR, async (c) => {
   const person = c.get("person");
   if (!mayHaveExternalCredential(person)) return refuse(c) as never;
   c.header("cache-control", "no-store");
   return c.json(await startConnect(person.id, c.req.valid("param").agent), 200);
+});
+const codeR = createRoute({ method: "post", path: "/{agent}/connect/code", tags: ["Code"], summary: "Hand my sign-in the code the provider showed me (Claude Code). Written once to the program's input; never stored, logged or returned", middleware: [requireAuth] as const,
+  request: { params: z.object({ agent: z.literal("claude_code") }), body: { content: { "application/json": { schema: z.object({ code: z.string().trim().min(1).max(600).regex(/^\S+$/, "Paste the whole code as one line, with no spaces.") }).strict() } } } },
+  responses: { ...ok(Connect, "The attempt after the program answered, or still checking."), ...errorResponses({ 400: "Not valid", 401: "Not signed in", 403: "Adults only" }) } });
+codingAccountsRoutes.openapi(codeR, async (c) => {
+  const person = c.get("person");
+  if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  c.header("cache-control", "no-store");
+  return c.json(await submitConnectCode(person.id, c.req.valid("param").agent, c.req.valid("json").code), 200);
 });
 const connectStateR = createRoute({ method: "get", path: "/{agent}/connect", tags: ["Code"], summary: "Poll my sign-in attempt for this program (state, link and code while waiting, a plain message when it ended)", middleware: [requireAuth] as const,
   request: { params: ConnectParams },

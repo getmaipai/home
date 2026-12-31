@@ -44,13 +44,6 @@ describe("Accounts page (states from the hub, no credentials)", () => {
     expect(view.container.querySelector("input, textarea")).toBeNull();
   });
 
-  test("a Claude Code that is not signed in says so without a button", async () => {
-    globalThis.fetch = mock(() => Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_code", kind: "login", state: "not_set_up" }] }))) as unknown as typeof fetch;
-    const view = open(<AgentAccountsSettings person={sage} />);
-    await waitFor(() => expect(within(agentRow(view, "claude-code")).getByText("Not set up")).toBeTruthy());
-    expect(within(agentRow(view, "claude-code")).queryByRole("button")).toBeNull();
-  });
-
   test("the Claude API row is hidden while adding a key is not available", async () => {
     const view = open(<AgentAccountsSettings person={sage} />);
     await waitFor(() => expect(view.getAllByText("Connected").length).toBe(2));
@@ -97,7 +90,8 @@ describe("Connect Codex (PREP-34)", () => {
   const start = async (answer: string) => {
     signIn = "not_set_up"; hub(answer);
     const v = open(<AgentAccountsSettings person={sage} />);
-    fireEvent.click(await v.findByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy());
+    fireEvent.click(row(v).getByRole("button", { name: "Connect" }));
     return v;
   };
 
@@ -137,7 +131,8 @@ describe("Connect Codex (PREP-34)", () => {
   test("a refusal says what to do, in the same box", async () => {
     signIn = "not_installed"; hub("failed");
     const v = open(<AgentAccountsSettings person={sage} />);
-    fireEvent.click(await v.findByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy());
+    fireEvent.click(row(v).getByRole("button", { name: "Connect" }));
     await v.findByText(/not installed on this home yet/);
     expect(within(box(v)!).getByText(/not installed on this home yet/)).toBeTruthy();
     expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy();
@@ -228,5 +223,54 @@ describe("registration", () => {
       expect(ids).not.toContain("agent-accounts");
       expect(ids).not.toContain("agent-usage");
     }
+  });
+});
+
+describe("Connect Claude Code (paste the code in Home)", () => {
+  let signIn = "not_set_up";
+  let sent: { key: string; body: unknown }[] = [];
+  const attempt = (state: string, message: string | null = null) => ({ state, url: state === "waiting" ? "https://claude.example.com/authorize" : null, code: null, expires_at: null, message, command: null });
+  const hub = (after: string) => {
+    sent = []; signIn = "not_set_up";
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://hub.test"); const method = init?.method ?? "GET";
+      sent.push({ key: `${method} ${url.pathname}`, body: init?.body ? JSON.parse(String(init.body)) : null });
+      if (url.pathname === "/api/code/accounts") return Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_code", kind: "login", state: signIn }] }));
+      if (url.pathname.endsWith("/connect/code")) { if (after === "signed_in") signIn = "ready"; return Promise.resolve(Response.json(attempt(after, after === "failed" ? "The code was not accepted. Tap Connect to get a new link." : null))); }
+      if (url.pathname.endsWith("/connect")) return Promise.resolve(Response.json(method === "POST" ? attempt("waiting") : attempt("idle")));
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+  };
+  const row = (v: ReturnType<typeof open>) => within(v.container.querySelector<HTMLElement>('[data-agent="claude-code"]')!);
+  const start = async (after: string) => {
+    hub(after); const v = open(<AgentAccountsSettings person={sage} />);
+    await waitFor(() => expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy());
+    fireEvent.click(row(v).getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(row(v).getByRole("link", { name: "Open sign-in page" })).toBeTruthy());
+    return v;
+  };
+
+  test("Connect gives the link and a box for the code, and sends the pasted code once", async () => {
+    const v = await start("signed_in");
+    expect(row(v).getByRole("link", { name: "Open sign-in page" }).getAttribute("href")).toBe("https://claude.example.com/authorize");
+    expect(row(v).getByRole("button", { name: "Cancel" })).toBeTruthy();
+    const finish = row(v).getByRole("button", { name: "Finish sign-in" }) as HTMLButtonElement;
+    expect(finish.disabled).toBe(true);
+    const input = row(v).getByLabelText("2. Paste the code here") as HTMLInputElement;
+    expect(input.getAttribute("autocomplete")).toBe("off");
+    fireEvent.change(input, { target: { value: "  abc#def  " } });
+    fireEvent.click(finish);
+    await waitFor(() => expect(row(v).getByText("Connected")).toBeTruthy());
+    expect(sent.filter((x) => x.key === "POST /api/code/accounts/claude_code/connect/code").map((x) => x.body)).toEqual([{ code: "abc#def" }]);
+    expect(row(v).queryByRole("textbox")).toBeNull();
+  });
+
+  test("a refused code says so and offers Connect again", async () => {
+    const v = await start("failed");
+    fireEvent.change(row(v).getByLabelText("2. Paste the code here"), { target: { value: "nope" } });
+    fireEvent.click(row(v).getByRole("button", { name: "Finish sign-in" }));
+    await waitFor(() => expect(row(v).getByText(/code was not accepted/)).toBeTruthy());
+    expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy();
+    expect(row(v).queryByRole("textbox")).toBeNull();
   });
 });

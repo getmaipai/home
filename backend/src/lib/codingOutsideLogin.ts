@@ -3,24 +3,30 @@
 // provider, and polls the program's own state. Home never reads, logs, stores or passes along a token, an authorization code or the login
 // file: the program's output is scanned in memory for the link and the display code, the rest is dropped, and nothing here writes a log
 // line, a row or an event. One attempt at a time per person and program; an unfinished attempt ends after LIFE_MS.
-// Claude Code's login needs a code pasted back into the program, and Home must not carry that code, so it is not offered here: the person
-// signs in with the program in a terminal on the hub (state `terminal_required`).
+// Claude Code's login (`claude auth login`) prints a link and waits for the code the provider shows, typed back into the program. The person
+// pastes that code into Home (owner's choice, 2026-12-31) and Home writes it once to the program's input. It is never stored, logged, returned
+// or put in an event, and Home holds no copy after the write; the program alone turns it into a login in that person's own folders.
 import { disconnectPersonLogin, personAgentEnv } from "@/lib/codingPersonHome";
 import { forgetLoginState, loginReadyFor, type LoginAgent } from "@/lib/codingAccounts";
 import { allowOwnOutsideWorker } from "@/lib/codingOutsideAdmin";
 import { resumeAfterReconnect } from "@/lib/codingReconnect";
 import { codingProgramPath } from "@/lib/codingAgentInstall";
 
-const ARGS: Partial<Record<LoginAgent, string[]>> = { codex: ["codex", "login", "--device-auth"] };
+const ARGS: Record<LoginAgent, string[]> = { codex: ["codex", "login", "--device-auth"], claude_code: ["claude", "auth", "login"] };
+/** The programs that read a pasted code on their input. */
+const PASTES: ReadonlySet<LoginAgent> = new Set(["claude_code"]);
+/** The outside worker each sign-in belongs to (the name the admin's policy uses). */
+const WORKER: Record<LoginAgent, "codex" | "claude-code"> = { codex: "codex", claude_code: "claude-code" };
 let WAIT_MS = 15_000; let LIFE_MS = 10 * 60_000;
 export function __setLoginTimingForTests(t: { waitMs?: number; lifeMs?: number } | null): void { WAIT_MS = t?.waitMs ?? 15_000; LIFE_MS = t?.lifeMs ?? 10 * 60_000; }
-export type Spawner = (cmd: string[], env: Record<string, string>) => { stdout: ReadableStream<Uint8Array> | null; stderr: ReadableStream<Uint8Array> | null; kill(): void; exited: Promise<number> };
-const realSpawner: Spawner = (cmd, env) => Bun.spawn(cmd, { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" }) as never;
+type Input = { write(text: string): unknown; end(): unknown };
+export type Spawner = (cmd: string[], env: Record<string, string>, opts?: { input: boolean }) => { stdin?: Input | null; stdout: ReadableStream<Uint8Array> | null; stderr: ReadableStream<Uint8Array> | null; kill(): void; exited: Promise<number> };
+const realSpawner: Spawner = (cmd, env, opts) => Bun.spawn(cmd, { env, stdin: opts?.input ? "pipe" : "ignore", stdout: "pipe", stderr: "pipe" }) as never;
 let spawner: Spawner = realSpawner; let stubbed = false;
 
 export type ConnectState = "idle" | "starting" | "waiting" | "signed_in" | "failed" | "timed_out" | "cancelled" | "terminal_required";
 export type ConnectView = { state: ConnectState; url: string | null; code: string | null; expires_at: string | null; message: string | null; command: string | null };
-type Attempt = { refused?: boolean; endedAt?: number; proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
+type Attempt = { refused?: boolean; endedAt?: number; input?: Input | null; ended: Promise<void>; proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
 const attempts = new Map<string, Attempt>();
 const key = (personId: string, agent: LoginAgent): string => `${personId}:${agent}`;
 export function __setLoginSpawnerForTests(s: Spawner | null): void {
@@ -42,25 +48,20 @@ const M = {
   // Measured 2026-12-26 with a real ChatGPT account: the provider turns a device code down until the person switches the feature on in their own security settings.
   deviceHint: "If ChatGPT says device code sign-in is turned off, open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again for a new code.",
   deviceOff: "ChatGPT turned the code down because device code sign-in is turned off for this account. Open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again.",
-  terminal: "This program signs in with a code you paste back, which Home does not carry. Run the command below in a terminal on this home, finish the sign-in there, then tap Check.",
+  codeRefused: "The code was not accepted. Tap Connect to get a new link, then copy the whole code from the page and paste it.",
 };
-/** Claude Code: nothing is spawned. The exact command for this person's own folders only; the program's authorize link is never seen by Home.
- *  It sets the same two folders the launch and Home's own check set (the person's home and config home), so the sign-in lands where both look.
- *  Proven with a real sign-in on 2026-12-26: made with both set, Home's check reads it as signed in. */
-const shellQuote = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`;
-const terminalView = (personId: string): ConnectView => { const env = personAgentEnv(personId); return { ...IDLE, state: "terminal_required", message: M.terminal, command: `HOME=${shellQuote(env.HOME!)} CLAUDE_CONFIG_DIR=${shellQuote(env.CLAUDE_CONFIG_DIR!)} claude auth login` }; };
 const view = (a: Attempt): ConnectView => ({
   state: a.state,
   url: a.state === "waiting" ? a.url : null, code: a.state === "waiting" ? a.code : null,
   expires_at: a.state === "waiting" || a.state === "starting" ? new Date(a.expiresAt).toISOString() : null,
-  message: a.state === "waiting" ? M.deviceHint : a.message, command: null,
+  message: a.state === "waiting" ? (a.input ? null : M.deviceHint) : a.message, command: null,
 });
 const IDLE: ConnectView = { state: "idle", url: null, code: null, expires_at: null, message: null, command: null };
 const active = (a: Attempt | undefined): a is Attempt => !!a && (a.state === "starting" || a.state === "waiting");
 
 export async function startConnect(personId: string, agent: LoginAgent): Promise<ConnectView> {
   const args = ARGS[agent];
-  if (!args) return terminalView(personId);
+  const pastes = PASTES.has(agent);
   const k = key(personId, agent);
   const existing = attempts.get(k);
   if (active(existing)) { await existing.seen; return view(existing); }
@@ -68,10 +69,11 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
   if (!bin) return { ...IDLE, state: "failed", message: M.notInstalled };
   const env = { PATH: process.env.PATH ?? "", NO_COLOR: "1", BROWSER: "/usr/bin/true", ...personAgentEnv(personId) };
   let proc: ReturnType<Spawner>;
-  try { proc = spawner([bin, ...args.slice(1)], env); } catch { return { ...IDLE, state: "failed", message: M.notInstalled }; }
-  const a: Attempt = { proc, state: "starting", url: null, code: null, expiresAt: Date.now() + LIFE_MS, message: null, seen: Promise.resolve() };
+  try { proc = spawner([bin, ...args.slice(1)], env, { input: pastes }); } catch { return { ...IDLE, state: "failed", message: M.notInstalled }; }
+  let over: () => void = () => undefined; const ended = new Promise<void>((r) => { over = r; });
+  const a: Attempt = { proc, ended, input: pastes ? proc.stdin ?? null : null, state: "starting", url: null, code: null, expiresAt: Date.now() + LIFE_MS, message: null, seen: Promise.resolve() };
   attempts.set(k, a);
-  const finish = (state: ConnectState, message: string | null): void => { if (active(a)) { a.endedAt = Date.now(); a.state = state; a.message = message; a.url = null; a.code = null; } };
+  const finish = (state: ConnectState, message: string | null): void => { if (active(a)) { a.endedAt = Date.now(); a.state = state; a.message = message; a.url = null; a.code = null; over(); } };
   const timer = setTimeout(() => { if (active(a)) { finish("timed_out", M.timedOut); proc.kill(); } }, LIFE_MS);
   let linkSeen: () => void = () => undefined;
   a.seen = new Promise<void>((r) => { const w = setTimeout(r, WAIT_MS); linkSeen = () => { clearTimeout(w); r(); }; });
@@ -84,14 +86,14 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
     if (!active(a)) return;
     const ready = exit === 0 ? await loginReadyFor(personId, agent).catch(() => false) : false;
     if (!active(a)) return;
-    if (ready) { if (agent === "codex") allowOwnOutsideWorker(personId, "codex"); finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", a.refused ? M.deviceOff : M.failed);
+    if (ready) { allowOwnOutsideWorker(personId, WORKER[agent]); finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", pastes ? M.codeRefused : a.refused ? M.deviceOff : M.failed);
   }, () => { clearTimeout(timer); linkSeen(); finish("failed", M.failed); });
   // Only the link and the display code are kept; the output is held in memory just until both are whole, then dropped.
   let tail = "";
   const settle = (loose: boolean): void => {
     if (a.state !== "starting") return;
-    a.url = tail.match(loose ? URL_LOOSE : URL_DONE)?.[0] ?? null; a.code = tail.match(loose ? CODE_LOOSE : CODE_DONE)?.[0] ?? null;
-    if (a.url && a.code) { a.state = "waiting"; tail = ""; linkSeen(); }
+    a.url = tail.match(loose ? URL_LOOSE : URL_DONE)?.[0] ?? null; a.code = pastes ? null : tail.match(loose ? CODE_LOOSE : CODE_DONE)?.[0] ?? null;
+    if (a.url && (pastes || a.code)) { a.state = "waiting"; tail = ""; linkSeen(); }
   };
   let open = 0;
   for (const s of [proc.stdout, proc.stderr]) {
@@ -122,9 +124,19 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
   return view(a);
 }
 
+/** Writes the code the person pasted to their own running program, once, and waits a moment for the program's answer. The code is not kept:
+ *  a second call, or a call with no attempt waiting for one, writes nothing and returns where the attempt stands. */
+export async function submitConnectCode(personId: string, agent: LoginAgent, code: string): Promise<ConnectView> {
+  const a = attempts.get(key(personId, agent));
+  if (!a?.input || a.state !== "waiting") return connectState(personId, agent);
+  const input = a.input; a.state = "starting"; a.url = null;
+  try { input.write(`${code}\n`); input.end(); } catch { a.proc.kill(); }
+  await Promise.race([a.ended, new Promise((r) => setTimeout(r, WAIT_MS))]);
+  return view(a);
+}
+
 /** Where this person's sign-in attempt stands. Never probes the login by itself. */
 export function connectState(personId: string, agent: LoginAgent): ConnectView {
-  if (!ARGS[agent]) return terminalView(personId);
   const a = attempts.get(key(personId, agent));
   if (a?.endedAt && Date.now() - a.endedAt > 10 * 60_000) { attempts.delete(key(personId, agent)); return IDLE; }
   return a ? view(a) : IDLE;

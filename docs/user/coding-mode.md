@@ -88,3 +88,5 @@ Check the **Coding checklist** first. Any row that isn't **Ready** tells you wha
 ## Use your own ChatGPT account
 
 An adult can connect their own account so Home can hand work to Codex. Open **Settings**, **Account**, **Agent accounts**, and tap **Connect** next to Codex. Open the link Home shows, sign in there, and type the code. The row says **Connected** when it is done. Home never asks for your password and never reads the login. Tap **Disconnect** to remove it. Work you send to Codex goes to OpenAI, outside your home.
+
+To hand work to Claude Code, tap **Connect** next to Claude Code on the same page. Tap **Open sign-in page**, sign in to Claude, and copy the code it shows. Paste the code into Home and tap **Finish sign-in**. The row says **Connected** when it is done. Home passes the code to the Claude program and does not keep it. If the code is turned down, tap **Connect** and start again. Work you send to Claude Code goes to Anthropic, outside your home.

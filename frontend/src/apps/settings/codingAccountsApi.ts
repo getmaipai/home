@@ -14,18 +14,22 @@ export interface AccountLimits {
   codex: { windows: (LimitWindow & { window_minutes: number | null })[] } | null;
 }
 
-/** A sign-in the program on the hub is running for this person. Only the link and the one-time code ever reach the screen. */
+/** A sign-in the program on the hub is running for this person. Only the link and the one-time display code ever reach the screen; a pasted code goes one way, to the hub. */
 export interface ConnectView {
   state: "idle" | "starting" | "waiting" | "signed_in" | "failed" | "timed_out" | "cancelled" | "terminal_required";
   url: string | null; code: string | null; expires_at: string | null; message: string | null; command: string | null;
 }
 
+export type SignInAgent = "codex" | "claude_code";
+
 export const codingAccountsApi = {
-  connectState: (agent: "codex") => request<ConnectView>(`${base}/${agent}/connect`),
+  connectState: (agent: SignInAgent) => request<ConnectView>(`${base}/${agent}/connect`),
   // The hub waits up to 15 s for the program to print its link.
-  connect: (agent: "codex") => request<ConnectView>(`${base}/${agent}/connect`, { method: "POST", timeoutMs: 30_000 }),
-  cancelConnect: (agent: "codex") => request<ConnectView>(`${base}/${agent}/connect/cancel`, { method: "POST" }),
-  disconnect: (agent: "codex") => request<unknown>(`${base}/${agent}/connect`, { method: "DELETE" }),
+  connect: (agent: SignInAgent) => request<ConnectView>(`${base}/${agent}/connect`, { method: "POST", timeoutMs: 30_000 }),
+  /** The code the provider showed, handed to the person's own running program. The hub does not keep it. */
+  submitCode: (code: string) => request<ConnectView>(`${base}/claude_code/connect/code`, { method: "POST", body: JSON.stringify({ code }), timeoutMs: 30_000 }),
+  cancelConnect: (agent: SignInAgent) => request<ConnectView>(`${base}/${agent}/connect/cancel`, { method: "POST" }),
+  disconnect: (agent: SignInAgent) => request<unknown>(`${base}/${agent}/connect`, { method: "DELETE" }),
   status: () => request<AccountStatus>(base),
   usage: (from: Date, to: Date) => request<UsageSummary>(`${base}/usage?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`),
   limits: () => request<AccountLimits>(`${base}/limits`),

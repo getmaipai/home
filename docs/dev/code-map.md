@@ -933,7 +933,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingOutsideAdmin.ts` | OUTSIDE_WORKERS, MODE_ORDER, DEFAULT_OUTSIDE_MAX_MODE, outsidePolicyFor, outsideWorkerAllowed, modeWithinCeiling |
 | `backend/src/lib/codingOutsideAudit.ts` | PROVIDER_OF, recordOutsideSend, listOutsideSends, outsideSendCounts |
 | `backend/src/lib/codingOutsideCredentials.ts` | accountsCredentialCheck, primeOutsideLogins, codexLimitsPayload, outsideSetupState, logOfferState |
-| `backend/src/lib/codingOutsideLogin.ts` | __setLoginTimingForTests, __setLoginSpawnerForTests, startConnect, connectState, cancelConnect, disconnect |
+| `backend/src/lib/codingOutsideLogin.ts` | __setLoginTimingForTests, __setLoginSpawnerForTests, startConnect, submitConnectCode, connectState, cancelConnect |
 | `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
 | `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personHomeRoot, personAgentEnv, disconnectPersonLogin, personHomeFor |
