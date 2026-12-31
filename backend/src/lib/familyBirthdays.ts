@@ -1,6 +1,6 @@
 // Family birthdays for one turn. Owner's ruling: anyone who asks may be told a household member's birthday, guests included.
 // Only the month and day leave this file: never the year or an age. The family links let the model follow "X's brother's birthday";
-// they are the household's shared edges, plus an identified speaker's own statements. Nothing is stored.
+// only a recognized household member gets them (never a guest or an unrecognized speaker). Nothing is stored.
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { entities, people, relationships } from "@/db/schema";
@@ -36,9 +36,9 @@ export function familyBirthdaysLine(reader: { id: string; role: string }, speake
   const byEntity = new Map(db.select().from(entities).where(isNull(entities.deletedAt)).all()
     .flatMap((e) => (e.accountPersonId && names.has(e.accountPersonId) ? [[e.id, names.get(e.accountPersonId)!] as const] : [])));
   const own = speakerKnown && !isGuestRole(reader.role);
-  const links = db.select().from(relationships).where(and(isNull(relationships.deletedAt), isNull(relationships.validTo))).all()
+  const links = !own ? [] : db.select().from(relationships).where(and(isNull(relationships.deletedAt), isNull(relationships.validTo))).all()
     .filter((r) => !r.sensitive && (r.source === "stated" || r.confirmedByPersonId !== null))
-    .filter((r) => r.scope === "household" || (own && r.person === reader.id))
+    .filter((r) => r.scope === "household" || r.person === reader.id)
     .flatMap((r) => {
       const from = byEntity.get(r.fromId), to = byEntity.get(r.toId), type = TYPE_WORDS[r.type];
       return from && to && type ? [`${to} is ${from}'s ${r.called?.trim() || type}`] : [];

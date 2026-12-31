@@ -5,6 +5,7 @@ import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { createEntity } from "@/lib/entities";
+import { familyBirthdaysLine } from "@/lib/familyBirthdays";
 import { createRelationship } from "@/lib/relationships";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
@@ -48,15 +49,24 @@ async function promptFor(actor: typeof people.$inferSelect, text: string): Promi
 }
 
 describe("family birthdays", () => {
-  test("a guest asking gets the month and day and the family link, never a year or a guest's own day (plan P51)", async () => {
+  test("a guest asking gets the month and day, no family link, never a year or a guest's own day (plan P51)", async () => {
     const { guest } = await household();
     const prompt = await promptFor(guest, "When is Nadia's brother's birthday?");
     expect(prompt).toContain("Oliver: March 5");
     expect(prompt).toContain("Nadia: June 2");
-    expect(prompt).toContain("Oliver is Nadia's brother");
+    expect(prompt).not.toContain("Oliver is Nadia");
+    expect(prompt).not.toContain("Family links");
     expect(prompt).not.toContain("2016");
     expect(prompt).not.toContain("1990");
     expect(prompt).not.toContain("September 9");
+  });
+
+  test("a recognized household member gets the family link; an unrecognized speaker gets days only (plan P51)", async () => {
+    const { owner } = await household();
+    expect(familyBirthdaysLine(owner, true)).toContain("Oliver is Nadia's brother");
+    const unknown = familyBirthdaysLine(owner, false)!;
+    expect(unknown).toContain("Oliver: March 5");
+    expect(unknown).not.toContain("Family links");
   });
 
   test("with no birthday saved, nothing is added (plan P51)", async () => {
