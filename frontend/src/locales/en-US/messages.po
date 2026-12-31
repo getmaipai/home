@@ -10840,6 +10840,11 @@ msgid "Could not load voices. Try again."
 msgstr "Could not load voices. Try again."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:53
+msgid "Could not load what Home remembers."
+msgstr "Could not load what Home remembers."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:87
 msgid "Could not load what is running."
 msgstr "Could not load what is running."
@@ -22673,6 +22678,11 @@ msgid "Loading weather"
 msgstr "Loading weather"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:54
+msgid "Loading what Home remembers"
+msgstr "Loading what Home remembers"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:87
 msgid "Loading what is running"
 msgstr "Loading what is running"
@@ -27643,6 +27653,11 @@ msgstr "Nothing shared yet."
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 msgid "Nothing skipped yet."
 msgstr "Nothing skipped yet."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:62
+msgid "Nothing stored."
+msgstr "Nothing stored."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:106
@@ -46759,6 +46774,11 @@ msgid "area.What Home may notice"
 msgstr "What Home may notice"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:46
+msgid "What Home remembers about people and places"
+msgstr "What Home remembers about people and places"
+
+#. js-lingui-explicit-id
 #: src/shell/incognitoContext.tsx:58
 msgid "What Incognito does"
 msgstr "What Incognito does"
@@ -49276,23 +49296,3 @@ msgstr "Zinc"
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 msgid "Zones (comma separated)"
 msgstr "Zones (comma separated)"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:53
-msgid "Could not load what Home remembers."
-msgstr "Could not load what Home remembers."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:54
-msgid "Loading what Home remembers"
-msgstr "Loading what Home remembers"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:62
-msgid "Nothing stored."
-msgstr "Nothing stored."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:46
-msgid "What Home remembers about people and places"
-msgstr "What Home remembers about people and places"

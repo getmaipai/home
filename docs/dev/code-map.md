@@ -799,6 +799,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/bundledPackages.ts` | hashPackageDir, isDirectory |
 | `backend/src/lib/bundledSynthsMigration.ts` | recordLastBundledRun, readLastBundledRun, seedBundledSynths |
 | `backend/src/lib/calendar/ics.ts` | CALENDAR_READ_DEFAULT_ENABLED, CALENDAR_TAINT_MARKER, parseIcs, eventsInRange, readCalendar |
+| `backend/src/lib/calendarBusy.ts` | __setCalendarBusyForTests, inMeetingNow |
 | `backend/src/lib/canary/checks.ts` | SEARCH_PHRASES, LOOPBACK_PHRASE, WEATHER_PHRASE, GPU_CAUSE, GPU_FIX, wordMatch |
 | `backend/src/lib/canary/identity.ts` | HEALTH_ACTOR_ID, healthActor |
 | `backend/src/lib/canary/index.ts` | startCanary |
@@ -1089,6 +1090,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/deviceTokens.ts` | hashDeviceToken, issueDeviceToken, deviceHasToken, redeemDeviceToken, pruneExpiredDeviceTokens, hasRedeemedDeviceToken |
 | `backend/src/lib/devices.ts` | grantedCapabilitiesOf, createDevice, touchDevice, listDevicesForPerson, getDeviceById, addDeviceCapability |
 | `backend/src/lib/diagnostics.ts` | generateDiagnostics |
+| `backend/src/lib/diary.ts` | writeDiary, listDiary |
 | `backend/src/lib/dirtyBoot.ts` | osBootTimeMs, windowsEventIndicatesUncleanBoot, macosPanicReportsIndicateUncleanBoot, linuxPreviousBootLogIndicatesUncleanShutdown, bootFollowedUncleanShutdown, initCrashBootHold |
 | `backend/src/lib/diskPlan.ts` | homeDirections, shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting |
 | `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, tikaCommand |
@@ -1097,7 +1099,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
 | `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isVisualSeekRequest, isNamedLookRequest, isLookRequest, isSleepRequest, yawFromBearing |
-| `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence, framesOf |
+| `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, duplexSttConfig, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
 | `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, reportTurn |
 | `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport, registerDuplexSocket, closeDuplexSockets |
@@ -1131,6 +1133,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |
 | `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, familyActiveCount, __resetFamilyActivityForTests |
+| `backend/src/lib/familyBirthdays.ts` | familyBirthdaysLine |
 | `backend/src/lib/favicons.ts` | pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests, __setFaviconFetchForTests |
 | `backend/src/lib/featureLevels.ts` | featureLevel, featurePin, qualityOfLevel, setFeatureLevelSnapshot, __resetFeatureLevelsForTests, oldBoostFeatures |
 | `backend/src/lib/feedbackDraftCases.ts` | FLAG_KINDS, FlagKindsSchema, draftCases |
@@ -1197,7 +1200,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/filter/textGate.ts` | checkText, checkReply |
 | `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver |
 | `backend/src/lib/findCapture.ts` | armFindCapture, disarmFindCapture, findCaptureArmed, captureFindFrame |
-| `backend/src/lib/findThing.ts` | DETECTABLE, parseFindTarget, directionOf, findThing |
+| `backend/src/lib/findThing.ts` | DETECTABLE, parseFindTarget, directionOf, findThing, parsePersonSearch |
 | `backend/src/lib/fitWording.ts` | fitWording, fitUnavailableWording, fitNoStackWording, fitNotFoundWording, waitedForRoomLine |
 | `backend/src/lib/folderAccess.ts` | isAccessError, accessMessage |
 | `backend/src/lib/folderBrowse.ts` | refusedReason, resolveFolder, listFolder, validateFolderName, createFolder, validateProposedPath |
@@ -1354,6 +1357,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/lanFetch.ts` | createLanFetch |
 | `backend/src/lib/languageFloor.ts` | CONFIDENT, SWITCH_WORDS, ORDINARY_WORDS, realWordCount, newLanguageFloor, nextSpokenLanguage |
 | `backend/src/lib/layeredScalar.ts` | SELF_STAMP, isLayeredScalar, isSelfService, isLockStamp, resolveLayeredScalar, assertCanWriteSelfService |
+| `backend/src/lib/learnedWait.ts` | EARLY_CUT_IN_S, __resetLearnedWaitForTests, makeWaitAdapter |
 | `backend/src/lib/learning/activity.ts` | ACTIVITIES, HOLD_MIN_S, EVENT_MIN_S, SESSION_GAP_S, SCREEN_GAIN, GLANCE_FEASIBILITY |
 | `backend/src/lib/learning/confidence.ts` | PRIOR, HALF_LIFE_DAYS, OBSERVATION_GROUP_CAP, INFERENCE_TOTAL_CAP, TOLD_SELF, TOLD_ADULT |
 | `backend/src/lib/learning/consolidation.ts` | CONSOLIDATION_KEY, consolidationOn, REPLAY_PER_RUN, IDLE_MS, DAILY_MS, markBusy |
@@ -1694,6 +1698,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/offline/reference.ts` | referenceOfflineProvider |
 | `backend/src/lib/offline/registry.ts` | registerOfflineProvider, offlineProvider |
 | `backend/src/lib/openLoops.ts` | COMMITMENT_PROMPT, __setOpenLoopJudgeForTests, classifyCommitment, dueAtFrom, spokenSpeakerConfirmed, maybeRememberCommitment |
+| `backend/src/lib/openToEveryone.ts` | OPEN_MS, GENERAL_TOOL_IDS, openToEveryone, isOpenToEveryone, __resetOpenToEveryoneForTests, isOpenGuestTurn |
 | `backend/src/lib/openapi.ts` | apiRouter, emptyJsonBodyAsObject, refuseWith, respond |
 | `backend/src/lib/operatorDiagnose.ts` | newsView, MAX_TURNS, DEFAULT_TURNS, BIG_PROMPT_TOKENS, turnsView, summaryView |
 | `backend/src/lib/operatorEngine.ts` | ENGINE_SETTING_KEY, ENGINE_CHOICES, ENGINE_CHANGES_PER_DAY, __resetOperatorEngineForTests, operatorEngineView, setOperatorEngine |
@@ -1712,7 +1717,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/paperless/paperless.ts` | fetchPaperless |
 | `backend/src/lib/paperless/tool.ts` | PAPERLESS_ACTIONS, visiblePaperlessInstances, paperlessAllowed, paperlessToolSpec, runPaperlessTool |
 | `backend/src/lib/parallelGroups.ts` | parallelGroups |
-| `backend/src/lib/parseWatchSentence.ts` | parseWatchSentence |
+| `backend/src/lib/parseWatchSentence.ts` | parseWatchSentence, cameraWatchKind |
 | `backend/src/lib/partialRestore.ts` | PartialRestoreRefused, restorePersonFromBackup |
 | `backend/src/lib/passkeys.ts` | __resetPasskeyChallengesForTests, registrationOptions, verifyRegistration, authenticationOptions, verifyAuthentication, listPasskeys |
 | `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, bootLocations, classDir |
@@ -1731,6 +1736,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor, pictureInterestsNote |
 | `backend/src/lib/perception/faceInView.ts` | noteUnnamedInView, unnamedInView, forgetFacesInView |
 | `backend/src/lib/perception/factCorrection.ts` | parseCorrection, correctHeardFact |
+| `backend/src/lib/perception/focusPhone.ts` | onFocusLook |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
 | `backend/src/lib/perception/frigateMqtt.ts` | deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings, __setRecentFrigateRecognitionsForTests, recentFrigateRecognitions |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
@@ -1763,6 +1769,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
 | `backend/src/lib/perception/reactionListening.ts` | MAX_REACTION_CLIP_BYTES, __setReactionClassifierForTests, __setReactionTranscriberForTests, reactionFollowingOn, takeReactionClip |
+| `backend/src/lib/perception/recentlySeen.ts` | seenLately, __resetSeenForTests |
 | `backend/src/lib/perception/recognize.ts` | SAME_PICTURE_MS, wasFindUnavailable, __clearRecognizeCacheForTests, readLookObjects, recognize |
 | `backend/src/lib/perception/relationRecall.ts` | relationPhrases |
 | `backend/src/lib/perception/relations.ts` | recordSpokenRelation |
@@ -1776,6 +1783,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/speakingMouth.ts` | speakingFace, noteMouth, noteVoice |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
 | `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, MARK_FACT, rememberedMarks |
+| `backend/src/lib/perception/walkInWatch.ts` | mayWatchWalkIns, addWalkInWatch, removeWalkInWatch, noteRobotFaces, __setDozeJudgeForTests, noteRobotCaption |
 | `backend/src/lib/perception/watchTask.ts` | SAY_MAX, WATCH_JUDGE_TIMEOUT_MS, parseWatchRequest, judgeScene, onScene, onTaskFrame |
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
 | `backend/src/lib/perception/whoIsThat.ts` | whoIsThat, runWhoIsThat |
@@ -1855,6 +1863,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/priceWatch/readPrice.ts` | parseAmount, readPrice |
 | `backend/src/lib/priceWatch/watch.ts` | MAX_WATCHES, fetchPage, listWatches, checkWatch, createWatch, confirmWatch |
 | `backend/src/lib/privacy.ts` | platformConnections, pluginConnections, offlinePluginNames, privacyConnections, privacyPageData |
+| `backend/src/lib/privacyStored.ts` | storedData |
 | `backend/src/lib/proactive/followups.ts` | MISSED_RETRY_MAX, MISSED_RETRY_GAP_MS, SAFETY_FOLLOW_UP_MAX, SAFETY_FOLLOW_UP_GAP_MS, materiallyChanged, followUpVerdict |
 | `backend/src/lib/proactive/governor.ts` | SOURCE_TIERS, SPACING_MS, TURN_GAP_MS, tierOf, decide |
 | `backend/src/lib/proactive/inputs.ts` | nearestRobot, sceneInputFor, settingsInputFor, ownerOf |
@@ -1951,7 +1960,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/wayback.ts` | WAYBACK_FALLBACK_KEY, WAYBACK_AVAILABILITY_URL, WAYBACK_HOST, waybackAllowed, waybackCopy |
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
 | `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, FOLLOW_UP_MAX_WORDS, nameVariants, nameUse, isDismissal |
-| `backend/src/lib/robotAddressedCue.ts` | ROBOT_CUES, REPLY_MOODS, REPLY_MOOD_CAPABILITY, replyMoodFor, robotMoodCue, robotCue |
+| `backend/src/lib/robotAddressedCue.ts` | ROBOT_CUES, REPLY_MOODS, REPLY_MOOD_CAPABILITY, replyMoodFor, robotMoodCue, GO_ON_CUE_CAPABILITY |
 | `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, WOKE_WINDOW_MS, CLIP_OFFER_HOLD_MS, makeAddressedGate, gateOutcome |
 | `backend/src/lib/robotAddressedJudge.ts` | ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, judgeAddressed |
 | `backend/src/lib/robotAddressedLabels.ts` | LABEL_WINDOW_MS, overlap, labelFromNextLine |
@@ -1968,12 +1977,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotDefaults.ts` | ROBOT_ON_BY_DEFAULT, robotShipsOn, unsetDeviceValue, robotHearsTone |
 | `backend/src/lib/robotDemoMode.ts` | parseDemoCommand, demoModeOn, setDemoMode, noteRobotActivity, runDemoCommand, __resetDemoModeForTests |
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
-| `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, stillNameable, __setFaceModelForTests |
+| `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, searchablePeople, locatePerson |
 | `backend/src/lib/robotGeometry.ts` | DEFAULT_ROBOT_GEOMETRY, rememberGeometry, geometryOf, __resetRobotGeometryForTests |
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |
 | `backend/src/lib/robotHoldingLine.ts` | HOLDING_LINE_MS, HOLDING_LINE_MODEL_MS, HOLDING_LINE_POOLS, holdingSystemPrompt, fixedHoldingLine, acceptableHoldingLine |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
+| `backend/src/lib/robotLineClaim.ts` | claimRobotLine |
 | `backend/src/lib/robotLineFloor.ts` | floorReason, clipTextPassesFloor |
 | `backend/src/lib/robotLinkChoices.ts` | robotLinkChoices, robotLinkProblem |
 | `backend/src/lib/robotLook.ts` | ROBOT_LOOK_TO_WAKE_KEY, robotLookToWake |
@@ -1983,7 +1993,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotNotices.ts` | queueRobotNotice, takeRobotNotice |
 | `backend/src/lib/robotOffers.ts` | OFFER_SNOOZE_MS, OFFER_BACKOFF_MS, OFFER_BACKOFF_AFTER_IGNORED, DEFAULT_OFFER_TTL_MS, createRobotOffer, personMayBeAddressed |
 | `backend/src/lib/robotOfflineWatch.ts` | ROBOT_OFFLINE_AFTER_MS, ROBOT_OFFLINE_POLL_MS, __setRobotOfflineNotifierForTests, __setRobotOfflineHubStartForTests, pollRobotOffline, startRobotOfflineWatch |
+| `backend/src/lib/robotOverheardDecline.ts` | modelDeclinesOverheard |
 | `backend/src/lib/robotPeople.ts` | followUpAllowed, listRobotPeople |
+| `backend/src/lib/robotPeopleTalking.ts` | TALK_WINDOW_MS, TALK_PAUSE_MS, noteRoomLine, peopleTalking, clearPeopleTalking |
+| `backend/src/lib/robotQuiet.ts` | robotQuiet, robotMuted |
 | `backend/src/lib/robotReplyExpected.ts` | REPLY_WINDOW_S, REPLY_WINDOW_MS, replyExpected, maySayUnheard, listenMessage |
 | `backend/src/lib/robotSelfTest.ts` | ROBOT_SELF_TEST_PARTS, robotSelfTestPartsFor |
 | `backend/src/lib/robotSelfTestRuns.ts` | ROBOT_SELF_TEST_TIMEOUT_MS, ROBOT_SELF_TEST_RESULT_TTL_MS, startRobotSelfTest, acceptRobotSelfTestResult, pruneRobotSelfTests, __resetRobotSelfTestsForTests |
@@ -2173,7 +2186,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/structuredPartIds.ts` | SPEC_SHEET_READY, SPEC_SHEET_BOUND |
 | `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeardDetail, languageHeard, transcribeUtterance, transcribeAudioClip |
 | `backend/src/lib/sttAssets.ts` | SILERO_VAD_ASSET, sileroVadPath, ensureSileroVadAsset |
-| `backend/src/lib/sttSession.ts` | EDGE_SILENCE_S, FIRST_PARTIAL_S, EARLY_PARTIALS, getEndpointer, stackEndpointer, __setSileroLoaderForTests |
+| `backend/src/lib/sttSession.ts` | EDGE_SILENCE_S, FIRST_PARTIAL_S, EARLY_PARTIALS, getEndpointer, endpointerNow, stackEndpointer |
 | `backend/src/lib/styleLock.ts` | pictureStyleAccess, styleOfComponent, styleAccessResolver, componentStyleAccess |
 | `backend/src/lib/subjects.ts` | findEntityByName, ensureSubjectEntity, findSubjectByName, ensurePersonEntity, RELATION_PHRASES, writeRelation |
 | `backend/src/lib/summaryRefresh.ts` | scheduleSummaryRefresh, __setSummaryRefreshDelayForTests, __clearPendingSummaryRefreshesForTests |

@@ -11812,6 +11812,11 @@ msgid "Could not load voices. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:53
+msgid "Could not load what Home remembers."
+msgstr "No se pudo cargar lo que Home recuerda."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:87
 msgid "Could not load what is running."
 msgstr "No se pudo cargar lo que está en marcha."
@@ -24757,6 +24762,11 @@ msgid "Loading weather"
 msgstr "Cargando el clima"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:54
+msgid "Loading what Home remembers"
+msgstr "Cargando lo que Home recuerda"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:87
 msgid "Loading what is running"
 msgstr "Cargando lo que está en marcha"
@@ -30131,6 +30141,11 @@ msgstr "Aún no hay nada compartido."
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 msgid "Nothing skipped yet."
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:62
+msgid "Nothing stored."
+msgstr "No hay nada guardado."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:106
@@ -50823,6 +50838,11 @@ msgid "area.What Home may notice"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PrivacyPage.tsx:46
+msgid "What Home remembers about people and places"
+msgstr "Lo que Home recuerda sobre personas y lugares"
+
+#. js-lingui-explicit-id
 #: src/shell/incognitoContext.tsx:58
 #, needs-review
 msgid "What Incognito does"
@@ -53549,23 +53569,3 @@ msgstr "Zinc"
 #: src/apps/settings/CameraAlertsSettings.tsx:57
 msgid "Zones (comma separated)"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:53
-msgid "Could not load what Home remembers."
-msgstr "No se pudo cargar lo que Home recuerda."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:54
-msgid "Loading what Home remembers"
-msgstr "Cargando lo que Home recuerda"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:62
-msgid "Nothing stored."
-msgstr "No hay nada guardado."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PrivacyPage.tsx:46
-msgid "What Home remembers about people and places"
-msgstr "Lo que Home recuerda sobre personas y lugares"
