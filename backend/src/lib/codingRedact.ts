@@ -5,9 +5,21 @@ import { detectCredential } from "@/lib/memoryContentPolicy";
 export const REDACTED = "[credential removed]";
 const OWN_KEY = /\bmaipai_[A-Za-z0-9_]{16,}\b/g;
 
+// PREP-31: the detector is quadratic on some text (a long run of `token=`), so long text is scanned in windows that overlap by more than any one
+// credential's length. A value near an edge is whole in at least one window.
+const WINDOW = 16_384;
+const OVERLAP = 4_096;
+function credentialSpans(text: string): { start: number; end: number }[] {
+  const spans: { start: number; end: number }[] = [];
+  for (let at = 0; ; at += WINDOW - OVERLAP) {
+    for (const s of detectCredential(text.slice(at, at + WINDOW)).spans) spans.push({ start: s.start + at, end: s.end + at });
+    if (at + WINDOW >= text.length) return spans;
+  }
+}
+
 /** The text with every detected credential replaced, and how many were found (a count, never a value). */
 export function redactCredentials(text: string): { text: string; found: number } {
-  const spans = detectCredential(text).spans.map((s) => ({ ...s }));
+  const spans = credentialSpans(text);
   for (const m of text.matchAll(OWN_KEY)) spans.push({ start: m.index!, end: m.index! + m[0].length });
   if (spans.length === 0) return { text, found: 0 };
   spans.sort((a, b) => a.start - b.start);

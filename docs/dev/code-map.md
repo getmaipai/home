@@ -910,6 +910,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
 | `backend/src/lib/codingNativeCommands.ts` | HOME_COMMANDS, recordNativeCommands, nativeCommandsOf, forgetNativeCommands, __resetNativeCommandsForTests, nativeCommandViews |
 | `backend/src/lib/codingNetworkAllowlist.ts` | NETWORK_ALLOWLIST_KEY, MAX_ALLOWED_HOSTS, DEFAULT_MODE_WARNING, parseNetworkAllowlist, householdAllowedHosts, allowedHostsForPerson |
+| `backend/src/lib/codingOutputStore.ts` | OUTPUT_PART_BYTES, OUTPUT_SESSION_BYTES, OUTPUT_PAGE_BYTES, commandOutputPath, cleanOutput, sessionOutputBytes |
 | `backend/src/lib/codingOutside.ts` | outsideProviderOf, outsideNoticeFor, setOutsideCredentialCheck, setOutsideFenceCheck, outsideFenceLine, outsideCredentialReady |
 | `backend/src/lib/codingOutsideAdmin.ts` | OUTSIDE_WORKERS, MODE_ORDER, DEFAULT_OUTSIDE_MAX_MODE, outsidePolicyFor, outsideWorkerAllowed, modeWithinCeiling |
 | `backend/src/lib/codingOutsideAudit.ts` | PROVIDER_OF, recordOutsideSend, listOutsideSends, outsideSendCounts |

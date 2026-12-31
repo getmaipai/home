@@ -24,7 +24,10 @@ const countBinary = (text: string): string => text.replace(/[\u0000-\u0008\u000b
 
 /** The output as it may be kept or shown: binary counted, credentials removed. Both the transcript tail and the file are cut from this. */
 export function cleanOutput(raw: string): { text: string; redacted: number } {
-  const r = redactCredentials(countBinary(raw));
+  // What the store would drop anyway is dropped before the scan, with a margin so the raw cut always lands inside the part left out.
+  const keep = OUTPUT_PART_BYTES + 65_536;
+  const bounded = raw.length > 2 * keep ? `${raw.slice(0, keep)}\n[middle left out]\n${raw.slice(-keep)}` : raw;
+  const r = redactCredentials(countBinary(bounded));
   return { text: r.text, redacted: r.found };
 }
 

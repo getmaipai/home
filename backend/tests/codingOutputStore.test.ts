@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, statSync } from "node:fs";
 import { commandOutputPath, forgetSessionOutput, readCommandOutput, sessionOutputBytes, storeCommandOutput, OUTPUT_PART_BYTES } from "@/lib/codingOutputStore";
-import { REDACTED } from "@/lib/codingRedact";
+import { REDACTED, redactCredentials } from "@/lib/codingRedact";
 
 const MB = 1024 * 1024;
 // Built from pieces so no scanner reads this file as holding a key.
@@ -12,7 +12,7 @@ describe("full command output (PREP-31 slice 7)", () => {
     const line = "compiling module ok\n";
     const filler = line.repeat(Math.ceil((1.5 * MB) / line.length));
     const at = 9; // the token is cut here
-    const stored = storeCommandOutput("csess-slice7a", [`${token}\n${filler}key=${token.slice(0, at)}`, `${token.slice(at)} done\n${filler}${token}\n`])!;
+    const stored = storeCommandOutput("csess-slice7a", [`${token}\nkey=${token.slice(0, at)}`, `${token.slice(at)} done\n${filler}${filler}${token}\n`])!;
     expect(stored.redacted).toBeGreaterThanOrEqual(3);
     expect(stored.bytes).toBeGreaterThan(2 * OUTPUT_PART_BYTES - 16);
     expect(stored.bytes).toBeLessThan(2 * MB + 200);
@@ -53,4 +53,16 @@ describe("full command output (PREP-31 slice 7)", () => {
   test("a ref that is not ours reads nothing", () => {
     expect(readCommandOutput("csess-slice7a", "../../etc/passwd")).toBeNull();
   });
+});
+
+describe("redaction stays fast on awkward output", () => {
+  test("a few MB of assignment-like words does not stall, and a token on a window edge still goes", () => {
+    const awkward = "token=".repeat(400_000);
+    const started = Date.now();
+    storeCommandOutput("csess-slice7d", awkward);
+    expect(Date.now() - started).toBeLessThan(20_000);
+    for (const pad of [16_384 - 10, 12_288 - 10, 24_576 - 10]) {
+      expect(redactCredentials(`${"a ".repeat(pad / 2)}${token} ${"b ".repeat(30_000)}`).text).not.toContain(token.slice(-8));
+    }
+  }, 60_000);
 });
