@@ -103077,7 +103077,7 @@
         "tags": [
           "Code"
         ],
-        "summary": "Start the program's own sign-in inside my own config home; returns the link and one-time code to finish it on my phone (Home types and keeps no credential). One attempt at a time; a second call returns the one running",
+        "summary": "Start the program's own sign-in inside my own config home; returns the link to finish it on my phone, with the one-time code to type there, or (Claude Code) waits for the code to paste back (Home keeps no credential). One attempt at a time; a second call returns the one running",
         "parameters": [
           {
             "schema": {
@@ -103094,7 +103094,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The attempt: state waiting carries the link and code; failed and timed_out carry a plain message; terminal_required means the sign-in is done in a terminal.",
+            "description": "The attempt: state waiting carries the link and code; failed and timed_out carry a plain message.",
             "content": {
               "application/json": {
                 "schema": {
@@ -103324,6 +103324,133 @@
                     "kind",
                     "state"
                   ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Adults only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/accounts/{agent}/connect/code": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Hand my sign-in the code the provider showed me (Claude Code). Written once to the program's input; never stored, logged or returned",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "claude_code"
+              ]
+            },
+            "required": true,
+            "name": "agent",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The attempt after the program answered, or still checking.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "idle",
+                        "starting",
+                        "waiting",
+                        "signed_in",
+                        "failed",
+                        "timed_out",
+                        "cancelled",
+                        "terminal_required"
+                      ]
+                    },
+                    "url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "code": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "command": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "url",
+                    "code",
+                    "expires_at",
+                    "message",
+                    "command"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
