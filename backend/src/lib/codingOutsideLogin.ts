@@ -6,6 +6,7 @@
 // Claude Code's login (`claude auth login`) prints a link and waits for the code the provider shows, typed back into the program. The person
 // pastes that code into Home (owner's choice, 2026-12-31) and Home writes it once to the program's input. It is never stored, logged, returned
 // or put in an event, and Home holds no copy after the write; the program alone turns it into a login in that person's own folders.
+// The program is not trusted to quit: after the code, Home asks the program's own status, and gives up after ANSWER_MS with a plain sentence.
 import { disconnectPersonLogin, personAgentEnv } from "@/lib/codingPersonHome";
 import { forgetLoginState, loginReadyFor, type LoginAgent } from "@/lib/codingAccounts";
 import { allowOwnOutsideWorker } from "@/lib/codingOutsideAdmin";
@@ -17,8 +18,10 @@ const ARGS: Record<LoginAgent, string[]> = { codex: ["codex", "login", "--device
 const PASTES: ReadonlySet<LoginAgent> = new Set(["claude_code"]);
 /** The outside worker each sign-in belongs to (the name the admin's policy uses). */
 const WORKER: Record<LoginAgent, "codex" | "claude-code"> = { codex: "codex", claude_code: "claude-code" };
-let WAIT_MS = 15_000; let LIFE_MS = 10 * 60_000;
-export function __setLoginTimingForTests(t: { waitMs?: number; lifeMs?: number } | null): void { WAIT_MS = t?.waitMs ?? 15_000; LIFE_MS = t?.lifeMs ?? 10 * 60_000; }
+let WAIT_MS = 15_000; let LIFE_MS = 10 * 60_000; let POLL_MS = 3_000; let ANSWER_MS = 45_000;
+export function __setLoginTimingForTests(t: { waitMs?: number; lifeMs?: number; pollMs?: number; answerMs?: number } | null): void {
+  WAIT_MS = t?.waitMs ?? 15_000; LIFE_MS = t?.lifeMs ?? 10 * 60_000; POLL_MS = t?.pollMs ?? 3_000; ANSWER_MS = t?.answerMs ?? 45_000;
+}
 type Input = { write(text: string): unknown; end(): unknown };
 export type Spawner = (cmd: string[], env: Record<string, string>, opts?: { input: boolean }) => { stdin?: Input | null; stdout: ReadableStream<Uint8Array> | null; stderr: ReadableStream<Uint8Array> | null; kill(): void; exited: Promise<number> };
 const realSpawner: Spawner = (cmd, env, opts) => Bun.spawn(cmd, { env, stdin: opts?.input ? "pipe" : "ignore", stdout: "pipe", stderr: "pipe" }) as never;
@@ -26,7 +29,7 @@ let spawner: Spawner = realSpawner; let stubbed = false;
 
 export type ConnectState = "idle" | "starting" | "waiting" | "signed_in" | "failed" | "timed_out" | "cancelled" | "terminal_required";
 export type ConnectView = { state: ConnectState; url: string | null; code: string | null; expires_at: string | null; message: string | null; command: string | null };
-type Attempt = { refused?: boolean; endedAt?: number; input?: Input | null; ended: Promise<void>; proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
+type Attempt = { refused?: boolean; notSaved?: boolean; codeSent?: boolean; succeed: () => void; fail: (message: string) => void; endedAt?: number; input?: Input | null; ended: Promise<void>; proc: { kill(): void }; state: ConnectState; url: string | null; code: string | null; expiresAt: number; message: string | null; seen: Promise<void> };
 const attempts = new Map<string, Attempt>();
 const key = (personId: string, agent: LoginAgent): string => `${personId}:${agent}`;
 export function __setLoginSpawnerForTests(s: Spawner | null): void {
@@ -38,6 +41,8 @@ export function __setLoginSpawnerForTests(s: Spawner | null): void {
 // A link or code counts as whole only once whitespace follows it (a chunk may end mid-link); `LOOSE` also accepts one at the very end of the output.
 const URL_DONE = /https:\/\/[^\s"'<>)]+(?=\s)/; const CODE_DONE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}(?=\s)/;
 const URL_LOOSE = /https:\/\/[^\s"'<>)]+/; const CODE_LOOSE = /\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b/;
+/** The program's own words when it signed in but could not keep the login. Only a yes or no is kept. */
+const NOT_SAVED = /could ?n[o']t (?:save|be saved)[^.\n]{0,40}(?:login|credentials)|could not save your login/i;
 /** The program's own words when the provider has device code sign-in switched off for the account. Only a yes or no is kept; the text is dropped. */
 const DEVICE_OFF = /device[ -]code (?:login|log-in|sign[ -]?in|auth\w*)[^.\n]{0,40}(?:not enabled|disabled|turned off|not allowed)|enable device[ -]code/i;
 const M = {
@@ -49,6 +54,8 @@ const M = {
   deviceHint: "If ChatGPT says device code sign-in is turned off, open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again for a new code.",
   deviceOff: "ChatGPT turned the code down because device code sign-in is turned off for this account. Open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again.",
   codeRefused: "The code was not accepted. Tap Connect to get a new link, then copy the whole code from the page and paste it.",
+  notSaved: "Claude accepted the code but the sign-in could not be saved on this home. Ask an admin to restart Home, then tap Connect again.",
+  noAnswer: "Claude did not answer after the code. Check the internet connection on this home, then tap Connect to get a new link and try again.",
 };
 const view = (a: Attempt): ConnectView => ({
   state: a.state,
@@ -71,10 +78,12 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
   let proc: ReturnType<Spawner>;
   try { proc = spawner([bin, ...args.slice(1)], env, { input: pastes }); } catch { return { ...IDLE, state: "failed", message: M.notInstalled }; }
   let over: () => void = () => undefined; const ended = new Promise<void>((r) => { over = r; });
-  const a: Attempt = { proc, ended, input: pastes ? proc.stdin ?? null : null, state: "starting", url: null, code: null, expiresAt: Date.now() + LIFE_MS, message: null, seen: Promise.resolve() };
+  const a: Attempt = { proc, ended, succeed: () => undefined, fail: () => undefined, input: pastes ? proc.stdin ?? null : null, state: "starting", url: null, code: null, expiresAt: Date.now() + LIFE_MS, message: null, seen: Promise.resolve() };
   attempts.set(k, a);
   const finish = (state: ConnectState, message: string | null): void => { if (active(a)) { a.endedAt = Date.now(); a.state = state; a.message = message; a.url = null; a.code = null; over(); } };
   const timer = setTimeout(() => { if (active(a)) { finish("timed_out", M.timedOut); proc.kill(); } }, LIFE_MS);
+  a.succeed = () => { if (!active(a)) return; clearTimeout(timer); allowOwnOutsideWorker(personId, WORKER[agent]); finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); };
+  a.fail = (message) => { clearTimeout(timer); finish("failed", message); };
   let linkSeen: () => void = () => undefined;
   a.seen = new Promise<void>((r) => { const w = setTimeout(r, WAIT_MS); linkSeen = () => { clearTimeout(w); r(); }; });
   // The program may quit before its last words were read: wait a moment for the output to end, so a refusal it printed is not missed.
@@ -86,12 +95,12 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
     if (!active(a)) return;
     const ready = exit === 0 ? await loginReadyFor(personId, agent).catch(() => false) : false;
     if (!active(a)) return;
-    if (ready) { allowOwnOutsideWorker(personId, WORKER[agent]); finish("signed_in", null); void resumeAfterReconnect(personId, agent).catch(() => undefined); } else finish("failed", pastes ? M.codeRefused : a.refused ? M.deviceOff : M.failed);
+    if (ready) a.succeed(); else a.fail(a.notSaved ? M.notSaved : pastes ? M.codeRefused : a.refused ? M.deviceOff : M.failed);
   }, () => { clearTimeout(timer); linkSeen(); finish("failed", M.failed); });
   // Only the link and the display code are kept; the output is held in memory just until both are whole, then dropped.
   let tail = "";
   const settle = (loose: boolean): void => {
-    if (a.state !== "starting") return;
+    if (a.state !== "starting" || a.codeSent) return;
     a.url = tail.match(loose ? URL_LOOSE : URL_DONE)?.[0] ?? null; a.code = pastes ? null : tail.match(loose ? CODE_LOOSE : CODE_DONE)?.[0] ?? null;
     if (a.url && (pastes || a.code)) { a.state = "waiting"; tail = ""; linkSeen(); }
   };
@@ -108,6 +117,7 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
           // The program colors its output even with NO_COLOR, so the color codes are taken out before anything is read.
           const text = dec.decode(value).replace(/\x1b\[[0-9;]*m/g, "");
           if (DEVICE_OFF.test(text)) a.refused = true;
+          if (NOT_SAVED.test(text)) a.notSaved = true;
           if (a.state !== "starting") continue;
           tail = (tail + text).slice(-2000); settle(false);
         }
@@ -129,10 +139,28 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
 export async function submitConnectCode(personId: string, agent: LoginAgent, code: string): Promise<ConnectView> {
   const a = attempts.get(key(personId, agent));
   if (!a?.input || a.state !== "waiting") return connectState(personId, agent);
-  const input = a.input; a.state = "starting"; a.url = null;
+  const input = a.input; a.state = "starting"; a.url = null; a.input = null;
+  // A sign-in that was already on file (a reconnect) says "signed in" before the code is used, so the status only counts when it changes.
+  const readyBefore = await loginReadyFor(personId, agent).catch(() => false);
+  if (!active(a)) return view(a);
+  a.codeSent = true;
   try { input.write(`${code}\n`); input.end(); } catch { a.proc.kill(); }
+  void watchAnswer(a, personId, agent, readyBefore);
   await Promise.race([a.ended, new Promise((r) => setTimeout(r, WAIT_MS))]);
   return view(a);
+}
+
+/** After the code: ask the program's own status until it says signed in, it exits, or ANSWER_MS passes. The program is stopped either way. */
+async function watchAnswer(a: Attempt, personId: string, agent: LoginAgent, readyBefore: boolean): Promise<void> {
+  const sent = Date.now();
+  while (active(a)) {
+    await Promise.race([a.ended, new Promise((r) => setTimeout(r, POLL_MS))]);
+    if (!active(a)) return;
+    if (!readyBefore && await loginReadyFor(personId, agent).catch(() => false)) { a.succeed(); a.proc.kill(); return; }
+    if (active(a) && Date.now() - sent >= ANSWER_MS) {
+      a.fail(M.noAnswer); a.proc.kill(); return;
+    }
+  }
 }
 
 /** Where this person's sign-in attempt stands. Never probes the login by itself. */

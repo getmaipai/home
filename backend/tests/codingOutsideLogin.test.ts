@@ -243,7 +243,7 @@ describe("routes", () => {
 /** A stand-in for `claude auth login`, as measured with the real program 2.1.355: it prints the link and a paste prompt, reads the code on its input,
  *  exits 0 when the code is accepted and exits 1 with a sentence when it is not. */
 const CLAUDE_LINK = "https://claude.example.com/oauth/authorize?code=true&state=abc";
-function claudeStub(opts: { accept?: boolean; hang?: boolean } = {}) {
+function claudeStub(opts: { accept?: boolean; hang?: boolean; stays?: boolean; unsaved?: boolean; already?: boolean } = {}) {
   const spawned: { cmd: string[]; env: Record<string, string> }[] = []; const written: string[] = []; const killed: number[] = [];
   const spawner: Spawner = (cmd, env) => {
     spawned.push({ cmd, env });
@@ -255,6 +255,8 @@ function claudeStub(opts: { accept?: boolean; hang?: boolean } = {}) {
     say(`Opening browser to sign in\u2026\nIf the browser didn't open, visit:\n${CLAUDE_LINK}\nPaste code here if prompted > `);
     const stdin = { write: (text: string) => { written.push(text); }, end: () => {
       if (opts.hang) return;
+      if (opts.stays) { writeFileSync(join(env.CLAUDE_CONFIG_DIR!, "login.json"), TOKEN); return; }
+      if (opts.unsaved) { say("Couldn't log in: Couldn't save your login. If your Mac's keychain is locked, unlock it and log in again.\n"); finish(1); return; }
       if (opts.accept !== false) { writeFileSync(join(env.CLAUDE_CONFIG_DIR!, "login.json"), TOKEN); say(`Login successful ${TOKEN}\n`); finish(0); }
       else { say("Couldn't log in: That code wasn't accepted.\n"); finish(1); }
     } };
@@ -299,6 +301,32 @@ describe("Claude Code sign-in with a pasted code", () => {
     expect((await submitConnectCode(a.id, "claude_code", PASTE)).state).toBe("starting");
     await new Promise((r) => setTimeout(r, 200)); await tick();
     expect(connectState(a.id, "claude_code").state).toBe("timed_out"); expect(s.killed.length).toBeGreaterThan(0);
+  });
+  test("a program that saves the login but never exits reads signed in and is stopped", async () => {
+    __setLoginTimingForTests({ waitMs: 2000, pollMs: 20 }); const s = claudeStub({ stays: true }); __setLoginSpawnerForTests(s.spawner);
+    const a = person("owner"); await startConnect(a.id, "claude_code");
+    expect((await submitConnectCode(a.id, "claude_code", PASTE)).state).toBe("signed_in");
+    expect(s.killed.length).toBe(1); expect(outsideWorkerAllowed(a.id, "claude-code")).toBe(true);
+  });
+  test("a program that never answers the code fails soon and says what to do", async () => {
+    __setLoginTimingForTests({ waitMs: 2000, pollMs: 20, answerMs: 100 }); const s = claudeStub({ hang: true }); __setLoginSpawnerForTests(s.spawner);
+    const a = person("adult"); await startConnect(a.id, "claude_code");
+    const r = await submitConnectCode(a.id, "claude_code", PASTE);
+    expect(r.state).toBe("failed"); expect(r.message).toMatch(/did not answer.*Connect/);
+    expect(s.killed.length).toBe(1);
+    expect(logs.join("\n")).not.toContain("PASTEDCODE-91c2");
+  });
+  test("an earlier login still on file is not mistaken for the new code working", async () => {
+    __setLoginTimingForTests({ waitMs: 2000, pollMs: 20, answerMs: 100 }); const s = claudeStub({ hang: true }); __setLoginSpawnerForTests(s.spawner);
+    const a = person("adult"); writeFileSync(join(personAgentEnv(a.id).CLAUDE_CONFIG_DIR!, "login.json"), TOKEN);
+    await startConnect(a.id, "claude_code");
+    expect((await submitConnectCode(a.id, "claude_code", PASTE)).state).toBe("failed");
+  });
+  test("a login the computer could not save says so, not that the code was wrong", async () => {
+    const s = claudeStub({ unsaved: true }); __setLoginSpawnerForTests(s.spawner);
+    const a = person("adult"); await startConnect(a.id, "claude_code");
+    const r = await submitConnectCode(a.id, "claude_code", PASTE);
+    expect(r.state).toBe("failed"); expect(r.message).toMatch(/could not be saved/);
   });
   test("a code with no attempt running writes nothing", async () => {
     const s = claudeStub(); __setLoginSpawnerForTests(s.spawner);
