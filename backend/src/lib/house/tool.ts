@@ -176,6 +176,8 @@ export function visibleHouseEntities({ actor, permissions, entities, device }: {
     if (scene.sceneMembers === null) return device ? false : isAdultBand(actor.band);
     return scene.sceneMembers.every((id) => {
       const member = byId.get(keyOf(scene, id));
+      // On a bot a scene that touches anything sensitive is held back: a scene must never be the way around the lock rule.
+      if (device && member?.sensitive) return false;
       return member ? houseAccess({ actor, permissions, entity: member, level: "control", ...(device ? { device } : {}) }).allowed : device ? false : isAdultBand(actor.band);
     });
   };

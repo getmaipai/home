@@ -6,6 +6,12 @@ import { planHouseCall, runHouseTool, visibleHouseEntities, type HouseToolDeps }
 import { houseDeviceForTurn, houseOfferFor } from "../../src/lib/house/deviceTurn.js";
 import type { HouseDevice } from "../../src/lib/house/deviceAccess.js";
 import type { HouseEntity } from "../../src/lib/house/registry.js";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { devices, people } from "@/db/schema";
+import { setValue } from "@/lib/settings";
+import type { PersonRow } from "@/types";
+import { resetDb } from "../reset-db";
 
 const light: HouseEntity = { id: "light.kitchen_ceiling", area: "kitchen", kind: "light", sensitive: null, name: "Ceiling", state: "off", deviceClass: null, rgb: null, brightness: null, sceneMembers: null };
 const lamp: HouseEntity = { ...light, id: "light.office_lamp", area: "office", name: "Desk" };
@@ -85,6 +91,34 @@ describe("the tool runner on a bot turn", () => {
   });
   test("a run that read outside content does not act on a bot", () => {
     expect(planHouseCall({ actor: nobody, band: "child", args: { action: "turn_on", targets: [{ name: "Ceiling" }] }, tainted: true, registry, permissions: [], mode: "do", device: bot() })).toMatchObject({ kind: "refuse", reason: "device_not_allowed" });
+  });
+});
+
+describe("a scene on a bot", () => {
+  const leave: HouseEntity = { ...light, id: "scene.leave", kind: "scene", name: "Leave", area: "hall", sceneMembers: [light.id, lock.id] };
+  const cozy: HouseEntity = { ...light, id: "scene.cozy", kind: "scene", name: "Cozy", area: "kitchen", sceneMembers: [light.id] };
+  const everything = bot({ control: "entity:scene.leave,entity:scene.cozy,entity:light.kitchen_ceiling,entity:lock.front_door" });
+  test("a scene that touches a lock is never offered, even with the lock on the list", () => {
+    expect(visibleHouseEntities({ actor: nobody, permissions: [], entities: [light, lock, leave, cozy], device: everything }).map((entity) => entity.id)).toEqual([light.id, lock.id, cozy.id]);
+    const withScenes = { ...registry, entities: [light, lock, leave, cozy] };
+    expect(planHouseCall({ actor: nobody, band: "child", args: { action: "activate", targets: [{ name: "Leave" }] }, registry: withScenes, permissions: [], mode: "do", device: everything }).kind).toBe("refuse");
+  });
+});
+
+describe("the lists as stored settings", () => {
+  const stamp = new Date().toISOString();
+  const row = (id: string, role: string) => ({ id, displayName: id, role, avatarSeed: id, source: "test", createdAt: stamp, updatedAt: stamp, hlc: "1:0:test" }) as never;
+  test("an admin's saved list is what a robot turn reads; another adult cannot save one", () => {
+    db.insert(people).values(row("person-oliver", "owner")).onConflictDoNothing().run();
+    db.insert(people).values(row("person-sage", "adult")).onConflictDoNothing().run();
+    db.insert(devices).values({ id: "device-rivet", kind: "robot", name: "Rivet", area: null, capabilities: "[]", personId: "person-sage", offlineScope: "[]", watermarks: "{}", lastSeenAt: stamp, offlineNotifiedAt: null, createdAt: stamp, updatedAt: stamp, hlc: "1:0:test" } as never).onConflictDoNothing().run();
+    const owner = db.select().from(people).where(eq(people.id, "person-oliver")).get() as PersonRow;
+    const sage = db.select().from(people).where(eq(people.id, "person-sage")).get() as PersonRow;
+    expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-rivet" })).toMatchObject({ kind: "robot", ownerId: "person-sage", see: "", control: "" });
+    expect(setValue(sage, "device:device-rivet", "device.house.control", "area:kitchen").ok).toBe(false);
+    expect(setValue(owner, "device:device-rivet", "device.house.control", "area:kitchen").ok).toBe(true);
+    expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-rivet" })).toMatchObject({ assignedBand: "adult", control: "area:kitchen" });
+    resetDb();
   });
 });
 
