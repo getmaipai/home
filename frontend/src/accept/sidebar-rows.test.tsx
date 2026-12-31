@@ -61,18 +61,17 @@ function mount(codingOn: boolean) {
 }
 const rowOf = (view: ReturnType<typeof render>, title: string) => view.getByText(title).closest<HTMLElement>('[data-slot="aui_thread-list-item"]')!;
 
-test("sidebar rows, coding on: Needs you pinned with one short line and the time waited, helpers nested and counted, the child's wait lifts the parent", async () => {
+test("sidebar rows, coding on: Needs you pinned with the title only and the time waited, helpers nested, the child's wait lifts the parent", async () => {
   const { view, restore } = mount(true);
   try {
     await waitFor(() => expect(rowOf(view, "Redo the gallery page").querySelector('[data-slot="aui_thread-list-item-badge"][data-badge="needs_you"]')).toBeTruthy());
     const labels = [...view.container.querySelectorAll('[data-slot="aui_thread-list-group-label"]')].map((n) => n.textContent);
     expect(labels[0]).toBe("Needs you");
     const parent = rowOf(view, "Redo the gallery page");
-    expect(parent.querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).not.toBe("Needs you");
+    expect(view.container.querySelector('[data-slot="aui_thread-list-item-line"]')).toBeNull(); // title only: no preview, no project line
     expect(parent.querySelector('[data-slot="aui_thread-list-item-waited"]')?.textContent).toBeTruthy(); // Needs you rows show the time waited
     const kids = view.container.querySelector('[data-slot="aui_thread-list-children"]')!;
     expect([...kids.querySelectorAll('[data-slot="aui_thread-list-item-title"]')].map((n) => n.textContent)).toEqual(["Resize the images", "Build the grid", "Dark theme"]);
-    expect(rowOf(view, "Cat names").querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("What is a good name for the cat?");
     expect(document.documentElement.dataset.skin).toBe("pro"); // the skin tokens (13px row titles) are in scope while Chat is open
     expect(view.container.querySelector('[data-slot="filter-menu"]')).toBeTruthy();
     expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeTruthy();
@@ -81,11 +80,11 @@ test("sidebar rows, coding on: Needs you pinned with one short line and the time
   } finally { restore(); }
 });
 
-test("sidebar rows, coding off: title and last line only, no code icon, no helpers, no filter icon", async () => {
+test("sidebar rows, coding off: title only, no code icon, no helpers, no filter icon", async () => {
   const { view, restore } = mount(false);
   try {
     await view.findByText("Cat names");
-    expect(rowOf(view, "Cat names").querySelector('[data-slot="aui_thread-list-item-line"]')?.textContent).toBe("What is a good name for the cat?");
+    expect(view.container.querySelector('[data-slot="aui_thread-list-item-line"]')).toBeNull();
     expect(view.container.querySelector('[data-slot="filter-menu"]')).toBeNull();
     expect(view.container.querySelector('[data-slot="aui_thread-list-children"]')).toBeNull();
     expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeNull();

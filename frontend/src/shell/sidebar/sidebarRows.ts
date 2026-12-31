@@ -1,11 +1,10 @@
-// One plain sidebar list (decisions 19, 23, 24, 25): each row leads with one small kind icon, line two says where and what now (or the last line said),
+// One plain sidebar list (decisions 19, 23, 24, 25): each row leads with one small kind icon and shows its title only (PREP-46: no preview, no project line),
 // waiting rows pin under "Needs you", sub-sessions nest under their parent and a child that needs you lifts the parent. Pure, so the rules are tested without a page.
 import { i18n } from "@lingui/core";
 import type { ThreadListRowInfo } from "@maipai/ui/src/elements/thread-list.aui";
 import type { CodeSession } from "@/apps/code/codeApi";
 import { waitsOnOwner } from "@/apps/code/codeList";
 import { whereWords } from "@/apps/code/SessionRow";
-import { stateWord } from "@/apps/code/codeTranscript";
 import { workerIconOfKind } from "@/shell/composer/workerIcons";
 
 export type RowKind = "chat" | "code" | "picture" | "video" | "song" | "voice";
@@ -24,11 +23,7 @@ export function kindFromHub(value: string | null | undefined): SidebarThread["la
 
 export interface SidebarThread {
   id: string;
-  /** The row's title, so line two never repeats it. */
-  title?: string | null;
   codingSessionId?: string | null;
-  /** The last line said in the conversation (the hub's read-time preview). */
-  preview?: string | null;
   /** The chat project (folder) it sits in, when any. */
   projectName?: string | null;
   /** The kind of the last activity when the hub says; a plain chat otherwise. */
@@ -48,30 +43,6 @@ export function compactWaited(since: string, now: Date = new Date()): string {
 const running = (s: CodeSession) => s.state === "working" || s.state === "starting" || s.state === "queued";
 const failed = (s: CodeSession) => s.state === "failed" || s.state === "blocked";
 
-/** The one fact on line two of a coding row, at most four words A row that needs you leaves the word to its tag (the question lives in the chat); who works shows as the icon, not words. */
-function rowLine(s: CodeSession, helpers: number): string {
-  if (failed(s)) return stateWord(s.state);
-  if (running(s)) return helpers > 0 ? i18n._({ id: "{count, plural, one {# helper working} other {# helpers working}}", message: "{count, plural, one {# helper working} other {# helpers working}}", values: { count: helpers } }) : stateWord(s.state);
-  if (s.changes.files > 0) return i18n._({ id: "{count, plural, one {# file changed} other {# files changed}}", message: "{count, plural, one {# file changed} other {# files changed}}", values: { count: s.changes.files } });
-  return stateWord(s.state);
-}
-
-/** Line two never repeats the title: the line equal to the title (ignoring case and end punctuation) is empty, and a line that starts with the title and then punctuation keeps only what follows. */
-export function withoutTitle(line: string | null | undefined, title: string | null | undefined): string {
-  const text = (line ?? "").trim();
-  const head = (title ?? "").trim().replace(/[\s.!?:;,\-–—]+$/u, "");
-  if (!text || !head) return text;
-  const lower = text.toLowerCase();
-  if (!lower.startsWith(head.toLowerCase())) return text;
-  const rest = text.slice(head.length);
-  if (/^[\s.!?:;,\-–—]*$/u.test(rest)) return "";
-  if (!/^\s*[:;,\-–—.]/u.test(rest) && !/^[.!?]/u.test(rest)) return text;
-  const tail = rest.replace(/^[\s.!?:;,\-–—]+/u, "");
-  return tail.charAt(0).toUpperCase() + tail.slice(1);
-}
-
-const join = (...parts: (string | null | undefined | false)[]): string => parts.filter((p): p is string => Boolean(p)).join(" · ");
-
 export function buildSidebarRows({ threads, sessions, codingOn, now = new Date() }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; now?: Date }): Record<string, ThreadListRowInfo> {
   const out: Record<string, ThreadListRowInfo> = {};
   const byId = new Map(sessions.map((s) => [s.id, s] as const));
@@ -83,9 +54,8 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
     const s = codingOn && t.codingSessionId ? byId.get(t.codingSessionId) : undefined;
     if (!s) {
       const kind: RowKind = t.lastKind ?? "chat";
-      const line = join(codingOn && t.projectName, withoutTitle(t.preview, t.title));
       // The author chip shows only when a row's turns have more than one author kind; the hub does not report that yet, so no row carries it.
-      out[t.id] = { icon: KIND_ICON[kind], ...(line ? { line } : {}) };
+      out[t.id] = { icon: KIND_ICON[kind] };
       continue;
     }
     const helpers = kids.get(s.id) ?? [];
@@ -94,21 +64,10 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
     const lifted = own || waitingKids.length > 0;
     const parentThread = s.parent_session_id ? threadOf.get(s.parent_session_id) : undefined;
     const nested = parentThread !== undefined && kids.get(s.parent_session_id!)?.some((k) => k.id === s.id) === true;
-    // A row that needs you says so once, in its tag. Its line is the short ask (what the agent wants, never the word "Needs you"), else the last thing said, else nothing.
-    const ask = withoutTitle([s, ...waitingKids].find((x) => waitsOnOwner(x) && x.waiting_reason?.trim())?.waiting_reason, t.title);
-    const said = withoutTitle(t.preview, t.title);
-    // Nothing useful left after the title is stripped: the file-count fact, else "Paused" (it waits on you); never the word "Needs you" twice.
-    const waitFact = s.changes.files > 0 ? rowLine({ ...s, state: "idle" }, 0) : stateWord("paused");
-    const activity = withoutTitle(rowLine(s, helpers.length), t.title) || rowLine(s, helpers.length);
-    // Both branches lead with the project, then the one short fact; a nested helper sits under its parent, so the project would only repeat.
-    // A row that needs you names the chat project it sits in; other rows may fall back to the session's own folder name.
-    const project = !nested && (lifted ? t.projectName : whereWords(s.repo) || t.projectName);
-    const line = lifted ? join(project, ask || said || waitFact) : join(project, activity);
     // The time waited is the one short fact beside a needs-you row: the longest wait among the session and its waiting helpers.
     const since = [s, ...waitingKids].filter(waitsOnOwner).map((x) => x.last_activity_at).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
     out[t.id] = {
       icon: workerIconOfKind(s.agent_kind),
-      ...(line ? { line } : {}),
       ...(running(s) ? { running: true } : {}),
       ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : s.state === "done" ? { badge: "done" as const } : {}),
       ...(lifted && since ? { waited: compactWaited(since, now) } : {}),

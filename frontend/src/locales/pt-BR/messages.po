@@ -286,7 +286,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:18
-#: src/shell/sidebar/sidebarRows.ts:55
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# arquivo alterado} other {# arquivos alterados}}"
 
@@ -313,11 +312,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:98
 msgid "{count, plural, one {# file} other {# files}}"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:54
-msgid "{count, plural, one {# helper working} other {# helpers working}}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1089,13 +1083,13 @@ msgid "{n} turns"
 msgstr "{n} turnos"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:45
+#: src/shell/sidebar/sidebarRows.ts:40
 #, needs-review
 msgid "{n}d"
 msgstr "{n} d"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:44
+#: src/shell/sidebar/sidebarRows.ts:39
 #, needs-review
 msgid "{n}h"
 msgstr "{n} h"
@@ -1106,7 +1100,7 @@ msgid "{n}k tokens"
 msgstr "{n} mil tokens"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:43
+#: src/shell/sidebar/sidebarRows.ts:38
 #, needs-review
 msgid "{n}m"
 msgstr "{n} min"
@@ -4021,7 +4015,7 @@ msgid "All archived. Show archived."
 msgstr "Tudo arquivado. Mostre os arquivados."
 
 #. js-lingui-explicit-id
-#: src/shell/TitleSwitcher.tsx:46
+#: src/shell/TitleSwitcher.tsx:43
 msgid "All chats"
 msgstr "Todos os chats"
 
@@ -5214,7 +5208,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:237
+#: src/shell/composer/composerPick.ts:238
 msgid "Ask, give a task, or start on code"
 msgstr "Pergunte, dê uma tarefa ou comece com código"
 
@@ -7347,7 +7341,7 @@ msgstr ""
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
 #: src/shell/Routes.tsx:750
-#: src/shell/sidebar/sidebarRows.ts:158
+#: src/shell/sidebar/sidebarRows.ts:117
 msgid "Chat"
 msgstr ""
 
@@ -7589,7 +7583,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:339
 #: src/apps/chat/chatHeaderBar.tsx:379
-#: src/shell/sidebar/sidebarRows.ts:122
+#: src/shell/sidebar/sidebarRows.ts:81
 msgid "Chats"
 msgstr "Chats"
 
@@ -8486,7 +8480,7 @@ msgid "Choose which sections show on Home and the order they come in."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:228
+#: src/shell/composer/composerPick.ts:229
 msgid "Choose who answers"
 msgstr "Escolha quem responde"
 
@@ -9014,7 +9008,7 @@ msgid "setting.robot.face.color.option_label.cloud"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:158
+#: src/shell/sidebar/sidebarRows.ts:117
 msgid "Code"
 msgstr ""
 
@@ -9065,7 +9059,7 @@ msgstr ""
 #: src/apps/settings/AiLevelAccess.tsx:40
 #: src/apps/settings/CodingSettings.tsx:46
 #: src/apps/settings/CodingSettings.tsx:145
-#: src/shell/sidebar/sidebarRows.ts:123
+#: src/shell/sidebar/sidebarRows.ts:82
 msgid "Coding"
 msgstr ""
 
@@ -13385,7 +13379,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/status/StatusBoard.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:163
+#: src/shell/sidebar/sidebarRows.ts:122
 #: src/shell/workStateWords.ts:17
 msgid "Done"
 msgstr ""
@@ -14917,7 +14911,7 @@ msgstr ""
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
-#: src/shell/sidebar/sidebarRows.ts:163
+#: src/shell/sidebar/sidebarRows.ts:122
 #: src/shell/workStateWords.ts:20
 msgid "Failed"
 msgstr ""
@@ -20829,7 +20823,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:46
 #: src/shell/pages/performance/LabelsBody.tsx:28
-#: src/shell/sidebar/sidebarRows.ts:173
+#: src/shell/sidebar/sidebarRows.ts:132
 msgid "Kind"
 msgstr ""
 
@@ -21285,7 +21279,7 @@ msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:77
+#: src/shell/composer/composerPickerGroups.ts:79
 msgid "Leaves your home"
 msgstr ""
 
@@ -25725,8 +25719,8 @@ msgstr ""
 #: src/shell/pages/CompanionsPage.tsx:346
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/CompanionsPage.tsx:349
-#: src/shell/sidebar/sidebarRows.ts:162
-#: src/shell/TitleSwitcher.tsx:43
+#: src/shell/sidebar/sidebarRows.ts:121
+#: src/shell/TitleSwitcher.tsx:40
 #: src/shell/workStateWords.ts:12
 #: src/shell/workStateWords.ts:13
 msgid "Needs you"
@@ -25915,7 +25909,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:416
 #: src/shell/AmbientCompanionPane.tsx:416
-#: src/shell/composer/composerPick.ts:230
+#: src/shell/composer/composerPick.ts:231
 msgid "New conversation"
 msgstr ""
 
@@ -27837,7 +27831,7 @@ msgid "setting.companion.voice.lively_adult.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:42
+#: src/shell/sidebar/sidebarRows.ts:37
 #, needs-review
 msgid "now"
 msgstr "agora"
@@ -30446,7 +30440,7 @@ msgstr ""
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:32
 #: src/shell/pages/settings/MediaCardViews.tsx:59
-#: src/shell/sidebar/sidebarRows.ts:158
+#: src/shell/sidebar/sidebarRows.ts:117
 msgid "Pictures"
 msgstr ""
 
@@ -30710,7 +30704,7 @@ msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:231
+#: src/shell/composer/composerPick.ts:232
 msgid "Plan, change nothing"
 msgstr "Planeja, não muda nada"
 
@@ -31310,7 +31304,7 @@ msgid "Progress"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:174
+#: src/shell/sidebar/sidebarRows.ts:133
 #, needs-review
 msgid "Project"
 msgstr "Projeto"
@@ -36171,7 +36165,7 @@ msgid "Send this chat to {provider}?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:243
+#: src/shell/composer/composerPick.ts:244
 msgid "Send this message to it"
 msgstr "Envie esta mensagem a ele"
 
@@ -36443,7 +36437,7 @@ msgid "Set for this person"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:227
+#: src/shell/composer/composerPick.ts:228
 msgid "Set how much it asks"
 msgstr "Ajuste o quanto pergunta"
 
@@ -38359,7 +38353,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:142
-#: src/shell/sidebar/sidebarRows.ts:159
+#: src/shell/sidebar/sidebarRows.ts:118
 msgid "Songs"
 msgstr ""
 
@@ -39204,7 +39198,7 @@ msgid "setting.calendar.soon_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:175
+#: src/shell/sidebar/sidebarRows.ts:134
 #, needs-review
 msgid "State"
 msgstr "Estado"
@@ -39441,7 +39435,7 @@ msgid "Stop task"
 msgstr "Parar a tarefa"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:229
+#: src/shell/composer/composerPick.ts:230
 msgid "Stop the answer"
 msgstr "Parar a resposta"
 
@@ -43125,7 +43119,7 @@ msgstr ""
 #: src/apps/chat/chatThreadSlots.tsx:336
 #: src/apps/code/codeTranscript.ts:153
 #: src/apps/settings/RobotBody.tsx:21
-#: src/shell/composer/composerPick.ts:141
+#: src/shell/composer/composerPick.ts:142
 #: src/shell/composer/composerPickerGroups.ts:39
 #: src/shell/pages/companionFlow/TryItChat.tsx:38
 #: src/shell/pages/settings/RuntimeSkillTry.tsx:41
@@ -46000,7 +45994,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:33
 #: src/shell/pages/settings/MediaCardViews.tsx:66
-#: src/shell/sidebar/sidebarRows.ts:159
+#: src/shell/sidebar/sidebarRows.ts:118
 msgid "Videos"
 msgstr ""
 
@@ -46176,7 +46170,7 @@ msgstr ""
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/settings/settingsViews.tsx:248
 #: src/shell/pages/status/StatusComponents.tsx:30
-#: src/shell/sidebar/sidebarRows.ts:159
+#: src/shell/sidebar/sidebarRows.ts:118
 msgid "Voice"
 msgstr ""
 
@@ -48006,7 +48000,7 @@ msgstr ""
 #: src/shell/pages/status/StatusApps.tsx:51
 #: src/shell/pages/status/StatusComponents.tsx:159
 #: src/shell/pages/StatusPage.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:162
+#: src/shell/sidebar/sidebarRows.ts:121
 #: src/shell/statusApps.ts:6
 #: src/shell/workStateWords.ts:9
 msgid "Working"

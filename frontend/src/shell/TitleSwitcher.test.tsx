@@ -29,7 +29,7 @@ test("phone: tapping the title opens a sheet of recent chats, and a row selects 
   fireEvent.click(await view.findByRole("button", { name: "Fix the footer" }));
   const sheet = await view.findByRole("dialog");
   expect(sheet.textContent).toContain("Trip plan");
-  expect(sheet.textContent).toContain("Water on Friday");
+  expect(sheet.textContent).not.toContain("Water on Friday");
   fireEvent.click(view.getByRole("button", { name: /Garden notes/ }));
   expect(onSelect).toHaveBeenCalledWith("b");
 });
@@ -63,5 +63,6 @@ test("recentSwitcherItems puts Needs you first, skips sub-sessions, caps at 8", 
   expect(out.length).toBe(8);
   expect(out[0]!.id).toBe("t5");
   expect(out[0]!.needsYou).toBe(true);
+  expect(out.some((i) => "line" in i)).toBe(false);
   expect(out.find((i) => i.id === "t1")).toBeUndefined();
 });

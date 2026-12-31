@@ -53,7 +53,7 @@ test("workspace chat shows its state, plain chat does not, and clicking opens th
   await view.findByText("Workspace chat");
   const rowOf = (title: string) => [...view.container.querySelectorAll<HTMLElement>('[data-slot="aui_thread-list-item"]')].find((r) => r.querySelector('[data-slot="aui_thread-list-item-title"]')?.textContent === title)!;
   await waitFor(() => expect(rowOf("Workspace chat").querySelector('[data-slot="aui_thread-list-item-badge"][data-badge="needs_you"]')).toBeTruthy());
-  expect(rowOf("Workspace chat").textContent).toContain("Asks to install a package");
+  expect(rowOf("Workspace chat").querySelector('[data-slot="aui_thread-list-item-line"]')).toBeNull(); // title only (PREP-46)
   expect(rowOf("Plain chat").querySelector('[data-slot="aui_thread-list-item-badge"]')).toBeNull();
   const workspaceTitle = rowOf("Workspace chat").querySelector<HTMLElement>('[data-slot="aui_thread-list-item-title"]')!;
   fireEvent.click(workspaceTitle);

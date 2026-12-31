@@ -5,7 +5,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import type { ThreadListRowInfo } from "@maipai/ui/src/elements/thread-list.aui";
 
-export interface SwitcherItem { id: string; title: string; icon: string; line?: string | undefined; needsYou?: boolean | undefined }
+export interface SwitcherItem { id: string; title: string; icon: string; needsYou?: boolean | undefined }
 export interface SwitcherData { items: readonly SwitcherItem[]; onSelect: (id: string) => void }
 
 const MAX_RECENT = 8;
@@ -18,7 +18,7 @@ export function recentSwitcherItems(
 ): SwitcherItem[] {
   const all = state.threadIds.filter((id) => !rows[id]?.parentId).map((id): SwitcherItem => {
     const row = rows[id];
-    return { id, title: state.threadItems[id]?.title || i18n._({ id: "New Chat", message: "New Chat" }), icon: row?.icon ?? "message-circle", line: row?.line, needsYou: row?.badge === "needs_you" || row?.attention === true };
+    return { id, title: state.threadItems[id]?.title || i18n._({ id: "New Chat", message: "New Chat" }), icon: row?.icon ?? "message-circle", needsYou: row?.badge === "needs_you" || row?.attention === true };
   });
   return [...all.filter((i) => i.needsYou), ...all.filter((i) => !i.needsYou)].slice(0, max);
 }
@@ -36,10 +36,7 @@ export function TitleSwitcher({ data, onPick, onAll }: { data: SwitcherData | un
       {items.map((item) => (
         <Button key={item.id} type="button" variant="ghost" height="auto" align="start" onClick={() => { data?.onSelect(item.id); onPick(); }}>
           <Glyph name={item.icon} />
-          <span className="flex min-w-0 flex-1 flex-col text-start">
-            <span className="truncate">{item.title}</span>
-            {item.line ? <span className="truncate text-supporting text-muted-foreground">{item.line}</span> : null}
-          </span>
+          <span className="min-w-0 flex-1 truncate text-start">{item.title}</span>
           {item.needsYou ? <span className="shrink-0 text-supporting text-accent-foreground">{i18n._({ id: "Needs you", message: "Needs you" })}</span> : null}
         </Button>
       ))}

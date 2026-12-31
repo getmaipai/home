@@ -132,7 +132,7 @@ export function useSetChatHeaderData(data: ChatHeaderData | null): void {
   const companionRing = data?.companionRing;
   const phoneSubline = data?.phoneSubline;
   const sheetOpen = data?.sheetOpen;
-  const switcherKey = data?.switcher?.items.map((i) => `${i.id}\u0000${i.title}\u0000${i.line ?? ""}\u0000${i.needsYou ? 1 : 0}`).join("\u0001");
+  const switcherKey = data?.switcher?.items.map((i) => `${i.id}\u0000${i.title}\u0000${i.needsYou ? 1 : 0}`).join("\u0001");
   const inShellBar = data?.inShellBar;
   useEffect(() => {
     setData(dataRef.current);
