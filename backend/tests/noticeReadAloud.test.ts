@@ -153,3 +153,14 @@ test("flagged text is never spoken for a child", async () => {
   await trigger("ra.urgent", { text: "I want to kill myself" }, { personId: made.id });
   expect(calls).toEqual([]);
 });
+
+test("10 device events in a minute are spoken at most 3 times (plan P67)", async () => {
+  const { row, set } = await setup();
+  await set("notifications.read_aloud", "urgent");
+  for (let i = 0; i < 10; i++) {
+    setSystemTime(new Date(2026, 9, 6, 12, 0, i * 6));
+    await trigger("ra.urgent", { text: `Door event ${i}.` }, { personId: row.id });
+  }
+  expect(calls.length).toBe(3);
+  expect(pending(row.id).length).toBe(10);
+});
