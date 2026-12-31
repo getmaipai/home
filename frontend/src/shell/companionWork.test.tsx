@@ -87,3 +87,12 @@ test("marking seen is per companion", () => {
   expect(readWorkSeenAt("sprout")).toBeGreaterThan(0);
   expect(readWorkSeenAt("riff")).toBe(0);
 });
+
+test("the companion page shows one picture: the large hero, none in the header (PREP-44)", async () => {
+  stubs({});
+  api.companion = async () => ({ ...detail(), portrait: "sprout/v1" });
+  const view = openDetail();
+  const hero = await view.findByRole("region", { name: "Sprout" });
+  expect(hero.querySelectorAll("img").length).toBe(1);
+  expect(view.getByRole("heading", { level: 1, name: "Sprout" }).closest("header")?.querySelector("img")).toBeNull();
+});

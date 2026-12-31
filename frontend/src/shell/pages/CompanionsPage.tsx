@@ -7,6 +7,7 @@ import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { Section } from "@maipai/ui/src/primitives/Section";
 import { CompanionCard as CompanionCardElement } from "@maipai/ui/src/elements/companion-card";
 import { CompanionProfileHeader } from "@maipai/ui/src/elements/companion-profile-header";
+import { CharacterHero } from "@maipai/ui/src/elements/character-hero";
 import { Avatar, AvatarImage } from "@maipai/ui/src/elements/ui/avatar";
 import { Avatar as SeededAvatar } from "@maipai/ui/src/primitives/Avatar";
 import { Badge } from "@maipai/ui/src/elements/ui/badge";
@@ -255,7 +256,8 @@ function DetailSetup({ companion, saved, copy, save }: { companion: CompanionDet
   };
   return (
     <>
-      <CompanionProfileHeader name={companion.name} eyebrow={i18n._({ id: "Synth", message: "Synth" })} line={companion.tagline} back={<Link to="/companions" className="text-sm underline">{i18n._({ id: "All synths", message: "All synths" })}</Link>} media={<CompanionWorkAvatar companionId={companion.id}>{companion.portrait ? <Avatar size="lg"><AvatarImage src={api.companionPortrait(companion.portrait)} alt={companion.name} /></Avatar> : stills[companion.id] ? <Avatar size="lg"><AvatarImage src={stills[companion.id]} alt={companion.name} /></Avatar> : <SeededAvatar name={companion.name} seed={companion.id} size="profile" />}</CompanionWorkAvatar>} chips={<><Badge variant="secondary">{companion.who_can_use}</Badge>{saved ? <Badge>{i18n._({ id: "Your companion", message: "Your companion" })}</Badge> : null}<Badge variant="outline">{companion.status === "ready" ? i18n._({ id: "Ready", message: "Ready" }) : companion.status === "draft" ? i18n._({ id: "Draft · needs a portrait", message: "Draft · needs a portrait" }) : companion.status}</Badge></>} actions={<>
+      <CharacterHero name={companion.name} seed={companion.id} media={<CompanionWorkAvatar companionId={companion.id}>{companion.portrait || stills[companion.id] ? <img src={companion.portrait ? api.companionPortrait(companion.portrait) : stills[companion.id]} alt={companion.name} className="size-28 rounded-full object-cover" /> : <SeededAvatar name={companion.name} seed={companion.id} size="profile" />}</CompanionWorkAvatar>} />
+      <CompanionProfileHeader name={companion.name} eyebrow={i18n._({ id: "Synth", message: "Synth" })} line={companion.tagline} back={<Link to="/companions" className="text-sm underline">{i18n._({ id: "All synths", message: "All synths" })}</Link>} chips={<><Badge variant="secondary">{companion.who_can_use}</Badge>{saved ? <Badge>{i18n._({ id: "Your companion", message: "Your companion" })}</Badge> : null}<Badge variant="outline">{companion.status === "ready" ? i18n._({ id: "Ready", message: "Ready" }) : companion.status === "draft" ? i18n._({ id: "Draft · needs a portrait", message: "Draft · needs a portrait" }) : companion.status}</Badge></>} actions={<>
 
               <Button type="button" disabled={startingChat} onClick={startChat}>{startingChat ? i18n._({ id: "Starting chat…", message: "Starting chat…" }) : i18n._({ id: "Chat with {name}", message: "Chat with {name}", values: { name: companion.name } })}</Button>
           {companion.can_copy ? <Button type="button" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate()}>{i18n._({ id: "Customize a copy", message: "Customize a copy" })}</Button> : null}
