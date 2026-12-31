@@ -196,6 +196,8 @@ export function missingFrom(pieces: readonly CodingPiece[]): string | null {
 let knownMissing: { at: number; value: string | null } | null = null;
 export function missingCodingPiece(): string | null { return knownMissing?.value ?? null; }
 export function __setMissingCodingPieceForTests(value: string | null): void { knownMissing = { at: Date.now(), value }; }
+/** Back to "not asked yet", so one test's missing piece never refuses Code in a later test file (resetDb calls it). */
+export function __forgetMissingCodingPieceForTests(): void { knownMissing = null; }
 function remember(pieces: readonly CodingPiece[]): void { knownMissing = { at: Date.now(), value: missingFrom(pieces) }; }
 
 const FIX_ACTION = "coding_engine_install";

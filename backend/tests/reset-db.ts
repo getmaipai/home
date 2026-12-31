@@ -30,6 +30,7 @@ import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { forgetAlbumCovers } from "@/lib/media/albumCoverStore";
 import { __resetPodcastWatchForTests } from "@/lib/media/podcastWatch";
 import { __forgetStackOutagesForTests } from "@/lib/stackEngine";
+import { __forgetMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
 import { isolateQueueProvidersForTests } from "@/lib/jobs/householdQueue";
 import { dropMusicStatusCache } from "@/lib/music/ready";
 import {
@@ -386,6 +387,7 @@ export function resetDb(): void {
   __resetPackageQuietWindowsForTests();
   __resetRateLimiterForTests();
   __forgetStackOutagesForTests();
+  __forgetMissingCodingPieceForTests();
   // The music status is remembered for 20 s, and a "ready" for five minutes more. voiceCallReady.test.ts reads health through the default
   // scripted Stack, which answers "ready", and the next file in the process (writingFormatTool.test.ts) was then offered the music tools and
   // lost writing_format to the tool budget (2026-12-14). A fresh database starts with no remembered music status.

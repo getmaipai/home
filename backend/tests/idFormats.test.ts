@@ -13,6 +13,7 @@ const TABLE: ReadonlyArray<readonly [string, string, number]> = [
   ["newGitConnectionId", "gitc-", 10],
   ["newCodingSessionId", "csess-", 10],
   ["newCodingEventId", "cevt-", 10],
+  ["newCodingPlanItemId", "cplan-", 10],
   ["newCodingMessageId", "cmsg-", 10],
   ["newCodingRequestId", "creq-", 10],
   ["newCodingProjectId", "proj-", 10],
