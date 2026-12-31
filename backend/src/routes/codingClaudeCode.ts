@@ -26,10 +26,12 @@ let offerSource: Parameters<typeof readClaudeOffer>[1] | null = null;
 export function __setClaudeOfferSourceForTests(source: Parameters<typeof readClaudeOffer>[1] | null): void { offerSource = source; }
 /** The empty folder the program is started in to read its lists: one per person, used again each time, so asking often leaves nothing behind. */
 const offerFolder = (personId: string): string => { const dir = join(tmpdir(), "maipai-claude-offer", personId.replace(/[^a-zA-Z0-9_-]/g, "_")); makeDir(dir, { recursive: true, mode: 0o700 }); return dir; };
-/** The weekly limit last reported for this person, in the shape the Codex options route answers. No five hour meter for Claude Code. */
+/** Every window last reported for this person (5 hour, weekly), in the shape the Codex options route answers. A window the program did not report is not listed. */
 const limitsOf = (person: PersonRow) => {
-  const week = limitsFor(person).claude_code?.seven_day; if (!week) return null;
-  return { windows: [{ window: "seven_day", label: CLAUDE_LIMIT_LABEL.seven_day!, used_percent: week.used_percent, window_minutes: 10080, resets_at: week.resets_at }], exhausted: week.used_percent >= 100 };
+  const own = limitsFor(person).claude_code; if (!own) return null;
+  const windows = ([["five_hour", 300, own.five_hour], ["seven_day", 10080, own.seven_day]] as const).flatMap(([window, window_minutes, w]) =>
+    w ? [{ window, label: CLAUDE_LIMIT_LABEL[window]!, used_percent: w.used_percent, window_minutes, resets_at: w.resets_at }] : []);
+  return { windows, exhausted: windows.some((w) => w.used_percent >= 100) };
 };
 const OfferChoice = z.object({ id: z.string(), name: z.string(), description: z.string().optional() });
 const Limits = z.object({ windows: z.array(z.object({ window: z.string(), label: z.string(), used_percent: z.number(), window_minutes: z.number().nullable(), resets_at: z.string().nullable() })), exhausted: z.boolean() }).nullable();
@@ -40,7 +42,7 @@ const Offer = z.object({
   models: z.array(OfferChoice), efforts: z.array(OfferChoice), current: z.object({ model: z.string().nullable(), effort: z.string().nullable() }), limits: Limits,
 });
 const optionsR = createRoute({
-  method: "get", path: "/options", tags: ["Code"], summary: "The models, effort levels and weekly limit Claude Code offers this person, read from the Claude Code program itself", middleware: [requireAuth] as const,
+  method: "get", path: "/options", tags: ["Code"], summary: "The models, effort levels and usage limits Claude Code offers this person, read from the Claude Code program itself", middleware: [requireAuth] as const,
   request: { query: z.object({ fresh: z.enum(["1"]).optional() }) },
   responses: { 200: { content: { "application/json": { schema: Offer } }, description: "The program's own lists. A state other than ready comes with a line that says what to do." }, ...errorResponses(errors) },
 });

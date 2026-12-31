@@ -102960,7 +102960,7 @@
         "tags": [
           "Code"
         ],
-        "summary": "The models, effort levels and weekly limit Claude Code offers this person, read from the Claude Code program itself",
+        "summary": "The models, effort levels and usage limits Claude Code offers this person, read from the Claude Code program itself",
         "parameters": [
           {
             "schema": {

@@ -4,6 +4,7 @@
 // Turns, the queue, the Max lease and the agent live in lib/codingTurns.ts. Rule 6a: nothing here puts a title, repository or path in a log or a job.
 import { clearRunningPlanItems } from "@/lib/codingPlan";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
+import { workerOutLine } from "@/lib/codingWorkerOut";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
@@ -278,6 +279,8 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const policyLine = body.worker && body.worker !== "local" ? outsidePolicyRefusal(person.id, body.worker, body.mode) : null;
   if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
   if (body.worker && body.worker !== "local" && body.worker !== "claude-api" && !outsideCredentialReady(person.id, body.worker)) throw new CodingSessionError("not_allowed", outsideSetupLine(body.worker));
+  const out = body.worker && body.worker !== "local" ? workerOutLine(person, body.worker) : null;
+  if (out) throw new CodingSessionError("not_allowed", out);
   if (body.worker === "claude-api") throw new CodingSessionError("not_allowed", "The Claude API agent is not available on this home yet. Pick the local coder, Claude Code or Codex.");
   // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
   if (body.repo.kind === "hub_folder" && !parseStoredRepoPath(body.repo.path)) {

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
+import { __resetLimitsForTests, recordLimits } from "@/lib/codingAccounts";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
 import { personHomeFor } from "@/lib/codingPersonHome";
 import { __resetClaudeOffersForTests, readClaudeOffer } from "@/lib/codingWorkers/claudeCodeOffer";
@@ -32,6 +33,17 @@ beforeEach(async () => {
 afterEach(() => { __setClaudeOfferSourceForTests(null); setOutsideCredentialCheck(null); __resetClaudeOffersForTests(); base.restore(); });
 
 describe("Claude Code options route", () => {
+  test("every window the program reported is answered, 5 hour and weekly each with its reset time", async () => {
+    __resetLimitsForTests();
+    const at = Math.floor(Date.now() / 1000) + 3600;
+    recordLimits(sage, "claude_code", { rate_limits: { five_hour: { used_percentage: 100, resets_at: at }, seven_day: { used_percentage: 20, resets_at: at + 86400 } } });
+    const limits = ((await (await client.get(URL)).json()) as any).limits;
+    expect(limits.windows.map((w: any) => [w.window, w.used_percent, w.window_minutes])).toEqual([["five_hour", 100, 300], ["seven_day", 20, 10080]]);
+    expect(limits.windows[0].resets_at).toBe(new Date(at * 1000).toISOString());
+    expect(limits.exhausted).toBe(true);
+    __resetLimitsForTests();
+  });
+
   test("answers the program's own models and effort levels, with what is selected, and sends no prompt", async () => {
     const res = await client.get(URL);
     expect(res.status).toBe(200);

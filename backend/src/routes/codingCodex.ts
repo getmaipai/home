@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isOutsideAgentAudience } from "@/lib/audience";
-import { codexChoiceOf, codexChoiceSteps, codexContextLine, readCodexOffer, setCodexChoice } from "@/lib/codingAcpCodex";
+import { codexChoiceOf, codexChoiceSteps, codexContextLine, codexLimitsFor, readCodexOffer, setCodexChoice } from "@/lib/codingAcpCodex";
 import { contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow } from "@/lib/codingSessions";
 import type { PersonRow } from "@/types";
@@ -47,7 +47,9 @@ codingCodexRoutes.openapi(optionsR, async (c) => {
   if (setup.blocked) { logOfferState("codex", "not_installed", setup.blocked); return c.json({ state: "not_installed" as const, line: setup.blocked, models: [], efforts: [], current: { model: null, effort: null }, limits: null }, 200); }
   const offer = await offerFor(person, c.req.valid("query").fresh === "1");
   if (offer.state !== "ready") logOfferState("codex", offer.state, offer.line);
-  return c.json({ state: offer.state, line: offer.line, models: offer.options.models, efforts: offer.options.efforts, current: { model: offer.options.current.model, effort: offer.options.current.effort }, limits: offer.limits }, 200);
+  // A turn reads the limits more recently than a remembered offer does: the newest reading is the one shown.
+  const limits = offer.state === "ready" ? codexLimitsFor(person.id)?.limits ?? offer.limits : offer.limits;
+  return c.json({ state: offer.state, line: offer.line, models: offer.options.models, efforts: offer.options.efforts, current: { model: offer.options.current.model, effort: offer.options.current.effort }, limits }, 200);
 });
 
 const sessionIdParam = z.object({ id: z.string().regex(/^csess-[a-z0-9]{6,}$/) });

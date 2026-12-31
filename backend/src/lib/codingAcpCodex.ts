@@ -3,6 +3,7 @@
 // Shapes were recorded from the real adapter (tests/fixtures/codex-acp, made by scripts/bench/codexRealCheck.mjs). Home never holds the Codex login:
 // it starts the unmodified adapter, which uses the login the person made on this computer.
 
+import { setCodexReading } from "@/lib/codingCodexReading";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
@@ -120,6 +121,7 @@ const lastLimits = new Map<string, { at: string; limits: CodexLimits; mark?: num
 /** Null once the person disconnected or connected another account since the reading. */
 export const codexLimitsFor = (personId: string): { at: string; limits: CodexLimits } | null => { const hit = lastLimits.get(personId); return hit && (hit.mark ?? 0) === homeMark(personId) ? { at: hit.at, limits: hit.limits } : null; };
 export function __resetCodexForTests(): void { lastLimits.clear(); }
+setCodexReading((personId) => codexLimitsFor(personId)?.limits.windows ?? null);
 
 const CHOICE_TAG = "codex_choice:";
 export interface CodexChoiceStored { model?: string; effort?: string }

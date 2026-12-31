@@ -19,6 +19,7 @@ import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrit
 import { appendLogLine } from "@/lib/log";
 import { isOutsideAgentAudience } from "@/lib/audience";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
+import { workerOutLine } from "@/lib/codingWorkerOut";
 import { outsidePolicyFor } from "@/lib/codingOutsideAdmin";
 import { recordOutsideSend } from "@/lib/codingOutsideAudit";
 import { waitLine, type WaitKind } from "@/lib/codingWaitLine";
@@ -634,7 +635,7 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
 }
 
 /** The person sends a message: it becomes one turn in the household queue. One turn per session at a time; messages typed meanwhile belong to the message queue (UI slice). */
-export function submitTurn(person: PersonRow, sessionId: string, message: string, opts: { retry?: boolean; runsOn?: RunsOn; attachments?: PreparedAttachment[] } = {}): { turn_id: string; tier: Tier } {
+export function submitTurn(person: PersonRow, sessionId: string, message: string, opts: { retry?: boolean; runsOn?: RunsOn; attachments?: PreparedAttachment[]; /** A waiting message: not refused for usage here, so the agent says it in the thread instead of the queue dropping it. */ queued?: boolean } = {}): { turn_id: string; tier: Tier } {
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!runtime) throw new CodingSessionError("not_allowed", "Code sessions are not available on this home yet. Try again after the next update.");
@@ -647,6 +648,8 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
   // Off by default and per person: an outside agent runs only for a person who set up their own account for it, checked at every send.
   if (session?.worker && session.worker !== "local" && !outsideCredentialReady(person.id, session.worker as CodingWorker)) throw new CodingSessionError("not_allowed", outsideSetupLine(session.worker as CodingWorker));
+  const out = !opts.queued && session?.worker ? workerOutLine(person, session.worker as CodingWorker) : null;
+  if (out) throw new CodingSessionError("not_allowed", out);
   const notReady = runtimeFor(runtime, session ?? undefined).agent.ready?.(sessionId);
   if (notReady) throw new CodingSessionError("not_allowed", notReady);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
@@ -745,7 +748,7 @@ function advanceQueue(sessionId: string, personId: string): void {
   const next = takeFirstFromQueue(sessionId);
   const person = ownerOf(personId);
   if (!next || !person) return;
-  try { submitTurn(person, sessionId, next.text, next.attachments ? { attachments: next.attachments } : {}); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId }); }
+  try { submitTurn(person, sessionId, next.text, { queued: true, ...(next.attachments ? { attachments: next.attachments } : {}) }); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId }); }
 }
 /** The person's message: it starts a turn now, or joins the session's message queue when the agent is still working. */
 export function sendMessage(person: PersonRow, sessionId: string, message: string, attachments?: PreparedAttachment[]): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
@@ -820,7 +823,7 @@ export function sendNow(person: PersonRow, sessionId: string, messageId: string)
   else if (!turn) {
     // No turn runs: the front message starts now.
     const next = takeFirstFromQueue(sessionId)!;
-    try { submitTurn(person, sessionId, next.text, next.attachments ? { attachments: next.attachments } : {}); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId: person.id }); }
+    try { submitTurn(person, sessionId, next.text, { queued: true, ...(next.attachments ? { attachments: next.attachments } : {}) }); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId: person.id }); }
   }
   appendLogLine(`coding message_send_now session=${sessionId} person=${person.id} message=${messageId}`);
   refreshHouseholdQueue();
