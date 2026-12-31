@@ -51,6 +51,12 @@ describe("companionOnTop", () => {
     expect(open.querySelector("span.rounded-full")).toBeNull();
   });
 
+  test("an empty chat shows no second large companion picture under the header's", async () => {
+    const view = renderWithQueryClient(<MemoryRouter><ToastProvider><ChatHeaderDataProvider><Publish /><Thread messages={[]} /></ChatHeaderDataProvider></ToastProvider></MemoryRouter>);
+    await view.findByText("What are we doing?");
+    expect(view.queryByRole("region", { name: "Sprout" })).toBeNull();
+  });
+
   test("replies carry no avatar, name or divider of their own", async () => {
     const view = thread([said("sprout", "Sprout"), { role: "user", content: [{ type: "text", text: "More" }] }, said("sprout", "Sprout")]);
     await waitFor(() => expect(view.container.querySelectorAll('[data-slot="aui_assistant-message-root"]').length).toBe(2), { timeout: 3000 });
