@@ -264,7 +264,7 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   const houseMode = getHouseholdSettingValue("tools.house.mode");
   // SHB-02 rule 0: on a robot turn the house tool follows the bot's own lists, whoever speaks.
   const houseDevice = houseDeviceForTurn({ surface: input.surface, deviceId: input.deviceId });
-  const houseOffer = houseOfferFor({ bare: !!input.bare, spoken: input.spoken, surfaceClass: input.surfaceClass, surface: input.surface, role: input.actor.role, houseMode, device: houseDevice });
+  const houseOffer = houseOfferFor({ bare: !!input.bare, spoken: input.spoken, surfaceClass: input.surfaceClass, surface: input.surface, role: input.actor.role, houseMode: String(houseMode ?? ""), device: houseDevice });
   let houseOk = houseOffer !== "none";
   if (houseOk && houseAnyConnected()) {
     if (registry) {

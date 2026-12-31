@@ -50,7 +50,7 @@ export function pickLooseTargets(input: {
     return { kind: "none", say };
   }
 
-  if (hits.length === 1) return { kind: "match", entities: [hits[0]] };
+  if (hits.length === 1) return { kind: "match", entities: [hits[0]!] };
 
   if (botArea) {
     const inBotArea = hits.filter((entity) => entity.area === botArea);
@@ -58,7 +58,7 @@ export function pickLooseTargets(input: {
     else if (inBotArea.length === hits.length && inBotArea.length === 1) hits = inBotArea;
   }
 
-  if (hits.length === 1) return { kind: "match", entities: [hits[0]] };
+  if (hits.length === 1) return { kind: "match", entities: [hits[0]!] };
 
   const distinctAreas = new Set(hits.map((entity) => entity.area));
   if (distinctAreas.size > 1 && botArea === null) {
