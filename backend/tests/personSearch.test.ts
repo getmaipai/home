@@ -1,4 +1,4 @@
-// A named household member is searched for by face, when an identified adult asks, and nothing is stored.
+// A named household member is searched for by face, when anyone asks, and nothing is stored.
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
@@ -66,7 +66,7 @@ async function ask(line: string, voice: "agree" | null) {
   return { deps, search, said };
 }
 
-test("an adult's voice asking for Oliver sweeps to their face and stores nothing extra (plan P49)", async () => {
+test("asking for Oliver sweeps to their face and stores nothing extra (plan P49)", async () => {
   const before = { prints: 1, memory: db.select().from(memoryRecords).all().length, places: listPlaces().length };
   const { deps, search, said } = await ask("Rivet, find Oliver", "agree");
   expect(deps.isPersonSearch?.("Rivet, find Oliver")).toBe(true);
@@ -77,9 +77,9 @@ test("an adult's voice asking for Oliver sweeps to their face and stores nothing
   expect(listPlaces().length).toBe(before.places);
 });
 
-test("an unrecognized voice gets no search (plan P49)", async () => {
+test("anyone may ask, so an unrecognized voice gets the search too (plan P49)", async () => {
   const { search } = await ask("Rivet, where is Oliver?", null);
-  expect(search).toBeNull();
+  expect(await search!).toBe("Found Oliver.");
 });
 
 test("a name with no face print, and a guest or child robot camera setting off, are not searched (plan P49)", async () => {

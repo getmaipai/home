@@ -190,9 +190,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const searchTarget = robotDeviceId ? (request: string, move: (message: import("@/lib/duplexSession").DuplexMessage) => void, shouldStop: () => boolean, say: (line: string) => void): Promise<string> | null => {
     const whereTarget = parseWhereTarget(request);
     const requestedTarget = whereTarget ? `look for the ${whereTarget}` : request;
-    // A named person is looked for by face, only for an adult whose own voice the gate matched on this very line.
+    // Anyone may ask where a household member is (owner's ruling): only an enrolled face is matched, and only when asked.
     const person = parsePersonSearch(request, searchablePeople(robotDeviceId));
-    if (person && whoByLine.get(request.trim())?.who.speakerEvidence.level !== "confirmed") return null;
     const target = person ? "person" : parseFindTarget(requestedTarget);
     if (robotVisionMode(robotDeviceId) === "none" || !target) return null;
     if (!geometry) return whereTarget ? whereIs(actor, whereTarget).then((answer) => answer ?? "I can't say where that is.") : null;
