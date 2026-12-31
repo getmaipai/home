@@ -1,6 +1,7 @@
 // HOME-07: the `guided_step` assistant tool. It is offered only while the person's chat has a running guided session (lib/guidedSessionStore.ts),
 // so a chat with no session never sees it. `current` hands the model the step it must stay on; `advance` is a request, not a move: the step
 // changes only when this turn's answer is stored, so the answer has to tell the person (no silent advance). Read-only for the policy runner.
+import { listComingUp } from "@/lib/comingUp";
 import type { ToolSpec } from "@/lib/llm";
 import type { ContextItem } from "@/lib/turnMachine/contract";
 import type { PersonRow } from "@/types";
@@ -55,5 +56,8 @@ export function guidedStepContextItem(personId: string, conversationId: string |
   const session = getCurrentGuided(personId, conversationId);
   if (!session || session.state !== "running") return null;
   const text = `Guided session "${session.title}" is running in this chat. The person is on step ${session.current_step} of ${session.total_steps}.\n${stepLine(session, session.current_step)}\nKeep to this step. The step changes only when you call guided_step (advance when they are done, back, restart); the words next, back or start over alone do not move it. Tell the person when it moves.`;
-  return { id: "guided-step", text, source: "package", subjects: [], disclosure: "child_ok" };
+  // Cooking and the like: a wait on a timer is time for the next step. Offering it moves nothing; only guided_step does.
+  const waiting = session.current_step < session.total_steps && listComingUp({ id: personId } as PersonRow).some((row) => row.kind === "timer" && Date.parse(row.at) > Date.now());
+  const meanwhile = waiting ? `\nA timer is running. This overrides "do not teach later steps" for one step only: offer the person the next step to do while they wait, and do not call advance until they are done with this one.\n${stepLine(session, session.current_step + 1)}` : "";
+  return { id: "guided-step", text: text + meanwhile, source: "package", subjects: [], disclosure: "child_ok" };
 }

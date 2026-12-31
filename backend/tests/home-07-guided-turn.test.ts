@@ -19,6 +19,7 @@ import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { streamTurnEvents } from "@/routes/turn";
 import { TestClient } from "./client";
+import { createTimer } from "@/lib/comingUp";
 import { resetDb } from "./reset-db";
 import { useDefaultScriptedStack } from "./stackFixture";
 import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
@@ -165,6 +166,18 @@ describe("HOME-07 the position is held across turns and moved only by the model'
     expect(r.prompt).toContain("Put the flour, sugar and eggs on the counter.");
     expect(r.prompt).toContain("Ask the person to say all three are out.");
     expect((await current(chat)).session!.label).toBe("Step 1 of 3");
+  });
+
+  test("while a step timer runs the model may offer the next step (plan P65)", async () => {
+    const chat = await newChat();
+    await startDeclared(chat);
+    const quiet = await turn(chat, "where am I", null, "Step 1.");
+    expect(quiet.prompt).not.toContain("A timer is running");
+    expect(createTimer(actor, { label: "Rise", minutes: 10 }).ok).toBe(true);
+    const cooking = await turn(chat, "what now while this goes", null, "You can start on step 2.");
+    expect(cooking.prompt).toContain("A timer is running");
+    expect(cooking.prompt).toContain("Step 2 of 3: Mix");
+    expect((await current(chat)).session!.current_step).toBe(1); // offering never moves the step
   });
 
   test("words alone never move it: 'next' with no tool call leaves the step where it was", async () => {
