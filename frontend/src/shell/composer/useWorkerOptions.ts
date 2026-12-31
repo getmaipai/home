@@ -5,9 +5,9 @@ import { codeAgentFixtures, mergeLiveAgents, workerRoute, type CodeAgentFixture,
 
 /** S1: the one worker-agnostic options hook. A worker is a route name; the lists are whatever the program reports, never hard-coded.
  * The local coder has no route (its levels come from /api/code/sessions/tiers), so it stays disabled here. */
-export function useWorkerOptions(agent: CodeAgentId) {
+export function useWorkerOptions(agent: CodeAgentId, enabled = true) {
   const route = workerRoute(agent);
-  return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: route !== null, staleTime: 60_000, retry: false });
+  return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: enabled && route !== null, staleTime: 60_000, retry: false });
 }
 
 /** Retry: ask the program again, past what the hub remembered. */
@@ -29,7 +29,7 @@ export function useLiveAgents(codingOn: boolean): readonly CodeAgentFixture[] {
 
 /** The usage meters from what the hub reports (the options routes the picker already loads). Nothing reported: no meter. */
 export function useWorkerUsage(codingOn: boolean): WorkerUsage[] {
-  const codex = useWorkerOptions("codex").data;
-  const claude = useWorkerOptions("claude-code").data;
+  const codex = useWorkerOptions("codex", codingOn).data;
+  const claude = useWorkerOptions("claude-code", codingOn).data;
   return workerUsage(codingOn, { codex, "claude-code": claude });
 }

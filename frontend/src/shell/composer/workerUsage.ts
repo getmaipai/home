@@ -4,6 +4,7 @@
 // windows null and state "unavailable": no meter.
 import { i18n } from "@lingui/core";
 import type { WorkerOptions } from "@/apps/code/codeApi";
+import { formatDate, formatTime } from "@/lib/format";
 
 export type AgentId = "local" | "claude-code" | "codex" | "claude-api";
 
@@ -27,10 +28,14 @@ export interface WorkerUsage {
   windows: readonly UsageWindow[] | null;
   /** The worst window's state. */
   state: WorkerUsageState;
+  /** Reported windows that are neither the 5 hour nor the weekly one, listed under the program's own label. */
+  other?: readonly { label: string; usedPct: number; resets: string }[];
+  /** Present when any window is full: the worker cannot answer until `until` (null: the program did not say when). */
+  out?: { until: string | null };
 }
 
 /** `resets` is empty when the hub does not say when the window refills. */
-export interface UsageSource { id: AgentId; name: string; ready: boolean; limits: readonly { label: string; percent: number; resets?: string }[] }
+export interface UsageSource { id: AgentId; name: string; ready: boolean; exhausted?: boolean; limits: readonly { label: string; percent: number; resets?: string; resetsAt?: string | null }[] }
 
 const NEAR_AT = 80;
 export const limitState = (usedPct: number): Exclude<WorkerUsageState, "unavailable"> => (usedPct >= 100 ? "capped" : usedPct >= NEAR_AT ? "near" : "ok");
@@ -39,6 +44,47 @@ const RANK: Record<WorkerUsageState, number> = { unavailable: 0, ok: 1, near: 2,
 /** A label that names neither window is not a meter: null, never guessed as weekly. */
 const windowName = (label: string): LimitWindowName | null => (/\b(5|five)[-_ ]?h(ou)?r/i.test(label) ? "5 hour" : /week|7[-_ ]?day|seven/i.test(label) ? "weekly" : null);
 
+/** "3:40 PM" today, "Tue, 3:40 PM" within a week, a date after that. */
+export function resetWhen(iso: string): string {
+  const at = new Date(iso);
+  if (at.toDateString() === new Date().toDateString()) return formatTime(at);
+  return at.getTime() - Date.now() < 6 * 86_400_000 ? formatTime(at, { weekday: "short" }) : formatDate(at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+const passed = (iso: string | null | undefined): boolean => Boolean(iso) && Date.parse(iso!) <= Date.now();
+const resetsWords = (limit: UsageSource["limits"][number]): string => {
+  const when = limit.resetsAt && !passed(limit.resetsAt) ? resetWhen(limit.resetsAt) : limit.resets;
+  return when ? i18n._({ id: "Resets {when}", message: "Resets {when}", values: { when } }) : "";
+};
+
+/** Out when a window is full (and has not reset since), or the program says so and no window shows why. Never guessed from a near figure. */
+function outOf(source: UsageSource): WorkerUsage["out"] {
+  const full = source.limits.filter((l) => l.percent >= 100);
+  const still = full.filter((l) => !passed(l.resetsAt));
+  if (still.length === 0) return source.exhausted && full.length === 0 ? { until: null } : undefined;
+  return { until: still.every((l) => l.resetsAt) ? still.map((l) => l.resetsAt!).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)! : null };
+}
+
+/** The words a provider's row carries while it is out. */
+export const outWords = (out: NonNullable<WorkerUsage["out"]>): string =>
+  out.until ? i18n._({ id: "Out until {when}", message: "Out until {when}", values: { when: resetWhen(out.until) } }) : i18n._({ id: "Out of usage", message: "Out of usage" });
+
+/** Every window with its percent and reset, 5 hour and weekly always, so one the program did not report is said, not left out. */
+export function windowLines(worker: WorkerUsage): { id: string; label: string; value: string }[] {
+  const line = (usedPct: number, resets: string) => [i18n._({ id: "{percent}% used.", message: "{percent}% used.", values: { percent: usedPct } }), resets || i18n._({ id: "Reset time not reported", message: "Reset time not reported" })].join(" ");
+  const names: { window: LimitWindowName; label: string }[] = [
+    { window: "5 hour", label: i18n._({ id: "5 hour limit", message: "5 hour limit" }) },
+    { window: "weekly", label: i18n._({ id: "Weekly limit", message: "Weekly limit" }) },
+  ];
+  return [
+    ...names.flatMap(({ window, label }) => {
+      const found = (worker.windows ?? []).filter((w) => w.window === window);
+      if (found.length === 0) return [{ id: window, label, value: i18n._({ id: "Not reported", message: "Not reported" }) }];
+      return found.map((w, index) => ({ id: `${window}-${index}`, label, value: line(w.usedPct, w.resets) }));
+    }),
+    ...(worker.other ?? []).map((w, index) => ({ id: `other-${index}`, label: w.label, value: line(w.usedPct, w.resets) })),
+  ];
+}
+
 function toWindow(limit: UsageSource["limits"][number]): UsageWindow | null {
   const usedPct = Math.round(limit.percent);
   const window = windowName(limit.label);
@@ -46,7 +92,7 @@ function toWindow(limit: UsageSource["limits"][number]): UsageWindow | null {
   return {
     window, usedPct, state: limitState(usedPct),
     words: i18n._({ id: "{percent}% of the {window} limit used", message: "{percent}% of the {window} limit used", values: { percent: usedPct, window: window === "5 hour" ? i18n._({ id: "5 hour", message: "5 hour" }) : i18n._({ id: "weekly", message: "weekly" }) } }),
-    resets: limit.resets ? i18n._({ id: "Resets {when}", message: "Resets {when}", values: { when: limit.resets } }) : "",
+    resets: resetsWords(limit),
   };
 }
 
@@ -55,7 +101,9 @@ export function buildWorkerUsage(sources: readonly UsageSource[]): WorkerUsage[]
     const known = source.ready ? source.limits.map(toWindow).filter((w): w is UsageWindow => w !== null) : [];
     const windows = known.length > 0 ? known : null;
     const state = windows ? windows.reduce<WorkerUsageState>((worst, w) => (RANK[w.state] > RANK[worst] ? w.state : worst), "ok") : "unavailable";
-    return { id: source.id, label: source.name, windows, state };
+    const other = source.ready ? source.limits.filter((l) => !windowName(l.label)).map((l) => ({ label: l.label, usedPct: Math.round(l.percent), resets: resetsWords(l) })) : [];
+    const out = source.ready ? outOf(source) : undefined;
+    return { id: source.id, label: source.name, windows, state, ...(other.length ? { other } : {}), ...(out ? { out } : {}) };
   });
 }
 
@@ -68,7 +116,7 @@ export function workerUsage(codingOn: boolean, live: LiveUsage = {}): WorkerUsag
   if (!codingOn) return [];
   return buildWorkerUsage(NAMES.map(({ id, name }) => {
     const reported = live[id];
-    return { id, name, ready: reported?.state === "ready",
-      limits: (reported?.limits?.windows ?? []).map((w) => ({ label: windowName(w.window) ? w.window : w.label, percent: w.used_percent })) };
+    return { id, name, ready: reported?.state === "ready", exhausted: reported?.limits?.exhausted === true,
+      limits: (reported?.limits?.windows ?? []).map((w) => ({ label: windowName(w.window) ? w.window : w.label, percent: w.used_percent, resetsAt: w.resets_at ?? null })) };
   }));
 }

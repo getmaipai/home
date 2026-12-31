@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import type { ComposerPickerGroup, ComposerPickerItem, ComposerPickerRow } from "@maipai/ui/src/elements/composer-agent-picker";
 import { WORKER_ICON } from "@/shell/composer/workerIcons";
-import type { WorkerUsage } from "@/shell/composer/workerUsage";
+import { outWords, windowLines, type WorkerUsage } from "@/shell/composer/workerUsage";
 import { codeAgentFixtures, effortWord, mergeLiveAgents, providerName, type CodeAgentFixture, type CodeAgentId, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
 export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
@@ -30,8 +30,11 @@ function providerItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers:
   const on = choice.kind === "code" ? choice.agent === agent.id : local;
   const model = choice.kind === "code" && on ? choice.model : agent.defaultModel;
   const effort = choice.kind === "code" && on ? choice.effort : agent.defaultEffort;
-  const modelRow = (option: CodeAgentFixture["models"][number]): ComposerPickerRow => ({ id: option.value, label: option.label, selected: on && option.value === model, onSelect: () => handlers.onModel(agent, option.value) });
-  // Set up, but its lists could not be read: the reason and a way to ask again, never a missing row.
+  const own = local ? undefined : usage.find((u) => u.id === agent.id);
+  const out = own?.out;
+  const held = out ? { disabled: true } : {};
+  const modelRow = (option: CodeAgentFixture["models"][number]): ComposerPickerRow => ({ id: option.value, label: option.label, selected: on && option.value === model, ...held, onSelect: () => handlers.onModel(agent, option.value) });
+  // Set up, but its lists did not come back: the reason and a way to ask again, never a missing row.
   if (!local && agent.confirmed && !agent.ready) {
     const retry = () => handlers.onRetry?.(agent.id);
     return { id, name, icon, selected: on, submenu: { rows: [{ id: "note", label: agent.note ?? "", onSelect: retry }, { id: "retry", label: i18n._({ id: "Retry", message: "Retry" }), onSelect: retry }] } };
@@ -44,10 +47,10 @@ function providerItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers:
     rows.push({ id: "thinking", label: i18n._({ id: "Thinking", message: "Thinking" }), value: word(thinking), rows: [true, false].map((value) => ({ id: value ? "on" : "off", label: word(value), selected: thinking === value, onSelect: () => set(value) })) });
   }
   if (!local && agent.efforts.length > 0) {
-    rows.push({ id: "effort", label: i18n._({ id: "Effort", message: "Effort" }), value: effortWord(effort), rows: agent.efforts.map((level) => ({ id: level, label: effortWord(level), selected: level === effort, onSelect: () => handlers.onEffort(agent, level) })) });
+    rows.push({ id: "effort", ...held, label: i18n._({ id: "Effort", message: "Effort" }), value: effortWord(effort), rows: agent.efforts.map((level) => ({ id: level, label: effortWord(level), selected: level === effort, onSelect: () => handlers.onEffort(agent, level) })) });
   }
-  if (!local && agent.models.length > MODELS_SHOWN) rows.push({ id: "more", label: i18n._({ id: "More models", message: "More models" }), rows: agent.models.slice(MODELS_SHOWN).map(modelRow) });
-  return { id, name, icon, selected: on, ...usageWords(usage.find((u) => u.id === agent.id)), submenu: { rows } };
+  if (!local && agent.models.length > MODELS_SHOWN) rows.push({ id: "more", ...held, label: i18n._({ id: "More models", message: "More models" }), rows: agent.models.slice(MODELS_SHOWN).map(modelRow) });
+  return { id, name, icon, selected: on, ...(out ? { description: outWords(out) } : usageWords(own)), submenu: { rows, ...(own ? { notes: windowLines(own) } : {}) } };
 }
 
 /** With no provider set up the menu opens straight to Local's choices. */

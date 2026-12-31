@@ -1,13 +1,14 @@
 // W1-C (N2): "New session here" starts a new session with the same folder, branch, mode and level. Written first; fails until newSessionHere.ts exists.
 // H3: a Folder chip on the New session page picks one of your projects folders, or uploads a folder or one archive into a new one.
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { runsInFacts } from "./codeTranscript";
 import { codeApi } from "./codeApi";
 import { newSessionHereHref, startingChoicesFrom } from "./newSessionHere";
 import { NewSession } from "./NewSession";
+import { resetPickStore, setPick } from "@/shell/composer/composerPick";
 import type { CodeSession } from "./codeApi";
 
 const session = (over: Partial<CodeSession>): CodeSession => ({
@@ -123,5 +124,20 @@ describe("H3: the folder's name and shape", () => {
     Object.defineProperty(file, "webkitRelativePath", { value: "thermostat/src/app.ts" });
     await codeApi.uploadProject("thermostat", { files: [file] });
     expect(sent).toEqual(["src/app.ts"]);
+  });
+});
+
+describe("New session with a provider that is out of usage (PREP-49)", () => {
+  test("Send is off and one line under the box says why; Local sends again", async () => {
+    resetPickStore();
+    setPick({ choice: { kind: "code", agent: "codex", model: "m", effort: "low" } });
+    const view = renderWithQueryClient(<MemoryRouter initialEntries={["/apps/code"]}><NewSession /></MemoryRouter>);
+    fireEvent.change(await composerBox(), { target: { value: "fix the test" } });
+    view.queryClient.setQueryData(["code-worker-options", "codex"], { state: "ready", line: null, models: [], efforts: [], current: { model: null, effort: null }, limits: { windows: [{ window: "five_hour", label: "5h", used_percent: 100, resets_at: new Date(Date.now() + 3_600_000).toISOString() }], exhausted: true } });
+    await waitFor(() => expect(document.querySelector('[data-slot="aui_composer-hold"]')?.textContent).toContain("Codex is out of usage until"));
+    expect((document.querySelector('[aria-label="Send message"]') as HTMLButtonElement).disabled).toBe(true);
+    act(() => setPick({ choice: { kind: "code", agent: "local", model: "standard", effort: "medium" } }));
+    await waitFor(() => expect((document.querySelector('[aria-label="Send message"]') as HTMLButtonElement).disabled).toBe(false));
+    resetPickStore();
   });
 });

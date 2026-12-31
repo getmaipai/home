@@ -1,4 +1,5 @@
 import { ComposerExtraControls } from "./chatThreadSlots";
+import { OutHoldContext, OutHoldLine, useOutHold } from "@/shell/composer/useOutHold";
 import { ComposerRowPicker } from "@/shell/composer/ComposerSlot";
 import { RunsOnFacts } from "@/apps/code/CodeThread";
 import { useChatDraft } from "./chatDrafts";
@@ -327,7 +328,6 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   }, [openingKey]);
   const opening = openingKey !== undefined && !openingTimedOut;
   // One answer style, Max: Send waits until the lease is ready (the composer notice says why).
-  const sendHeld = opening;
   // Text typed while the placeholder stands in for the chat (even past the
   // cap) moves into the opened chat's composer, so nothing typed is lost in
   // the switch. Only what changed during the open moves: a draft that was
@@ -366,6 +366,11 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   // pick for the one send that follows (chatComposerHint.ts). A person with plain chat only gets today's composer unchanged.
   const modeData = useComposerModes();
   const composer = useComposerState(modeData, useCallback((text: string) => aui.composer().setText(text), [aui]));
+  // PREP-49: a kept pick of a worker that is out of usage cannot be sent (Picture and the other modes are not the worker's).
+  const workerHold = useOutHold(codingOn);
+  const outHold = composer.mode === ASK_MODE ? workerHold : undefined;
+  // Send waits while the chat is still opening, or while the picked worker is out.
+  const sendHeld = opening || outHold !== undefined;
   const storedMode = useSyncExternalStore(subscribeComposerMode, pickedComposerMode);
   const { mode: pickedMode, setMode: pickMode, settings: pickedSettings } = composer;
   useEffect(() => { if (storedMode !== pickedMode) pickMode(storedMode); }, [storedMode, pickMode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -409,6 +414,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
       <div className="flex justify-center">
         <ChatConnectionBanner />
       </div>
+      <OutHoldContext.Provider value={outHold}>
       <ChatExtrasContext.Provider value={extraContext}>
         {originMissing ? <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{i18n._({ id: "That message is no longer available. This chat is open at the end.", message: "That message is no longer available. This chat is open at the end." })}</p> : null}
         {originHighlight ? <div data-origin-highlight data-origin-message-id={originHighlight.messageId} aria-hidden="true" className="pointer-events-none z-50 rounded-lg border-2 border-primary bg-primary/10 motion-reduce:transition-none" style={{ "--origin-left": originHighlight["--origin-left"], "--origin-top": originHighlight["--origin-top"], "--origin-width": originHighlight["--origin-width"], "--origin-height": originHighlight["--origin-height"] } as CSSProperties} /> : null}
@@ -439,6 +445,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
             </>,
             onEditSend,
             sendHeld,
+            ...(outHold ? { ComposerHoldLine: OutHoldLine } : {}),
             engineDown,
             speakerMarker,
             find: findOpen ? { query: findQuery, onQueryChange: setFindQuery } : undefined,
@@ -465,6 +472,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
         </ComposerModeOverrideContext.Provider>
         </ChatViewerOwnershipContext.Provider>
       </ChatExtrasContext.Provider>
+      </OutHoldContext.Provider>
     </div>
   );
 }

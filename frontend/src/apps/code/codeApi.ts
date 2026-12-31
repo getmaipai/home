@@ -156,7 +156,7 @@ export type CodeMessagePage = { messages: CodeMessage[]; has_earlier: boolean };
 
 export interface ProjectNoteView { project: string | null; note: { text: string; updated_at: string } | null }
 
-export interface WorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string; description?: string }[]; current: { model: string | null; effort: string | null }; limits: { windows: { window: string; label: string; used_percent: number }[]; exhausted: boolean } | null }
+export interface WorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string; description?: string }[]; current: { model: string | null; effort: string | null }; limits: { windows: { window: string; label: string; used_percent: number; window_minutes?: number | null; resets_at?: string | null }[]; exhausted: boolean } | null }
 
 export const codeApi = {
   list: () => request<CodeSession[]>(base),

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildWorkerUsage, limitState, workerUsage, type LiveUsage } from "@/shell/composer/workerUsage";
+import { buildWorkerUsage, limitState, windowLines, workerUsage, type LiveUsage } from "@/shell/composer/workerUsage";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
 import { codeAgentFixtures, mergeLiveAgents } from "@/shell/composer/composerPick";
 
@@ -93,4 +93,32 @@ test("the picker row renders its figure from the same definition", () => {
   expect(item.meta).toBe(`${claude.windows![0]!.usedPct}% used`);
   expect(item.metaHint).toBe(claude.windows![0]!.words);
   expect(items(groups).find((i) => i.id === "code:local")!.meta).toBeUndefined();
+});
+
+// PREP-49: a worker with any full window is out; the lines name every window, and a window the program did not report says so.
+const HOUR = 3_600_000;
+const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+const codexWith = (windows: { window: string; label: string; used_percent: number; resets_at?: string | null }[], exhausted = false) =>
+  workerUsage(true, { codex: { state: "ready", limits: { windows, exhausted } } }).find((w) => w.id === "codex")!;
+
+test("any full window puts the worker out until the last full window resets", () => {
+  const five = at(HOUR), week = at(48 * HOUR);
+  expect(codexWith([{ window: "five_hour", label: "5h", used_percent: 100, resets_at: five }, { window: "seven_day", label: "w", used_percent: 40, resets_at: week }]).out).toEqual({ until: five });
+  expect(codexWith([{ window: "five_hour", label: "5h", used_percent: 100, resets_at: five }, { window: "seven_day", label: "w", used_percent: 100, resets_at: week }]).out).toEqual({ until: week });
+});
+
+test("out is never guessed: room left or a passed reset is not out, and a missing reset time is said to be unknown", () => {
+  expect(codexWith([{ window: "five_hour", label: "5h", used_percent: 99.6, resets_at: at(HOUR) }]).out).toBeUndefined();
+  expect(codexWith([{ window: "five_hour", label: "5h", used_percent: 100, resets_at: at(-HOUR) }]).out).toBeUndefined();
+  expect(codexWith([{ window: "five_hour", label: "5h", used_percent: 100, resets_at: null }]).out).toEqual({ until: null });
+  expect(codexWith([], true).out).toEqual({ until: null });
+});
+
+test("every window has a line: percent and reset, or that it was not reported", () => {
+  const lines = windowLines(codexWith([{ window: "five_hour", label: "5h", used_percent: 100, resets_at: at(HOUR) }]));
+  expect(lines.map((l) => l.label)).toEqual(["5 hour limit", "Weekly limit"]);
+  expect(lines[0]!.value).toMatch(/^100% used\. Resets .+\d/);
+  expect(lines[1]!.value).toBe("Not reported");
+  expect(windowLines(codexWith([{ window: "weekly", label: "w", used_percent: 7 }]))[1]!.value).toBe("7% used. Reset time not reported");
+  expect(windowLines(codexWith([{ window: "gpt-pool", label: "Spark pool", used_percent: 100, resets_at: at(HOUR) }])).map((l) => l.label)).toEqual(["5 hour limit", "Weekly limit", "Spark pool"]);
 });

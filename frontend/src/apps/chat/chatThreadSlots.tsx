@@ -1,4 +1,5 @@
 import { BackgroundInbox } from "@maipai/ui/src/elements/background-inbox";
+import { OutHoldContext } from "@/shell/composer/useOutHold";
 import { useJumpBand } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 // The chat thread's slot components (more-menu items, composer extras,
@@ -113,6 +114,7 @@ const QueueSendIcon = getIcon("arrow-up");
 
 export function ComposerExtraControls() {
   const engineDown = useEngineDownReason();
+  const outHold = useContext(OutHoldContext);
   const isRunning = useAuiState((s) => s.thread.isRunning && s.thread.voice === undefined && s.thread.capabilities.queue);
   const writtenTurnBusy = useAuiState((s) => s.thread.isRunning || s.composer.queue.length > 0);
   return (
@@ -120,7 +122,7 @@ export function ComposerExtraControls() {
       <ComposerVoiceControls disabled={writtenTurnBusy} engineDown={engineDown} />
       {isRunning ? (
         <ComposerPrimitive.Send asChild>
-          <ElementsButton type="button" size="icon" className="size-7 rounded-full" aria-label={i18n._({ id: "Queue message", message: "Queue message" })} title={i18n._({ id: "Queue message", message: "Queue message" })} disabled={engineDown !== undefined}>
+          <ElementsButton type="button" size="icon" className="size-7 rounded-full" aria-label={i18n._({ id: "Queue message", message: "Queue message" })} title={i18n._({ id: "Queue message", message: "Queue message" })} disabled={engineDown !== undefined || outHold !== undefined}>
             <QueueSendIcon className="size-4" />
           </ElementsButton>
         </ComposerPrimitive.Send>

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { act } from "@testing-library/react";
 import { SidebarUsage } from "@/shell/sidebar/SidebarUsage";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
@@ -34,10 +34,9 @@ test("Claude Code never shows a 5 hour meter", async () => {
   expect(rowFor(view.container, "Claude Code").textContent).not.toContain("5 hour");
 });
 
-test("the reset time lives in the title, not in a second line of text", async () => {
+test("the row stays one line: the reset time is in the panel it opens, not in a second line of text", async () => {
   const view = await renderUsage(true);
   const row = rowFor(view.container, "Claude Code");
-  expect(row.getAttribute("title")).toContain("23% of the weekly limit used");
   expect(Array.from(row.children).map((c) => c.tagName)).toEqual(["SPAN", "DIV", "SPAN"]);
 });
 
@@ -62,4 +61,14 @@ test("the hub reports no limit: the block draws nothing, no fixture figure", asy
   const view = await renderUsage(true, false);
   expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeNull();
   expect(view.container.textContent).not.toMatch(/%|\$/);
+});
+
+test("tapping a worker lists every window, and says when one was not reported", async () => {
+  const view = await renderUsage(true);
+  const row = rowFor(view.container, "Claude Code");
+  // A finger: pointer, mouse, then click, as a browser sends them.
+  await act(async () => { fireEvent.pointerDown(row, { pointerType: "touch" }); fireEvent.mouseDown(row); fireEvent.pointerUp(row, { pointerType: "touch" }); fireEvent.mouseUp(row); fireEvent.click(row, { detail: 1 }); });
+  const panel = await waitFor(() => { const el = document.querySelector('[data-slot="sidebar-usage-windows"]'); if (!el) throw new Error("no panel"); return el; });
+  expect(panel.textContent).toContain("5 hour limitNot reported");
+  expect(panel.textContent).toContain("Weekly limit23% used. Reset time not reported");
 });

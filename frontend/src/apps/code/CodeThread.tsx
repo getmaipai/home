@@ -46,6 +46,7 @@ import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
+import { heldAgentOf, OutHoldContext, OutHoldLine, useOutHold } from "@/shell/composer/useOutHold";
 import { ContextRing } from "./ContextRing";
 import { ComposerExtraControls } from "@/apps/chat/chatThreadSlots";
 import { ComposerRowPicker, ComposerSlot } from "@/shell/composer/ComposerSlot";
@@ -565,6 +566,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     onCancel: async () => onStop(),
     adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },
   });
+  // PREP-49: this session's own worker is out of usage: Send is held and a line says why.
+  const outHold = useOutHold(true, heldAgentOf(session.agent_kind));
   const [fitLine, setFitLine] = useState<string | undefined>(undefined);
   const hubModes = useQuery({ queryKey: ["code-modes"], queryFn: codeApi.modes, retry: false, refetchInterval: false });
   const fullAccess = hubModes.data?.modes?.some((entry) => entry.id === "full_access") === true;
@@ -631,7 +634,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
           <div className="flex items-center justify-between"><h2 className="text-supporting font-normal text-muted-foreground">{i18n._({ id: "Plan {done} of {total}", message: "Plan {done} of {total}", values: { done: plan.items.filter((item) => item.done).length, total: plan.items.length } })}</h2><Button variant="ghost" size="sm" aria-expanded={todoVisible} onClick={() => setTodoVisible((shown) => !shown)}>{i18n._({ id: todoVisible ? "Hide task card" : "Show task card", message: todoVisible ? "Hide task card" : "Show task card" })}</Button></div>
           {todoVisible ? <AgentPlan title={i18n._({ id: "Plan", message: "Plan" })} steps={plan.items.map((item) => item.text)} activeIndex={plan.items.findIndex((item) => !item.done) === -1 ? plan.items.length : plan.items.findIndex((item) => !item.done)} /> : null}
         </section></InThreadTop> : null}
-        <Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), ...(!phone && state.context ? { composerContext: { used: state.context.used_tokens, window: state.context.window_tokens } } : {}), composerModes: embedded ? (phone ? phoneComposerModes(composerModes, session.mode) : pickerComposerModes(composerModes)) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} />
+        <OutHoldContext.Provider value={outHold}><Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), sendHeld: Boolean(outHold), ComposerHoldLine: OutHoldLine, ...(!phone && state.context ? { composerContext: { used: state.context.used_tokens, window: state.context.window_tokens } } : {}), composerModes: embedded ? (phone ? phoneComposerModes(composerModes, session.mode) : pickerComposerModes(composerModes)) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} /></OutHoldContext.Provider>
         </div>
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>

@@ -180,3 +180,33 @@ describe("Kit 1033 props", () => {
     expect(view.getByRole("menu", { name: "Who answers" }).className).toContain("w-max");
   });
 });
+
+describe("a provider that is out of usage (PREP-49)", () => {
+  const signOut = (view: View) => act(() => {
+    view.queryClient.setQueryData(["code-worker-options", "codex"], { ...ready(["GPT-6 Luna"], ["low", "high"]), limits: { windows: [{ window: "five_hour", label: "5h", used_percent: 100, resets_at: new Date(Date.now() + 3_600_000).toISOString() }], exhausted: true } });
+  });
+
+  test("its row says when it comes back, its models and effort cannot be picked, and the menu lists every window", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    signOut(view);
+    open(view, /^Who answers/);
+    const codex = item(view, /^Codex/);
+    expect(codex.textContent).toContain("Out until ");
+    fireEvent.click(codex);
+    expect((leaf(view, /^GPT-6 Luna/) as HTMLButtonElement).disabled).toBe(true);
+    expect((item(view, /^Effort/) as HTMLButtonElement).disabled).toBe(true);
+    const notes = view.container.querySelector('[data-slot="composer-agent-notes"]')!.textContent!;
+    expect(notes).toMatch(/5 hour limit100% used\. Resets .+Weekly limitNot reported/);
+    fireEvent.click(leaf(view, /^GPT-6 Luna/));
+    expect(getPick().choice.kind).toBe("auto");
+  });
+
+  test("Local is still there to pick", () => {
+    const view = renderWithQueryClient(<Harness codingOn />);
+    signOut(view);
+    open(view, /^Who answers/);
+    fireEvent.click(item(view, /^Local/));
+    fireEvent.click(leaf(view, /^Max/));
+    expect(getPick().choice).toMatchObject({ agent: "local", model: "max" });
+  });
+});
