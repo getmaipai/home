@@ -4,7 +4,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkRobotVenv } from "./robotVenv";
+import { checkRobotVenv, pinnedBotHostVersion } from "./robotVenv";
 import { spawnRobotProc, killRobotProc } from "./robotGuard";
 
 const MAIN = `${process.env.HOME}/Developer/github.com/getmaipai/reachy-mini`;
@@ -18,6 +18,13 @@ function robotCode(): string {
 }
 export const REACHY = robotCode();
 /** The Python with the robot's dependencies installed: always the standard checkout's environment (or REACHY_PYTHON). */
+/** The shared package version that code pins, read the same way as the code (the checkout under test, else origin/main). */
+function pinnedBotHost(): string | undefined {
+  const text = process.env.REACHY_MINI_DIR
+    ? (existsSync(`${process.env.REACHY_MINI_DIR}/host/pyproject.toml`) ? readFileSync(`${process.env.REACHY_MINI_DIR}/host/pyproject.toml`, "utf8") : "")
+    : Bun.spawnSync(["git", "-C", MAIN, "show", "origin/main:host/pyproject.toml"]).stdout.toString();
+  return pinnedBotHostVersion(text);
+}
 const PYTHON = process.env.REACHY_PYTHON ?? `${process.env.REACHY_MINI_DIR ?? MAIN}/host/.venv/bin/python`;
 
 export interface Pose { t: number; call: string; head_yaw_deg: number; head_pitch_deg: number; body_yaw_rad: number }
@@ -38,7 +45,7 @@ export class RobotProcess {
     writeFileSync(micWav, opts.mic);
     for (const f of ["poses.jsonl", "queued.jsonl", "speaker.raw"]) writeFileSync(join(robot.dir, f), "");
     const accept = `${REACHY}/agent/tests/accept`;
-    await checkRobotVenv(PYTHON, `${accept}/hw:${REACHY}/agent`);
+    await checkRobotVenv(PYTHON, `${accept}/hw:${REACHY}/agent`, 10_000, pinnedBotHost());
     robot.daemon = spawnRobotProc([PYTHON, "-u", `${accept}/daemon_main.py`], { stdout: "pipe", stderr: "ignore", env: { ...process.env, ACCEPT_DOA_ANGLE: String(opts.doaAngle ?? Math.PI / 2), ACCEPT_DOA_FILE: join(robot.dir, "doa.json"), ACCEPT_FACE_FILE: join(robot.dir, "face.json"), ACCEPT_POSE_LOG: join(robot.dir, "poses.jsonl"), ACCEPT_SPEECH_DETECTED: opts.speechAtStart ? "1" : "0" } });
     const reader = (robot.daemon.stdout as ReadableStream<Uint8Array>).getReader();
     const first = await reader.read();
