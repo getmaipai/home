@@ -48,6 +48,15 @@ The check is one pure function, `deviceAccess(device, entity, level)`, used by `
 
 **Other integrations.** Frigate and later connectors use the same two device keys, so each bot has one screen: each connector off, read, or read and write, then the items.
 
+**Loose names (owner, 2026-12-31).** "Turn off the ceiling light" names no room and no exact device. The steps:
+
+1. The bot's room. A device row already carries an area. If it is empty, the bot asks once, "Which room am I in?", matches the answer to a Home Assistant area (its names and aliases), and stores the area id with the words the person used as that bot's own name for the room. "You are in the office now" changes it.
+2. Home Assistant matches. Home sends the sentence to Home Assistant's own sentence matcher in parse-only mode, with the bot's area as context, and gets back the intent and the matched entities. Home Assistant acts on nothing in this step. Its names, aliases and areas stay the one definition of what a device is called.
+3. Home acts. Home keeps only matches on the bot's lists and runs the change through the built `act.ts`, so permissions, the spoken yes for locks and Undo all apply.
+4. No clear match. With none, the bot asks one question that says what it looked for: "I did not find a ceiling light in the office. Which light do you mean?" With several, it offers at most three by name. A second miss ends the turn with what the person can say next.
+
+Reuse check: Home Assistant's Assist matcher already does loose-name and area matching, so Home builds none. Its parse-only websocket call is unverified against a real instance (SHB-07 checks it first); if it is missing on the installed version, the chat model picks from the bot's own entity list with the room marked (rule 1), and the same clarifying question applies.
+
 **Bot-neutral.** The hub decides everything; a bot sends the turn and plays the answer. Commons `bot-host` gains nothing for this. A bot with no hub has no smart home.
 
 ## 3. One question, every camera in an area
@@ -105,6 +114,7 @@ Privacy: no new outbound connection. Home Assistant and Frigate are on the home 
 | SHB-04 | look by area; camera events by area and on spoken turns | four fake cameras, one silent: the answer names each and the silent one; no bytes written |
 | SHB-05 | alert engine: areas, entered, area merge, re-arm, restart | a replayed Frigate recording of one car past four cameras gives one alert; leave and return gives two; restart gives none |
 | SHB-06 | make, list and stop an alert in chat for the asking adult; `speak_on` through robot notices in fixed wording | a chat ask creates one rule after a yes; a bot turn cannot create one; the line is said once on the named bot and never rewritten |
+| SHB-08 | loose names: the room question and its stored name, the parse-only match, the clarifying question, the model fallback | a fake Home Assistant: "the ceiling light" in a bot with a room changes one light; with no room the bot asks first and stores the area id; no match asks once; a match outside the bot's lists is refused |
 | SHB-07 | live proof with HOUSE-05: read-only against the real Home Assistant and Frigate, then one light with the owner's yes in the moment | screenshots and a transcript opened and judged |
 
 The robot repo changes nothing; SHB-07 is proven on a real robot.
