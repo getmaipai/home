@@ -1,4 +1,4 @@
-// CODE-09 step 9a reachability: from the chat list's Code filter a person opens a coding chat, and the workspace tabs (Changes, Files, Activity, Plan, Notes)
+// CODE-09 step 9a reachability: from the chat list's Code filter a person opens a coding chat, and the workspace tabs (Changes, Files, Activity, Progress, Notes)
 // are published for that session by the real chat page and the real tabs host. Each checklist item below names the test that proves it (see the table at the end).
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
@@ -70,7 +70,7 @@ test("code09-9a: a coding chat opened from the workspace list reaches the worksp
   await waitFor(() => {
     expect(getChatWorkspace().sessionId).toBe("session-1");
     expect(getChatWorkspace().conversationId).toBe("conv-ws");
-    expect(getChatWorkspace().tabs.map((tab) => tab.label)).toEqual(expect.arrayContaining(["Changes", "Files", "Plan", "Notes"]));
+    expect(getChatWorkspace().tabs.map((tab) => tab.label)).toEqual(expect.arrayContaining(["Changes", "Files", "Progress", "Notes"]));
   });
 });
 

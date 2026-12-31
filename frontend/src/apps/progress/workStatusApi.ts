@@ -10,7 +10,12 @@ export const WORK_STATUS_KEY = "work-status";
 const query = (ref: WorkRef, extra: Record<string, string> = {}) => new URLSearchParams({ kind: ref.kind, id: ref.id, ...extra }).toString();
 
 export const workStatusApi = {
-  read: (ref: WorkRef) => request<WorkStatus>(`/api/work-status?${query(ref, { filter: "all" })}`),
+  read: async (ref: WorkRef) => {
+    const status = await request<WorkStatus>(`/api/work-status?${query(ref, { filter: "all" })}`);
+    // An answer that is not a record reads like a refusal: no button, never a crashed header.
+    if (!Array.isArray(status?.needs_you)) throw new Error("Not a progress record");
+    return status;
+  },
   steps: (ref: WorkRef, task: string) => request<{ steps: WorkStatusStep[] }>(`/api/work-status/steps?${query(ref, { task })}`),
   output: (ref: WorkRef, output: string, offset: number) => request<{ text: string; next_offset: number | null }>(`/api/work-status/output?${query(ref, { ref: output, offset: String(offset) })}`),
 };

@@ -595,7 +595,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: () => compact() },
     { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => openProgress({ kind: "coding", id: sessionId }) },
     { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: () => setCommandNotice(codeStatusLine(session, state.context?.model_name)) },
-  ], [compact, session, state.context?.model_name]);
+  ], [compact, session, sessionId, state.context?.model_name]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const key = event.key.toLowerCase();
