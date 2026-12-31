@@ -3953,3 +3953,11 @@ export const careCards = sqliteTable("care_cards", {
   deletedAt: text("deleted_at"),
   hlc: text("hlc").notNull(),
 }, (table) => [uniqueIndex("care_cards_entity_live").on(table.entityId).where(sql`deleted_at IS NULL`)]);
+
+// The diary: one row per day that had something notable, as plain lines built from what Home already records. No audio or pictures. Admins only; deleted after 7 days.
+export const diaryEntries = sqliteTable("diary_entries", {
+  day: text("day").primaryKey(),
+  lines: text("lines").notNull(), // JSON string[]
+  createdAt: text("created_at").notNull(),
+  hlc: text("hlc").notNull(),
+});

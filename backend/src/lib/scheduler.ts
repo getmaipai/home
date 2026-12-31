@@ -1,4 +1,5 @@
 import { retentionWithSweep } from "@/lib/codingTurnPartsErase";
+import { writeDiary } from "@/lib/diary";
 import { endReminderSeries, NAG_TIMES, nagAgain, nagKey, queueNextReminder, reminderInputsOf } from "@/lib/repeatReminders";
 import { runNewsSummaryTick } from "@/lib/news/summary";
 import { recomputeNightlyMixes, pruneReads } from "@/lib/news/records";
@@ -452,6 +453,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   "tools.install_planned": async () => { await installPlannedToolParts(); },
   // ACTION-UNDO-03: expired change-journal rows go away; the mail, events and contacts they describe never do.
   "journal.purge": async () => { purgeExpiredJournal(); },
+  // The diary of notable moments: writes yesterday's entry and deletes entries older than a week.
+  "diary.daily": async () => { writeDiary(); },
   // MAIL-ANALYZE-01 part D: weekly mirror of the public scam-site blocklists; no-op unless the household setting is on.
   "mail.blocklist_refresh": async () => { await runBlocklistRefreshJob(); },
   // MAIL-ANALYZE-06: approved local mail rules run on the mail that arrived since the last sync.

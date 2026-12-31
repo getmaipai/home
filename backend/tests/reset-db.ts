@@ -43,6 +43,7 @@ import {
   goalReviews,
   inferredLikes,
   urgentEvents, urgentContexts, urgentKindConfig,
+  diaryEntries,
   goals,
   mailLocalRules,
   podcastSegmentLinks,
@@ -433,6 +434,7 @@ export function resetDb(): void {
   db.delete(trackerRows).run(); db.delete(trackers).run(); // HOME-11: owner_person_id references people
   db.delete(inferredLikes).run(); // PM-L2: person_id references people
   db.delete(urgentEvents).run(); db.delete(urgentContexts).run(); db.delete(urgentKindConfig).run(); // CL-URGENT
+  db.delete(diaryEntries).run();
   db.delete(goalReviews).run(); db.delete(goals).run(); // HOME-09: person_id references people
   db.insert(computerAuditUnlock).values({ one: 1 }).onConflictDoNothing().run(); db.delete(computerAudit).run(); db.delete(computerAuditUnlock).run(); // PC-GRANTS-01: append-only otherwise
   db.delete(computerAccess).run(); // PC-GRANTS-01: references coding_computers and people

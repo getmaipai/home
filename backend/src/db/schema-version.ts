@@ -59,7 +59,8 @@ import type { Database } from "bun:sqlite";
 // PREP-29: coding_sessions.plan
 // Plan F5: devices.reported_capabilities
 // Plan F6: device_commands expiry
-export const CURRENT_SCHEMA_VERSION = 256;
+// Plan P58: diary_entries
+export const CURRENT_SCHEMA_VERSION = 257;
 
 export class SchemaTooNewError extends Error {
   constructor(
