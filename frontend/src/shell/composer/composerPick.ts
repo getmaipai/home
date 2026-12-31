@@ -81,7 +81,7 @@ export function markedMode(sessionMode: string, pick: PermissionMode): Permissio
 }
 
 /** What a worker's options route reported (same shape for every worker); the local coder's levels are the tier names the hub returns. */
-export interface LiveWorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string }[]; current: { model: string | null; effort: string | null } }
+export interface LiveWorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version" | "not_responding"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string }[]; current: { model: string | null; effort: string | null } }
 export interface LiveAgentData { codex?: LiveWorkerOptions; "claude-code"?: LiveWorkerOptions; tiers?: readonly string[] }
 const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -96,7 +96,7 @@ export function mergeLiveAgents(fixtures: readonly CodeAgentFixture[], live: Liv
     }
     const options = agent.id === "codex" ? live.codex : agent.id === "claude-code" ? live["claude-code"] : undefined;
     if (!options || !Array.isArray(options.models) || !Array.isArray(options.efforts)) return agent;
-    if (options.state !== "ready") return { ...agent, ready: false, note: options.line ?? agent.note, usage: "", models: [], efforts: [], meters: [] };
+    if (options.state !== "ready") return { ...agent, ready: false, confirmed: true, note: options.line ?? agent.note, usage: "", models: [], efforts: [], meters: [] };
     const models = options.models.map((m) => ({ value: m.id, label: m.name, ...(m.description ? { detail: m.description } : {}) }));
     const efforts = options.efforts.map((e) => e.id as Effort);
     return { ...agent, ready: true, confirmed: true, models, efforts, meters: [],

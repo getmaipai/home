@@ -220,13 +220,13 @@ const OFFER_TTL_MS = 10 * 60_000;
 const OFFER_FAIL_TTL_MS = 30_000;
 export function __resetCodexOffersForTests(): void { offers.clear(); reading.clear(); }
 export interface CodexOfferInput { launch?: () => AcpLaunch; cwd: string; env?: NodeJS.ProcessEnv; installedVersion?: () => string | null; fresh?: boolean }
-/** One read at a time per person: a second ask while the adapter is starting waits for the same answer. `fresh` skips a remembered good answer, never a read in flight or a failure just seen. */
+/** One read at a time per person: a second ask while the adapter is starting waits for the same answer. `fresh` (Retry) skips a remembered answer, never a read in flight. */
 export function readCodexOffer(personId: string, input: CodexOfferInput): Promise<CodexOffer> {
   const mark = homeMark(personId);
   const cached = offers.get(personId);
   if (cached && cached.mark === mark) {
     const age = Date.now() - cached.at;
-    if (cached.offer.state === "ready" ? !input.fresh && age < OFFER_TTL_MS : age < OFFER_FAIL_TTL_MS) return Promise.resolve(cached.offer);
+    if (!input.fresh && age < (cached.offer.state === "ready" ? OFFER_TTL_MS : OFFER_FAIL_TTL_MS)) return Promise.resolve(cached.offer);
   }
   const running = reading.get(personId);
   if (running) return running;
@@ -254,6 +254,7 @@ async function readOffer(personId: string, input: CodexOfferInput): Promise<Code
     return { options: codexOptionsOf(made), limits, state: "ready", line: null };
   } catch (error) {
     if (error instanceof AcpError && error.code === -32000) return fail("not_signed_in");
+    console.warn(`[coding] codex lists could not be read: ${String((error as Error)?.message ?? error).slice(0, 300)}`);
     // A program that is not there fails to start; anything else (a slow answer, a dropped line) is not a reason to reinstall.
     return fail(/could not start|ENOENT|no such file/i.test(String((error as Error)?.message ?? error)) ? "not_installed" : "not_responding");
   } finally { await client.close(); fenced?.dispose(); }

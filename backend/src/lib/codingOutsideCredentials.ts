@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { readdirSync } from "node:fs";
-import { credentialStatus, detectLogin } from "@/lib/codingAccounts";
+import { cachedLoginState, credentialStatus, detectLogin } from "@/lib/codingAccounts";
+import { outsideCredentialReady, outsideFenceLine } from "@/lib/codingOutside";
 import { personHomeRoot } from "@/lib/codingPersonHome";
 import type { CodingWorker } from "@/lib/codingTurns";
 import type { PersonRow } from "@/types";
@@ -42,3 +43,17 @@ export async function primeOutsideLogins(): Promise<void> {
 export function codexLimitsPayload(limits: { windows: { used_percent: number; window_minutes: number | null; resets_at: string | null }[] }): Record<string, unknown> {
   return Object.fromEntries(limits.windows.slice(0, 2).map((w, i) => [i === 0 ? "primary" : "secondary", { used_percent: w.used_percent, window_minutes: w.window_minutes, resets_at: w.resets_at && !Number.isNaN(Date.parse(w.resets_at)) ? Math.floor(Date.parse(w.resets_at) / 1000) : null }]));
 }
+
+/** For the menu's lists: is this provider set up for the person? A sign-in not checked yet (just after a restart) is checked now instead of read as
+ *  "not connected". "fenced" is set up but blocked by the safety fence, with the fence's reason, so the menu can say why. */
+export async function outsideSetupState(person: PersonRow, worker: "codex" | "claude-code"): Promise<{ setUp: true; blocked: string | null } | { setUp: false }> {
+  if (outsideCredentialReady(person.id, worker)) return { setUp: true, blocked: null };
+  const agent = AGENT[worker] as "codex" | "claude_code";
+  if (cachedLoginState(person.id, agent) === "not_checked") await detectLogin(person, agent).catch(() => undefined);
+  if (outsideCredentialReady(person.id, worker)) return { setUp: true, blocked: null };
+  const fence = outsideFenceLine(worker);
+  return fence && cachedLoginState(person.id, agent) === "ready" ? { setUp: true, blocked: fence } : { setUp: false };
+}
+
+/** Why a provider's lists are not shown, in the hub log: the state and the plain line, never an account or a token. */
+export const logOfferState = (worker: "codex" | "claude-code", state: string, line: string | null): void => { console.warn(`[coding] ${worker} options: ${state}: ${line ?? ""}`); };

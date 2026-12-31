@@ -55,13 +55,13 @@ const OFFER_FAIL_TTL_MS = 30_000;
 export function __resetClaudeOffersForTests(): void { offers.clear(); reading.clear(); }
 export interface ClaudeOfferInput { launch?: () => AcpLaunch; cwd: string; env?: NodeJS.ProcessEnv; installedVersion?: () => string | null; fresh?: boolean; /** How long the program may take to answer. */ timeoutMs?: number }
 
-/** One read at a time per person: a second ask while the program is starting waits for the same answer. `fresh` skips a remembered good answer, never a read in flight or a failure just seen. */
+/** One read at a time per person: a second ask while the program is starting waits for the same answer. `fresh` (Retry) skips a remembered answer, never a read in flight. */
 export function readClaudeOffer(personId: string, input: ClaudeOfferInput): Promise<ClaudeOffer> {
   const mark = homeMark(personId);
   const cached = offers.get(personId);
   if (cached && cached.mark === mark) {
     const age = Date.now() - cached.at;
-    if (cached.offer.state === "ready" ? !input.fresh && age < OFFER_TTL_MS : age < OFFER_FAIL_TTL_MS) return Promise.resolve(cached.offer);
+    if (!input.fresh && age < (cached.offer.state === "ready" ? OFFER_TTL_MS : OFFER_FAIL_TTL_MS)) return Promise.resolve(cached.offer);
   }
   const running = reading.get(personId);
   if (running) return running;

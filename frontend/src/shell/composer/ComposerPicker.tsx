@@ -7,7 +7,7 @@ import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-pick
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
 import { MODE_CHOICES } from "@/apps/chat/composerModeLines";
 import { buildPickerGroups } from "@/shell/composer/composerPickerGroups";
-import { useLiveAgents, useWorkerUsage } from "@/shell/composer/useWorkerOptions";
+import { useLiveAgents, useRetryWorkerOptions, useWorkerUsage } from "@/shell/composer/useWorkerOptions";
 import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { defaultChoiceForAgent, pickLabel, pickerLabelDetail, setPick, workerRoute, takeMenuRequest, providerName, DEFAULT_PICK, type CodeAgentFixture, type CodeAgentId, useComposerPick, useMenuRequest } from "@/shell/composer/composerPick";
 
@@ -39,6 +39,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
   const detail = pickerLabelDetail({ phone, levelControlVisible: Boolean(sessionId) && !belowInput });
   const local = codingOn ? { thinking: thinking && capability !== "none" } : undefined;
   const agents = useLiveAgents(codingOn);
+  const retry = useRetryWorkerOptions();
   const fullLabel = pickLabel(choice, chatWord, "full", local, codingOn ? agents : undefined);
   const label = pickLabel(choice, chatWord, detail, local, codingOn ? agents : undefined);
   const usage = useWorkerUsage(codingOn);
@@ -67,6 +68,7 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
         permission, onPermission: (mode) => setPick({ permission: mode }),
         thinking, onThinking: adult && capability === "switchable" ? (on: boolean) => setMode(on ? "thinking" : "instant") : undefined,
         onModel: pickModel,
+        onRetry: retry,
         onEffort: (agent, effort) => { applyLive(agent, { effort }); setPick({ choice: { kind: "code", agent: agent.id, model: choice.kind === "code" && choice.agent === agent.id ? choice.model : agent.defaultModel, effort } }); },
       },
     }),

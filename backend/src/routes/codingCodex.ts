@@ -1,5 +1,6 @@
 // The Codex worker's own routes, /api/code/workers/codex. Thin: what Codex offers (models, effort levels, limits) is read from the adapter by lib/codingAcpCodex.ts,
 // never listed here. Adults only, and only a person who set up their own Codex account: the same two checks that stand before every send. No route returns a login or a key.
+import { logOfferState, outsideSetupState } from "@/lib/codingOutsideCredentials";
 import { createRoute, z } from "@hono/zod-openapi";
 
 import { tmpdir } from "node:os";
@@ -39,8 +40,13 @@ const optionsR = createRoute({
   responses: { 200: { content: { "application/json": { schema: Offer } }, description: "Codex's own lists. A state other than ready comes with a line that says what to do." }, ...errorResponses(errors) },
 });
 codingCodexRoutes.openapi(optionsR, async (c) => {
-  const person = c.get("person"); const no = refusal(person); if (no) return c.json({ error: no }, 403);
+  const person = c.get("person");
+  // PREP-47: a provider the person set up always answers with a state and a reason; only the age gate and "not set up" are refusals.
+  const setup = isOutsideAgentAudience(person) ? await outsideSetupState(person, "codex") : null;
+  if (!setup?.setUp) { const no = refusal(person) ?? outsideSetupLine("codex"); logOfferState("codex", "refused", no); return c.json({ error: no }, 403); }
+  if (setup.blocked) { logOfferState("codex", "not_installed", setup.blocked); return c.json({ state: "not_installed" as const, line: setup.blocked, models: [], efforts: [], current: { model: null, effort: null }, limits: null }, 200); }
   const offer = await offerFor(person, c.req.valid("query").fresh === "1");
+  if (offer.state !== "ready") logOfferState("codex", offer.state, offer.line);
   return c.json({ state: offer.state, line: offer.line, models: offer.options.models, efforts: offer.options.efforts, current: { model: offer.options.current.model, effort: offer.options.current.effort }, limits: offer.limits }, 200);
 });
 

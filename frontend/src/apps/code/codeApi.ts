@@ -183,7 +183,7 @@ export const codeApi = {
       : input.repo.kind === "hub_folder" ? { kind: input.repo.kind, path: input.repo.path, base_branch: input.repo.baseBranch ?? "main", work_branch: workBranchFor(input.title) }
         : { kind: input.repo.kind, connection_id: input.repo.connectionId, full_name: input.repo.fullName, base_branch: input.repo.baseBranch, work_branch: workBranchFor(input.title) } }, first_task: input.firstTask })),
   /** S1: one worker-agnostic pair of routes; a worker is a route name. Options list the models and efforts the program reports; choice applies at the next message. */
-  workerOptions: (route: string) => request<WorkerOptions>(`/api/code/workers/${route}/options`),
+  workerOptions: (route: string, fresh = false) => request<WorkerOptions>(`/api/code/workers/${route}/options${fresh ? "?fresh=1" : ""}`),
   setWorkerChoice: (route: string, id: string, choice: { model?: string; effort?: string }) => request<{ model: string | null; effort: string | null }>(`/api/code/workers/${route}/sessions/${id}/choice`, { method: "PUT", body: JSON.stringify(choice) }),
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
   changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),

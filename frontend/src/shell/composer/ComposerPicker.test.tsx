@@ -40,7 +40,7 @@ const leaf = (view: View, name: RegExp) => view.getByRole("menuitemradio", { nam
 describe("Provider-first menu (PREP-42)", () => {
   test("no provider set up: no heading, no Set up row, and the menu opens straight to Local's choices", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
-    act(() => view.queryClient.setQueryData(["code-worker-options", "codex"], { state: "not_signed_in", line: "Sign in first.", models: [], efforts: [], current: { model: null, effort: null } }));
+    // Not set up: the hub refuses the options route, so there is nothing for that provider (a set-up one always answers with a state).
     open(view, /^Who answers/);
     for (const word of ["Leaves your home", "Codex", "Claude", "Claude API", "Set up"]) expect(view.queryByText(word)).toBeNull();
     expect(leaf(view, /^Standard/).getAttribute("aria-checked")).toBe("true");

@@ -2,10 +2,10 @@ import { i18n } from "@lingui/core";
 import type { ComposerPickerGroup, ComposerPickerItem, ComposerPickerRow } from "@maipai/ui/src/elements/composer-agent-picker";
 import { WORKER_ICON } from "@/shell/composer/workerIcons";
 import type { WorkerUsage } from "@/shell/composer/workerUsage";
-import { codeAgentFixtures, effortWord, mergeLiveAgents, providerName, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
+import { codeAgentFixtures, effortWord, mergeLiveAgents, providerName, type CodeAgentFixture, type CodeAgentId, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
 export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
-export interface PickerHandlers { permission: PermissionMode; onPermission: (mode: PermissionMode) => void; onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void; thinking?: boolean; onThinking?: ((on: boolean) => void) | undefined }
+export interface PickerHandlers { permission: PermissionMode; onPermission: (mode: PermissionMode) => void; onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void; thinking?: boolean; onThinking?: ((on: boolean) => void) | undefined; onRetry?: (agent: CodeAgentId) => void }
 
 /** How many of a program's models a submenu lists before "More models". */
 const MODELS_SHOWN = 4;
@@ -31,6 +31,11 @@ function providerItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers:
   const model = choice.kind === "code" && on ? choice.model : agent.defaultModel;
   const effort = choice.kind === "code" && on ? choice.effort : agent.defaultEffort;
   const modelRow = (option: CodeAgentFixture["models"][number]): ComposerPickerRow => ({ id: option.value, label: option.label, selected: on && option.value === model, onSelect: () => handlers.onModel(agent, option.value) });
+  // Set up, but its lists could not be read: the reason and a way to ask again, never a missing row.
+  if (!local && agent.confirmed && !agent.ready) {
+    const retry = () => handlers.onRetry?.(agent.id);
+    return { id, name, icon, selected: on, submenu: { rows: [{ id: "note", label: agent.note ?? "", onSelect: retry }, { id: "retry", label: i18n._({ id: "Retry", message: "Retry" }), onSelect: retry }] } };
+  }
   const rows: ComposerPickerRow[] = (local ? agent.models : agent.models.slice(0, MODELS_SHOWN)).map(modelRow);
   if (local && handlers.onThinking) {
     const set = handlers.onThinking;

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { codeApi, type WorkerOptions } from "@/apps/code/codeApi";
 import { workerUsage, type WorkerUsage } from "./workerUsage";
 import { codeAgentFixtures, mergeLiveAgents, workerRoute, type CodeAgentFixture, type CodeAgentId } from "./composerPick";
@@ -8,6 +8,15 @@ import { codeAgentFixtures, mergeLiveAgents, workerRoute, type CodeAgentFixture,
 export function useWorkerOptions(agent: CodeAgentId) {
   const route = workerRoute(agent);
   return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: route !== null, staleTime: 60_000, retry: false });
+}
+
+/** Retry: ask the program again, past what the hub remembered. */
+export function useRetryWorkerOptions(): (agent: CodeAgentId) => void {
+  const client = useQueryClient();
+  return (agent) => {
+    const route = workerRoute(agent);
+    if (route) void client.fetchQuery({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route, true), staleTime: 0 }).catch(() => undefined);
+  };
 }
 
 /** S1: the picker's agent list with the live lists merged in; a 404 or an error on any route keeps that agent's fixture. */

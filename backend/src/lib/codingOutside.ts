@@ -23,6 +23,8 @@ let fenceCheck: (() => string | null) | null = null;
 export { fenceRefusalOf as outsideFenceRefusal } from "@/lib/codingFence";
 export function setOutsideFenceCheck(next: (() => string | null) | null): void { fenceCheck = next; }
 const fenceLine = (worker: CodingWorker): string | null => (fenceCheck && (worker === "claude-code" || worker === "codex") ? fenceCheck() : null);
+/** The fence's plain reason when this worker cannot run here, else null. */
+export const outsideFenceLine = (worker: CodingWorker): string | null => fenceLine(worker);
 /** Off by default: with no credential source wired, no outside worker is allowed for anyone. */
 export const outsideCredentialReady = (personId: string, worker: CodingWorker): boolean => (fenceLine(worker) ? false : credentialCheck ? credentialCheck(personId, worker) : false);
 /** What an admin decided for this person (lib/codingOutsideAdmin.ts): null when the worker is turned on and `mode` is at or under the person's ceiling, else the plain line to show. Wired with the credential check at startup; with none wired no admin policy applies (tests that stand in for the credentials center). */

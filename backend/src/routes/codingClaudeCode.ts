@@ -1,5 +1,6 @@
 // The Claude Code worker's own routes, /api/code/workers/claude-code: what the program offers before a session exists (options), and the model and effort
 // chosen for a session. What the program offers is read from the program itself (lib/codingWorkers/claudeCodeOffer.ts, and the session's first turn), never listed here. Adults only, and only a person who connected their own Claude account; no route returns a login or a key.
+import { logOfferState, outsideSetupState } from "@/lib/codingOutsideCredentials";
 import { createRoute, z } from "@hono/zod-openapi";
 
 import { tmpdir } from "node:os";
@@ -44,8 +45,13 @@ const optionsR = createRoute({
   responses: { 200: { content: { "application/json": { schema: Offer } }, description: "The program's own lists. A state other than ready comes with a line that says what to do." }, ...errorResponses(errors) },
 });
 codingClaudeCodeRoutes.openapi(optionsR, async (c) => {
-  const person = c.get("person"); const no = refusal(person); if (no) return c.json({ error: no }, 403);
+  const person = c.get("person");
+  // PREP-47: a provider the person set up always answers with a state and a reason; only the age gate and "not set up" are refusals.
+  const setup = isOutsideAgentAudience(person) ? await outsideSetupState(person, "claude-code") : null;
+  if (!setup?.setUp) { const no = refusal(person) ?? outsideSetupLine("claude-code"); logOfferState("claude-code", "refused", no); return c.json({ error: no }, 403); }
+  if (setup.blocked) { logOfferState("claude-code", "not_installed", setup.blocked); return c.json({ state: "not_installed" as const, line: setup.blocked, models: [], efforts: [], current: { model: null, effort: null }, limits: null }, 200); }
   const offer = await readClaudeOffer(person.id, { ...(offerSource ?? { cwd: offerFolder(person.id) }), fresh: c.req.valid("query").fresh === "1" });
+  if (offer.state !== "ready") logOfferState("claude-code", offer.state, offer.line);
   return c.json({ state: offer.state, line: offer.line, models: offer.models, efforts: offer.efforts, current: offer.current, limits: limitsOf(person) }, 200);
 });
 
