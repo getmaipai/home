@@ -340,7 +340,7 @@ describe("ambient companion shell slot", () => {
       if (url.pathname === "/api/companions") return Promise.resolve(Response.json({ allowed: true, can_create: false, can_discover: false, default_id: "companion-1", companions: [{ id: "companion-1", name: "Companion", type: "adult", type_label: "Adult", tagline: "Calm", who_can_use: "Everyone", dials: [], voice: "", is_default: true, is_household: false, portrait: null, status: "ready", chats: 0, can_edit: false, can_copy: false }], discover: [] }));
       if (url.pathname === "/api/companions/companion-1/activity") return Promise.resolve(Response.json({ activity: [] }));
       if (url.pathname === "/api/companions/avatar") return Promise.resolve(Response.json({ avatar: null }));
-      const conversation = { id: "conv-1", title: "Hello", created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z", companion_id: "companion-1", pinned: false, archived: false, settings: {} };
+      const conversation = { id: "conv-1", title: "Hello", surface: "chat", status: "open", created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z", companion_id: "companion-1", pinned: false, archived: false, settings: {} };
       if (url.pathname === "/api/conversations") return Promise.resolve(Response.json([conversation]));
       if (url.pathname === "/api/conversations/conv-1") return Promise.resolve(Response.json(conversation));
       if (url.pathname === "/api/conversations/conv-1/turns") return Promise.resolve(Response.json([]));
