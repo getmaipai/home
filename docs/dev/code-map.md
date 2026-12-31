@@ -1290,6 +1290,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/scheduleTool.ts` | SCHEDULE_ACTIONS, isScheduleAction, SCHEDULE_DO, whenShape, canUseSchedules, describeWhen |
 | `backend/src/lib/house/tool.ts` | safeHouseAction, HOUSE_ACTIONS, normalizeHouseArgs, houseToolSpec, visibleInstances, visibleHouseEntities |
 | `backend/src/lib/house/undoRunner.ts` | undoDataIsSafe, houseUndoRunner |
+| `backend/src/lib/house/voiceGuard.ts` | CODE_MASK, validUnlockCode, hashUnlockCode, isUnlockHash, unlockCodeMatches, takeSpokenCodes |
+| `backend/src/lib/house/voiceTurn.ts` | UNLOCK_ON_KEY, UNLOCK_CODE_KEY, unlockByVoiceReady, takeCodeFromRobotWords, __resetVoiceTurnForTests, maskHeardCodes |
 | `backend/src/lib/house/widgetTiles.ts` | DEVICE_TILE_LIMIT, deviceTiles, deviceTilesFor |
 | `backend/src/lib/household/cameraEvents.ts` | CAMERA_TOOL_ID, CAMERA_ACTIONS, CAMERA_QUERY_BUDGET, __setCameraDepsForTests, __resetCameraFeaturesForTests, refreshCameraFeatures |
 | `backend/src/lib/household/familyFiles.ts` | FILES_TOOL_ID, FILES_ACTIONS, FILES_QUERY_BUDGET, FILES_ALWAYS_EXCLUDED, __setFilesDepsForTests, folderSegments |
