@@ -373,12 +373,14 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     else void state.speculation.confirmed.then((ok) => { if (ok) write(); });
   };
 
+  const audit = (entry: Parameters<typeof recordToolAudit>[0]): void => afterConfirmed(() => recordToolAudit(entry));
+
   // DENY-MEMO-01: once a call of these exact arguments was denied in this conversation,
 // the same ask is refused with a plain not_available and no card until the deny TTL lapses.
 // Returns true when it handled the call (the caller then skips its own confirm_needed push).
   const denyMemoHit = (proposal: ActionProposal, call: ToolCall): boolean => {
     if (!state.conversationId || !isDenied({ conversationId: state.conversationId, tool: call.tool, args: proposal.request.args })) return false;
-    recordToolAudit({ personId: state.actor.id, tool: call.tool, action: typeof proposal.request.args.action === "string" ? proposal.request.args.action : "unknown", decision: "never", band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), temporary: state.temporary });
+    audit({ personId: state.actor.id, tool: call.tool, action: typeof proposal.request.args.action === "string" ? proposal.request.args.action : "unknown", decision: "never", band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), temporary: state.temporary });
     noteRefusal("declined_earlier");
     entries.push({ proposal, decision: { allow: false, reason: "declined_earlier" } });
     return true;
@@ -962,13 +964,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         // answers in plain words (no names it may not see), so the call is allowed through to say so.
         entries.push({ proposal, decision: { allow: true } });
       } else if (planned.kind === "refuse") {
-        recordToolAudit({ personId: state.actor.id, tool: "house", action, decision: "never", band, count: planned.count, temporary: state.temporary });
+        audit({ personId: state.actor.id, tool: "house", action, decision: "never", band, count: planned.count, temporary: state.temporary });
 
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else if (planned.kind === "ask") {
         const minor = isChildBand(band) || isTeenBand(band);
-        recordToolAudit({ personId: state.actor.id, tool: "house", action, decision: minor ? "never" : "ask", band, count: planned.count, temporary: state.temporary });
+        audit({ personId: state.actor.id, tool: "house", action, decision: minor ? "never" : "ask", band, count: planned.count, temporary: state.temporary });
         if (minor) {
           noteRefusal("parent_required");
           entries.push({ proposal, decision: { allow: false, reason: "parent_required" } });
@@ -1220,7 +1222,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         if (sendTo) mode = "ask";
         const brake = brakeFor({ tool: brakeTool, action, args, itemCount, plainRules: sendTo ? plainRules.filter((rule) => rule.decision !== "allow") : plainRules, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
         const auditBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
-        recordToolAudit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
+        audit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
         if (brake.reason === "parent_required") {
           noteRefusal("parent_required");
           entries.push({ proposal, decision: { allow: false, reason: "parent_required" } });

@@ -11,6 +11,7 @@ import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { CATALOG } from "@/lib/modelCatalog";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { newSpeculationHold } from "@/lib/speculation";
+import { listOwnToolAudit } from "@/lib/toolAudit";
 import { __setToolOfferOverridesForTests } from "@/lib/turnMachine/budget";
 import type { TurnState } from "@/lib/turnMachine/contract";
 import { policyNode } from "@/lib/turnMachine/nodes/policy";
@@ -94,9 +95,12 @@ describe("a held run and the owner's approval ask", () => {
       clearHouseRegistry();
       const asks = () => listApprovals().filter((a) => a.kind === "robot_action").length;
       expect(asks()).toBe(0);
+      const audited = () => listOwnToolAudit(people.owner.id, 100).length;
+      expect(audited()).toBe(0); // the tool audit waits too
       hold.resolve(confirm);
       await sleep(100);
       expect(asks()).toBe(confirm ? 1 : 0);
+      expect(audited()).toBe(confirm ? 1 : 0);
     });
   }
 });
