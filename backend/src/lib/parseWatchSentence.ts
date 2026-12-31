@@ -43,3 +43,11 @@ export function parseWatchSentence(text: string): WatchSentence | null {
 
   return null;
 }
+const WALK_IN_FORM = /^(?:some(?:one|body)|any(?:one|body))\s+(?:walks|comes|gets)\s+in(?:to the (?:house|room))?$|^(?:some(?:one|body)|any(?:one|body))\s+(?:arrives|walks through the door)$/i;
+
+/** "Tell me when someone walks in": a watch on the cameras, not on mail or a calendar. */
+export function isWalkInSentence(text: string): boolean {
+  const body = stripTrailingPeriod(text.trim());
+  const opener = OPENERS.find((one) => body.toLowerCase().startsWith(one));
+  return opener !== undefined && WALK_IN_FORM.test(body.slice(opener.length).trim());
+}

@@ -22,9 +22,9 @@ import { __recordWhereSighting } from "@/lib/whereIs";
 
 // In-memory cooldown is intentionally reset on restart; losing it is acceptable.
 const alertCooldowns = new Map<string, AlertState>();
-export async function deliverRecognitionToCameraAlerts(result: RecognitionResult, eventId: string): Promise<void> {
+export async function deliverRecognitionToCameraAlerts(result: RecognitionResult, eventId: string, only?: (rule: ReturnType<typeof listCameraAlertRules>[number]) => boolean): Promise<void> {
   const now = new Date();
-  for (const rule of listCameraAlertRules()) {
+  for (const rule of listCameraAlertRules().filter((one) => only?.(one) ?? true)) {
     const ctx = { localTime: { day: now.getDay(), hhmm: now.toTimeString().slice(0, 5) }, homeMode: "home" as const, cameraZones: (result as any).zones ?? [], eventId, camera: result.source_id };
     const state = alertCooldowns.get(rule.id) ?? {};
     const verdict = evaluate(rule, result, state, now.getTime(), ctx);
