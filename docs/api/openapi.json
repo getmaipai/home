@@ -157,6 +157,44 @@
           "offlinePlugins"
         ]
       },
+      "StoredData": {
+        "type": "object",
+        "properties": {
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "why",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "stores"
+        ]
+      },
       "TaskGrantInput": {
         "type": "object",
         "properties": {
@@ -34810,6 +34848,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PrivacyPageData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/privacy/stored": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Show what Home stores about people and places, and why",
+        "responses": {
+          "200": {
+            "description": "An owner or admin sees the household's stores; everybody else sees their own.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredData"
                 }
               }
             }
@@ -85100,6 +85168,54 @@
           },
           "404": {
             "description": "No such relationship",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/diary": {
+      "get": {
+        "tags": [
+          "Diary"
+        ],
+        "summary": "Notable moments of the last 7 days (admin)",
+        "responses": {
+          "200": {
+            "description": "Newest day first, plain lines only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "day",
+                      "lines"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access is required",
             "content": {
               "application/json": {
                 "schema": {
