@@ -58,7 +58,8 @@ function createFixture() {
   return { base, origin, repo, calls, stack, env: {
     ...process.env,
     MAIPAI_PIN_SHA256_CMD: `printf '${fixedSha}'`,
-    MAIPAI_PIN_ENSURE_TAG_CMD: `printf 'ensure:%s:%s\\n' "$1" "$2" >> "$CALLS"`,
+    // Like commons' ensure-tag.sh: prints the tag's worktree, whose package.json carries the tag's version unless TAG_VERSION says otherwise.
+    MAIPAI_PIN_ENSURE_TAG_CMD: `printf 'ensure:%s:%s\\n' "$1" "$2" >> "$CALLS"; d="${base}/tags/$1-$2"; mkdir -p "$d/$1"; printf '{\\n  "version": "%s",\\n}\\n' "\${TAG_VERSION:-\${2##*-v}}" > "$d/$1/package.json"; printf '%s\\n' "$d"`,
     MAIPAI_PIN_INSTALL_CMD: `printf 'install:%s\\n' "$PWD" >> "$CALLS"`,
     MAIPAI_PIN_STACK_DIR: stack,
     MAIPAI_PIN_GH_CMD: `cat "$GH_JSON"`,
@@ -75,6 +76,17 @@ function read(path: string) { return readFileSync(join(fixture.repo, path), "utf
 beforeEach(() => { fixture = createFixture(); }, 60_000);
 
 describe.serial("pin.sh", () => {
+  test("commons refuses a tag whose package version does not match, before writing anything", () => {
+    const before = [commits(), read("frontend/package.json"), read("scripts/check.sh")];
+    fixture.env.TAG_VERSION = "9.9.8";
+    const out = run("commons", "ui-v9.9.9");
+    expect(out.status).not.toBe(0);
+    expect(out.stderr).toContain("ui-v9.9.9 carries ui/package.json version '9.9.8'");
+    expect(out.stderr).toContain("tag");
+    expect([commits(), read("frontend/package.json"), read("scripts/check.sh")]).toEqual(before);
+    expect(gitRepo("status", "--porcelain")).toBe("");
+  });
+
   test("commons updates manifests and digests, installs, commits and lands", () => {
     const out = run("commons", "ui-v9.9.9");
     if (out.status !== 0) console.error(out.stderr);
@@ -95,7 +107,7 @@ describe.serial("pin.sh", () => {
 
   test("the default ensure-tag command receives the package and tag", () => {
     mkdirSync(join(fixture.base, "commons/scripts"), { recursive: true });
-    writeFileSync(join(fixture.base, "commons/scripts/ensure-tag.sh"), 'echo "args:$#:$1:$2" >> "$CALLS"\n');
+    writeFileSync(join(fixture.base, "commons/scripts/ensure-tag.sh"), 'echo "args:$#:$1:$2" >> "$CALLS"\nd="$CALLS.tag"; mkdir -p "$d/$1"; printf \'  "version": "%s",\\n\' "${2##*-v}" > "$d/$1/package.json"; echo "$d"\n');
     const env = { ...fixture.env }; delete env.MAIPAI_PIN_ENSURE_TAG_CMD;
     const out = command("bash", [join(fixture.repo, "scripts/pin.sh"), "commons", "ui-v9.9.9", "--no-land"], fixture.repo, env);
     expect(out.status).toBe(0);

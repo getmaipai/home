@@ -67,10 +67,13 @@ case "$kind" in
       for file in "${package_files[@]}"; do print_cmd "replace @maipai/$pkg path in $file"; done
       print_cmd "$install_cmd (cwd backend)"; print_cmd "$install_cmd (cwd frontend)"
     else
-      run_cmd "$ensure_cmd" "$pkg" "$tag" || die "could not ensure $pkg $tag; check the Commons checkout and retry."
+      tag_dir="$(run_cmd "$ensure_cmd" "$pkg" "$tag" | tail -n 1)" || die "could not ensure $pkg $tag; check the Commons checkout and retry."
       digest="$(run_cmd "$sha_cmd" "$digest_url")" || die "digest command failed for $digest_url; check the command override or network, then retry."
       [[ "$digest" =~ ^[0-9a-fA-F]{64}$ ]] || die "digest command returned an invalid SHA-256 for $digest_url; fix the override and retry."
       [[ "$digest" != e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ]] || die "digest is the SHA-256 of an empty file; the download of $digest_url failed; check the URL and the network, then retry."
+      # A tag cut before its version was raised stops every full check on main (check.sh compares the two), so it is refused before anything is written.
+      tag_version="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tag_dir/$pkg/package.json" 2>/dev/null | head -n 1)"
+      [[ "$tag_version" == "${tag##*-v}" ]] || die "$tag carries $pkg/package.json version '${tag_version:-none}', not ${tag##*-v}. In getmaipai/commons, raise that version on main, cut a new tag that matches it, and pin that one."
       for file in "${package_files[@]}"; do
         PIN_FILE="$file" PIN_PKG="$pkg" PIN_TAG="$tag" python3 - <<'PY'
 import os, re
