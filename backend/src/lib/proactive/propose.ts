@@ -11,6 +11,7 @@ import { openerOf, pickIntent, safetyLine, writeLine, type Intent, type Writer }
 import { listRobotsPairedUnderPerson, sendEphemeralDeviceCommand, sendEphemeralDeviceCommandForAck, type CommandAckResult } from "@/lib/deviceCommands";
 import { noteUnprompted } from "@/lib/unpromptedBudget";
 import { isChildBand } from "@/lib/audience";
+import { inMeetingNow } from "@/lib/calendarBusy";
 
 export interface Proposal {
   deviceId: string;
@@ -69,6 +70,8 @@ export async function propose(p: Proposal, deps: Deps = {}): Promise<Outcome> {
   const ledger = (p.item.source.startsWith("weather.extreme") || ["safety.alarm", "safety.stove"].includes(p.item.source)) ? ledgerFor(p.deviceId, p.item.fingerprint, now) : householdLedgerFor(p.item.fingerprint, now);
   const decision = decide(p.item, scene, ledger, settings);
   if (decision.action !== "say") return done(decision);
+  // Ambient and social words wait while the person is in a calendar meeting; safety, timers and time-bound items do not.
+  if (decision.tier >= 3 && await inMeetingNow(owner.id, now)) return done({ ...decision, action: "wait", reason: "calendar_busy" });
 
   // The words: a fixed reviewed line (tier 1 or a child band) or the companion's own, with an intent and the last 8 openers.
   let text = p.plain; let intent: Intent = "direct"; let precursor: PrecursorKind = "none"; let bodyCue = false;

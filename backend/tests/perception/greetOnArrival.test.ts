@@ -14,6 +14,9 @@ import { noteNowPlaying, __resetHeardSongsForTests } from "@/lib/music/heardSong
 import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
 import { greetArrivals } from "@/lib/perception/greetOnArrival";
+import { linkAccount } from "@/lib/accounts/store";
+import { __setCalendarBusyForTests } from "@/lib/calendarBusy";
+import type { CalendarSession } from "@/lib/accounts/calendarSession";
 
 describe("greetArrivals", () => {
   let actor: typeof people.$inferSelect;
@@ -77,6 +80,27 @@ describe("greetArrivals", () => {
     arrive(); await settle();
     expect(commands()).toHaveLength(1);
     expect(commands()[0]!).toMatchObject({ urgent: false, text: expect.stringContaining("Sage") });
+  });
+
+  test("a calendar meeting happening now holds the greeting (plan P59)", async () => {
+    linkAccount(actor.id, { provider: "caldav.example.com", account: "sage@example.com", auth: "password", verbs: ["calendar_read"], secret: "token-value", provenance: "test" });
+    let allDay = false;
+    __setCalendarBusyForTests(async () => ({
+      async list() {
+        return [{ id: "e1", calendar: "c", title: "Review", start: new Date(clock - 600_000).toISOString(), end: new Date(clock + 600_000).toISOString(), allDay, readOnly: false }];
+      },
+      async close() {},
+    }) as unknown as CalendarSession);
+    arrive(); await settle();
+    expect(commands()).toHaveLength(0);
+    // An all-day entry is not a meeting.
+    allDay = true;
+    __resetArrivalsForTests();
+    clock += 2 * 60 * 60_000;
+    noteRobotTurn(deviceId, clock - 60_000);
+    arrive(); await settle();
+    expect(commands()).toHaveLength(1);
+    __setCalendarBusyForTests(null);
   });
 
   test("quiet hours hold the greeting", async () => {
