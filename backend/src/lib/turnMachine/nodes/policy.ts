@@ -367,6 +367,12 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     firstRefusal = { code, ...(arg !== undefined ? { arg } : {}), ...(message !== undefined ? { message } : {}) };
   };
 
+  // A held (speculative) run asks nothing until the final words confirm it. Never awaited here: the run must not wait on them.
+  const afterConfirmed = (write: () => void): void => {
+    if (!state.speculation) write();
+    else void state.speculation.confirmed.then((ok) => { if (ok) write(); });
+  };
+
   // DENY-MEMO-01: once a call of these exact arguments was denied in this conversation,
 // the same ask is refused with a plain not_available and no card until the deny TTL lapses.
 // Returns true when it handled the call (the caller then skips its own confirm_needed push).
@@ -382,7 +388,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   // (deny, approval or timeout) can find the right memo entry.
   const parkDenyMemo = (call: ToolCall, args: Record<string, unknown>): void => {
     if (!state.conversationId) return;
-    parkAsk({ conversationId: state.conversationId, tool: call.tool, args });
+    const conversationId = state.conversationId;
+    afterConfirmed(() => parkAsk({ conversationId, tool: call.tool, args }));
   };
 
   // "The model's own tool arguments as the query, grounded against the
@@ -945,7 +952,10 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       // SOCIAL-ROBUST-04: an unrecognized voice never completes a home change from a spoken yes; the owner's own screen gets one limited ask
       // (one per robot per action per 10 minutes, so repeating the request changes nothing).
       if (state.surface === "robot" && !state.temporary && speakerIsAnonymous(state) && (planned.kind === "ask" || (planned.kind === "refuse" && planned.reason === "unknown_speaker"))) {
-        await parkAskForRobotTurn({ actor: { id: state.actor.id, displayName: state.actor.displayName }, deviceId: state.deviceId, basis: state.speakerEvidence?.basis, action });
+        // The owner's screen hears of it only for words the person actually said.
+        const park = () => parkAskForRobotTurn({ actor: { id: state.actor.id, displayName: state.actor.displayName }, deviceId: state.deviceId, basis: state.speakerEvidence?.basis, action });
+        if (state.speculation) afterConfirmed(() => void park());
+        else await park();
       }
       if (planned.kind === "refuse" && !hardRefusal) {
         // A name that matched nothing, matched several, or asked for too much is the model's to correct: the tool node re-plans and

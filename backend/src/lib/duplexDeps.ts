@@ -15,6 +15,7 @@ import { people, robotOffers } from "@/db/schema";
 
 /** Offers whose line a session already said, so a reconnect does not say it again. */
 const spokenOffers = new Set<string>();
+import { getPendingAsk } from "@/lib/conversationHistory";
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeWaitAdapter } from "@/lib/learnedWait";
 import { collectFrames, framesOf, holdingAudio, makeSynthesizer, makeTranscriber, trimLeadingSilence } from "@/lib/duplexSpeech";
@@ -624,6 +625,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (text.trim() === "" || wordCount(text) > SPECULATION_MAX_WORDS) return;
     if (held && same(held.text, text)) return;
     discardHeld();
+    // A waiting yes or no is answered only by the final words; a held run must not read or clear it.
+    if (conversationId && getPendingAsk(conversationId)) return;
     const hold = newSpeculationHold();
     const controller = new AbortController();
     const run: HeldRun = { text, speakerId: robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null, hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),

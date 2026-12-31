@@ -702,6 +702,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // stored, so a refused request leaves no provisional row or file behind.
   // THIN-7C: an edit never resumes an ask (the old path cleared it first).
   const pendingAsk = temporary || opts.bare === true || opts.inbound === true || supersedes || continuation || opts.ephemeral === true ? null : getPendingAsk(conversation.id);
+  // A held run has not been confirmed by the final words: it may neither answer nor clear a waiting confirmation (nothing below this runs).
+  if (opts.speculation && pendingAsk) return { ok: false, result: { ok: false, status: 400, code: "speculation_refused", error: "A confirmation is waiting; the full message is needed." } };
   const requestedCardId = opts.ask_answer && "turn_id" in opts.ask_answer ? opts.ask_answer.turn_id : undefined;
   const latestTurnId = db.select({ id: conversationTurns.id }).from(conversationTurns).where(eq(conversationTurns.conversationId, conversation.id)).all().at(-1)?.id;
   const band = turnAgeBand(surface, actor, opts.speakerEvidence, new Date(), opts.deviceId);
@@ -1201,6 +1203,9 @@ function formSubmitText(text: string, opts: RunTurnNextOpts): string {
  * turn itself: a streaming caller may already have logged a faster,
  * synchronously-built refusal by the time this settles, so logging is
  * each caller's own job, once. */
+/** A held (speculative) run writes no pending ask until the final words confirm it; false means it was discarded. */
+const runConfirmed = async (state: TurnState): Promise<boolean> => !state.speculation || await state.speculation.confirmed;
+
 /** RESEARCH-AUTO-01: the household's deep-run slot belongs to the turn that claimed it, and both entry points share this one
  * running of the machine, so this is where it is freed - on the answer, on a refusal, on a timeout or engine failure and on a
  * cancel. Freeing nothing for a turn that never claimed it, and never freeing another turn's hold (a downgraded request). */
@@ -1210,7 +1215,7 @@ async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
     if (begun.helperAnswerReply) return buildTurnValue(begun.state, begun.startedAt, "policy", begun.helperAnswerReply);
     if (begun.captureDecision) return buildTurnValue(begun.state, begun.startedAt, "confirm", await runCaptureDecision({ decision: begun.captureDecision, conversationId: begun.conversationId, actor: begun.state.actor, text: begun.state.utterance, turnId: begun.state.turnId, surface: begun.state.surface }));
     const value = begun.deniedReply ? buildTurnValue(begun.state, begun.startedAt, "confirm", begun.deniedReply) : await runMachine(begun);
-    const pending = getPendingAsk(begun.conversationId);
+    const pending = await runConfirmed(begun.state) ? getPendingAsk(begun.conversationId) : null;
     if (pending?.kind === "confirm" && pending.queueAdvance && pending.writeQueue?.length && pending.actorId === begun.state.actor.id) {
       const [next, ...rest] = pending.writeQueue;
       // The card belongs to the turn that showed it, so a typed yes or no reaches it.
@@ -1324,7 +1329,7 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
       if (!ask.fields) state.outcomes.push(outcomeOf({ callId: `${state.turnId}:confirm`, packageId: ask.packageId, status: "pending", args: ask.fromForm ? {} : ask.args, via: "confirm", userMessage: promptText }));
     }
     // HUM-97: backstop for a tool that asks on its own; a turn given heard words saves no ask.
-    if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId)) {
+    if (ask && !temporary && !state.ephemeral && !tookMediaTurn(state.turnId) && await runConfirmed(state)) {
       const queueTotal = ask.writeQueue?.length ? ask.writeQueue.length + 1 : undefined;
       const prompt = queueTotal ? `${ask.prompt} (1 of ${queueTotal})` : ask.prompt;
       setPendingAsk(conversationId, { ...ask, prompt, queuePosition: queueTotal ? 1 : undefined, queueTotal, turnId: state.turnId, actorId: state.actor.id, expiresAt: ask.expiresAt ?? new Date(Date.now() + ASK_FORM_TTL_MS).toISOString(), capabilities: ask.capabilities, consequential: ask.consequential });
