@@ -5,6 +5,7 @@
 // Children, teens and child-controlled guests never have or use either kind, checked on every read and write, not only when a key is saved.
 // Usage (tokens and cost per worker and session, rolled up to a parent session) is stored per person. Limits are held in memory exactly as the agent
 // last reported them and read back as absent when it did not, so the screen hides the meter instead of guessing.
+import { setStoredLimits } from "@/lib/codingCodexReading";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { personAgentEnv } from "@/lib/codingPersonHome";
@@ -268,3 +269,4 @@ export function limitsFor(person: Pick<PersonRow, "id">): Limits {
   return { claude_code: c && (c.five_hour || c.seven_day) ? c : null, codex: e.codex ?? null };
 }
 export function __resetLimitsForTests(): void { limitStore.clear(); }
+setStoredLimits((personId) => limitsFor({ id: personId }));
