@@ -86,6 +86,10 @@ Say "stop listening" (or "stop always listening", "only answer when I say your n
 
 Always listening turns on only for an adult's robot that is set to adult controls. Any other robot says it can't and tells you why. Anyone can turn it off. Speakers like the TV are still ignored, and safety worries are always heard.
 
+### Talking back and forth
+
+Right after the robot speaks, look at it and keep talking. If it is not sure a line was for it, and it sees your face where your voice comes from, it answers. It also knows its name when the words come through a little wrong, such as "Ritchie" for "Reachy".
+
 ### Let the robot learn when to answer
 
 With **Answer only when spoken to** on, Home keeps a small count for each robot: how often it answered when it should not have (you said "not you", "never mind", or talked over it) and how often it stayed quiet when you meant it (you said its name, repeated yourself, or said "I was talking to you"). The count holds numbers and reason codes only, never audio or words, and rows are deleted after 30 days. An owner or admin reads the counts per day from the robot's talk timing page in the API (`GET /api/devices/robots/{id}/talk-timing`).

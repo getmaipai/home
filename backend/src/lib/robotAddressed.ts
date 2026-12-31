@@ -6,7 +6,7 @@ export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
   | "name_address" | "name_about" | "follow_up" | "reply_expected" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
-  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "judge_name_unheard" | "woke"
+  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "follow_up_looking" | "judge_name_unheard" | "woke"
   | "overheard_answer" | "overheard_ask" | "overheard_drop" | "overheard_blocked";
 export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
 export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** Step 4b: a heard line the robot did not answer (ignored or only offered), a dismissal aside. */ broadcast?: true; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
@@ -56,7 +56,7 @@ export interface AddressedInput {
 }
 export interface JudgeContext { /** OVERHEARD-01: the line was kept in the robot's memory and the person looked at the robot this many seconds after it ended. */ overheard?: { secondsBeforeLook: number }; /** Step 4b: true when the robot spoke within the follow-up window. */ inFollowUp?: boolean; text: string; names: string[]; nameHeard: boolean; lines: { role: "heard" | "robot"; text: string; secondsAgo: number }[] }
 /** Returns null on a timeout or unreadable output. */
-export type AddressedJudge = (ctx: JudgeContext) => Promise<JudgeReading | null>;
+export type AddressedJudge = (ctx: JudgeContext, signal?: AbortSignal) => Promise<JudgeReading | null>;
 
 export const JUDGE_WINDOW_MS = 30_000;
 export const SAME_DIRECTION_RAD = 0.35;
@@ -68,7 +68,6 @@ const ABOUT_BEFORE = new Set(["ask", "asked", "asking", "tell", "told", "telling
 const ABOUT_AFTER = new Set(["keeps", "kept", "seems", "seemed", "looks", "looked", "said", "says", "thinks", "thought", "heard", "got", "went", "just", "never", "always", "really", "still", "probably", "needs", "needed", "wants", "wanted", "likes", "liked", "and", "or", "too", "either"]); // rule: closed vocabulary, talk-timing step 1
 const UNSURE_AFTER = new Set(["is", "was", "are", "were", "can", "could", "will", "would", "should", "might", "may", "do", "does", "did", "has", "had", "have", "isn't", "wasn't", "won't", "doesn't", "didn't", "can't"]); // rule: closed vocabulary, talk-timing step 1
 const MID_ABOUT_PREV = new Set(["ask", "asked", "asking", "tell", "told", "telling", "about", "with", "for", "bought", "call", "called", "named", "give", "gave", "show", "showed"]); // rule: closed vocabulary, talk-timing step 1
-const MISHEARINGS: Record<string, string[]> = { reachy: ["richie", "ritchie", "reechy", "reachie", "richy", "reachi", "richey", "ritchey", "ritchy", "reechie", "reachey", "reechi", "richi", "ritchi", "reachee", "richee", "reechee"] }; // rule: closed vocabulary, talk-timing step 1
 const DISMISSALS = new Set(["never mind", "nevermind", "thanks", "thank you", "ok thanks", "okay thanks", "ok thank you", "okay thank you", "no thanks", "no thank you", "thats all", "that's all", "thats it", "that's it", "forget it", "im good", "i'm good", "all good", "thanks thats all", "thanks that's all", "thank you thats all", "thank you that's all", "got it thanks", "got it thank you"]); // rule: closed vocabulary, talk-timing step 1
 const PUNCTUATION = new Set([",", ".", "?", "!", ";", ":"]); // rule: closed vocabulary, talk-timing step 1
 
@@ -102,19 +101,42 @@ function tokenize(text: string): Token[] {
   return tokens;
 }
 
-export function nameVariants(names: string[]): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const raw of names) {
-    const first = raw.trim().split(/\s+/)[0]; // rule: closed vocabulary, talk-timing step 1
-    if (!first) continue;
-    const base = first.toLowerCase();
-    const candidates = [base, ...(MISHEARINGS[base] ?? [])];
-    for (const variant of candidates) {
-      if (!seen.has(variant)) { seen.add(variant); out.push(variant); }
-    }
-  }
-  return out;
+/**
+ * NEAR-NAME: what a word sounds like, so a mis-heard name is matched by sound and not by a list of spellings. Consonants are kept (ch, tch and a
+ * soft g folded to one letter each, doubles to one); each run of vowels becomes its sound class; a silent final e is dropped.
+ */
+function soundKey(word: string): string {
+  return word
+    .replace(/t?ch/gu, "C").replace(/sh/gu, "S").replace(/ph/gu, "f").replace(/ck/gu, "k") // rule: closed vocabulary, NEAR-NAME
+    .replace(/([b-df-hj-np-tvwxz])\1/gu, "$1") // rule: closed vocabulary, NEAR-NAME
+    .replace(/g(?=[eiy])/gu, "j") // rule: closed vocabulary, NEAR-NAME
+    .replace(/(?<=[^aeiouy]{1}[aiouy][^aeiouy]{1})e$/u, "") // rule: closed vocabulary, NEAR-NAME
+    .replace(/[aeiouy]+/gu, (run) => run.includes("o") ? "O" : run.includes("u") ? "U" : run.startsWith("a") ? "A" : run === "e" ? "E" : "I"); // rule: closed vocabulary, NEAR-NAME
+}
+
+/** A name or a word shorter than this, or with a shorter sound, is matched only as written: short words sound like too many others. */
+const NEAR_NAME_MIN = 4;
+
+function firstNames(names: string[]): string[] {
+  return [...new Set(names.map((raw) => raw.trim().split(/\s+/)[0]?.toLowerCase() ?? "").filter(Boolean))]; // rule: closed vocabulary, talk-timing step 1
+}
+
+/** Words of `heard` that are not the name as written but whose `key` equals the key of one of the names. */
+function wordsSoundingAlike(names: string[], heard: string, key: (word: string) => string): string[] {
+  const bases = firstNames(names);
+  const keys = new Set(bases.filter((base) => base.length >= NEAR_NAME_MIN && key(base).length >= NEAR_NAME_MIN).map(key));
+  const words = tokenize(heard).map((token) => token.word.endsWith("'s") ? token.word.slice(0, -2) : token.word); // rule: closed vocabulary, talk-timing step 1
+  return [...new Set(words.filter((word) => word.length >= NEAR_NAME_MIN && !bases.includes(word) && keys.has(key(word))))];
+}
+
+/** The robot's first names, plus every word of `heard` that sounds the same as one (speech-to-text wrote "ritchie" for "Reachy"). */
+export function nameVariants(names: string[], heard = ""): string[] {
+  return [...firstNames(names), ...wordsSoundingAlike(names, heard, soundKey)];
+}
+
+/** A looser hearing ("rishi"): ch and sh taken as one sound. The rules never count it; only the judge reading it as said to the robot does. */
+export function looseNameHeard(text: string, names: string[]): string[] {
+  return wordsSoundingAlike(names, text, (word) => soundKey(word).replaceAll("S", "C"));
 }
 
 /**
@@ -148,7 +170,7 @@ function invertedQuestion(aux: string, rest: string[]): boolean {
 }
 
 export function nameUse(text: string, names: string[]): "address" | "about" | "unsure" | "none" {
-  const variants = new Set(nameVariants(names));
+  const variants = new Set(nameVariants(names, text));
   const tokens = tokenize(text);
   let index = -1;
   for (let i = 0; i < tokens.length; i += 1) {
@@ -192,7 +214,7 @@ export function nameUse(text: string, names: string[]): "address" | "about" | "u
 
 export function isDismissal(text: string, names: string[]): boolean {
   const straight = text.replace(/[\u2018\u2019]/gu, "'"); // rule: closed vocabulary, talk-timing step 1
-  const variants = new Set(nameVariants(names));
+  const variants = new Set(nameVariants(names, straight));
   const stripped = straight
     .toLowerCase()
     .replace(/[^a-z0-9'\s]/gu, " ") // rule: closed vocabulary, talk-timing step 1
@@ -306,7 +328,7 @@ export function judgeContextFor(input: AddressedInput): JudgeContext {
     .map((line) => ({ role: line.role, text: line.text, secondsAgo: Math.round((input.nowMs - line.atMs) / 1000) }))
     .slice(-12);
   const inFollowUp = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
-  return { ...(inFollowUp ? { inFollowUp } : {}), ...(input.overheard ? { overheard: { secondsBeforeLook: input.overheard.secondsBeforeLook } } : {}), text: input.text, names: nameVariants(input.names), nameHeard: nameUse(input.text, input.names) !== "none", lines };
+  return { ...(inFollowUp ? { inFollowUp } : {}), ...(input.overheard ? { overheard: { secondsBeforeLook: input.overheard.secondsBeforeLook } } : {}), text: input.text, names: [...new Set([...nameVariants(input.names, input.text), ...looseNameHeard(input.text, input.names)])], nameHeard: nameUse(input.text, input.names) !== "none", lines };
 }
 
 const STYLES = new Set(["conversation", "broadcast"]);
@@ -323,7 +345,9 @@ function normalizeReading(reading: JudgeReading | null): JudgeReading | null {
 
 export function decideFromJudge(input: AddressedInput, reading: JudgeReading | null): AddressedDecision {
   const normalized = normalizeReading(reading);
-  const nameHeard = nameUse(input.text, input.names) !== "none";
+  const exactHeard = nameUse(input.text, input.names) !== "none";
+  // NEAR-NAME: a looser hearing is the name only when the judge reads it as said to the robot or about it.
+  const nameHeard = exactHeard || (normalized !== null && normalized.name_use !== "none" && looseNameHeard(input.text, input.names).length > 0);
   if (normalized === null) {
     return nameHeard ? { verdict: "offer", reason: "judge_failed_name", judged: true } : { verdict: "ignore", reason: "judge_failed", judged: true };
   }
@@ -348,6 +372,10 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
       !othersTalking(input)
     ) return { verdict: "answer", reason: "face_could_be", judged: true };
     return { verdict: "offer", reason: "judge_could_be", judged: true };
+  }
+  // Owner decision: in an open conversation, an unsure judge and a person looking at the robot (a live face at the voice) is an answer.
+  if (inWindow && normalized.could_be_for_me === "unsure" && normalized.style === "conversation" && normalized.name_use !== "about" && input.faceAtVoice === true && input.loudspeakerSuspected !== true) {
+    return { verdict: "answer", reason: "follow_up_looking", judged: true };
   }
   // The judge read the robot's name spoken to it in a spelling the rules do not know: offer, never ignore.
   if (!nameHeard && normalized.name_use === "to" && normalized.style === "conversation" && input.loudspeakerSuspected !== true) return { verdict: "offer", reason: "judge_name_unheard", judged: true };

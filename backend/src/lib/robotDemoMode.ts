@@ -35,7 +35,7 @@ const OFF_RE = new RegExp(`^(${DEMO_OFF}|${LISTEN_OFF})$`);
 
 /** The demo mode command a remark is, or null. Pure; never touches the robot. */
 export function parseDemoCommand(text: string, names: string[] = ["reachy"]): DemoWant | null {
-  const called = nameVariants(names.length > 0 ? names : ["reachy"]);
+  const called = nameVariants(names.length > 0 ? names : ["reachy"], text);
   const leads = byLength([...LEAD_INS, ...called]);
   const tails = byLength([...TAILS, ...called].map((phrase) => phrase.split(" ").reverse().join(" ")));
   let words = text

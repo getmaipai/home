@@ -238,7 +238,7 @@ function leadingPhraseLength(words: string[], phrases: string[]): number {
  * so "Richie, go to sleep." sleeps the robot the gate already knows it is for.
  */
 export function isSleepRequest(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
-  const called = nameVariants(names.length > 0 ? names : DEFAULT_SLEEP_NAMES);
+  const called = nameVariants(names.length > 0 ? names : DEFAULT_SLEEP_NAMES, text);
   const leads = byLength([...SLEEP_LEAD_INS, ...called]);
   // Trailing phrases written backwards, so they can match from the last word in.
   const tails = byLength([...SLEEP_TAIL_WORDS, ...called].map((phrase) => phrase.split(" ").reverse().join(" ")));

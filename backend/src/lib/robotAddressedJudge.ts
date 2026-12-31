@@ -22,11 +22,11 @@ const NAME_USE = new Set(["to", "about", "none"]); // rule: closed vocabulary, t
 const CONTINUES = new Set(["yes", "no", "unsure"]); // rule: closed vocabulary, talk-timing step 4b
 
 /** The judge role reads the last 30 seconds from one source. Only three closed words leave this call. Null on a timeout or unreadable output. */
-export const judgeAddressed: AddressedJudge = async (ctx) => {
+export const judgeAddressed: AddressedJudge = async (ctx, cancel) => {
   const started = Date.now();
   const note = (answer: string): void => console.info(`[robot-addressed] judge answer=${answer} chars=${ctx.text.length} lines=${ctx.lines.length} ms=${Date.now() - started}`);
   try {
-    const result = await completeBackground([{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ names: ctx.names, text: ctx.text, lines: ctx.lines, inFollowUp: ctx.inFollowUp === true, ...(ctx.overheard ? { overheard: ctx.overheard } : {}) }) }], { temperature: 0, response_format: { type: "json_schema", json_schema: SCHEMA }, max_tokens: 60, thinking: false, dropReasoning: true, timeoutMs: ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, signal: AbortSignal.timeout(ADDRESSED_JUDGE_MODEL_TIMEOUT_MS) });
+    const result = await completeBackground([{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ names: ctx.names, text: ctx.text, lines: ctx.lines, inFollowUp: ctx.inFollowUp === true, ...(ctx.overheard ? { overheard: ctx.overheard } : {}) }) }], { temperature: 0, response_format: { type: "json_schema", json_schema: SCHEMA }, max_tokens: 60, thinking: false, dropReasoning: true, timeoutMs: ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, signal: cancel ? AbortSignal.any([cancel, AbortSignal.timeout(ADDRESSED_JUDGE_MODEL_TIMEOUT_MS)]) : AbortSignal.timeout(ADDRESSED_JUDGE_MODEL_TIMEOUT_MS) });
     if (!result.ok) { note("failed"); return null; }
     const value: unknown = JSON.parse(result.text);
     if (!value || typeof value !== "object") { note("unreadable"); return null; }

@@ -4,7 +4,7 @@
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 // Step 3 runs each decision through the offer state and returns the body cues.
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
-import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type OverheardInfo, type RecentLine } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { decideSoftWord, softWordLevel, softWordOn } from "@/lib/robotSoftWord";
@@ -93,14 +93,20 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   let pending: (PendingDecision & { id: string | null }) | null = null;
   let lastReading: JudgeReading | null = null;
   // Duplex speed: one judge call started on the edge partial. It is used only when decide() builds the identical judge context.
-  let prefetched: { key: string; reading: Promise<JudgeReading | null> } | null = null;
+  let prefetched: { key: string; reading: Promise<JudgeReading | null>; abort: AbortController } | null = null;
+  // The age of each line moves between the edge of a pause and the final words; it must not make the same question a second call that queues
+  // behind the first on the judge's one slot and times out.
+  const contextKey = (ctx: JudgeContext): string => JSON.stringify({ ...ctx, lines: ctx.lines.map((line) => [line.role, line.text]) });
+  /** An early call nobody will read is cancelled, so it does not hold the judge's slot in front of the one that is read. */
+  const dropPrefetch = (): void => { prefetched?.abort.abort(); prefetched = null; };
   // A live line's judge keeps its reading in `lastReading` for the line's record. A kept clip's judge keeps it in the clip's own holder and touches
   // neither the prefetch nor `lastReading`, so a live line finishing while the clip waits can never record the clip's reading.
   const judgeInto = (holder: { reading: JudgeReading | null } | null): AddressedJudge | undefined => options.judge
     ? async (ctx) => {
-      const hit = holder === null && prefetched !== null && prefetched.key === JSON.stringify(ctx) ? prefetched.reading : null;
-      if (holder === null) prefetched = null;
-      const reading = await (hit ?? options.judge!(ctx));
+      const hit = holder === null && prefetched !== null && prefetched.key === contextKey(ctx) ? prefetched.reading : null;
+      if (hit) prefetched = null; else if (holder === null) dropPrefetch();
+      // An early call that failed is asked again inside this line's own time.
+      const reading = (hit ? await hit : null) ?? await options.judge!(ctx);
       if (holder === null) lastReading = reading; else holder.reading = reading;
       return reading;
     }
@@ -314,7 +320,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
       const settled = decideWoke(addressedInput) ?? decideByRules(addressedInput);
-      if (settled) return finish(input, addressedInput, settled, startedMs);
+      if (settled) { dropPrefetch(); return finish(input, addressedInput, settled, startedMs); }
       let timer: ReturnType<typeof setTimeout> | undefined;
       const raced = await Promise.race([
         decideAddressed(addressedInput, judge),
@@ -339,9 +345,13 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
         if (typeof directionRad === "number") early.directionRad = directionRad;
         if (decideByRules(early) !== null) return;
         const ctx = judgeContextFor(early);
-        const reading = Promise.resolve(options.judge(ctx)).catch(() => null);
-        prefetched = { key: JSON.stringify(ctx), reading };
-      } catch { prefetched = null; }
+        const key = contextKey(ctx);
+        if (prefetched?.key === key) return;
+        dropPrefetch();
+        const abort = new AbortController();
+        const reading = Promise.resolve(options.judge(ctx, abort.signal)).catch(() => null);
+        prefetched = { key, reading, abort };
+      } catch { dropPrefetch(); }
     },
     snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: empty.entries(), wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
     woke(): void { wokeAt = now(); },

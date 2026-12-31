@@ -1,6 +1,6 @@
 // Hearing the robot's name. On 2026-12-16 speech-to-text wrote "Richie" for "Reachy" in 43 of 54 name-like words on the
 // robot surface, and three lines in a row were ignored although the judge read the name in them: the rules knew six
-// spellings and missed the one that was written. The words of an ignored line are never kept, so the fix covers every
+// spellings and missed the one that was written. NEAR-NAME replaced the list with a match by sound. The words of an ignored line are never kept, so the fix covers every
 // same-sound spelling and offers instead of ignoring when the judge hears the name spoken to the robot. The reason
 // "judge_name_unheard" on the decision row counts how often that happens.
 import { describe, expect, test } from "bun:test";
@@ -13,7 +13,7 @@ describe("spellings of the same sound", () => {
   const spellings = ["richie", "ritchie", "reechy", "reachie", "richy", "reachi", "richey", "ritchey", "ritchy", "reechie", "reachey", "reechi", "richi", "ritchi", "reachee", "richee", "reechee"];
   for (const word of spellings) {
     test(`"Hey ${word}." is the robot's name`, () => {
-      expect(nameVariants(["Reachy"])).toContain(word);
+      expect(nameVariants(["Reachy"], word)).toContain(word);
       expect(nameUse(`Hey ${word}.`, ["Reachy"])).toBe("address");
     });
   }

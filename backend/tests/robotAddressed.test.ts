@@ -8,7 +8,7 @@ const base: AddressedInput = { text: "", names: NAMES, nowMs: 100_000, recent: [
 describe("the robot's name", () => {
   test("mis-hearings count, and a two-word name is known by its first word", () => {
     expect(nameVariants(["Reachy Mini"])).toContain("reachy");
-    expect(nameVariants(["Reachy Mini"])).toContain("richie");
+    expect(nameVariants(["Reachy Mini"], "Hey Richie.")).toContain("richie");
     expect(nameVariants(["Bolt"])).toEqual(["bolt"]);
     expect(nameUse("Bolt, what time is it?", ["Bolt"])).toBe("address");
   });
@@ -67,8 +67,8 @@ describe("the judge's reading", () => {
     ] });
     expect(ctx.lines).toEqual([{ role: "heard", text: "same person", secondsAgo: 5 }, { role: "robot", text: "a reply", secondsAgo: 3 }]);
     expect(ctx.nameHeard).toBe(false);
-    // The judge is told the mis-hearings too, so "Ritchie can you hear me" reads as the robot's name.
-    expect(ctx.names).toContain("richie");
+    // The judge is told what was heard for the name, so "Ritchie can you hear me" reads as the robot's name.
+    expect(judgeContextFor({ ...base, text: "Ritchie can you hear me" }).names).toContain("ritchie");
     expect(ctx.names).toContain("reachy");
   });
 });
