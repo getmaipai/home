@@ -1,6 +1,8 @@
 // Turn taking on the robot voice wire: the real transcriber and session against a scripted Stack.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { makeTranscriber } from "@/lib/duplexSpeech";
+import { makeDuplexDeps } from "@/lib/duplexDeps";
+import { __resetLearnedWaitForTests } from "@/lib/learnedWait";
 import { __resetSileroLoaderForTests, __setSileroLoaderForTests } from "@/lib/sttSession";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -84,3 +86,30 @@ test("an unfinished pause sends one silent go-on cue (plan P12)", async () => {
 test("a robot that did not declare the go-on cue is sent none (plan P12)", async () => {
   expect(await cuesFor(false)).toEqual([]);
 });
+
+/** The transcriber the robot session really gets, for a person nobody has learned anything about yet. */
+async function robotTranscriber(personId: string) {
+  setHouseholdSettingValue("stack.engines.stt.smart_turn", false);
+  return makeDuplexDeps({ id: personId, role: "adult" } as never).transcribe as ReturnType<typeof makeTranscriber>;
+}
+
+async function utterUntilFinal(t: ReturnType<typeof makeTranscriber>): Promise<void> {
+  await feed(t, loud, 0.5);
+  for (let i = 0; i < 30; i++) if ((await feed(t, quiet, 0.1)).some((e) => e.type === "final")) return;
+  throw new Error("the turn never ended");
+}
+
+test("after early cut-ins the robot waits longer for that person (plan P14)", async () => {
+  __resetLearnedWaitForTests();
+  const fresh = await robotTranscriber("person-first");
+  await feed(fresh, loud, 0.5);
+  expect((await feed(fresh, quiet, 1)).some((e) => e.type === "final")).toBe(true);
+  fresh.close();
+
+  __resetLearnedWaitForTests();
+  const t = await robotTranscriber("person-cut-in");
+  for (let i = 0; i < 4; i++) await utterUntilFinal(t);
+  await feed(t, loud, 0.5);
+  expect((await feed(t, quiet, 1)).some((e) => e.type === "final")).toBe(false);
+  t.close();
+}, 30_000);

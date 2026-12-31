@@ -1,5 +1,6 @@
 import type { TranscriptEvent } from "@/lib/duplexSession";
 import { SttSession, endpointerNow, type SttSessionConfig } from "@/lib/sttSession";
+import type { WaitAdapter } from "@/lib/learnedWait";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { synthesizeSpeech } from "@/lib/tts";
 import { makeLeveler } from "@/lib/voiceLevel";
@@ -23,13 +24,8 @@ export function duplexSttConfig(): SttSessionConfig {
  * between pushes are buffered and returned by the next push call.
  */
 export function makeTranscriber(
-  create: (send: SttSend) => { pushPcm(samples: Float32Array): void; close(): void } = (
-    send,
-  ) =>
-    new SttSession(
-      duplexSttConfig(),
-      send,
-    ),
+  create?: (send: SttSend) => { pushPcm(samples: Float32Array): void; close(): void },
+  adapt?: WaitAdapter,
 ): { push(pcm: Int16Array): TranscriptEvent[]; close(): void } {
   let buffer: TranscriptEvent[] = [];
   let wasSpeaking = false;
@@ -65,7 +61,7 @@ export function makeTranscriber(
     }
   };
 
-  const session = create(send);
+  const session = create ? create(send) : new SttSession({ ...duplexSttConfig(), ...(adapt ? { adapt } : {}) }, send);
 
   return {
     push(pcm: Int16Array): TranscriptEvent[] {

@@ -16,6 +16,7 @@ import { people, robotOffers } from "@/db/schema";
 /** Offers whose line a session already said, so a reconnect does not say it again. */
 const spokenOffers = new Set<string>();
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
+import { makeWaitAdapter } from "@/lib/learnedWait";
 import { collectFrames, framesOf, holdingAudio, makeSynthesizer, makeTranscriber, trimLeadingSilence } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
 import type { DuplexDeps, GateResult } from "@/lib/duplexSession";
@@ -249,7 +250,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return result.line;
     })();
   } : undefined;
-  const speech = makeTranscriber();
+  // Whoever was last recognized talking to this robot; until then, what is learned belongs to the robot.
+  let lastSpeakerId: string | null = null;
+  const speech = makeTranscriber(undefined, makeWaitAdapter(() => ({ key: lastSpeakerId ?? `robot:${deviceId ?? actor.id}` })));
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;
   const languageFloor = newLanguageFloor();    // PERCEPT-53: noise and one word never flip the voice
@@ -470,6 +473,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           if (enrolled) who = { id: enrolled.personId, name: enrolled.displayName } as typeof who;
           noteSpeaker(robotDeviceId, who);
           heardSpeakerId = who?.id ?? null;
+          lastSpeakerId = heardSpeakerId ?? lastSpeakerId;
           if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id));
           if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
         } catch { noteSpeaker(robotDeviceId, null); }
@@ -506,6 +510,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         const who = learning && heard ? metSpeakerFor(heard, actor, robotCompanionOf(robotDeviceId)?.id ?? null) : null;
         const enrolled = !who && heard ? nameVoice(heard) : null;
         heardSpeakerId = who?.id ?? enrolled?.personId ?? null;
+        lastSpeakerId = heardSpeakerId ?? lastSpeakerId;
       } catch { heardSpeakerId = null; }
     }
     // The safety pass sets `learn`; a line it took over is never judged for address.

@@ -22,6 +22,7 @@ import { getSileroStream, type SileroVadStream } from "@/lib/sileroVad";
 import type { SttWireEvent } from "@maipai/spec/voice/ts/sttTypes.js";
 import { isFinishedSentence, SENTENCE_END_COMMIT_S, type TurnEndScore } from "@/lib/turnEnd";
 import { TIMEOUTS } from "@/lib/timeouts";
+import type { TurnTiming, WaitAdapter } from "@/lib/learnedWait";
 
 export interface SttSessionConfig {
   sampleRate: number;
@@ -32,6 +33,8 @@ export interface SttSessionConfig {
   /** Silence before the transcript at the first silent frame is marked as the edge of the pause. Defaults to EDGE_SILENCE_S. */
   edgeSilenceS?: number;
   endpointing?: { endpointer: Endpointer; holdS: number };
+  /** Adjusts the end-of-speech timers to the person, read at the start of each utterance. */
+  adapt?: WaitAdapter;
   /** Crisis checked unfinished marker for the speculative start path. */
   turnEnd?: (text: string) => TurnEndScore;
   /** Optional private voice-match input. Called once at finalization with a copy of voiced audio only. */
@@ -195,8 +198,15 @@ export class SttSession {
   // An edge transcript whose silence has not yet lasted EDGE_SILENCE_S: sent as the edge partial when it does, as a plain partial if the voice comes back first.
   private pendingEdge: string | null = null;
 
+  // The timers of the current utterance.
+  private timing: TurnTiming;
+  // When the voice of the last ended turn stopped, and how long after it this utterance began.
+  private endedVoiceAtMs = 0;
+  private followGapS: number | null = null;
+
   constructor(cfg: SttSessionConfig, send: (msg: SttSessionEvent) => void, now: () => number = Date.now) {
     this.cfg = cfg;
+    this.timing = this.baseTiming();
     this.send = send;
     this.now = now;
     this.timers = cfg.timers ?? { setTimeout, clearTimeout };
@@ -205,6 +215,10 @@ export class SttSession {
         if (!this.closed) this.silero = s;
       });
     }
+  }
+
+  private baseTiming(): TurnTiming {
+    return { silenceTimeoutS: this.cfg.silenceTimeoutS, sentenceCommitS: this.cfg.sentenceCommitS ?? SENTENCE_END_COMMIT_S, holdS: this.cfg.endpointing?.holdS ?? 0 };
   }
 
   notePlayback(_replyId: string, _ms: number, nowMs = this.now()): void {
@@ -255,6 +269,8 @@ export class SttSession {
       }
       if (!this.speaking) {
         this.speaking = true;
+        this.followGapS = this.endedVoiceAtMs > 0 ? (this.now() - this.endedVoiceAtMs) / 1000 : null;
+        this.timing = this.cfg.adapt?.timing(this.baseTiming()) ?? this.baseTiming();
         for (const p of this.preroll) {
           this.speech.push(p);
           this.speechLen += p.length;
@@ -306,8 +322,8 @@ export class SttSession {
       }
       if (this.pendingEdge !== null && this.silenceSamples >= (this.cfg.edgeSilenceS ?? EDGE_SILENCE_S) * this.cfg.sampleRate) { const text = this.pendingEdge; this.pendingEdge = null; this.sendEdge(text); }
       const endpointing = this.cfg.endpointing;
-      const baseSamples = this.cfg.silenceTimeoutS * this.cfg.sampleRate;
-      const sentenceSamples = (this.cfg.sentenceCommitS ?? SENTENCE_END_COMMIT_S) * this.cfg.sampleRate;
+      const baseSamples = this.timing.silenceTimeoutS * this.cfg.sampleRate;
+      const sentenceSamples = this.timing.sentenceCommitS * this.cfg.sampleRate;
       const reusableText = this.reusablePartial && this.reusablePartial.voicedLen === this.lastVoicedLen
         ? this.reusablePartial.text
         : null;
@@ -317,7 +333,7 @@ export class SttSession {
       } else if (endpointing && this.silenceSamples >= baseSamples) {
         if (!this.endpointAsked) this.askEndpointer(endpointing.endpointer);
         const sentenceText = reusableText !== null && isFinishedSentence(reusableText);
-        if ((this.endpointDecision === true || this.silenceSamples >= (this.cfg.silenceTimeoutS + endpointing.holdS) * this.cfg.sampleRate) && (!sentenceText || sentenceCommitReady)) {
+        if ((this.endpointDecision === true || this.silenceSamples >= (this.timing.silenceTimeoutS + this.timing.holdS) * this.cfg.sampleRate) && (!sentenceText || sentenceCommitReady)) {
           void this.finalize();
         }
       } else if (this.silenceSamples >= baseSamples && !(reusableText !== null && isFinishedSentence(reusableText))) {
@@ -387,14 +403,14 @@ export class SttSession {
     this.timers.setTimeout(() => {
       this.endpointCheckScheduled = false;
       if (this.closed || this.finalizing || !this.speaking || !this.cfg.endpointing || checkGeneration !== this.endpointGeneration) return;
-      const sentenceSamples = (this.cfg.sentenceCommitS ?? SENTENCE_END_COMMIT_S) * this.cfg.sampleRate;
+      const sentenceSamples = this.timing.sentenceCommitS * this.cfg.sampleRate;
       const reusableText = this.reusablePartial && this.reusablePartial.voicedLen === this.lastVoicedLen
         ? this.reusablePartial.text
         : null;
       const sentenceCommitReady = this.silenceSamples >= sentenceSamples && reusableText !== null && isFinishedSentence(reusableText);
       const sentenceText = reusableText !== null && isFinishedSentence(reusableText);
-      const baseReached = this.silenceSamples >= this.cfg.silenceTimeoutS * this.cfg.sampleRate;
-      const holdReached = this.silenceSamples >= (this.cfg.silenceTimeoutS + this.cfg.endpointing.holdS) * this.cfg.sampleRate;
+      const baseReached = this.silenceSamples >= this.timing.silenceTimeoutS * this.cfg.sampleRate;
+      const holdReached = this.silenceSamples >= (this.timing.silenceTimeoutS + this.timing.holdS) * this.cfg.sampleRate;
       if (sentenceCommitReady || (baseReached && this.endpointDecision === true || holdReached && this.endpointDecision === false) && (!sentenceText || sentenceCommitReady)) {
         void this.finalize();
       }
@@ -566,9 +582,12 @@ export class SttSession {
     this.finishReplyPause();
     // reset() zeroes the stamps, so read them first (a stamp read after it made stt_ms the epoch time, seen on the live hub 2026-11-11)
     const lastVoicedAt = this.lastVoicedAtMs, silenceStartedAt = this.silenceStartedAtMs, finalizeStartedAt = this.finalizeStartedAtMs;
+    const followGapS = this.followGapS;
     this.reset();
     if (this.closed) return;
     if (text && isLikelySpeech(text)) {
+      if (followGapS !== null) this.cfg.adapt?.followedTurn(followGapS);
+      this.endedVoiceAtMs = lastVoicedAt;
       const sentAt = this.now();
       this.send({ t: "timing", speech_end_to_final_ms: lastVoicedAt > 0 ? Math.max(0, sentAt - lastVoicedAt) : 0, silence_wait_ms: silenceStartedAt > 0 && finalizeStartedAt >= silenceStartedAt ? finalizeStartedAt - silenceStartedAt : 0 });
       this.send({ t: "final", v: text });
