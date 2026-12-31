@@ -65,8 +65,8 @@ export interface AddressedGate {
   on(): boolean;
   decide(input: AddressedGateInput): Promise<GateDecision | null>;
   decideSync(input: AddressedGateInput): GateDecision | null;
-  /** Duplex speed: the words at the edge of a pause. Starts the judge call early; decide() uses its answer only for the same context. Nothing is decided, recorded or stored here. */
-  prefetch(text: string, directionRad?: number): void;
+  /** Duplex speed: the words at the edge of a pause. Starts the judge call early; decide() uses its answer only for the same context. Nothing is decided, recorded or stored here. Returns a cancel for that call, for a line dropped before decide(). */
+  prefetch(text: string, directionRad?: number): (() => void) | undefined;
   /** A person just woke the robot (wake word or antenna): the next line is for it, name or no name. */
   woke(): void;
   /** True until that first line is decided or the window runs out. */
@@ -338,20 +338,22 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       const addressedInput = inputFor(input);
       return finish(input, addressedInput, decideWoke(addressedInput) ?? decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
     },
-    prefetch(text: string, directionRad?: number): void {
-      if (!on() || !options.judge || wokePending()) return;
+    prefetch(text: string, directionRad?: number): (() => void) | undefined {
+      if (!on() || !options.judge || wokePending()) return undefined;
       try {
         const early: AddressedInput = { text, names: options.names(), nowMs: now(), recent: [...recent], lastSpokeAtMs: attentionStateFor(options.deviceId).lastSpokeAt, followUpMs: followUpFor() };
         if (typeof directionRad === "number") early.directionRad = directionRad;
-        if (decideByRules(early) !== null) return;
+        if (decideByRules(early) !== null) return undefined;
         const ctx = judgeContextFor(early);
         const key = contextKey(ctx);
-        if (prefetched?.key === key) return;
+        const cancel = (): void => { if (prefetched?.key === key) dropPrefetch(); };
+        if (prefetched?.key === key) return cancel;
         dropPrefetch();
         const abort = new AbortController();
         const reading = Promise.resolve(options.judge(ctx, abort.signal)).catch(() => null);
         prefetched = { key, reading, abort };
-      } catch { dropPrefetch(); }
+        return cancel;
+      } catch { dropPrefetch(); return undefined; }
     },
     snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: empty.entries(), wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
     woke(): void { wokeAt = now(); },

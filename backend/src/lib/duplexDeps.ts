@@ -164,20 +164,23 @@ const DUPLEX_SAMPLE_RATE = 16000;
 const FALLBACK_PARTNER_NAME = "Reachy";
 /** A met-at-home match already cleared its own bar; memory asks for a number, and this is the one a cleared match counts as. */
 const MET_MATCH_CONFIDENCE = 0.9;
-/** One embedding per clip: the turn record and the gate ask about the same one. */
-const embeddings = new WeakMap<Float32Array, Promise<number[] | null>>();
-function embedClip(clip: Float32Array): Promise<number[] | null> {
+/** One embedding per clip: the turn record, the voice verdict and the gate all ask about the same one. */
+type SpeakerEmbedding = Awaited<ReturnType<ReturnType<typeof getStackClient>["speakerEmbedding"]>>["data"];
+const embeddings = new WeakMap<Float32Array, Promise<SpeakerEmbedding | null>>();
+function embeddingData(clip: Float32Array): Promise<SpeakerEmbedding | null> {
   let found = embeddings.get(clip);
   if (!found) { found = requestEmbedding(clip); embeddings.set(clip, found); }
   return found;
 }
-async function requestEmbedding(clip: Float32Array): Promise<number[] | null> {
+async function embedClip(clip: Float32Array): Promise<number[] | null> {
+  const embedding = (await embeddingData(clip))?.embedding;
+  return Array.isArray(embedding) && embedding.length > 0 ? embedding : null;
+}
+async function requestEmbedding(clip: Float32Array): Promise<SpeakerEmbedding | null> {
   try {
     const form = new FormData();
     form.append("file", new File([encodeWav(clip, DUPLEX_SAMPLE_RATE)], "speech.wav", { type: "audio/wav" }));
-    const result = await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 });
-    const embedding = result.data?.embedding;
-    return Array.isArray(embedding) && embedding.length > 0 ? embedding : null;
+    return (await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 })).data ?? null;
   } catch { return null; }
 }
 export function partnerNameFor(actor: PersonRow): string {
@@ -456,13 +459,23 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (!input.overheard) noteLanguage();
     if (!robotDeviceId) return input.overheard ? "drop" : "allow";
     if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);
-    const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
+    // The verdict reads the same embedding as the turn record and the gate; whether it asks for one at all is still its own rule.
+    const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE }, {
+      embed: async () => { const data = await embeddingData(input.clip); if (!data) throw new Error("no speaker embedding"); return data; },
+    });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     out.who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(input.evidence, input.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
     if (peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     const tvArgs = { speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
+    // The addressed judge (its own engine slot) starts now, beside the TV judge and the speaker embedding, on a live line the checks above have
+    // not dropped. It only reads: nothing is decided, recorded or stored until the decision below, and a TV drop cancels the call.
+    let cancelJudge: (() => void) | undefined;
+    if (!input.overheard && addressed && parseDemoCommand(input.text, robotNames()) === null) {
+      const early = tvDirectionDropForTurn(tvArgs);
+      if (early.learn && (!early.drop || seen?.faceAtVoice === true)) cancelJudge = addressed.prefetch(input.text, input.directionRad);
+    }
     // A kept clip is judged on direction alone, read only: calibration and learning from its words wait for an answered outcome.
     const decision = input.overheard ? tvDirectionDropForTurn(tvArgs) : await automaticTvDirectionDropForTurn(tvArgs);
     if (decision.calibration) {
@@ -470,7 +483,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
-    if (decision.drop) return "drop";
+    if (decision.drop) { cancelJudge?.(); return "drop"; }
     // Everything the line may change (a started task, voice and speaker learning, memory, heard facts) is in `effects`. A live line runs it here.
     // A kept clip (OVERHEARD-01, soft wake word) runs it only after the addressed decision answers it (rule: overheard speech not addressed to
     // the robot is dropped and nothing is stored); until then only the speaker is looked up, with no side effect.

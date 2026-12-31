@@ -6,23 +6,28 @@ import { encodeWav } from "@/lib/sttSession";
 type Person = { id: string; role: string };
 type Verdict = "agree" | "disagree" | null;
 
+type VoiceDeps = {
+  settingOn(personId: string): boolean;
+  loadPrints(personId: string): readonly (readonly number[])[];
+  embed(wav: Uint8Array): Promise<{ model_id: string; dim: number; embedding: number[] }>;
+  threshold?: number;
+};
+
+const DEFAULT_DEPS: VoiceDeps = {
+  settingOn: (personId) => getSettingValueForPerson(personId, "person.voice.match") === true,
+  loadPrints: decryptVoicePrintEmbeddingsForPerson,
+  embed: async (wav) => {
+    const form = new FormData();
+    form.append("file", new File([wav], "speech.wav", { type: "audio/wav" }));
+    return (await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 })).data;
+  },
+};
+
 export async function computeVoiceVerdict(
   input: { person: Person; clip: Float32Array; sampleRate: number },
-  deps: {
-    settingOn(personId: string): boolean;
-    loadPrints(personId: string): readonly (readonly number[])[];
-    embed(wav: Uint8Array): Promise<{ model_id: string; dim: number; embedding: number[] }>;
-    threshold?: number;
-  } = {
-    settingOn: (personId) => getSettingValueForPerson(personId, "person.voice.match") === true,
-    loadPrints: decryptVoicePrintEmbeddingsForPerson,
-    embed: async (wav) => {
-      const form = new FormData();
-      form.append("file", new File([wav], "speech.wav", { type: "audio/wav" }));
-      return (await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 })).data;
-    },
-  },
+  overrides: Partial<VoiceDeps> = {},
 ): Promise<Verdict> {
+  const deps: VoiceDeps = { ...DEFAULT_DEPS, ...overrides };
   if (input.person.role === "child" || input.person.role === "guest") return null;
   try {
     if (!deps.settingOn(input.person.id)) return null;
