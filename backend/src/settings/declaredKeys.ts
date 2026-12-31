@@ -9,6 +9,7 @@ export { companionVoiceSettingsKeys } from "@/settings/companionVoiceKeys";
 export { ROBOT_ATTENTIVE_SETTINGS_KEYS } from "@/settings/robotAttentiveKeys";
 export { PROACTIVE_SETTINGS_KEYS } from "@/settings/proactiveKeys";
 export { ROBOT_OVERHEARD_SETTINGS_KEYS } from "@/settings/robotOverheardKeys";
+export { ROBOT_LIVELINESS_KEYS } from "@/settings/robotLivelinessKeys";
 export { ROBOT_QUIET_SETTINGS_KEYS } from "@/settings/robotQuietKeys";
 export { ROBOT_QUICK_REACTION_SETTINGS_KEYS } from "@/settings/robotQuickReactionKeys";
 export { REPLY_FILLER_SETTINGS_KEYS } from "@/settings/replyFillerKeys";
