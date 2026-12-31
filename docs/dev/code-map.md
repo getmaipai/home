@@ -436,6 +436,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/composer/ModeControl.tsx` | ModeControl |
 | `frontend/src/shell/composer/PhoneComposerBox.tsx` | PhoneComposerTrailing |
 | `frontend/src/shell/composer/PhoneMetaRow.tsx` | PhoneMetaRow |
+| `frontend/src/shell/composer/useOutHold.tsx` | heldAgentOf, useOutHold, OutHoldContext, OutHoldLine |
 | `frontend/src/shell/drawerSections.tsx` | DrawerSectionsContext, useDrawerSections |
 | `frontend/src/shell/incognitoContext.tsx` | INCOGNITO_DISCARDED_EVENT, IncognitoProvider, useIncognitoContext |
 | `frontend/src/shell/library/AddMusicDialog.tsx` | NEW_MUSIC, useAddMusicDialog |
@@ -873,6 +874,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, STILL_WORKING_LINE, holdForRestore, bindCheckpointSeam, CHECKPOINT_MAX_FILES |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, spawnChild |
+| `backend/src/lib/codingCodexReading.ts` | setCodexReading, lastCodexWindows |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
 | `backend/src/lib/codingComputerHistory.ts` | HISTORY_PROTOCOL, historyWait, historyAsksOpen, folderResult, beforeTurn, afterTurn |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
@@ -965,6 +967,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingVoice.ts` | codingVoiceFor |
 | `backend/src/lib/codingWaitLine.ts` | waitKindOf, waitLine |
 | `backend/src/lib/codingWatchdog.ts` | __setWatchClockForTests, watchNow, watchTimer, watchClear, DEFAULT_TURN_QUIET_SECONDS, DEFAULT_ASK_EXPIRE_MINUTES |
+| `backend/src/lib/codingWorkerOut.ts` | workerOutLine |
 | `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkers/claudeCodeOffer.ts` | claudeOfferOf, claudeInstalledVersion, __resetClaudeOffersForTests, readClaudeOffer |
 | `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, isDemoSession, sessionChanges, workspaceBranch, sessionTree, sessionFile |
