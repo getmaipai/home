@@ -1632,6 +1632,15 @@
       ],
       "description": "plan only reads and plans; ask asks before each change (start)."
      },
+     "agent": {
+      "type": "string",
+      "enum": [
+       "local",
+       "codex",
+       "claude-code"
+      ],
+      "description": "Which coding agent does the work (start). Leave out for the local coder; use codex or claude-code only when the person names it."
+     },
      "text": {
       "type": "string",
       "maxLength": 4000,
