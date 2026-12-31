@@ -38,16 +38,13 @@ afterEach(() => { cleanup(); setChatWorkspace(null); resetPickStore(); api.codin
 const mount = () => renderWithQueryClient(<WakeWordPersonContext.Provider value={{ id: "person-a" } as never}><ChatAgeBandContext.Provider value="adult"><MemoryRouter><SessionView id="csess-p2" embedded /></MemoryRouter></ChatAgeBandContext.Provider></WakeWordPersonContext.Provider>);
 
 describe("a live coding thread on a phone", () => {
-  test("the worker tap opens the picker sheet, and it lists Level with only the levels the hub offers", async () => {
+  test("the worker tap opens the picker sheet, and it lists only the levels the hub offers", async () => {
     const view = mount();
     fireEvent.click(await view.findByRole("button", { name: "Who answers" }));
-    const local = await view.findByRole("menuitemradio", { name: /Local coder/ });
-    fireEvent.click(local);
-    await waitFor(() => expect(view.getAllByText("Level").length).toBeGreaterThan(0));
-    // Standard shows twice: once as the meta row's own Level control, once in the sheet.
-    expect(view.getAllByText("Standard").length).toBeGreaterThan(0);
-    expect(view.getByText("Boost")).toBeTruthy();
-    expect(view.queryByText("Max")).toBeNull();
+    // No outside provider is set up here, so the sheet opens straight to the local coder's levels.
+    await view.findByRole("menuitemradio", { name: /^Standard/ });
+    expect(view.getByRole("menuitemradio", { name: /^Boost/ })).toBeTruthy();
+    expect(view.queryByRole("menuitemradio", { name: /^Max/ })).toBeNull();
   });
   test("the open picker sheet is not clipped by an sr-only wrapper and is not inside the composer's stacking context", async () => {
     const view = mount();

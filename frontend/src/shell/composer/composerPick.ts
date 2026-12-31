@@ -137,7 +137,8 @@ export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "th
   const model = agent?.models.find((entry) => entry.value === shown.model)?.label ?? shown.model;
   // A model name that already starts with the provider's word is not prefixed twice.
   const head = model.startsWith(`${name} `) ? model : `${name} ${model}`;
-  if (detail === "no-level") return head;
+  // The local coder's "model" is its level, so where the Level control already shows it the label is the provider alone.
+  if (detail === "no-level") return shown.agent === "local" ? name : head;
   const level = shown.agent === "local" ? (local?.thinking ? i18n._({ id: "Thinking", message: "Thinking" }) : "") : effortWord(shown.effort);
   return level ? `${head} \u00b7 ${level}` : head;
 }

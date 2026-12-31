@@ -43,7 +43,7 @@ describe("composerUnderRow (coding chat, desktop)", () => {
     await waitFor(() => expect(view.container.querySelector("[data-slot=context-bar]")?.getAttribute("aria-label")).toBe("Context 100.5K / 400K (25%)"));
     const row = view.container.querySelector("[data-slot=aui_composer-footer][data-row=under]")!;
     const order = Array.from(row.querySelectorAll("[data-slot=code-runs-in], [data-slot=code-computer], [data-slot=model-selector-trigger], [data-slot=composer-mode-pill], [data-slot=context-bar]")).map((el) => el.getAttribute("data-slot"));
-    expect(row.textContent).toContain("Local coder");
+    expect(row.textContent).toContain("Local");
     expect(order).toEqual(["code-runs-in", "code-computer", "model-selector-trigger", "composer-mode-pill", "context-bar"]);
     const box = view.container.querySelector("[data-slot=aui_composer-shell]")!;
     expect(box.querySelector("[data-slot=model-selector-trigger], [data-slot=composer-mode-pill], [data-slot=context-bar]")).toBeNull();

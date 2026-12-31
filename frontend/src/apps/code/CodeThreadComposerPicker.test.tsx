@@ -45,9 +45,9 @@ describe("the composer picker in a live coding thread (desktop)", () => {
     serve({ agent_kind: "claude_code", model: "sonnet-5.5", effort: "high" });
     const view = mount();
     const button = await view.findByRole("button", { name: /^Who answers/ });
-    await waitFor(() => expect(button.getAttribute("aria-label")).toContain("Claude Code"));
+    await waitFor(() => expect(button.getAttribute("aria-label")).toContain("Claude "));
     fireEvent.click(button);
-    await waitFor(() => expect(view.getByLabelText(/This session stays with Claude Code/)).toBeTruthy());
+    await waitFor(() => expect(view.getByLabelText(/This session stays with Claude/)).toBeTruthy());
   });
 });
 

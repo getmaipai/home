@@ -66,7 +66,9 @@ export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly C
   // A started session cannot change provider: its one row, nothing to pick instead.
   if (opts.show?.locked && choice.kind === "code") {
     const own = agents.find((agent) => agent.id === choice.agent);
-    if (own) return [{ id: "locked", items: [providerItem(own, choice, handlers, usage)] }];
+    // With no other provider set up, a local session opens straight to its levels, the same as a new chat.
+    const alone = own?.id === "local" && !agents.some((agent) => agent.id !== "local" && agent.confirmed);
+    if (own) return [{ id: "locked", items: alone ? localItems(own, choice, handlers) : [providerItem(own, choice, handlers, usage)] }];
   }
   const local = agents.find((agent) => agent.id === "local");
   // A provider outside the home is offered only when it is set up for this person; setting one up lives in Settings.

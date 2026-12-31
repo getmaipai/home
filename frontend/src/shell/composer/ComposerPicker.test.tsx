@@ -158,7 +158,7 @@ describe("The level shows once (P3, P5)", () => {
     expect(pickerLabelDetail({ phone: false, levelControlVisible: false })).toBe("full");
   });
   test("phone: the worker name only, never a cut word", () => { expect(labelAt(true, false)).toBe("Local"); expect(labelAt(true, true)).toBe("Local"); });
-  test("wide with a Level control beside the mode (a session is open): no level in the label", () => { expect(labelAt(false, true)).toBe("Local Standard"); });
+  test("wide with a Level control beside the mode (a session is open): no level in the label", () => { expect(labelAt(false, true)).toBe("Local"); });
   test("wide with a session open, an outside worker's label leaves the effort to the Level control", () => {
     media(false); setChatWorkspace("s1", null);
     const seen: string[] = [];
