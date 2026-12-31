@@ -65,7 +65,7 @@ export interface TurnSubjects {
  * registry's names are household refs, the rest unresolved; a turn that names
  * nobody carries the previous turn's subjects (a carried unresolved one lives
  * two turns unless re-mentioned, and never re-asks). */
-export function subjectsForTurn(input: { actor: PersonRow; text: string; signal: TurnSignal; recentUserTexts: readonly string[]; conversationId: string; supersedes?: string; turnId: string; temporary?: boolean }): TurnSubjects {
+export function subjectsForTurn(input: { actor: PersonRow; text: string; signal: TurnSignal; recentUserTexts: readonly string[]; conversationId: string; supersedes?: string; turnId: string; temporary?: boolean; /** An unrecognized speaker gets no lines about who the named people are. */ anonymous?: boolean }): TurnSubjects {
   const { actor, text, signal, recentUserTexts, conversationId, supersedes, turnId, temporary } = input;
   const household = listActivePeople();
   const rosterNames = household.flatMap((p) => (p.nickname ? [p.displayName, p.nickname] : [p.displayName]));
@@ -120,7 +120,7 @@ export function subjectsForTurn(input: { actor: PersonRow; text: string; signal:
     })
     .slice(0, 3);
   const unknownAsk = resolved.unknown.find((u) => u.ask)?.name ?? null;
-  return { subjects, unknownAsk, section: subjectsSectionFor(actor, subjects) };
+  return { subjects, unknownAsk, section: subjectsSectionFor(actor, subjects, input.anonymous === true) };
 }
 
 /** The context's own lines about the turn's subjects: the unknown line for names
@@ -128,12 +128,13 @@ export function subjectsForTurn(input: { actor: PersonRow; text: string; signal:
  * registry holds (kind, relation to the speaker when stated, pronouns). Never a
  * candidate's guessed kind (subjectLabel() hides it); a sensitive entity is the
  * household's adults' to see. */
-function subjectsSectionFor(actor: PersonRow, subjects: readonly SubjectRef[]): string {
+function subjectsSectionFor(actor: PersonRow, subjects: readonly SubjectRef[], anonymous: boolean): string {
   const lines: string[] = [];
   const unknownLine = unknownNamesLine(framedUnknownNames({ subjects }));
   if (unknownLine) lines.push(unknownLine);
   const about: string[] = [];
-  for (const ref of subjects) {
+  // The labels are the account holder's own relations and notes, never an unrecognized speaker's to hear.
+  for (const ref of anonymous ? [] : subjects) {
     if (ref.type !== "household") continue;
     const entity = entityForSpeaker(actor, ref.entity_id);
     if (!entity || entity.account_person_id || (entity.source === "inferred" && !entity.confirmed_by_person_id)) continue;

@@ -9,6 +9,7 @@ import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { __resetOpenToEveryoneForTests, isOpenToEveryone, openToEveryone, OPEN_MS } from "@/lib/openToEveryone";
 import { createEntity } from "@/lib/entities";
+import { createRelationship } from "@/lib/relationships";
 import { setValue } from "@/lib/settings";
 import { policyNode } from "@/lib/turnMachine/nodes/policy";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
@@ -115,5 +116,27 @@ describe("open to everyone", () => {
     await guestTurn(owner, deviceId);
     expect(camera.mock.calls.length).toBeGreaterThan(0);
     expect(camera.mock.calls.every((call) => call[4] === undefined)).toBe(true);
+  });
+
+  test("an unrecognized speaker naming someone gets no relative label (plan P50)", async () => {
+    const { owner, deviceId } = await setup();
+    const self = createEntity(owner, { kind: "person", name: "Sage", account_person_id: owner.id }).value!.id;
+    const other = createEntity(owner, { kind: "person", name: "Marigold", scope: "household" }).value!.id;
+    expect(createRelationship(owner, { type: "sibling_of", from_id: self, to_id: other, source: "stated", stated_by_person_id: owner.id, scope: "household" }).ok).toBe(true);
+    __resetLlmSupervisorForTests();
+    const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");
+    const seen: ChatCompletionRequest[] = [];
+    const stub = startStubLlmServer(0, { scriptedChatReply: (request) => { seen.push(request); return "Okay."; } });
+    process.env.MAIPAI_LLAMA_SERVER_URL = stub.url;
+    try {
+      const ask = async (speakerEvidence?: { person: string; basis: "voice"; level: "confirmed" }) => {
+        seen.length = 0;
+        expect((await runTurnNext(owner, "robot", "is Marigold coming over today", { deviceId, ...(speakerEvidence ? { speakerEvidence } : {}) })).ok).toBe(true);
+        return JSON.stringify(seen.map((r) => r.messages));
+      };
+      // The unrecognized turn goes first: a later turn in one conversation replays the earlier turns' context.
+      expect(await ask()).not.toContain("your sibling");
+      expect(await ask({ person: owner.id, basis: "voice", level: "confirmed" })).toContain("your sibling");
+    } finally { await stub.stop(); }
   });
 });
