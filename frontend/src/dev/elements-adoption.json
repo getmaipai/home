@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31T08:23:05.514Z",
-  "kitTag": "ui-v0.5.1074",
+  "generatedAt": "2026-12-31T19:58:44.155Z",
+  "kitTag": "ui-v0.5.1075",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -870,6 +870,14 @@
       "group": "agent/workflow",
       "verdict": "no-fit",
       "verdictReason": "No current Home feature needs this Element’s specific data and interaction; the audit records the current scope decision.",
+      "implemented": false
+    },
+    {
+      "file": "composer-agent-panel.tsx",
+      "name": "composer-agent-panel",
+      "group": "composer",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1075; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": false
     },
     {
