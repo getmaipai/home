@@ -23,6 +23,7 @@ import { HOW_DO_YOU_KNOW_COMMAND_ID, howDoYouKnowText, isHowDoYouKnow, previousR
 import { runPlugin } from "@/lib/plugins";
 import { mayUse } from "@/lib/filter/pass";
 import { outcomeOf } from "@/lib/turnContext";
+import { isOpenGuestTurn } from "@/lib/openToEveryone";
 import { robotMemoryOff, speakerIsAnonymous, touchesMemory } from "../speaker";
 import { usableReply } from "@/lib/composer";
 import { answerWhoTurn } from "@/lib/askNames";
@@ -98,6 +99,8 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
     const outcome = outcomeOf({ callId: `offer:${state.offer.id}`, packageId: "engine", status: "succeeded", via: "command", userMessage: state.offer.reply });
     return { outcome: { ok: true }, output: { matched: true, text: state.offer.reply, outcome, offerAnswer: true } };
   }
+  // A guest on a robot that is open to everyone runs no household command: the model answers, and `policy` allows general tools only.
+  if (isOpenGuestTurn(state)) return { outcome: { ok: true }, output: { matched: false } };
   // THIN-7E (ASK-01): the answer to a question put on an earlier turn, or a judge's open
   // question answered before it is put, comes before every command, as on the old path
   // (after `safety`, before routing). The deterministic parser reads it; no model runs.

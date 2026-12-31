@@ -27,6 +27,7 @@ import { START_PROJECT_TOOL_ID, projectParamsOf, projectTypeForArgs, validatePro
 import { sentenceInitial } from "@/lib/projects/projectTypes";
 import type { Node, ActionProposal, PolicyDecision, ToolCall, TurnState } from "../contract";
 import { speakerIsAnonymous, turnAgeBand } from "../speaker";
+import { GENERAL_TOOL_IDS, isOpenGuestTurn } from "@/lib/openToEveryone";
 import { parkAskForRobotTurn } from "@/lib/socialAsk";
 import { runTaint } from "@/lib/accounts/taint";
 import { registeredRefusal, registeredTool } from "@/lib/toolRegistry";
@@ -398,6 +399,12 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   const plainRules: PlainRule[] = (() => { try { const rows = JSON.parse(String(getPersonSettingValue(state.actor, "approvals.plain_rules") ?? "[]")); return Array.isArray(rows) ? rows : []; } catch { return []; } })();
 
   for (const call of input.calls) {
+    // A guest on a robot that is open to everyone gets general facts only: no home controls, messages or memories.
+    if (isOpenGuestTurn(state) && !GENERAL_TOOL_IDS.has(call.tool)) {
+      noteRefusal("not_available", call.tool);
+      entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "not_available" } });
+      continue;
+    }
     // After an account read only reads follow, plus the writes that always ask first (archive, needs action, unsubscribe).
     if (hasSuccessfulAccountRead(state.outcomes ?? []) && !isAllowedFollowupCall(call.tool, (call.args ?? {}) as Record<string, unknown>)) {
       noteRefusal("not_available", call.tool);

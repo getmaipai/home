@@ -66,6 +66,7 @@ import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvD
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { beginTurnTrace, noteTurnStage, noteTurnWords } from "@/lib/robotTurnTrace";
 import { peopleGateOn } from "@/lib/peopleGate";
+import { isOpenPhrase, isOpenToEveryone, openToEveryone } from "@/lib/openToEveryone";
 import { homeSpeakerEvidence, lookedRecently, summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
@@ -312,6 +313,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
 
   /** A spoken command for this robot, or null. Volume goes through the robot's own robot.volume setting, as the speaker. */
   function robotCommandFor(text: string, deviceId: string) {
+    const knownGrownUp = whoByLine.get(text.trim())?.who.speakerEvidence.level === "confirmed";
+    if (isOpenPhrase(text, robotNames())) {
+      if (knownGrownUp) openToEveryone(deviceId);
+      return { messages: [], say: knownGrownUp ? "Okay. For the next three hours I'll chat with anyone." : "Only a grown-up I know by voice can do that." };
+    }
+    // While the robot is open to everyone, someone it does not recognize cannot work its controls.
+    if (isOpenToEveryone(deviceId) && !knownGrownUp) return null;
     const demo = parseDemoCommand(text, robotNames());
     if (demo) return runDemoCommand(demo, { deviceId, mayTurnOn: speakerAgeBand(actor, new Date()) === "adult" && robotControlsOf(deviceId) === "adult" });
     const parsed = parseRobotCommand(text, robotNames());
@@ -450,7 +458,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     out.who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(input.evidence, input.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
-    if (peopleGateOn(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
+    if (peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     const tvArgs = { speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
     // A kept clip is judged on direction alone, read only: calibration and learning from its words wait for an answered outcome.
     const decision = input.overheard ? tvDirectionDropForTurn(tvArgs) : await automaticTvDirectionDropForTurn(tvArgs);
