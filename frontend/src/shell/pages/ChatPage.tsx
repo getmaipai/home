@@ -34,6 +34,8 @@ import { CodeNotReadyNote } from "@/apps/code/CodeNotReadyNote";
 import { publishChatWorkspaceForAudience, setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { useChatSeenMark } from "@/shell/useChatSeenMark";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
+import { takeBackUnsent } from "@/shell/agentHandoff";
+import { useAgentHandoffConfirm } from "@/shell/useAgentHandoffConfirm";
 // APPROVE-CARD-02: the confirm ask uses the kit ApprovalCard renderer
 // registered in elementBindings.ts; this page supplies its lifted answer
 // callback through ConfirmAskAnswerProvider below.
@@ -543,6 +545,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
         createChatModelAdapter({
           onDraftSent: () => { if (!temporaryModeRef.current) discardDraft(person.id, visibleConversationIdRef.current); },
           workspaceSend: createWorkspaceSend(maxQueryClient),
+          onSendCancelled: ({ userId, replyId, text, files }) => { if (runtimeRef.current) takeBackUnsent(runtimeRef.current, userId, replyId, text, files); },
           getConversationId: async () => {
             const { remoteId } = await aui.threadListItem().initialize();
             await settingsWriteRef.current;
@@ -1398,6 +1401,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const micGate = useMicGate(() => setVoiceOpen(true));
   const deleteMedia = useDeleteMediaAsk();
   const remix = useRemixAsk();
+  const handoffDialog = useAgentHandoffConfirm();
   const micGateRequest = micGate.request;
   const closeAwareSetVoiceOpen = useCallback((open: boolean) => {
     if (!open) setVoiceOpenedByWake(false);
@@ -1921,6 +1925,7 @@ export function ChatPage({ person }: { person: Roster }) {
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      {handoffDialog}
       <ChatAmbientRing isSpeaking={isSpeaking} voiceListening={voiceSession.mode === "listening"} wakeListening={chatWake.indicator?.listening.startsWith("Listening for") === true} person={person} conversationId={temporaryNext ? undefined : draftConversationId} />
       <ChatAvailabilityContext.Provider value={chatAvailability}>
       <ChatComposerNoticeContext.Provider value={composerNotice}>

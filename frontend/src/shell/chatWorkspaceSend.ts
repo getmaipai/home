@@ -7,12 +7,18 @@ import { i18n } from "@lingui/core";
 import { api } from "@/lib/api";
 import { codeApi } from "@/apps/code/codeApi";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
-import { getPick, pickToCreateFields } from "@/shell/composer/composerPick";
+import { getPick, pickToCreateFields, providerName } from "@/shell/composer/composerPick";
+import { askHandoff, withHandoff, type HandoffTurn } from "./agentHandoff";
 import { getChatWorkspace } from "./chatWorkspacePane";
 
 /** PREP-40: what the person attached. No `file` means an agent cannot take it (a recording or a video). */
 export interface ChatAttachment { name: string; file?: File }
 const UNSUPPORTED_LINE = () => i18n._({ id: "The coding agent cannot take recordings or videos. Remove it, or attach a picture or a document instead.", message: "The coding agent cannot take recordings or videos. Remove it, or attach a picture or a document instead." });
+
+/** PREP-42: what was said before this message, and the send's own stop signal. */
+export interface WorkspaceSendContext { history?: readonly HandoffTurn[]; signal?: AbortSignal }
+/** "cancelled" means the person said no: nothing was sent and no model should answer. */
+export type WorkspaceSendResult = boolean | "cancelled";
 
 export const workspaceQueueKey = (conversationId: string | null) => ["workspace-queue", conversationId];
 
@@ -22,10 +28,10 @@ async function outsideSession(sessionId: string): Promise<boolean> {
   return Boolean(kind && kind !== "local");
 }
 
-export function createWorkspaceSend(client: QueryClient): (text: string, conversation?: () => Promise<string>, attachments?: readonly ChatAttachment[]) => Promise<boolean> {
-  return async (text, conversation, attachments = []) => {
+export function createWorkspaceSend(client: QueryClient): (text: string, conversation?: () => Promise<string>, attachments?: readonly ChatAttachment[], context?: WorkspaceSendContext) => Promise<WorkspaceSendResult> {
+  return async (text, conversation, attachments = [], context = {}) => {
     const { sessionId, conversationId } = getChatWorkspace();
-    if (!sessionId || !conversationId) return startPickedAgent(client, text, conversation, attachments);
+    if (!sessionId || !conversationId) return startPickedAgent(client, text, conversation, attachments, context);
     const outside = await outsideSession(sessionId);
     if (!outside) {
       // A local-coder workspace takes attachments the way it always has: with the chat turn.
@@ -41,14 +47,16 @@ export function createWorkspaceSend(client: QueryClient): (text: string, convers
   };
 }
 
-async function startPickedAgent(client: QueryClient, text: string, conversation: (() => Promise<string>) | undefined, attachments: readonly ChatAttachment[]): Promise<boolean> {
+async function startPickedAgent(client: QueryClient, text: string, conversation: (() => Promise<string>) | undefined, attachments: readonly ChatAttachment[], { history = [], signal }: WorkspaceSendContext): Promise<WorkspaceSendResult> {
   const fields = pickToCreateFields(getPick());
   if (!fields.worker || !conversation) return false;
-  const conversationId = await conversation();
   // Refuse before anything is made, so a refused message leaves no empty session behind.
   if (attachments.some((a) => !a.file)) throw new Error(UNSUPPORTED_LINE());
-  const made = await codeApi.createForConversation(conversationId, { title: text.split("\n")[0]!.slice(0, 100), tier: "standard", mode: fields.mode, allowed: fields.mode === "auto_edit", ...(attachments.length ? {} : { firstTask: text }), worker: fields.worker, ...(fields.model_id ? { modelId: fields.model_id } : {}), ...(fields.effort ? { effort: fields.effort } : {}) });
-  if (attachments.length) await sendWithAttachments(made.coding_session_id, text, attachments);
+  if (history.length && !(await askHandoff(providerName(fields.worker), signal))) return "cancelled";
+  const conversationId = await conversation();
+  const message = withHandoff(history, text);
+  const made = await codeApi.createForConversation(conversationId, { title: text.split("\n")[0]!.slice(0, 100), tier: "standard", mode: fields.mode, allowed: fields.mode === "auto_edit", ...(attachments.length ? {} : { firstTask: message }), worker: fields.worker, ...(fields.model_id ? { modelId: fields.model_id } : {}), ...(fields.effort ? { effort: fields.effort } : {}) });
+  if (attachments.length) await sendWithAttachments(made.coding_session_id, message, attachments);
   await Promise.all([client.invalidateQueries({ queryKey: ["conversation", conversationId] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]);
   return true;
 }

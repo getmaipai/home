@@ -12,6 +12,8 @@ import { splitReadyChunks } from "@/lib/sentenceChunker";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import { TurnStreamEvent as ToolTurnStreamEvent } from "@maipai/spec/stack/ts/turn-stream-event.js";
 import { messageText } from "@/apps/chat/chatMessageText";
+import { visibleTurns } from "@/shell/agentHandoff";
+import type { WorkspaceSendContext, WorkspaceSendResult } from "@/shell/chatWorkspaceSend";
 import { cancelReply, forgetDispatched, noteRunningTurn, noteTurnEnded } from "@/apps/chat/chatQueueStore";
 import { stagedDocumentFile, stagedDocumentPayload, stagedAudioFile, clearStagedAudioFile, stagedVideoFile, clearStagedVideoFile, clearStagedImageAttachment } from "@/apps/chat/localImageAttachmentAdapter";
 import { textWithAnswerParts } from "@/apps/chat/chatAnswerBlocks";
@@ -99,7 +101,9 @@ function lastUserText(messages: ChatModelRunOptions["messages"], includeQuote = 
 
 export interface ChatModelAdapterDeps {
   /** CODE-STEP6B: in a conversation that holds a coding workspace, plain text goes straight to the workspace queue. True means it was sent there, so the model turn never runs. */
-  workspaceSend?(text: string, conversation?: () => Promise<string>, attachments?: readonly { name: string; file?: File }[]): Promise<boolean>;
+  workspaceSend?(text: string, conversation?: () => Promise<string>, attachments?: readonly { name: string; file?: File }[], context?: WorkspaceSendContext): Promise<WorkspaceSendResult>;
+  /** PREP-42: the person said no to sending the chat outside: take the unsent message back. */
+  onSendCancelled?(unsent: { userId: string; replyId: string | undefined; text: string; files: File[] }): void;
   onDraftSent?(): void;
   onConnection?(state: { phase: "online" | "dropped" | "reconnecting" | "resumed"; attempt?: number; resumedTokens?: number }): void;
   onReplyState?(state: "waiting" | "responding" | "ready" | "error" | "idle"): void;
@@ -305,7 +309,9 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
         ...(videoAttachment ? [{ name: videoAttachment.name }] : []),
       ];
       const forAgent = typedText || (outgoing.length ? "Please look at the attached files." : "");
-      if (!quote && forAgent && await deps.workspaceSend?.(forAgent, deps.getConversationId, outgoing)) {
+      const sent = !quote && forAgent ? await deps.workspaceSend?.(forAgent, deps.getConversationId, outgoing, { history: visibleTurns(messages.slice(0, -1)), signal: abortSignal }) : false;
+      if (sent) {
+        if (sent === "cancelled" && lastMessage) deps.onSendCancelled?.({ userId: lastMessage.id, replyId: unstable_assistantMessageId, text: messageText(lastMessage), files: outgoing.flatMap((a): File[] => ("file" in a && a.file instanceof File ? [a.file] : [])) });
         // CODE-09 voice: a spoken line sent to the workspace queue uses up its one-shot voice marks here, so the next typed message is not read as spoken.
         deps.consumeVoiceTiming?.();
         deps.consumeSpoken?.();
