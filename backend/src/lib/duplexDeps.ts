@@ -252,7 +252,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   } : undefined;
   // Whoever was last recognized talking to this robot; until then, what is learned belongs to the robot.
   let lastSpeakerId: string | null = null;
-  const speech = makeTranscriber(undefined, makeWaitAdapter(() => ({ key: lastSpeakerId ?? `robot:${deviceId ?? actor.id}` })));
+  const speech = makeTranscriber(undefined, makeWaitAdapter(() => {
+    const speaker = lastSpeakerId ? db.select().from(people).where(eq(people.id, lastSpeakerId)).get() ?? actor : actor;
+    return { key: lastSpeakerId ?? `robot:${deviceId ?? actor.id}`, child: audienceBand(speaker) === "child" };
+  }));
   // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
   let spoken: string | undefined;
   const languageFloor = newLanguageFloor();    // PERCEPT-53: noise and one word never flip the voice

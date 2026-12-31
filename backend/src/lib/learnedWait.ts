@@ -19,6 +19,17 @@ const PAUSE_MIN_S = 0.25;
 const PAUSE_MARGIN = 1.25;
 const MAX_PAUSE_EXTRA_S = 0.8;
 
+// A child stops to find words longer than an adult does. First figures, not yet measured on a robot.
+const CHILD_SILENCE_S = 1.25;
+const CHILD_SENTENCE_COMMIT_S = 1.1;
+
+/** Raises the timers to the child's floors, on the hold when there is one. */
+function forChild(base: TurnTiming): TurnTiming {
+  const short = Math.max(0, CHILD_SILENCE_S - base.silenceTimeoutS - base.holdS);
+  const timing = { ...base, sentenceCommitS: Math.max(base.sentenceCommitS, CHILD_SENTENCE_COMMIT_S) };
+  return base.holdS > 0 ? { ...timing, holdS: base.holdS + short } : { ...timing, silenceTimeoutS: base.silenceTimeoutS + short };
+}
+
 type Learned = { extraS: number; pauseS: number };
 const learned = new Map<string, Learned>();
 export function __resetLearnedWaitForTests(): void { learned.clear(); }
@@ -39,10 +50,12 @@ function withExtra(base: TurnTiming, extraS: number): TurnTiming {
   return base.holdS > 0 ? { ...timing, holdS: base.holdS + extraS } : { ...timing, silenceTimeoutS: base.silenceTimeoutS + extraS };
 }
 
-export function makeWaitAdapter(who: () => { key: string }): WaitAdapter {
+export function makeWaitAdapter(who: () => { key: string; child?: boolean }): WaitAdapter {
   return {
-    timing(base) {
-      const entry = entryFor(who().key);
+    timing(given) {
+      const speaker = who();
+      const entry = entryFor(speaker.key);
+      const base = speaker.child ? forChild(given) : given;
       // Room for this speaker's usual mid-sentence pause; a short pauser keeps the normal timers.
       const pauseExtraS = Math.min(MAX_PAUSE_EXTRA_S, entry.pauseS * PAUSE_MARGIN - base.silenceTimeoutS - base.holdS);
       return withExtra(base, Math.max(entry.extraS, pauseExtraS));

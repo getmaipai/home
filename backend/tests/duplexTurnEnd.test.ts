@@ -127,3 +127,14 @@ test("the silence timeout stretches for a speaker who pauses long mid-sentence (
   expect((await feed(t, quiet, 0.8)).some((e) => e.type === "final")).toBe(false);
   t.close();
 }, 30_000);
+
+test("a child keeps the turn through a one second pause (plan P42)", async () => {
+  __resetLearnedWaitForTests();
+  setHouseholdSettingValue("stack.engines.stt.smart_turn", false);
+  words = "I want the blue one.";
+  const child = makeDuplexDeps({ id: "person-bruno", role: "child" } as never).transcribe as ReturnType<typeof makeTranscriber>;
+  await feed(child, loud, 0.5);
+  expect((await feed(child, quiet, 1)).some((e) => e.type === "final")).toBe(false);
+  expect((await feed(child, quiet, 0.5)).some((e) => e.type === "final")).toBe(true);
+  child.close();
+});
