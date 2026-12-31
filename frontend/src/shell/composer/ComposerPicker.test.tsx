@@ -209,6 +209,8 @@ describe("a provider that is out of usage (PREP-49)", () => {
   test("Local is still there to pick", () => {
     const view = renderWithQueryClient(<Harness codingOn />);
     signOut(view);
+    // PREP-52: Max is offered only when the hub lists it.
+    act(() => { view.queryClient.setQueryData(["chat-levels"], { levels: ["standard", "boost", "max"] }); });
     open(view, /^Who answers/);
     fireEvent.click(item(view, /^Local/));
     fireEvent.click(leaf(view, /^Max/));
