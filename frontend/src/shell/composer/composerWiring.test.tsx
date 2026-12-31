@@ -41,11 +41,12 @@ beforeEach(() => { resetPickStore(); localStorage.clear(); });
 afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 
 describe("composer wiring", () => {
-  test("coding on: the Auto picker, the permission icon and the five slash commands", async () => {
+  test("coding on: the picker, its own permission control and the five slash commands", async () => {
     serve(true);
     const view = renderWithQueryClient(<Harness />);
-    expect(await view.findByRole("button", { name: "Who answers: Auto" })).toBeTruthy();
-    expect(view.queryAllByRole("button", { name: /^Permissions/ })).toHaveLength(0);
+    expect(await view.findByRole("button", { name: "Who answers: Local Standard" })).toBeTruthy();
+    // PREP-42: permissions is its own control beside the picker, for Local too.
+    expect(view.getByRole("button", { name: "Session mode" })).toBeTruthy();
     expect(view.getByTestId("cmds").textContent).toBe("/mode /model /stop /new /plan");
   });
 
@@ -64,19 +65,19 @@ describe("composer wiring", () => {
     beforeEach(() => { window.matchMedia = ((query: string) => ({ matches: query.includes("max-width: 639"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia; });
     afterEach(() => { window.matchMedia = realMatchMedia; });
 
-    test("N6: coding on with no session yet (the New screen): the Auto picker chip is visible in the box so the worker and mode can be chosen; no reply-language chip or globe", async () => {
+    test("N6: coding on with no session yet (the New screen): the picker chip is visible in the box so the worker and mode can be chosen; no reply-language chip or globe", async () => {
       serve(true);
       const view = renderWithQueryClient(<Harness />);
-      const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
+      const trigger = await view.findByRole("button", { name: "Who answers: Local Standard" });
       expect(trigger.closest(".sr-only")).toBeNull();
       expect(view.queryByRole("button", { name: /translate|reply language/i })).toBeNull();
     });
 
-    test("with a coding session open the box carries no Auto label: the picker stays mounted out of sight for the meta row and slash commands", async () => {
+    test("with a coding session open the box carries no visible picker label: the picker stays mounted out of sight for the meta row and slash commands", async () => {
       setChatWorkspace("s1", "c1");
       serve(true);
       const view = renderWithQueryClient(<Harness />);
-      const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
+      const trigger = await view.findByRole("button", { name: "Who answers: Local Standard" });
       // Only the trigger is hidden (the wrapper's variant), never the menu: a clipped wrapper cut the phone sheet away.
       expect(trigger.closest('[class*="model-selector-trigger"][class*=":sr-only"]')).toBeTruthy();
       setChatWorkspace(null);
@@ -89,11 +90,11 @@ describe("composer wiring", () => {
       expect(view.queryByRole("button", { name: /who answers/i })).toBeNull();
     });
 
-    test("a wide screen keeps the visible Auto label", async () => {
+    test("a wide screen keeps the visible label", async () => {
       window.matchMedia = realMatchMedia;
       serve(true);
       const view = renderWithQueryClient(<Harness />);
-      const trigger = await view.findByRole("button", { name: "Who answers: Auto" });
+      const trigger = await view.findByRole("button", { name: "Who answers: Local Standard" });
       expect(trigger.closest(".sr-only")).toBeNull();
     });
   });

@@ -33,8 +33,8 @@ test("an agent with no account is not a stored choice", () => {
 });
 
 test("the closed control reads worker, model and effort", () => {
-  expect(pickLabel({ kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" }, () => "x")).toBe("Claude Code \u00b7 Sonnet 5.5 \u00b7 high");
-  expect(pickLabel({ kind: "code", agent: "local", model: "standard", effort: "medium" }, () => "x")).toBe("Local coder \u00b7 Standard");
+  expect(pickLabel({ kind: "code", agent: "claude-code", model: "sonnet-5.5", effort: "high" }, () => "x")).toBe("Claude Sonnet 5.5 \u00b7 High");
+  expect(pickLabel({ kind: "code", agent: "local", model: "standard", effort: "medium" }, () => "x")).toBe("Local Standard");
 });
 
 test("setPick keeps the pick in this browser for the loaded person", () => {

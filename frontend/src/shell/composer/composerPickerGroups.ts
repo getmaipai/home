@@ -1,74 +1,79 @@
 import { i18n } from "@lingui/core";
-import type { ComposerPickerGroup, ComposerPickerItem } from "@maipai/ui/src/elements/composer-agent-picker";
+import type { ComposerPickerGroup, ComposerPickerItem, ComposerPickerRow } from "@maipai/ui/src/elements/composer-agent-picker";
 import { WORKER_ICON } from "@/shell/composer/workerIcons";
 import type { WorkerUsage } from "@/shell/composer/workerUsage";
-import { codeAgentFixtures, mergeLiveAgents, PERMISSION_MODES, permissionWords, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
+import { codeAgentFixtures, effortWord, mergeLiveAgents, providerName, type CodeAgentFixture, type ComposerChoice, type Effort, type PermissionMode } from "@/shell/composer/composerPick";
 
 export interface ChatChoice { id: "instant" | "thinking"; word: string; line: string }
-export interface PickerHandlers { permission: PermissionMode; onPermission: (mode: PermissionMode) => void; onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void }
+export interface PickerHandlers { permission: PermissionMode; onPermission: (mode: PermissionMode) => void; onModel: (agent: CodeAgentFixture, model: string) => void; onEffort: (agent: CodeAgentFixture, effort: Effort) => void; thinking?: boolean; onThinking?: ((on: boolean) => void) | undefined }
 
-const EFFORT_WORDS: Record<Effort, string> = { low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" };
+/** How many of a program's models a submenu lists before "More models". */
+const MODELS_SHOWN = 4;
 
-
-/** A usage figure says what it measures: "41% used" at the end of the row, "41% of the 5 hour limit used" for the tooltip. A worker with no meter (the local coder) says where it runs instead. All figures come from workerUsage(). */
-function usageWords(agent: CodeAgentFixture, usage: WorkerUsage | undefined): Pick<ComposerPickerItem, "meta" | "metaHint" | "description"> {
+/** A usage figure says what it measures: "41% used" at the end of the row, "41% of the 5 hour limit used" for the tooltip. All figures come from workerUsage(). */
+function usageWords(usage: WorkerUsage | undefined): Pick<ComposerPickerItem, "meta" | "metaHint"> {
   const first = usage?.windows?.[0];
-  if (!first) return { description: agent.usage };
+  if (!first) return {};
   return { meta: i18n._({ id: "{percent}% used", message: "{percent}% used", values: { percent: first.usedPct } }), metaHint: [first.words, first.resets].filter(Boolean).join(". ") };
 }
 
-/** The detail panel's meters, from the same windows as the row. A worker with no reported limit has none: never a stand-in figure. */
-function detailMeters(usage: WorkerUsage | undefined): CodeAgentFixture["meters"] {
-  if (!usage?.windows) return [];
-  return usage.windows.map((w) => ({ id: w.window, label: w.window === "5 hour" ? i18n._({ id: "5 hour limit", message: "5 hour limit" }) : i18n._({ id: "Weekly limit", message: "Weekly limit" }), value: [w.words, w.resets].filter(Boolean).join(". "), percent: w.usedPct }));
+/** What the menu shows around a worker: `locked` is a started session (that provider's row alone). */
+export interface PickerShow { locked: boolean }
+
+/** The provider row and its side menu: the program's models, then Effort; the local coder's levels, then Thinking. */
+function providerItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers, usage: readonly WorkerUsage[]): ComposerPickerItem {
+  const id = `code:${agent.id}`;
+  const name = providerName(agent.id);
+  const icon = WORKER_ICON[agent.id];
+  const local = agent.id === "local";
+  // Auto and the old Instant and Thinking picks are the local coder at its default level.
+  const on = choice.kind === "code" ? choice.agent === agent.id : local;
+  const model = choice.kind === "code" && on ? choice.model : agent.defaultModel;
+  const effort = choice.kind === "code" && on ? choice.effort : agent.defaultEffort;
+  const modelRow = (option: CodeAgentFixture["models"][number]): ComposerPickerRow => ({ id: option.value, label: option.label, selected: on && option.value === model, onSelect: () => handlers.onModel(agent, option.value) });
+  const rows: ComposerPickerRow[] = (local ? agent.models : agent.models.slice(0, MODELS_SHOWN)).map(modelRow);
+  if (local && handlers.onThinking) {
+    const set = handlers.onThinking;
+    const thinking = Boolean(handlers.thinking);
+    const word = (value: boolean) => (value ? i18n._({ id: "On", message: "On" }) : i18n._({ id: "Off", message: "Off" }));
+    rows.push({ id: "thinking", label: i18n._({ id: "Thinking", message: "Thinking" }), value: word(thinking), rows: [true, false].map((value) => ({ id: value ? "on" : "off", label: word(value), selected: thinking === value, onSelect: () => set(value) })) });
+  }
+  if (!local && agent.efforts.length > 0) {
+    rows.push({ id: "effort", label: i18n._({ id: "Effort", message: "Effort" }), value: effortWord(effort), rows: agent.efforts.map((level) => ({ id: level, label: effortWord(level), selected: level === effort, onSelect: () => handlers.onEffort(agent, level) })) });
+  }
+  if (!local && agent.models.length > MODELS_SHOWN) rows.push({ id: "more", label: i18n._({ id: "More models", message: "More models" }), rows: agent.models.slice(MODELS_SHOWN).map(modelRow) });
+  return { id, name, icon, selected: on, ...usageWords(usage.find((u) => u.id === agent.id)), submenu: { rows } };
 }
 
-/** What the sheet shows around a worker: `locked` is a started session (the worker row alone, with one line saying so); `permissions` is false where the footer already holds the mode. */
-export interface PickerShow { locked: boolean; permissions: boolean }
-const SHOW_ALL: PickerShow = { locked: false, permissions: true };
-
-function agentItem(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers, usage: readonly WorkerUsage[], show: PickerShow = SHOW_ALL): ComposerPickerItem {
-  if (!agent.ready) return { id: `code:${agent.id}`, name: agent.name, icon: WORKER_ICON[agent.id], actionLabel: i18n._({ id: "Set up", message: "Set up" }) };
-  const on = choice.kind === "code" && choice.agent === agent.id;
-  const model = on ? choice.model : agent.defaultModel;
-  const effort = on ? choice.effort : agent.defaultEffort;
-  const isLocal = agent.id === "local";
-  return {
-    id: `code:${agent.id}`, name: agent.name, icon: WORKER_ICON[agent.id], selected: on, ...(show.locked ? {} : usageWords(agent, usage.find((u) => u.id === agent.id))),
-    detail: {
-      // Locked: the row (name and lock) is the header, so the panel repeats no name and no note; an outside worker gets one short privacy line.
-      title: show.locked ? "" : agent.name, ...(show.locked ? (isLocal ? {} : { note: i18n._({ id: "Only your messages leave this Home", message: "Only your messages leave this Home" }) }) : { note: agent.note }),
-      sections: [
-        { id: "model", label: isLocal ? i18n._({ id: "Level", message: "Level" }) : i18n._({ id: "Model", message: "Model" }), value: model, options: agent.models, onChange: (value) => handlers.onModel(agent, value) },
-        ...(agent.efforts.length > 0 ? [{ id: "effort", label: i18n._({ id: "Effort", message: "Effort" }), style: "segmented" as const, value: effort, options: agent.efforts.map((level) => ({ value: level, label: EFFORT_WORDS[level] })), onChange: (value: string) => handlers.onEffort(agent, value as Effort) }] : []),
-        // How much the agent asks first lives here, with the worker it applies to, so the composer row stays one quiet line.
-        ...(show.permissions ? [{ id: "permission", label: i18n._({ id: "Permissions", message: "Permissions" }), value: handlers.permission, options: PERMISSION_MODES.map((mode) => ({ value: mode, label: permissionWords(mode) })), onChange: (value: string) => handlers.onPermission(value as PermissionMode) }] : []),
-      ],
-      ...(show.locked ? {} : { meters: detailMeters(usage.find((u) => u.id === agent.id)) }),
-    },
-  };
+/** With no provider set up the menu opens straight to Local's choices. */
+function localItems(agent: CodeAgentFixture, choice: ComposerChoice, handlers: PickerHandlers): ComposerPickerItem[] {
+  return (providerItem(agent, choice, handlers, []).submenu?.rows ?? []).map((row) => row.rows
+    ? { id: row.id, name: row.label, ...(row.value ? { meta: row.value } : {}), submenu: { rows: row.rows } }
+    : { id: `level:${row.id}`, name: row.label, selected: Boolean(row.selected) });
 }
 
-/** The picker's groups: Auto; "On this Home" (the Answer style choices and the local coder); "Outside agents". Code rows only for coding-on people. */
+/** The menu, provider first: Local, then what leaves the home. Coding off keeps the Answer style choices only. */
 export function buildPickerGroups(opts: { codingOn: boolean; agents?: readonly CodeAgentFixture[]; choice: ComposerChoice; chat: readonly ChatChoice[]; handlers: PickerHandlers; show?: PickerShow; usage?: readonly WorkerUsage[] }): ComposerPickerGroup[] {
   const { codingOn, choice, chat, handlers } = opts;
-  const show = opts.show ?? SHOW_ALL;
-  const agents = codingOn ? opts.agents ?? mergeLiveAgents(codeAgentFixtures(), {}) : [];
-  const usage = codingOn ? opts.usage ?? [] : [];
-  const local = agents.find((agent) => agent.id === "local");
-  const outside = agents.filter((agent) => agent.id !== "local");
-  // A started session cannot change worker: its one row, nothing to pick instead.
-  if (show.locked && choice.kind === "code") {
-    const own = agents.find((agent) => agent.id === choice.agent);
-    if (own) return [{ id: "locked", items: [agentItem(own, choice, handlers, usage, show)] }];
+  if (!codingOn) {
+    return [
+      { id: "auto", items: [{ id: "auto", name: i18n._({ id: "Auto", message: "Auto" }), icon: "sparkles", description: i18n._({ id: "companion decides", message: "companion decides" }), selected: choice.kind === "auto" }] },
+      ...(chat.length > 0 ? [{ id: "home", label: i18n._({ id: "On this Home", message: "On this Home" }), items: chat.map((c) => ({ id: `chat:${c.id}`, name: c.word, icon: c.id === "thinking" ? "brain" : "zap", description: c.line, selected: choice.kind === "chat" && choice.id === c.id })) }] : []),
+    ];
   }
-  const home: ComposerPickerItem[] = [
-    ...chat.map((c) => ({ id: `chat:${c.id}`, name: c.word, icon: c.id === "thinking" ? "brain" : "zap", description: c.line, selected: choice.kind === "chat" && choice.id === c.id })),
-    ...(local ? [agentItem(local, choice, handlers, usage, show)] : []),
-  ];
+  const agents = opts.agents ?? mergeLiveAgents(codeAgentFixtures(), {});
+  const usage = opts.usage ?? [];
+  // A started session cannot change provider: its one row, nothing to pick instead.
+  if (opts.show?.locked && choice.kind === "code") {
+    const own = agents.find((agent) => agent.id === choice.agent);
+    if (own) return [{ id: "locked", items: [providerItem(own, choice, handlers, usage)] }];
+  }
+  const local = agents.find((agent) => agent.id === "local");
+  // A provider outside the home is offered only when it is set up for this person; setting one up lives in Settings.
+  const outside = agents.filter((agent) => agent.id !== "local" && agent.confirmed).map((agent) => providerItem(agent, choice, handlers, usage));
+  if (outside.length === 0) return local ? [{ id: "home", items: localItems(local, choice, handlers) }] : [];
   return [
-    { id: "auto", items: [{ id: "auto", name: i18n._({ id: "Auto", message: "Auto" }), icon: "sparkles", description: i18n._({ id: "companion decides", message: "companion decides" }), selected: choice.kind === "auto" }] },
-    ...(home.length > 0 ? [{ id: "home", label: i18n._({ id: "On this Home", message: "On this Home" }), items: home }] : []),
-    ...(outside.length > 0 ? [{ id: "outside", label: i18n._({ id: "Outside agents", message: "Outside agents" }), items: outside.map((agent) => agentItem(agent, choice, handlers, usage)) }] : []),
+    ...(local ? [{ id: "home", items: [providerItem(local, choice, handlers, usage)] }] : []),
+    { id: "outside", label: i18n._({ id: "Leaves your home", message: "Leaves your home" }), items: outside },
   ];
 }

@@ -84,16 +84,13 @@ test("the worst window sets the worker's state; a missing window is not drawn", 
   expect(rows[1]!.state).toBe("unavailable");
 });
 
-test("the picker row and its detail meters render from the same definition", () => {
+test("the picker row renders its figure from the same definition", () => {
   const usage = workerUsage(true, LIVE);
   const claude = usage.find((w) => w.id === "claude-code")!;
-  const groups = buildPickerGroups({ codingOn: true, choice: { kind: "auto" }, chat: [], handlers: HANDLERS, usage });
+  const agents = codeAgentFixtures().map((agent) => ({ ...agent, confirmed: true }));
+  const groups = buildPickerGroups({ codingOn: true, choice: { kind: "auto" }, chat: [], handlers: HANDLERS, agents, usage });
   const item = items(groups).find((i) => i.id === "code:claude-code")!;
   expect(item.meta).toBe(`${claude.windows![0]!.usedPct}% used`);
   expect(item.metaHint).toBe(claude.windows![0]!.words);
-  expect(item.detail!.meters!.map((m) => m.percent)).toEqual(claude.windows!.map((w) => w.usedPct));
-  expect(item.detail!.meters!.map((m) => m.label)).toEqual(["Weekly limit"]);
-  const codexItem = items(groups).find((i) => i.id === "code:codex")!;
-  expect(codexItem.detail!.meters!.map((m) => m.label)).toEqual(["5 hour limit", "Weekly limit"]);
   expect(items(groups).find((i) => i.id === "code:local")!.meta).toBeUndefined();
 });

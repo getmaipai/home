@@ -28,6 +28,8 @@ export interface CodeAgentFixture {
   note: string;
   /** False: the person has no account for it yet, so the menu shows a "Set up" row instead of a choice. */
   ready: boolean;
+  /** The program itself said it is signed in and ready. Only such a provider is offered in the menu (owner rule, 2026-12-30). */
+  confirmed?: boolean;
   /** The small figure beside the name in the list (usage, or where it runs). */
   usage: string;
   /** Model rows. The local coder has none: its "model" slot holds its level. */
@@ -97,7 +99,7 @@ export function mergeLiveAgents(fixtures: readonly CodeAgentFixture[], live: Liv
     if (options.state !== "ready") return { ...agent, ready: false, note: options.line ?? agent.note, usage: "", models: [], efforts: [], meters: [] };
     const models = options.models.map((m) => ({ value: m.id, label: m.name, ...(m.description ? { detail: m.description } : {}) }));
     const efforts = options.efforts.map((e) => e.id as Effort);
-    return { ...agent, ready: true, models, efforts, meters: [],
+    return { ...agent, ready: true, confirmed: true, models, efforts, meters: [],
       defaultModel: options.current.model ?? models[0]?.value ?? agent.defaultModel, defaultEffort: (options.current.effort ?? efforts[0] ?? agent.defaultEffort) as Effort };
   });
 }
@@ -108,21 +110,36 @@ export function defaultChoiceForAgent(agent: CodeAgentFixture): ComposerChoice {
 
 /** How much the closed picker says. One definition of where the level shows: a phone has room for the worker name only (the sheet holds the
  * rest); where a Level control sits beside the mode (a session is open on a wider screen) the label leaves the level out; otherwise it is whole. */
+/** The menu's and the closed control's name for a provider. */
+export function providerName(agent: CodeAgentId): string {
+  return agent === "local" ? i18n._({ id: "Local", message: "Local" }) : agent === "claude-code" ? "Claude" : agent === "codex" ? "Codex" : "Claude API";
+}
+export function effortWord(effort: Effort): string {
+  const all: Record<Effort, string> = { low: words("Low", "Low"), medium: words("Medium", "Medium"), high: words("High", "High"), xhigh: words("Extra high", "Extra high"), max: words("Max", "Max") };
+  return all[effort] ?? effort;
+}
+
 export type PickerLabelDetail = "full" | "no-level" | "name";
 export function pickerLabelDetail({ phone, levelControlVisible }: { phone: boolean; levelControlVisible: boolean }): PickerLabelDetail {
   return phone ? "name" : levelControlVisible ? "no-level" : "full";
 }
 
-/** The words the closed control shows: "Auto", the chat style, or the worker with its model and effort (less, per `detail`). */
-export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "thinking") => string, detail: PickerLabelDetail = "full"): string {
-  if (choice.kind === "auto") return i18n._({ id: "Auto", message: "Auto" });
-  if (choice.kind === "chat") return chatWord(choice.id);
-  const agent = codeAgentFixtures().find((entry) => entry.id === choice.agent);
-  if (!agent) return i18n._({ id: "Auto", message: "Auto" });
-  if (detail === "name") return agent.name;
-  const model = agent.models.find((entry) => entry.value === choice.model)?.label ?? choice.model;
-  if (agent.id === "local") return detail === "no-level" ? agent.name : `${agent.name} \u00b7 ${model}`;
-  return detail === "no-level" ? `${agent.name} \u00b7 ${model}` : `${agent.name} \u00b7 ${model} \u00b7 ${choice.effort}`;
+/** The words the closed control shows: "Local Max · Thinking", "Claude Sonnet 5.6 · Medium" (less, per `detail`). With coding off it is "Auto" or the chat style. */
+export function pickLabel(choice: ComposerChoice, chatWord: (id: "instant" | "thinking") => string, detail: PickerLabelDetail = "full", local?: { thinking: boolean }, agents: readonly CodeAgentFixture[] = codeAgentFixtures()): string {
+  // `local` is given with coding on, where there is no Auto or chat-style row: such a stored pick is the local coder at its default level.
+  const shown: ComposerChoice = local && choice.kind !== "code" ? { kind: "code", agent: "local", model: "standard", effort: "medium" } : choice;
+  if (shown.kind === "auto") return i18n._({ id: "Auto", message: "Auto" });
+  if (shown.kind === "chat") return chatWord(shown.id);
+  // The programs' own model names (the live lists), so a model the fixtures never heard of is still named.
+  const agent = agents.find((entry) => entry.id === shown.agent);
+  const name = providerName(shown.agent);
+  if (detail === "name") return name;
+  const model = agent?.models.find((entry) => entry.value === shown.model)?.label ?? shown.model;
+  // A model name that already starts with the provider's word is not prefixed twice.
+  const head = model.startsWith(`${name} `) ? model : `${name} ${model}`;
+  if (detail === "no-level") return head;
+  const level = shown.agent === "local" ? (local?.thinking ? i18n._({ id: "Thinking", message: "Thinking" }) : "") : effortWord(shown.effort);
+  return level ? `${head} \u00b7 ${level}` : head;
 }
 
 /** The fields a pick adds to the real create call. The local coder sends no worker (its level is the tier); an outside worker sends

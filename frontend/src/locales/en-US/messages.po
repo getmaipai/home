@@ -2094,11 +2094,6 @@ msgid "5 hour"
 msgstr "5 hour"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:23
-msgid "5 hour limit"
-msgstr "5 hour limit"
-
-#. js-lingui-explicit-id
 #: src/apps/settings/TwoStepSignInSection.tsx:48
 msgid "6-digit code"
 msgstr "6-digit code"
@@ -5201,7 +5196,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:214
+#: src/shell/composer/composerPick.ts:231
 msgid "Ask, give a task, or start on code"
 msgstr "Ask, give a task, or start on code"
 
@@ -5268,14 +5263,14 @@ msgstr "Asks before each command"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:267
-#: src/shell/composer/composerPick.ts:66
+#: src/shell/composer/composerPick.ts:68
 msgid "Asks before edits or commands."
 msgstr "Asks before edits or commands."
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:14
 #: src/apps/settings/WithoutAsking.tsx:38
-#: src/shell/composer/composerPick.ts:66
+#: src/shell/composer/composerPick.ts:68
 msgid "Asks first"
 msgstr "Asks first"
 
@@ -5371,9 +5366,8 @@ msgid "Authenticator setup QR code"
 msgstr "Authenticator setup QR code"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:118
-#: src/shell/composer/composerPick.ts:121
-#: src/shell/composer/composerPickerGroups.ts:70
+#: src/shell/composer/composerPick.ts:131
+#: src/shell/composer/composerPickerGroups.ts:60
 #: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:343
 #: src/shell/pages/MusicComposer.tsx:347
@@ -5455,7 +5449,7 @@ msgstr "Auto turns it on for a show when an adult who skips ads follows it. Each
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:15
-#: src/shell/composer/composerPick.ts:67
+#: src/shell/composer/composerPick.ts:69
 msgid "Auto-accept edits"
 msgstr "Auto-accept edits"
 
@@ -7325,7 +7319,7 @@ msgstr "Charles"
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
 #: src/shell/Routes.tsx:750
-#: src/shell/sidebar/sidebarRows.ts:156
+#: src/shell/sidebar/sidebarRows.ts:158
 msgid "Chat"
 msgstr "Chat"
 
@@ -7567,7 +7561,7 @@ msgstr "Chat works, but a part is down."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:339
 #: src/apps/chat/chatHeaderBar.tsx:379
-#: src/shell/sidebar/sidebarRows.ts:120
+#: src/shell/sidebar/sidebarRows.ts:122
 msgid "Chats"
 msgstr "Chats"
 
@@ -8454,7 +8448,7 @@ msgid "Choose which sections show on Home and the order they come in."
 msgstr "Choose which sections show on Home and the order they come in."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:205
+#: src/shell/composer/composerPick.ts:222
 msgid "Choose who answers"
 msgstr "Choose who answers"
 
@@ -8976,7 +8970,7 @@ msgid "setting.robot.face.color.option_label.cloud"
 msgstr "Cloud"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:156
+#: src/shell/sidebar/sidebarRows.ts:158
 msgid "Code"
 msgstr "Code"
 
@@ -9024,9 +9018,9 @@ msgstr "Codex, run on your own sign-in."
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:19
 #: src/apps/settings/AiLevelAccess.tsx:40
-#: src/apps/settings/CodingSettings.tsx:47
+#: src/apps/settings/CodingSettings.tsx:46
 #: src/apps/settings/CodingSettings.tsx:145
-#: src/shell/sidebar/sidebarRows.ts:121
+#: src/shell/sidebar/sidebarRows.ts:123
 msgid "Coding"
 msgstr "Coding"
 
@@ -9364,7 +9358,7 @@ msgid "Companion and controls"
 msgstr "Companion and controls"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:70
+#: src/shell/composer/composerPickerGroups.ts:60
 msgid "companion decides"
 msgstr "companion decides"
 
@@ -13242,7 +13236,7 @@ msgstr "Does anything need fixing?"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:269
-#: src/shell/composer/composerPick.ts:68
+#: src/shell/composer/composerPick.ts:70
 msgid "Does everything without asking."
 msgstr "Does everything without asking."
 
@@ -13317,7 +13311,7 @@ msgstr "Don't notify me about shares from"
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/status/StatusBoard.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:161
+#: src/shell/sidebar/sidebarRows.ts:163
 #: src/shell/workStateWords.ts:17
 msgid "Done"
 msgstr "Done"
@@ -13913,7 +13907,7 @@ msgid "Edits and runs commands alone."
 msgstr "Edits and runs commands alone."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:67
+#: src/shell/composer/composerPick.ts:69
 msgid "Edits, runs commands, no asking."
 msgstr "Edits, runs commands, no asking."
 
@@ -13928,7 +13922,7 @@ msgid "Effects"
 msgstr "Effects"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:43
+#: src/shell/composer/composerPickerGroups.ts:42
 msgid "Effort"
 msgstr "Effort"
 
@@ -14838,7 +14832,7 @@ msgstr "failed"
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
-#: src/shell/sidebar/sidebarRows.ts:161
+#: src/shell/sidebar/sidebarRows.ts:163
 #: src/shell/workStateWords.ts:20
 msgid "Failed"
 msgstr "Failed"
@@ -16121,7 +16115,7 @@ msgstr "Full"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeWords.ts:16
-#: src/shell/composer/composerPick.ts:68
+#: src/shell/composer/composerPick.ts:70
 msgid "Full access"
 msgstr "Full access"
 
@@ -20716,7 +20710,7 @@ msgstr "Kids' news"
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:46
 #: src/shell/pages/performance/LabelsBody.tsx:28
-#: src/shell/sidebar/sidebarRows.ts:171
+#: src/shell/sidebar/sidebarRows.ts:173
 msgid "Kind"
 msgstr "Kind"
 
@@ -21170,6 +21164,11 @@ msgstr "Leave without saving?"
 #: src/lib/settingCopy.generated.ts:1617
 msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr "Leaves music and audiobooks out of the daily media minutes."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:77
+msgid "Leaves your home"
+msgstr "Leaves your home"
 
 #. js-lingui-explicit-id
 #: src/apps/notes/NotesPage.tsx:208
@@ -21684,7 +21683,6 @@ msgstr "Lets your key connect through your Tailscale when you are out."
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
 #: src/shell/ChatWorkspaceControls.tsx:64
-#: src/shell/composer/composerPickerGroups.ts:42
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Level"
@@ -22723,6 +22721,12 @@ msgid "setting.coding.enabled.does"
 msgstr "Loads a model on demand so you can write programs with Home."
 
 #. js-lingui-explicit-id
+#: src/apps/chat/chatHeaderBar.tsx:219
+#: src/shell/composer/composerPick.ts:115
+msgid "Local"
+msgstr "Local"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1705
 msgid "setting.news.default_topics.adult.option_label.local"
 msgstr "Local"
@@ -22730,11 +22734,6 @@ msgstr "Local"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1731
 msgid "setting.news.default_topics.teen.option_label.local"
-msgstr "Local"
-
-#. js-lingui-explicit-id
-#: src/apps/chat/chatHeaderBar.tsx:219
-msgid "Local"
 msgstr "Local"
 
 #. js-lingui-explicit-id
@@ -24764,7 +24763,6 @@ msgid "Mode"
 msgstr "Mode"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:42
 #: src/shell/library/LibraryViewer.tsx:160
 #: src/shell/pages/EnginesPage.tsx:40
 msgid "Model"
@@ -24908,6 +24906,11 @@ msgstr "More low notes."
 #: src/lib/settingCopy.generated.ts:1121
 msgid "setting.ease.contrast.help"
 msgstr "More makes text stand out at 7 to 1. \"Preset\" follows your ease of use choice."
+
+#. js-lingui-explicit-id
+#: src/shell/composer/composerPickerGroups.ts:44
+msgid "More models"
+msgstr "More models"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:161
@@ -25599,7 +25602,7 @@ msgstr "Needs two calendars that can be checked"
 #: src/shell/pages/CompanionsPage.tsx:346
 #: src/shell/pages/CompanionsPage.tsx:349
 #: src/shell/pages/CompanionsPage.tsx:349
-#: src/shell/sidebar/sidebarRows.ts:160
+#: src/shell/sidebar/sidebarRows.ts:162
 #: src/shell/TitleSwitcher.tsx:43
 #: src/shell/workStateWords.ts:12
 #: src/shell/workStateWords.ts:13
@@ -25789,7 +25792,7 @@ msgstr "New Coding key"
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:416
 #: src/shell/AmbientCompanionPane.tsx:416
-#: src/shell/composer/composerPick.ts:207
+#: src/shell/composer/composerPick.ts:224
 msgid "New conversation"
 msgstr "New conversation"
 
@@ -27759,6 +27762,7 @@ msgstr "off"
 #: src/apps/settings/RobotBody.tsx:219
 #: src/apps/settings/SafetyChangesSection.tsx:13
 #: src/lib/settingCopy.ts:55
+#: src/shell/composer/composerPickerGroups.ts:38
 #: src/shell/pages/dashboard/ArrangeHome.tsx:106
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:17
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:43
@@ -28234,6 +28238,7 @@ msgstr "on"
 #: src/apps/settings/RobotBody.tsx:219
 #: src/apps/settings/SafetyChangesSection.tsx:13
 #: src/lib/settingCopy.ts:54
+#: src/shell/composer/composerPickerGroups.ts:38
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:43
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:50
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:67
@@ -28364,7 +28369,7 @@ msgid "On this device only"
 msgstr "On this device only"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:71
+#: src/shell/composer/composerPickerGroups.ts:61
 msgid "On this Home"
 msgstr "On this Home"
 
@@ -28736,11 +28741,6 @@ msgstr "Only you can read these. Accept what is right, fix what is not, or forge
 #: src/shell/pages/settings/RuntimeSkills.tsx:83
 msgid "Only you can use this skill."
 msgstr "Only you can use this skill."
-
-#. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:40
-msgid "Only your messages leave this Home"
-msgstr "Only your messages leave this Home"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:15
@@ -29311,7 +29311,6 @@ msgstr "Outside agent limit"
 #. js-lingui-explicit-id
 #: src/apps/settings/OutsideAgentsSection.tsx:44
 #: src/apps/settings/OutsideAgentsSection.tsx:45
-#: src/shell/composer/composerPickerGroups.ts:72
 msgid "Outside agents"
 msgstr "Outside agents"
 
@@ -29747,11 +29746,6 @@ msgstr "Performance"
 #: src/lib/settingCopy.generated.ts:3168
 msgid "area.Performance"
 msgstr "Performance"
-
-#. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:45
-msgid "Permissions"
-msgstr "Permissions"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:71
@@ -30311,7 +30305,7 @@ msgstr "pictures"
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:32
 #: src/shell/pages/settings/MediaCardViews.tsx:59
-#: src/shell/sidebar/sidebarRows.ts:156
+#: src/shell/sidebar/sidebarRows.ts:158
 msgid "Pictures"
 msgstr "Pictures"
 
@@ -30552,7 +30546,7 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 #: src/apps/code/SessionTabs.tsx:132
 #: src/apps/code/useCodingPanel.tsx:50
 #: src/apps/reminders/ErrandTaskPage.tsx:80
-#: src/shell/composer/composerPick.ts:65
+#: src/shell/composer/composerPick.ts:67
 msgid "Plan"
 msgstr "Plan"
 
@@ -30572,7 +30566,7 @@ msgid "Plan updated: {done} of {total} steps done."
 msgstr "Plan updated: {done} of {total} steps done."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:208
+#: src/shell/composer/composerPick.ts:225
 msgid "Plan, change nothing"
 msgstr "Plan, change nothing"
 
@@ -30587,7 +30581,7 @@ msgid "Plans only. Changes nothing."
 msgstr "Plans only. Changes nothing."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:65
+#: src/shell/composer/composerPick.ts:67
 msgid "Plans only. No edits."
 msgstr "Plans only. No edits."
 
@@ -31171,7 +31165,7 @@ msgid "Progress"
 msgstr "Progress"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:172
+#: src/shell/sidebar/sidebarRows.ts:174
 msgid "Project"
 msgstr "Project"
 
@@ -36006,7 +36000,7 @@ msgid "Send test"
 msgstr "Send test"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:220
+#: src/shell/composer/composerPick.ts:237
 msgid "Send this message to it"
 msgstr "Send this message to it"
 
@@ -36269,7 +36263,7 @@ msgid "Set for this person"
 msgstr "Set for this person"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:204
+#: src/shell/composer/composerPick.ts:221
 msgid "Set how much it asks"
 msgstr "Set how much it asks"
 
@@ -36312,11 +36306,6 @@ msgstr "Set the household default for selfpromo segments in podcast episodes."
 #: src/lib/settingCopy.generated.ts:2103
 msgid "setting.podcasts.skip.sponsor.default.help"
 msgstr "Set the household default for sponsor segments in podcast episodes."
-
-#. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:31
-msgid "Set up"
-msgstr "Set up"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:69
@@ -38186,7 +38175,7 @@ msgstr "songs"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:142
-#: src/shell/sidebar/sidebarRows.ts:157
+#: src/shell/sidebar/sidebarRows.ts:159
 msgid "Songs"
 msgstr "Songs"
 
@@ -39025,7 +39014,7 @@ msgid "setting.calendar.soon_alerts.label"
 msgstr "Starts soon alerts"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:173
+#: src/shell/sidebar/sidebarRows.ts:175
 msgid "State"
 msgstr "State"
 
@@ -39258,7 +39247,7 @@ msgid "Stop task"
 msgstr "Stop task"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/composerPick.ts:206
+#: src/shell/composer/composerPick.ts:223
 msgid "Stop the answer"
 msgstr "Stop the answer"
 
@@ -42914,6 +42903,8 @@ msgstr "Things made"
 #: src/apps/chat/chatThreadSlots.tsx:336
 #: src/apps/code/codeTranscript.ts:153
 #: src/apps/settings/RobotBody.tsx:21
+#: src/shell/composer/composerPick.ts:141
+#: src/shell/composer/composerPickerGroups.ts:39
 #: src/shell/pages/companionFlow/TryItChat.tsx:38
 #: src/shell/pages/settings/RuntimeSkillTry.tsx:41
 msgid "Thinking"
@@ -43443,7 +43434,7 @@ msgid "This session sat unused for a while, so its agent was stopped. Your files
 msgstr "This session sat unused for a while, so its agent was stopped. Your files are kept. Send your message again to start it."
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:61
+#: src/shell/composer/ComposerPicker.tsx:62
 msgid "This session stays with {name}"
 msgstr "This session stays with {name}"
 
@@ -45772,7 +45763,7 @@ msgstr "videos"
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:33
 #: src/shell/pages/settings/MediaCardViews.tsx:66
-#: src/shell/sidebar/sidebarRows.ts:157
+#: src/shell/sidebar/sidebarRows.ts:159
 msgid "Videos"
 msgstr "Videos"
 
@@ -45948,7 +45939,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/settings/settingsViews.tsx:248
 #: src/shell/pages/status/StatusComponents.tsx:30
-#: src/shell/sidebar/sidebarRows.ts:157
+#: src/shell/sidebar/sidebarRows.ts:159
 msgid "Voice"
 msgstr "Voice"
 
@@ -46522,11 +46513,6 @@ msgstr "weekly"
 #: src/shell/pages/status/StatusBoard.tsx:111
 msgid "Weekly"
 msgstr "Weekly"
-
-#. js-lingui-explicit-id
-#: src/shell/composer/composerPickerGroups.ts:23
-msgid "Weekly limit"
-msgstr "Weekly limit"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/taskPresets.ts:15
@@ -47409,13 +47395,13 @@ msgid "Who"
 msgstr "Who"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:58
+#: src/shell/composer/ComposerPicker.tsx:59
 #: src/shell/composer/PhoneMetaRow.tsx:23
 msgid "Who answers"
 msgstr "Who answers"
 
 #. js-lingui-explicit-id
-#: src/shell/composer/ComposerPicker.tsx:56
+#: src/shell/composer/ComposerPicker.tsx:57
 msgid "Who answers: {name}"
 msgstr "Who answers: {name}"
 
@@ -47771,7 +47757,7 @@ msgstr "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, 
 #: src/shell/pages/status/StatusApps.tsx:51
 #: src/shell/pages/status/StatusComponents.tsx:159
 #: src/shell/pages/StatusPage.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:160
+#: src/shell/sidebar/sidebarRows.ts:162
 #: src/shell/statusApps.ts:6
 #: src/shell/workStateWords.ts:9
 msgid "Working"
