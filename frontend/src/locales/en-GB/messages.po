@@ -6661,11 +6661,6 @@ msgid "Calls {service} on {entityId}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2351
-msgid "setting.robot.liveliness.option_label.calm"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:31
 #: src/shell/pages/companionFlow/SpeechFlavorPicker.tsx:19
 msgid "Calm"
@@ -6679,6 +6674,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2321
 msgid "setting.robot.idle.level.option_label.calm"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2351
+msgid "setting.robot.liveliness.option_label.calm"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22207,11 +22207,6 @@ msgid "Liveliness {value}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2352
-msgid "setting.robot.liveliness.option_label.lively"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:702
 msgid "setting.companion.speech_rate.buddy.option_label.lively"
 msgstr ""
@@ -22259,6 +22254,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2322
 msgid "setting.robot.idle.level.option_label.lively"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2352
+msgid "setting.robot.liveliness.option_label.lively"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -39245,13 +39245,13 @@ msgid "Steps to make this song"
 msgstr "Steps to make this song"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2350
-msgid "setting.robot.liveliness.option_label.still"
+#: src/lib/settingCopy.generated.ts:2320
+msgid "setting.robot.idle.level.option_label.still"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2320
-msgid "setting.robot.idle.level.option_label.still"
+#: src/lib/settingCopy.generated.ts:2350
+msgid "setting.robot.liveliness.option_label.still"
 msgstr ""
 
 #. js-lingui-explicit-id
