@@ -15699,7 +15699,8 @@
                             "enum": [
                               "camera",
                               "rule",
-                              "object"
+                              "object",
+                              "area"
                             ]
                           }
                         },
@@ -15737,6 +15738,42 @@
                         "pattern": "^[a-z0-9_]{1,40}$",
                         "default": "narration",
                         "description": "The fixed template id. `narration` uses the result's template line."
+                      },
+                      "areas": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "description": "Area ids. A rule covers every camera in these areas as well as `cameras`."
+                      },
+                      "trigger": {
+                        "type": "string",
+                        "enum": [
+                          "entered",
+                          "present"
+                        ],
+                        "description": "entered: once when a moving object first enters. present: once while something is there."
+                      },
+                      "owner": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9-]+$",
+                        "description": "The adult who made this rule for themselves. Absent for a household rule an admin made."
+                      },
+                      "rearm_seconds": {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 3600,
+                        "default": 600,
+                        "description": "How long the area must be empty before the rule can alert again."
+                      },
+                      "speak_on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "description": "Device ids of the bots that say this alert once."
                       }
                     },
                     "required": [
@@ -15752,7 +15789,7 @@
                       "channels"
                     ],
                     "additionalProperties": false,
-                    "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                    "description": "One camera alert rule, made by an admin or by an adult for themselves (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
                   }
                 }
               }
@@ -15927,7 +15964,8 @@
                         "enum": [
                           "camera",
                           "rule",
-                          "object"
+                          "object",
+                          "area"
                         ]
                       }
                     },
@@ -15965,6 +16003,42 @@
                     "pattern": "^[a-z0-9_]{1,40}$",
                     "default": "narration",
                     "description": "The fixed template id. `narration` uses the result's template line."
+                  },
+                  "areas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "description": "Area ids. A rule covers every camera in these areas as well as `cameras`."
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "enum": [
+                      "entered",
+                      "present"
+                    ],
+                    "description": "entered: once when a moving object first enters. present: once while something is there."
+                  },
+                  "owner": {
+                    "type": "string",
+                    "pattern": "^person-[a-z0-9-]+$",
+                    "description": "The adult who made this rule for themselves. Absent for a household rule an admin made."
+                  },
+                  "rearm_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 3600,
+                    "default": 600,
+                    "description": "How long the area must be empty before the rule can alert again."
+                  },
+                  "speak_on": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "description": "Device ids of the bots that say this alert once."
                   }
                 },
                 "required": [
@@ -15980,7 +16054,7 @@
                   "channels"
                 ],
                 "additionalProperties": false,
-                "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                "description": "One camera alert rule, made by an admin or by an adult for themselves (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
               }
             }
           }
@@ -16129,7 +16203,8 @@
                           "enum": [
                             "camera",
                             "rule",
-                            "object"
+                            "object",
+                            "area"
                           ]
                         }
                       },
@@ -16167,6 +16242,42 @@
                       "pattern": "^[a-z0-9_]{1,40}$",
                       "default": "narration",
                       "description": "The fixed template id. `narration` uses the result's template line."
+                    },
+                    "areas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "description": "Area ids. A rule covers every camera in these areas as well as `cameras`."
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "enum": [
+                        "entered",
+                        "present"
+                      ],
+                      "description": "entered: once when a moving object first enters. present: once while something is there."
+                    },
+                    "owner": {
+                      "type": "string",
+                      "pattern": "^person-[a-z0-9-]+$",
+                      "description": "The adult who made this rule for themselves. Absent for a household rule an admin made."
+                    },
+                    "rearm_seconds": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "maximum": 3600,
+                      "default": 600,
+                      "description": "How long the area must be empty before the rule can alert again."
+                    },
+                    "speak_on": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "description": "Device ids of the bots that say this alert once."
                     }
                   },
                   "required": [
@@ -16182,7 +16293,7 @@
                     "channels"
                   ],
                   "additionalProperties": false,
-                  "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                  "description": "One camera alert rule, made by an admin or by an adult for themselves (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
                 }
               }
             }
@@ -16379,7 +16490,8 @@
                         "enum": [
                           "camera",
                           "rule",
-                          "object"
+                          "object",
+                          "area"
                         ]
                       }
                     },
@@ -16417,6 +16529,42 @@
                     "pattern": "^[a-z0-9_]{1,40}$",
                     "default": "narration",
                     "description": "The fixed template id. `narration` uses the result's template line."
+                  },
+                  "areas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "description": "Area ids. A rule covers every camera in these areas as well as `cameras`."
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "enum": [
+                      "entered",
+                      "present"
+                    ],
+                    "description": "entered: once when a moving object first enters. present: once while something is there."
+                  },
+                  "owner": {
+                    "type": "string",
+                    "pattern": "^person-[a-z0-9-]+$",
+                    "description": "The adult who made this rule for themselves. Absent for a household rule an admin made."
+                  },
+                  "rearm_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 3600,
+                    "default": 600,
+                    "description": "How long the area must be empty before the rule can alert again."
+                  },
+                  "speak_on": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "description": "Device ids of the bots that say this alert once."
                   }
                 },
                 "required": [
@@ -16432,7 +16580,7 @@
                   "channels"
                 ],
                 "additionalProperties": false,
-                "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                "description": "One camera alert rule, made by an admin or by an adult for themselves (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
               }
             }
           }
@@ -16581,7 +16729,8 @@
                           "enum": [
                             "camera",
                             "rule",
-                            "object"
+                            "object",
+                            "area"
                           ]
                         }
                       },
@@ -16619,6 +16768,42 @@
                       "pattern": "^[a-z0-9_]{1,40}$",
                       "default": "narration",
                       "description": "The fixed template id. `narration` uses the result's template line."
+                    },
+                    "areas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "description": "Area ids. A rule covers every camera in these areas as well as `cameras`."
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "enum": [
+                        "entered",
+                        "present"
+                      ],
+                      "description": "entered: once when a moving object first enters. present: once while something is there."
+                    },
+                    "owner": {
+                      "type": "string",
+                      "pattern": "^person-[a-z0-9-]+$",
+                      "description": "The adult who made this rule for themselves. Absent for a household rule an admin made."
+                    },
+                    "rearm_seconds": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "maximum": 3600,
+                      "default": 600,
+                      "description": "How long the area must be empty before the rule can alert again."
+                    },
+                    "speak_on": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "description": "Device ids of the bots that say this alert once."
                     }
                   },
                   "required": [
@@ -16634,7 +16819,7 @@
                     "channels"
                   ],
                   "additionalProperties": false,
-                  "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                  "description": "One camera alert rule, made by an admin or by an adult for themselves (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
                 }
               }
             }
@@ -16885,7 +17070,8 @@
                             "enum": [
                               "camera",
                               "rule",
-                              "object"
+                              "object",
+                              "area"
                             ]
                           }
                         },
@@ -16923,6 +17109,42 @@
                         "pattern": "^[a-z0-9_]{1,40}$",
                         "default": "narration",
                         "description": "The fixed template id. `narration` uses the result's template line."
+                      },
+                      "areas": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "description": "Area ids. A rule covers every camera in these areas as well as `cameras`."
+                      },
+                      "trigger": {
+                        "type": "string",
+                        "enum": [
+                          "entered",
+                          "present"
+                        ],
+                        "description": "entered: once when a moving object first enters. present: once while something is there."
+                      },
+                      "owner": {
+                        "type": "string",
+                        "pattern": "^person-[a-z0-9-]+$",
+                        "description": "The adult who made this rule for themselves. Absent for a household rule an admin made."
+                      },
+                      "rearm_seconds": {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 3600,
+                        "default": 600,
+                        "description": "How long the area must be empty before the rule can alert again."
+                      },
+                      "speak_on": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "description": "Device ids of the bots that say this alert once."
                       }
                     },
                     "required": [
@@ -16938,7 +17160,7 @@
                       "channels"
                     ],
                     "additionalProperties": false,
-                    "description": "One admin-made camera alert rule (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
+                    "description": "One camera alert rule, made by an admin or by an adult for themselves (rules I15, I19). The alert engine evaluates a RecognitionResult against it and sends or holds. Off until an admin turns it on; recipients are adults an admin names; the wording is a fixed template id, never model text."
                   }
                 },
                 "required": [
