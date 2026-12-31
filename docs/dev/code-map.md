@@ -215,7 +215,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
-| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab, PlanTab |
+| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab |
 | `frontend/src/apps/code/SessionView.tsx` | leadingMessages, stageStart, SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
 | `frontend/src/apps/code/UnattendedTab.tsx` | UnattendedTab |
@@ -247,6 +247,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/people/NewPersonForm.tsx` | NewPersonForm |
 | `frontend/src/apps/people/ProfileForm.tsx` | ProfileForm |
 | `frontend/src/apps/people/VoiceEnrollmentBody.tsx` | VoiceEnrollmentBody |
+| `frontend/src/apps/progress/ProgressTab.tsx` | ProgressTab |
 | `frontend/src/apps/projects/AddProjectForm.tsx` | AddProjectForm |
 | `frontend/src/apps/projects/ProjectDetailPage.tsx` | ProjectDetailPage |
 | `frontend/src/apps/projects/ProjectsPage.tsx` | ProjectEntry, ProjectsPage |
