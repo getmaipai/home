@@ -83,6 +83,7 @@ describe("main watcher", () => {
     const bad = commit(f, "break tests", { RED: "red\n" });
     expect(run(f, "watcher.sh", ["run-once"], { ...f.env, MAIPAI_WATCH_TIER: "quick", MAIPAI_WATCH_FIXER_CMD: "true" }).status).toBe(0);
     expect(readFileSync(join(f.data, "quick", bad), "utf8").trim()).toBe("red");
+    expect(readFileSync(join(f.data, "last-verdict"), "utf8").trim()).toBe(bad);
   }, 90_000);
 
   test("records failing files from multiple leg sections", () => {

@@ -49,7 +49,7 @@ take_lock() {
 
 # Files the fixer may never change. Safety, child, auth and credential files stay a report; so do the gates, the pipeline and every
 # allowlist, baseline or test configuration (growing one hides a failure).
-protected_re='^docs/design/RULES\.md$|(^|/)\.claude/|^scripts/(check|wt|land|lander|watcher|ship|rush-ship|red-fixer|verify)\.sh$|^scripts/(gate|hooks)/|[Ss]afety|[Cc]hild|[Tt]een|[Cc]onsent|[Aa]uth|[Cc]redential|[Ss]ecret|[Aa]dult[Ll]ock|[Aa]ge[Bb]and|contentPolicy|toolGates|[Ss]ession\.ts$|totp|passkey|apiKeys|quickConnect|setupLocalOnly|routes/(setup|grants)'
+protected_re='^docs/design/RULES\.md$|(^|/)\.claude/|^scripts/(check|wt|land|lander|watcher|ship|rush-ship|red-fixer|verify|test-changed)\.sh$|^scripts/(quick-verdict\.ts|test-changed\.map)$|^scripts/(gate|hooks)/|[Ss]afety|[Cc]hild|[Tt]een|[Cc]onsent|[Aa]uth|[Cc]redential|[Ss]ecret|[Aa]dult[Ll]ock|[Aa]ge[Bb]and|contentPolicy|toolGates|[Ss]ession\.ts$|totp|passkey|apiKeys|quickConnect|setupLocalOnly|routes/(setup|grants)'
 hides_re='allow|baseline|known-red|verify-known|flakes|ratchet|bunfig|tsconfig|eslint|test-changed\.map|\.snap$'
 pins_re='(^|/)(package\.json|bun\.lock|bun\.lockb|deno\.lock)$|db/migrations/|(^|/)pins?(\.|/)'
 is_test() { [[ "$1" =~ \.(test|spec)\.[a-z]+$ || "$1" =~ (^|/)(tests|__tests__)/ ]]; }

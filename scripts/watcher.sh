@@ -316,10 +316,10 @@ watch_tier() {
   [[ -z "${MAIPAI_WATCH_SUITE_CMD:-}" && -f "$checkout/scripts/quick-verdict.ts" ]] && echo quick || echo full
 }
 quick_mark() { mkdir -p "$data/quick"; atomic_value "$data/quick/$1" "$2"; }
-# The base of the range is the last head that got a verdict; its red files are run again, so an unrelated landing cannot turn a red main green.
+# The base of the range is the last head whose tests ran (last-verdict, not last-run: a stalled or boot-check-red head ran none); its red files are run again, so an unrelated landing cannot turn a red main green.
 run_quick_suite() {
   local output="$1" base also=""
-  base="$(cat "$data/last-run" 2>/dev/null || true)"
+  base="$(cat "$data/last-verdict" 2>/dev/null || true)"
   [[ -n "$base" ]] && git -C "$checkout" merge-base --is-ancestor "$base" HEAD 2>/dev/null || base=""
   also="$(python3 - "$data/runs.jsonl" <<'PY'
 import json, sys
@@ -333,7 +333,8 @@ except OSError: pass
 if last.get("result") == "red": print(" ".join(f for f in last.get("failing", []) if "/" in f))
 PY
 )"
-  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'alarm shift; exec @ARGV' "${MAIPAI_QUICK_MAX_SECONDS:-1500}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
+  # The hard cap stops the whole process group, so no test child outlives it; exit 142 says the cap was hit.
+  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'my $max = shift; my $pid = fork // die; if (!$pid) { setpgrp(0, 0); exec @ARGV; die } $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid $pid, 0; exit 142 }; $SIG{TERM} = $SIG{INT} = sub { kill "KILL", -$pid; exit 143 }; alarm $max; waitpid $pid, 0; exit($? >> 8 || ($? & 127 ? 128 + ($? & 127) : 0))' "${MAIPAI_QUICK_MAX_SECONDS:-1500}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
 }
 
 run_suite() {
@@ -918,6 +919,7 @@ run_once_body() {
   fi
   if (( rc == 0 )); then
     if [[ "$tier" == quick ]]; then quick_mark "$head" green; else mark_green "$head"; t2_discharge "$head" green >/dev/null; fi
+    atomic_value "$data/last-verdict" "$head"
     atomic_value "$data/last-green" "$head"
     atomic_value "$data/last-run" "$head"
     append_run "$head" green "$seconds" "" ""
@@ -943,6 +945,7 @@ run_once_body() {
   done
   if [[ -n "$files" && "$all_pass" -eq 1 ]]; then
     if [[ "$tier" == quick ]]; then quick_mark "$head" green; else mark_green "$head"; t2_discharge "$head" flaky >/dev/null; fi
+    atomic_value "$data/last-verdict" "$head"
     atomic_value "$data/last-green" "$head"
     atomic_value "$data/last-run" "$head"
     append_run "$head" flaky "$seconds" "$files" ""
@@ -954,6 +957,7 @@ run_once_body() {
     return 0
   fi
   [[ "$tier" != quick ]] || quick_mark "$head" red
+  [[ -z "$red_files" ]] || atomic_value "$data/last-verdict" "$head"   # no named file: the range is tested again with the next head
   bisect_started="$(date +%s)"
   culprit="$(find_culprit "$head" "$last_green" "$red_files")"
   bisect_budget="${MAIPAI_WATCH_BISECT_MAX_SECONDS:-600}"
