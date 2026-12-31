@@ -1,3 +1,4 @@
+import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -343,7 +344,8 @@ async function render(deviceId: string): Promise<RobotClipBundle | null> {
 export function renderClipBundle(deviceId: string): Promise<RobotClipBundle | null> {
   const existing = renderFlights.get(deviceId);
   if (existing) return existing;
-  const flight = render(deviceId).finally(() => renderFlights.delete(deviceId));
+  // Tracked: several callers fire and forget, and an untracked render spoke into a later test file's engine.
+  const flight = trackBackgroundWork(render(deviceId).finally(() => renderFlights.delete(deviceId)));
   renderFlights.set(deviceId, flight);
   return flight;
 }
@@ -364,10 +366,10 @@ export function ensureBoardClips(deviceId: string, now = Date.now()): void {
   if (last !== undefined && now - last < BOARD_CHECK_GAP_MS) return;
   boardCheckAt.set(deviceId, now);
   // The handling pool is written fresh once a day, so a check-in may find new lines before it renders.
-  void refreshHandlingPool(deviceId, { now }).then((changed) => {
+  void trackBackgroundWork(refreshHandlingPool(deviceId, { now }).then((changed) => {
     if (changed || !bundleCarriesBoardSet(deviceId)) return renderClipBundle(deviceId);
     return null;
-  }).catch(() => { console.error("[robot-clips] check-in render failed; check Repairs to retry the bundle"); });
+  }).catch(() => { console.error("[robot-clips] check-in render failed; check Repairs to retry the bundle"); }));
 }
 export function clipRenderRunning(deviceId: string): boolean { return renderFlights.has(deviceId); }
 export function __resetBoardClipChecksForTests(): void { boardCheckAt.clear(); }
