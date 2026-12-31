@@ -34,7 +34,9 @@ describe("Claude Code row 11: per-person sign-in", () => {
     const r = (await startConnect(sage.id, "claude_code")) as unknown as { state: string; url: string | null; code: string | null; command: string | null; message: string | null };
     expect(spawned).toBe(0);
     expect(r).toMatchObject({ state: "terminal_required", url: null, code: null });
-    expect(r.command).toContain(personAgentEnv(sage.id).CLAUDE_CONFIG_DIR!); expect(r.command).toMatch(/claude auth login$/);
+    // Both of the person's folders, the same two the launch sets, so the sign-in lands where Home's own check and the program's later runs look.
+    const env = personAgentEnv(sage.id);
+    expect(r.command).toBe(`HOME='${env.HOME}' CLAUDE_CONFIG_DIR='${env.CLAUDE_CONFIG_DIR}' claude auth login`);
     expect(r.command).not.toContain(willow.id);
     expect(r.message).toMatch(/terminal.*then tap Check/i);
     expect(JSON.stringify(r)).not.toContain("https://");

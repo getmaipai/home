@@ -53,10 +53,13 @@ import { setPick } from "@/shell/composer/composerPick";
 import { choiceForSession } from "@/shell/composer/sessionPick";
 import { CodeHelpersRender } from "@/apps/chat/chatCodeCards";
 import { THREAD_ROW_BUDGET, windowThreadMessages } from "./threadWindow";
+import { ChecksFact } from "./ChecksFact";
 import { ActivityFact, StatusLevelDot, agentStoppedNode, CodeAuthorMark, CodeToolGroup, CompanionFooter, CompanionPicture, AttachedTurn, fileDiffNode, runningNode, workerWords, codeStepRow, CodeWelcome } from "./codeThreadParts";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { CodeComposerContexts } from "./codeShared";
+import { Badge } from "@maipai/ui/src/ui/badge";
+import { CodeRewindItems, RewindHost, RewindMarker, markRewound, useIsRewound, pushRewindRow } from "./CodeRewind";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
 const ShieldIcon = getIcon("shield-check");
@@ -145,7 +148,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
   });
   messages.forEach((m, mi) => {
     // Decision 26: the system's own notice is where a plain chat turned into code, drawn as the "Project attached" line.
-    if (m.role === "system") { if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
+    if (m.role === "system") { if (pushRewindRow(out, m, messages)) return; if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
     if (m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
     if (m.role === "user") { const attachments = storedAttachments(m.id, m.parts); out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") }], ...(attachments.length ? { attachments } : {}) }); return; }
@@ -186,7 +189,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
   });
   // Decision 26: the sessions this one started, as cards at the end of its thread.
   if (helpersOf) out.push({ id: `helpers-${helpersOf}`, role: "assistant", createdAt: new Date(), content: [{ type: "tool-call", toolCallId: `helpers-${helpersOf}`, toolName: "helpers", args: { session_id: helpersOf }, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } });
-  return out;
+  return markRewound(out, messages);
 }
 
 /** M5-PHONEQ: a question that waits sits in the kit's capped queue above the box; it scrolls itself into view and keeps a little room under its last answer so the answer clears the composer. */
@@ -318,17 +321,37 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const card = <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={done} />;
       return done ? card : <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div>;
     }
+    case "rewind": return <RewindMarker sessionId={s.session.id} markerId={String(args.markerId)} undoOf={typeof args.undoOf === "string" ? args.undoOf : null} canUndo={args.canUndo === true} />;
     case "notice": return <p className="text-supporting text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }
 };
 
 const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => { const s = useState_(); return <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, s)}</>; };
-const AuthorMarkSlot = () => { const s = useState_(); return <CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} {...(s.session.agent_kind ? { agentKind: s.session.agent_kind } : {})} />; };
+const AuthorMarkSlot = () => { const s = useState_(); const rewound = useIsRewound(); return <>{rewound ? <Badge variant="outline">{i18n._({ id: "Rewound", message: "Rewound" })}</Badge> : null}<CodeAuthorMark companionName={s.speaker?.name ?? i18n._({ id: "Companion", message: "Companion" })} agentName={workerWords(s.session.agent_kind) ?? i18n._({ id: "Local coder", message: "Local coder" })} {...(s.session.agent_kind ? { agentKind: s.session.agent_kind } : {})} /></>; };
+const RewindItemsSlot = () => { const s = useState_(); return <CodeRewindItems sessionId={s.session.id} />; };
 const Welcome = () => {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
   const [pick] = useState(() => Math.random());
   return <CodeWelcome name={me.data?.display_name} hour={new Date().getHours()} pick={pick} />;
+};
+
+/** What the agent is doing right now: the newest tool call with no result yet. Both the queue and the newest reply's footer read it, so the line never drifts. */
+const useRunningAction = (): string => useAuiState((state) => {
+  let summary = "";
+  for (const part of state.thread.messages.at(-1)?.content ?? []) if (part.type === "tool-call" && part.result === undefined) summary = String((part.args as { summary?: unknown }).summary ?? "");
+  return summary;
+});
+/** R6: the AssistantMessageFooterExtra slot. Under a companion's text answer its one control; on the newest message of the thread it also carries the live line, so the stage sits under the latest reply instead of across an empty gap above the composer. */
+const MessageFooter = () => {
+  const s = useState_();
+  const waiting = useContext(WaitingContext);
+  const action = useRunningAction();
+  const last = useAuiState((state) => state.message.index === state.thread.messages.length - 1);
+  return <>
+    <CompanionFooter />
+    {last && s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
+  </>;
 };
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
@@ -336,22 +359,23 @@ const Queue = () => {
   const s = useState_();
   const draft = useComposerDraftRestore();
   const waiting = useContext(WaitingContext);
+  // A phone has room for one waiting card above the composer (the kit caps the area): the oldest shows whole, the rest are counted.
+  const phone = useIsPhoneLayout();
+  const shownWaiting = phone ? waiting.slice(0, 1) : waiting;
   const jumpBand = useJumpBand();
   const aui = useAui();
-  // What the agent is doing right now: the newest tool call with no result yet.
-  const action = useAuiState((state) => {
-    let summary = "";
-    for (const part of state.thread.messages.at(-1)?.content ?? []) if (part.type === "tool-call" && part.result === undefined) summary = String((part.args as { summary?: unknown }).summary ?? "");
-    return summary;
-  });
+  const action = useRunningAction();
+  // R6: once the agent has answered, the live line belongs to that reply; here it only stands in before the first one.
+  const lastIsReply = useAuiState((state) => state.thread.messages.at(-1)?.role === "assistant");
   return <>
     {jumpBand}
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
     {s.attachNotice ? <p role="alert" data-slot="attachment-chip-error" className="text-center text-body text-muted-foreground">{s.attachNotice}</p> : null}
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
-    {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
-    {s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
+    {shownWaiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
+    {waiting.length > shownWaiting.length ? <p data-slot="waiting-more" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: waiting.length - shownWaiting.length } })}</p> : null}
+    {s.stage && waiting.length === 0 && !lastIsReply ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <QueuedChips queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} onEdit={(item) => { s.onCancelQueued(item.id); aui.composer().setText(item.text); }} /> : null}
     {s.failure ? agentStoppedNode(s.failure, s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : s.retryAllowed === false ? undefined : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }) : null}
@@ -385,7 +409,7 @@ const WhereStart = () => {
 };
 // CODE-UI-04: the model's name as the Stack words it, then how full the context is.
 const ModelLead = () => { const s = useState_(); return <ModelWords name={s.context?.model_name} />; };
-const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ActivityFact text={s.activity} /><ContextRing context={s.context} /></span>; };
+const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ActivityFact text={s.activity} /><ChecksFact session={s.session} /><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
 // CODE-UI-04: the @ file list lives inside the composer (its own trigger root around the kit's field), so it opens just above the box
@@ -424,7 +448,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, AssistantMessageFooterExtra: CompanionFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
@@ -628,6 +652,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body" ref={bodyRef}>
         <OutHoldContext.Provider value={outHold}><Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), sendHeld: Boolean(outHold), ComposerHoldLine: OutHoldLine, ...(!phone && state.context ? { composerContext: { used: state.context.used_tokens, window: state.context.window_tokens } } : {}), composerModes: embedded ? (phone ? phoneComposerModes(composerModes, session.mode) : pickerComposerModes(composerModes)) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} /></OutHoldContext.Provider>
         </div>
+        <RewindHost sessionId={sessionId} />
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>
     </WaitingContext.Provider></StateContext.Provider>

@@ -74,9 +74,9 @@ describe("QueuedChips", () => {
       phone();
       const onSendNow = mock((_id: string) => {});
       const v = render(<QueuedChips queued={items(2)} onCancel={() => {}} onSendNow={onSendNow} onEdit={() => {}} />);
-      fireEvent.pointerDown(v.getByRole("button", { name: /More for "message 2"/ }), { button: 0, ctrlKey: false });
+      fireEvent.pointerDown(v.getByRole("button", { name: /More for "message 1"/ }), { button: 0, ctrlKey: false });
       fireEvent.click(await v.findByRole("menuitem", { name: /send now/i }));
-      expect(onSendNow).toHaveBeenCalledWith("q2");
+      expect(onSendNow).toHaveBeenCalledWith("q1");
     });
     test("the menu takes that message back (cancel)", async () => {
       phone();
@@ -94,5 +94,15 @@ describe("QueuedChips at a narrow column", () => {
   test("the chips clip sideways, so no hit area can widen the composer queue", () => {
     const v = render(<QueuedChips queued={items(1)} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
     expect(v.container.querySelector('[data-slot="queued-chips"]')!.className).toContain("overflow-x-clip");
+  });
+});
+
+describe("QueuedChips on a phone leaves room for the waiting card (Q1)", () => {
+  test("shows one chip and counts the rest, so an approval card above stays reachable", () => {
+    window.matchMedia = media(true);
+    const v = render(<QueuedChips queued={items(4)} onCancel={() => {}} onSendNow={() => {}} onEdit={() => {}} />);
+    expect(v.container.querySelectorAll("li").length).toBe(1);
+    expect(v.getByText("message 1")).toBeTruthy();
+    expect(v.getByText("+3 more")).toBeTruthy();
   });
 });

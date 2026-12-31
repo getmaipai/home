@@ -24,6 +24,7 @@ import {
 import { workspaceConversationForSession } from "@/lib/codeWorkspaceConversations";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { contextMeterOf, outsideNoticeFor } from "@/lib/codingOutside";
+import { LocalUsageSchema, localUsageOf } from "@/lib/codingLocalUsage";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
 import { addMediaToProject, sendToAgent } from "@/lib/codingRouting";
@@ -48,7 +49,12 @@ import { isDemoSession, sessionChanges, sessionFile, sessionTree, workspaceBranc
 import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { sessionHandoff } from "@/lib/codingHandoff";
+import { forkFromMessage, previewRewind, rewindToMessage, undoRewind } from "@/lib/codingRewind";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
+import { exportCodingSession } from "@/lib/codingTranscriptExport";
+import { autoFixPersonSpoke, autoFixState, disableAutoFix, enableAutoFix } from "@/lib/codingChecksAutoFix"; // CODE-PR-07: "Fix by itself", the person's own tap
+import { readReviewComments } from "@/lib/codingReviewComments"; // CODE-PR-08
+import { checkAgain, dismissChecksCard, fixFailedChecks, noteBranchPushed } from "@/lib/codingChecksWatch"; // CODE-PR-05: a push starts the checks watch
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -89,7 +95,7 @@ async function view(person: PersonRow, id: string) {
   const computer = computerOfEnvironment(session.environment_id);
   const runsOn = computer ? { computer: computer.name, branch: null } : { computer: "Home", branch: await workspaceBranch(person.id, id) };
   const row = getSessionRow(person.id, id)!;
-  return { work_status: workStatus(person, { kind: "coding", id }), outside_notice: outsideNoticeFor(row.worker), context_meter: contextMeterOf(id), runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn), reason: turnWaitInfo(person, turn)?.kind ?? null } : null, requests: pendingRequestsFor(person.id, id), children: childrenOf(person, id), helpers: listHelperSummaries(person, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
+  return { work_status: workStatus(person, { kind: "coding", id }), outside_notice: outsideNoticeFor(row.worker), context_meter: contextMeterOf(id), local_usage: await localUsageOf(person.id, id), runs_on: runsOn, session: { ...session, ledger: row.ledger, not_verified: notVerified(row.ledger), unattended_cycles: row.unattendedCycles ?? [] }, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn), reason: turnWaitInfo(person, turn)?.kind ?? null } : null, requests: pendingRequestsFor(person.id, id), children: childrenOf(person, id), helpers: listHelperSummaries(person, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || guardianTerminalOn(person.id)), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id), network: sessionNetworkReading(computer ? [] : allowedHostsForPerson(person), computer ? null : sandboxNetworkReply(id)) };
 }
 const ViewSchema = z.object({
   /** PREP-31: the same object GET /api/work-status returns for this session; null when the person may not read it. */
@@ -98,6 +104,8 @@ const ViewSchema = z.object({
   outside_notice: z.string().nullable(),
   /** The adapter's last context-window reading ({used, size} in tokens); null when it reported none. */
   context_meter: z.object({ used: z.number(), size: z.number() }).nullable(),
+  /** R6: the local coder's turns, working seconds, tokens and context; null for any other worker. It never has a cost, price, quota or percent field. */
+  local_usage: LocalUsageSchema.nullable(),
   session: CodingSessionListed.extend({ ledger: z.object({ entries: z.array(z.object({ n: z.number(), verb: z.enum(["measure", "fix", "verify", "note"]), text: z.string(), evidence: z.string().optional(), fixes: z.array(z.number()).optional() })) }), not_verified: z.array(z.object({ n: z.number(), text: z.string(), reason: z.string() })),
     /** The unattended run's recent test cycles, oldest first (empty for any other mode). */
     unattended_cycles: z.array(z.object({ passed: z.boolean(), reason: z.string().optional() })) }),
@@ -352,6 +360,7 @@ const messageR = createRoute({
 codingSessionsRoutes.openapi(messageR, async (c) => {
   try {
     const person = c.get("person"); const id = c.req.valid("param").id; const body = c.req.valid("json");
+    autoFixPersonSpoke(person, id); // CODE-PR-07: the person's own message turns Fix by itself off
     const names = body.attachments?.length && typeof body.attachments[0] === "string" ? (body.attachments as string[]) : null;
     if (names) return c.json(sendMessage(person, id, await withLocalAttachments(person, id, body.text, names)), 202);
     const attachments = body.attachments?.length ? prepareAttachments(person, id, body.attachments as Parameters<typeof prepareAttachments>[2]) : undefined;
@@ -455,6 +464,18 @@ const changesR = createRoute({
 });
 codingSessionsRoutes.openapi(changesR, async (c) => {
   try { return c.json(await sessionChanges(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+// P3-FO-16: the session as a Markdown file the owner saves. Plain route like the chat export (a file, not JSON); owner only, redacted, never cached.
+codingSessionsRoutes.get("/:id/export", requireAuth, (c) => {
+  const id = c.req.param("id");
+  if (!sessionIdParam.shape.id.safeParse(id).success) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  const result = exportCodingSession(c.get("person"), id);
+  if (!result.ok) return c.json({ error: result.error }, result.status);
+  c.header("Content-Type", result.contentType);
+  c.header("Content-Disposition", `attachment; filename="${result.filename}"`);
+  c.header("Cache-Control", "private, no-store");
+  return c.body(result.body);
 });
 
 const handoffR = createRoute({
@@ -656,7 +677,7 @@ const pushR = createRoute({
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Pushed." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(pushR, async (c) => {
-  try { await pushCodingSession(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { await pushCodingSession(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm); noteBranchPushed(c.get("person"), { sessionId: c.req.valid("param").id }); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const undoPreviewR = createRoute({
@@ -675,6 +696,41 @@ const undoR = createRoute({
 });
 codingSessionsRoutes.openapi(undoR, async (c) => {
   try { await undoToCheckpoint(c.get("person"), c.req.valid("param").id, c.req.valid("json").checkpoint_id); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+/** CODE-REWIND-01 (docs/design/code-rewind-fork-2026-12-26.md): rewind to one of the person's own messages, undo that, and fork a new chat from it. Each is the person's tap and needs `confirm: true`. */
+const rewindBody = z.object({ message_id: z.string().min(1).max(80), confirm: z.literal(true) }).strict();
+const rewindR = createRoute({
+  method: "post", path: "/{id}/rewind", tags: ["Code"], summary: "Put the files back as they were before one of your messages; the thread keeps every turn", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: rewindBody } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ marker_id: z.string(), prefill: z.string(), safety_checkpoint_id: z.string().nullable() }) } }, description: "Rewound. `prefill` is the message's words, for the composer." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(rewindR, async (c) => {
+  try { const b = c.req.valid("json"); return c.json(await rewindToMessage(c.get("person"), c.req.valid("param").id, b.message_id, { confirm: b.confirm }), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const previewRewindR = createRoute({
+  method: "post", path: "/{id}/rewind/preview", tags: ["Code"], summary: "The files a rewind to one of your messages would change; nothing is touched", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ message_id: z.string().min(1).max(80) }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ files: z.array(z.string()), count: z.number(), thread_only: z.boolean() }) } }, description: "The file list (at most 200 names) and the count; `thread_only` means no file would change." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(previewRewindR, async (c) => {
+  try { return c.json(await previewRewind(c.get("person"), c.req.valid("param").id, c.req.valid("json").message_id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const undoRewindR = createRoute({
+  method: "post", path: "/{id}/rewind/undo", tags: ["Code"], summary: "Undo a rewind: the files and the whole thread come back", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ marker_id: z.string().min(1).max(80), confirm: z.literal(true) }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ marker_id: z.string() }) } }, description: "Undone." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(undoRewindR, async (c) => {
+  try { const b = c.req.valid("json"); return c.json(await undoRewind(c.get("person"), c.req.valid("param").id, b.marker_id, { confirm: b.confirm }), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const forkR = createRoute({
+  method: "post", path: "/{id}/fork", tags: ["Code"], summary: "Start a new chat and branch from the files before one of your messages; this chat stays as it is", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: rewindBody } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ session_id: z.string(), prefill: z.string() }) } }, description: "Forked. `prefill` is the message's words, for the new chat's composer." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(forkR, async (c) => {
+  try { const b = c.req.valid("json"); return c.json(await forkFromMessage(c.get("person"), c.req.valid("param").id, b.message_id, { confirm: b.confirm }), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 /** "Apply to folder": a hub folder session's copy goes back into the person's own folder. Own session only; an unknown or foreign id is the same not-found. */
@@ -766,11 +822,77 @@ codingSessionsRoutes.openapi(noteRemoveR, (c) => {
   return c.json(noteViewFor(personId, id)!, 200);
 });
 
+// CODE-PR-05: the two taps on a failed-checks card. Fix it needs `confirm: true` (only a person's own request starts the fix turn, through submitTurn); both are the owner's, adults only.
+const checksFixR = createRoute({
+  method: "post", path: "/{id}/checks/fix", tags: ["Code"], summary: "Fix it: send the failing checks to the session as one normal turn (the person's confirmation)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ confirm: z.literal(true) }).strict() } }, required: true } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ turn_id: z.string() }) } }, description: "The fix turn was queued." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(checksFixR, (c) => {
+  try { return c.json(fixFailedChecks(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const checksDismissR = createRoute({
+  method: "post", path: "/{id}/checks/dismiss", tags: ["Code"], summary: "Not now: keep the failed-checks card and clear the waiting state", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "The card was set aside." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(checksDismissR, (c) => {
+  try { dismissChecksCard(c.get("person"), c.req.valid("param").id); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const checksRecheckR = createRoute({
+  method: "post", path: "/{id}/checks/recheck", tags: ["Code"], summary: "Check again: watch the pull request's checks again now (paced by the git host bucket)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Watching again." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(checksRecheckR, (c) => {
+  try {
+    if (!checkAgain(c.get("person"), c.req.valid("param").id)) return c.json({ error: "This session has no open pull request to check. Open one from the session first." }, 404);
+    return c.json({ ok: true as const }, 200);
+  } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+// CODE-PR-07: "Fix failing checks by itself". Off by default; only the owning adult's own request with `confirm: true` turns it on for this one session (never the model or a tool call).
+const autoFixOn = z.object({ enabled: z.boolean() });
+const autoFixResponses = { 200: { content: { "application/json": { schema: autoFixOn } }, description: "Whether Fix by itself is on for this session." }, ...errorResponses(errors) };
+const autoFixOnR = createRoute({
+  method: "post", path: "/{id}/checks/auto-fix", tags: ["Code"], summary: "Turn on Fix by itself for this session (the owner's confirmation; never pushes)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ confirm: z.literal(true) }).strict() } }, required: true } }, responses: autoFixResponses,
+});
+codingSessionsRoutes.openapi(autoFixOnR, (c) => {
+  try { return c.json(enableAutoFix(c.get("person"), c.req.valid("param").id, c.req.valid("json").confirm), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const autoFixOffR = createRoute({
+  method: "delete", path: "/{id}/checks/auto-fix", tags: ["Code"], summary: "Turn off Fix by itself for this session", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam }, responses: autoFixResponses,
+});
+codingSessionsRoutes.openapi(autoFixOffR, (c) => {
+  try { return c.json(disableAutoFix(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+const autoFixGetR = createRoute({
+  method: "get", path: "/{id}/checks/auto-fix", tags: ["Code"], summary: "Whether Fix by itself is on for this session", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam }, responses: autoFixResponses,
+});
+codingSessionsRoutes.openapi(autoFixGetR, (c) => {
+  try { return c.json(autoFixState(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+// CODE-PR-08: the git host's review comments for the session's stored pull request, for the Changes tab. Read only; the owning adult only; the host's words are plain text.
+const reviewCommentsR = createRoute({
+  method: "get", path: "/{id}/review-comments", tags: ["Code"], summary: "The git host's review comments on this session's pull request (read only, plain text, bounded)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({
+    comments: z.array(z.object({ path: z.string(), line: z.number().nullable(), side: z.enum(["left", "right"]), author: z.string(), body: z.string().describe("Plain text from the host. Never render it as HTML or markdown."), created_at: z.string(), resolved: z.boolean(), outdated: z.boolean() })),
+    message: z.string().nullable().describe("One sentence when the host could not be read, else null."),
+    partial: z.boolean().optional().describe("True when some comments were read and a later call failed."),
+  }) } }, description: "The comments, oldest first." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(reviewCommentsR, async (c) => {
+  try { c.header("Cache-Control", "private, no-store"); return c.json(await readReviewComments(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
 const prR = createRoute({
   method: "post", path: "/{id}/pull-request", tags: ["Code"], summary: "Open a pull request for the session's branch (the person's confirmation; the secret check runs first)", middleware: [requireAuth] as const,
   request: { params: sessionIdParam, body: { content: { "application/json": { schema: z.object({ confirm: z.boolean(), title: z.string().trim().min(1).max(200).optional(), draft: z.boolean().optional() }).strict() } } } },
   responses: { 201: { content: { "application/json": { schema: z.object({ url: z.string(), number: z.number(), draft: z.boolean() }) } }, description: "The pull request." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(prR, async (c) => {
-  try { const b = c.req.valid("json"); return c.json(await createCodingPullRequest(c.get("person"), c.req.valid("param").id, b), 201); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { const b = c.req.valid("json"); const made = await createCodingPullRequest(c.get("person"), c.req.valid("param").id, b); noteBranchPushed(c.get("person"), { sessionId: c.req.valid("param").id }); return c.json(made, 201); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });

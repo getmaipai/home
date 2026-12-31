@@ -6,6 +6,8 @@ export interface CheckpointWire { id: string; at: string; label: string; files: 
 export interface WorktreeWire { id: string; project_id: string; session_id: string | null; branch: string; base_branch: string; state: "active" | "finished" | "removed"; exists: boolean; checkpoints: CheckpointWire[]; pushed_at: string | null; created_at: string; finished_at: string | null }
 export interface BranchWire { name: string; current: boolean; sha: string; ahead: number; behind: number; worktree_id: string | null }
 export interface ChangesWire { files: { path: string; status: "added" | "modified" | "deleted"; additions: number; deletions: number; binary: boolean }[]; additions: number; deletions: number }
+export interface SyncWire { base_branch: string; ahead: number; behind: number; has_remote: boolean; fetched: boolean; remote_ahead: number | null; remote_behind: number | null; uncommitted: boolean; in_progress: "merge" | "rebase" | null; conflict_files: string[] }
+export interface SyncUpdateWire { result: "updated" | "already_up_to_date" | "conflicts"; strategy: "merge" | "rebase"; source: "base" | "remote"; files: string[]; aborted: boolean; head: string }
 export interface CleanupWire { removed: string[]; kept: { id: string; reason: string }[]; branches_kept: string[] }
 
 const base = "/api/code/projects";
@@ -26,5 +28,9 @@ export const projectsApi = {
   commit: (projectId: string, id: string, message: string) => post<{ sha: string }>(`${tree(projectId, id)}/commit`, { message }),
   push: (projectId: string, id: string) => post<unknown>(`${tree(projectId, id)}/push`, { confirm: true }),
   finish: (projectId: string, id: string) => post<WorktreeWire>(`${tree(projectId, id)}/finish`),
+  sync: (projectId: string, id: string) => request<SyncWire>(`${tree(projectId, id)}/sync`),
+  syncFetch: (projectId: string, id: string) => post<SyncWire>(`${tree(projectId, id)}/sync/fetch`, { confirm: true }),
+  syncUpdate: (projectId: string, id: string, input: { source: "base" | "remote"; keep_conflicts: boolean }) => post<SyncUpdateWire>(`${tree(projectId, id)}/sync/update`, input),
+  syncAbort: (projectId: string, id: string) => post<SyncWire>(`${tree(projectId, id)}/sync/abort`),
   cleanup: (projectId: string) => post<CleanupWire>(`${base}/${enc(projectId)}/cleanup`),
 };

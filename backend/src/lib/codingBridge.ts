@@ -70,7 +70,13 @@ export interface PermissionRequest { effect: CodeEffect; detail?: { host?: strin
   /** Called before the answer when the person said what to do instead. */
   onInstead?: (words: string) => void;
   /** Called only when the ask is about to make a card, so a limit counts cards and not asks answered without one. False refuses it. */
-  onCard?: () => boolean }
+  onCard?: () => boolean;
+  /** An outside program asks to leave its own plan mode and start the work (ACP `switch_mode`). Never answered by a level: Plans only says no, every other level shows the card. */
+  plan_approval?: boolean;
+  /** An outside program starts a local helper through Home's own tool (CODE-HOMETOOL-ACP-01). The level decides as for a command, but each start is its own decision: no "for this session", and the brief's words are never read as a shell command. */
+  helper_start?: boolean }
+/** What the person reads when a program in Plans only asked to leave its plan mode. */
+export const PLAN_ONLY_LINE = "Plans only: Home did not let the program leave plan mode.";
 /** A card about a computer that nobody answers is a no. */
 export const COMPUTER_ASK_TIMEOUT_MS = 10 * 60_000;
 let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
@@ -336,13 +342,13 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           const requestId = newCodingRequestId();
           write({ type: "question", request_id: requestId, question: event.question, options: event.options, ...(event.suggested !== undefined ? { suggested: event.suggested } : {}) });
           updateSession(sessionId, { state: "needs_you" });
-          void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name or question text in the line (rule 6a)
+          void trigger("coding.needs_you", { session: sessionId, kind: "question" }, { personId }); // CODE-NOTIFY-01: no session name or question text in the line (rule 6a)
           return;
         }
         case "review": {
           // W2-I: a review the agent asked for while it keeps working. The card is the transcript part; the session's state stays as it was.
           write({ type: "review", request_id: newCodingRequestId(), summary: event.summary });
-          void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name or summary text in the line (rule 6a)
+          void trigger("coding.needs_you", { session: sessionId, kind: "review" }, { personId }); // CODE-NOTIFY-01: no session name or summary text in the line (rule 6a)
           return;
         }
         case "project_note": {
@@ -368,9 +374,16 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // Full access holds only while every gate holds (adult owner, outside worker, admin switch on, fence passing): otherwise the session falls back to asking, now and stored.
       let level = session.mode;
       if (level === "full_access") {
-        const refusal = fullAccessRefusal(person, session.worker);
-        if (refusal) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
-        else if (fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
+        const why = fullAccessRefusal(person, session.worker);
+        if (why) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
+        else if (!request.helper_start && fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
+      }
+      // The program asks to leave its own plan mode. Plans only never lets it, and says so; at every other level the person decides (below: no level, allowance or
+      // "for this session" answers it). A yes changes nothing in Home: the session's level changes only through the mode route.
+      if (request.plan_approval && level === "plan") {
+        write({ type: "notice", text: PLAN_ONLY_LINE });
+        appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=plan_only_leave`);
+        return "deny";
       }
       const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(level) });
       if (session.mode === "unattended" && request.effect === "file_write" && verdict.decision === "do") aloneEdits.set(sessionId, (aloneEdits.get(sessionId) ?? 0) + 1);
@@ -379,7 +392,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // Plan never writes or runs, whatever the grant says.
       if (computer && session.mode === "plan" && request.effect !== "read") return "deny";
       // On a paired computer only a grant without asking lets the mode's "do" through: the default asks for every command and file change.
-      if (verdict.decision === "do" && (!computer || computer.approval === "no_ask")) return "allow";
+      if (verdict.decision === "do" && !request.plan_approval && (!computer || computer.approval === "no_ask")) return "allow";
       if (verdict.decision === "never") {
         if (request.effect === "host_new" && request.detail?.host) recordCodingEvent({ sessionId, personId, kind: "host_blocked", detail: { host: request.detail.host } });
         return "deny";
@@ -387,7 +400,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // ask: a held host request. The approval card is the transcript part; the session reads "needs you" until the person answers.
       const detail = detailOf(request.detail);
       // W2-G: an allowance from earlier in this session covers the same effect on the same command or path. A tainted session asks again every time.
-      if (!computer && !request.once && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
+      if (!computer && !request.once && !request.plan_approval && !request.helper_start && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
@@ -399,9 +412,9 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       const sessionScope = !computer && SESSION_SCOPED.includes(request.effect) && !!detail && !isSessionTainted(sessionId) && whole;
       if (request.onCard && !request.onCard()) return "deny";
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once ? { session_scope: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once && !request.plan_approval && !request.helper_start ? { session_scope: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
-      void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
+      void trigger("coding.needs_you", { session: sessionId, kind: "approval" }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       cueWaitingOnPerson(personId);
       return await new Promise<PermissionAnswer>((resolve) => {
         // P2 gap C: every ask, not only a computer's, expires to a no after `coding.ask_expire_minutes` (a computer's own shorter limit still applies). Nobody answering never holds the turn forever.
@@ -413,10 +426,10 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         };
         const override = askTimeoutOverride();
         let stopTimer: () => void = () => undefined;
-        if (!computer && session.mode === "unattended") stopTimer = () => undefined;
+        if (!computer && session.mode === "unattended" && !request.plan_approval) stopTimer = () => undefined;
         else if (override !== null && !computer) { const t = setTimeout(expire, override); stopTimer = () => clearTimeout(t); }
         else { const t = watchTimer(expire, computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs()); stopTimer = () => watchClear(t); }
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer || request.once ? { once: true } : {}), ...(change ? { change } : {}), ...(request.onInstead ? { onInstead: request.onInstead } : {}) };
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer || request.once || request.plan_approval || request.helper_start ? { once: true } : {}), ...(change ? { change } : {}), ...(request.onInstead ? { onInstead: request.onInstead } : {}) };
         pending.set(requestId, held);
         const drop = (): void => { if (pending.has(requestId)) settleRequest(held, "deny"); };
         signal.addEventListener("abort", drop, { once: true });

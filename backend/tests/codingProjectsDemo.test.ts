@@ -23,6 +23,14 @@ describe("the demo projects", () => {
     const all = (await Promise.all(projects.map((p) => listWorktrees(sage, p.id)))).flat();
     expect(all.length).toBe((sqlite.query("SELECT count(*) AS n FROM coding_sessions WHERE person_id = ?").get(sage.id) as { n: number }).n);
   });
+  test("a top-level session names its project, so its sidebar row can lead with it", async () => {
+    rig = startRig(); const sage = owner();
+    process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id);
+    const row = sqlite.query("SELECT repo, ledger FROM coding_sessions WHERE id = 'csess-demofailed'").get() as { repo: string; ledger: string };
+    expect(JSON.parse(row.repo)).toMatchObject({ kind: "hub_folder", path: "projects/clover-site" });
+    expect(JSON.parse(row.ledger).parent_session_id).toBeNull();
+  });
   test("nothing is seeded without the dev flag", async () => {
     rig = startRig(); const sage = owner();
     seedCodeDemoSessions(sqlite, sage.id);

@@ -406,6 +406,10 @@ export function newCodingProjectId(): string {
 export function newCodingWorktreeId(): string {
   return `wtree-${randomSuffix(10)}`;
 }
+/** Matches spec/schemas/coding-pull-request.schema.json's `^cpr-[a-z0-9]{6,}$` (CODE-PR-04). */
+export function newCodingPullRequestId(): string {
+  return `cpr-${randomSuffix(10)}`;
+}
 /** A snapshot of a worktree a person can undo to. */
 export function newCodingCheckpointId(): string {
   return `cp-${randomSuffix(10)}`;

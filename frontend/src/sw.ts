@@ -163,9 +163,51 @@ if (!PASSTHROUGH) {
 }
 cleanupOutdatedCaches();
 
+const WAITING_URL = "/api/notifications/closed-push/waiting";
+const SEEN_URL = "/api/notifications/closed-push/seen";
+/** The longest the phone waits on the hub before showing today's fixed line. */
+const WAITING_BOUND_MS = 4000;
+/** One fixed sentence per kind; the hub sends the kind, never the words (rule 6a). */
+const KIND_LINE: Record<string, string> = {
+  question: "Needs your answer",
+  approval: "Asks before it goes on",
+  review: "Wants you to look at the changes",
+  done: "Finished its work",
+  failed: "Stopped with a problem",
+};
+interface WaitingItem { id: string; kind: string; title: string; url: string }
+
+/** What is waiting for the signed-in person, or nothing on any failure: signed out, offline, slow, or an answer of the wrong shape. */
+async function waitingItems(): Promise<WaitingItem[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), WAITING_BOUND_MS);
+  try {
+    const res = await fetch(WAITING_URL, { method: "GET", credentials: "same-origin", cache: "no-store", signal: controller.signal });
+    if (!res.ok) return [];
+    const body = (await res.json()) as { items?: unknown };
+    if (!Array.isArray(body.items)) return [];
+    const items: WaitingItem[] = [];
+    for (const raw of body.items.slice(0, 3)) {
+      const item = raw as Partial<WaitingItem> | null;
+      if (item && typeof item.id === "string" && item.id !== "" && typeof item.kind === "string" && Object.hasOwn(KIND_LINE, item.kind) && typeof item.title === "string" && item.title !== ""
+        && typeof item.url === "string" && item.url.startsWith("/") && !item.url.startsWith("//")) items.push({ id: item.id, kind: item.kind, title: item.title.slice(0, 120), url: item.url });
+    }
+    return items;
+  } catch { return []; } finally { clearTimeout(timer); }
+}
+
+/** A tap opens only a page of this origin. Anything else (another host, a backslash form, a script address) opens Activity. */
+function safeTarget(raw: unknown): string {
+  const origin = self.location.origin;
+  try {
+    const url = new URL(typeof raw === "string" ? raw : "/activity", origin);
+    return url.origin === origin ? url.href : new URL("/activity", origin).href;
+  } catch { return new URL("/activity", origin).href; }
+}
+
 self.addEventListener("notificationclick", (event: NotificationEvent) => {
   event.notification.close();
-  const target = new URL(typeof event.notification.data?.url === "string" ? event.notification.data.url : "/activity", self.location.origin).href;
+  const target = safeTarget((event.notification.data as { url?: unknown } | undefined)?.url);
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
     const existing = windows.find((client) => "focus" in client && client.url.startsWith(self.location.origin));
     if (existing && "navigate" in existing) return existing.navigate(target).then(() => (existing as WindowClient).focus());
@@ -174,16 +216,26 @@ self.addEventListener("notificationclick", (event: NotificationEvent) => {
 });
 
 self.addEventListener("push", (event: PushEvent) => {
-  // Home sends no payload. The fixed line is created here, on the device.
-  event.waitUntil(Promise.all([
-    self.registration.showNotification("MaiPai Home", {
-      body: "Something is waiting for you.",
-      data: { url: "/activity" },
-      tag: "maipai-closed-push",
-    }),
+  // Home sends no payload. The phone asks the hub what is waiting and builds each line here; with no answer it shows the fixed line.
+  event.waitUntil((async () => {
     // A dot on the app icon; the app sets the real count when it opens (useAppBadge).
-    (self.navigator as Navigator & { setAppBadge?: () => Promise<void> } | undefined)?.setAppBadge?.().catch(() => {}),
-  ]));
+    void (self.navigator as Navigator & { setAppBadge?: () => Promise<void> } | undefined)?.setAppBadge?.().catch(() => {});
+    const items = await waitingItems();
+    if (items.length === 0) {
+      await self.registration.showNotification("MaiPai Home", { body: "Something is waiting for you.", data: { url: "/activity" }, tag: "maipai-closed-push" });
+      return;
+    }
+    const shown: string[] = [];
+    try {
+      for (const item of items) {
+        await self.registration.showNotification(item.title, { body: KIND_LINE[item.kind]!, data: { url: item.url }, tag: `maipai-closed-push:${item.kind}:${item.url}` });
+        shown.push(item.id);
+      }
+    } finally {
+      // Shown means seen: name exactly what was shown (even when a later one failed), so a swiped alert does not come back. A failure here is ignored.
+      if (shown.length > 0) await fetch(SEEN_URL, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: shown }) }).catch(() => undefined);
+    }
+  })());
 });
 
 // A new worker never waits (getmaipai/home#128, PWA-SW-01): install

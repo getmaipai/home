@@ -414,6 +414,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   sqlite.query("DELETE FROM care_cards WHERE entity_id IN (SELECT id FROM entities WHERE account_person_id = ?)").run(personId);
   // Projects and worktrees name a person's own folders and branches; the folders under their coding folder go with the person (projectDirsAfterCommit).
   const hadCodingProjects = sqlite.query("SELECT 1 FROM coding_projects WHERE person_id = ? LIMIT 1").get(personId) !== null;
+  sqlite.query("DELETE FROM coding_pull_requests WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_worktrees WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM coding_projects WHERE person_id = ?").run(personId);
   // MEM-03: a person's verbatim episodes carry a real FK to their turns

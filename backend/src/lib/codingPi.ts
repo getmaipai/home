@@ -6,6 +6,7 @@ import { fullFolderError, fullFolderInLine, fullFolderInText } from "@/lib/codin
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
 import { type AgentEvent, type CodingHost } from "@/lib/codingBridge";
 import type { ExecChunk, ExecSandbox } from "@/lib/codingSandbox";
+import { workerHistoryOf } from "@/lib/codingTranscript";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { codingWindow } from "@/lib/codingContext";
 import { codingInstructions } from "@/lib/codingInstructions";
@@ -184,13 +185,17 @@ export function piTools(mode: string): string[] {
 export const PI_SESSION_DIR = "/tmp/maipai-pi-sessions";
 const sessionDir = (id: string): string => `${PI_SESSION_DIR}/${id}`;
 // Not the config folder itself: every Pi start (the helper's too) moves loose history files found there into its own layout, which lost the conversation.
-const historyDir = (id: string): string => `${sessionDir(id)}/history`;
+const historyDir = (id: string, epoch = 0): string => `${sessionDir(id)}/${epoch === 0 ? "history" : `history-${epoch}`}`;
 export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tier; contextTokens: number; maxTokens: number }): string {
   return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens, ...(input.tier === "standard" ? {} : { reasoning: true, compat: { supportsDeveloperRole: false } }) }] } } });
 }
 export { PI_EXTENSION };
+/** CODE-REWIND readers: each rewind, Undo or fork starts a new `history-N` folder, so the session's older ones are dead weight. Runs in the sandbox at the start of a round and only inside this session's own folder
+ *  (the parent of the current history folder): it removes `history` and `history-K` with K below the current N, nothing else, and never fails the round. */
+export const PRUNE_OLD_HISTORY_SH = 'case "$PI_SESSION_DIR" in */history-[0-9]*) s="${PI_SESSION_DIR%/*}"; n="${PI_SESSION_DIR##*/history-}"; for d in "$s"/history "$s"/history-[0-9]*; do [ -d "$d" ] || continue; k="${d##*/}"; k="${k#history}"; k="${k#-}"; k="${k:-0}"; [ "$k" -lt "$n" ] 2>/dev/null && rm -rf -- "$d" 2>/dev/null; done;; esac; true';
 const MODELS_SCRIPT = [
   "mkdir -p -m 700 \"$PI_CODING_AGENT_DIR\" \"$PI_SESSION_DIR\"",
+  PRUNE_OLD_HISTORY_SH,
   "chmod 700 \"$PI_CODING_AGENT_DIR\"",
   "mkdir -p \"$PI_CODING_AGENT_DIR/extensions\" && cat > \"$PI_CODING_AGENT_DIR/extensions/coding-tools.mjs\" <<\'MAIPAI_PI_TOOLS_EOF\'\n" + PI_EXTENSION + "\nMAIPAI_PI_TOOLS_EOF",
   "node -e 'require(\"node:fs\").writeFileSync(process.env.PI_CODING_AGENT_DIR+\"/models.json\",process.env.MAIPAI_MODELS_JSON)'",
@@ -229,7 +234,9 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       }
       const maxAsks = unattended ? MAX_UNATTENDED_APPROVAL_ASKS : MAX_APPROVAL_ASKS;
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier }); if (!key) throw new Error("no_session_key");
-      const hasPrior = readCodingTranscriptForTurn(row.personId, row.id).filter((m) => m.role === "user").length > 1;
+      const transcript = readCodingTranscriptForTurn(row.personId, row.id);
+      const { epoch, sinceSeq } = workerHistoryOf(transcript); // CODE-REWIND-02: a rewind, an Undo or a fork starts the worker's own history afresh
+      const hasPrior = transcript.filter((m) => m.role === "user" && m.seq > sinceSeq).length > 1;
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carry = !hasPrior && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       const maxContext = agentContextTokens(await codingWindow().catch(() => null));
@@ -259,7 +266,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         const helperOk = row.mode !== "plan" && (row.worker ?? "local") === "local" && !row.parentSessionId && !row.computerFolder && isOutsideAgentAudience(person);
         const tools = [...piTools(row.mode), ...(helperOk ? [HELPER_TOOL] : [])];
         const approval = localApprovalJson({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
-        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}${projectNote ? `\n${projectNote}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
+        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id, epoch), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}${projectNote ? `\n${projectNote}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
         const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; const helpers: PiHelper[] = []; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
         const closeAsks = openAskRound(row.id, async (ask, signal) => {

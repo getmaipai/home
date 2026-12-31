@@ -35,6 +35,7 @@ import { recordToolAudit } from "@/lib/toolAudit";
 import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
 import { fullAccessRefusal } from "@/lib/codingFullAccess";
 import { childAggregates, type ChildAggregate } from "@/lib/codingChildLinks";
+import { pullRequestWireForSession, pullRequestWiresForSessions, type PullRequestWire } from "@/lib/codingPullRequestWire";
 
 type Row = typeof codingSessions.$inferSelect;
 /** CODE-UX-01: the spec record plus the owner's own list state. These three are Home's, not shared fields, so they ride beside the spec shape (additive). */
@@ -132,12 +133,24 @@ function effectWaitingLine(effect: string): string {
 }
 
 /** W2-H: why this session waits on the owner, or null. The newest unanswered question wins; else the first held request's effect line. Rule 6a: this rides on the owner's view only. */
-export function waitingReason(row: Row, ctx?: ListReadContext): string | null {
+export function waitingReason(row: Row, ctx?: ListReadContext, checks?: ReadonlyMap<string, string>): string | null {
   if (row.state !== "needs_you") return null;
   const question = readQuestionPartsFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx).filter((q) => q.part.answered === undefined).at(-1);
   if (question) return question.part.question;
   const held = pendingRequestsFor(row.personId, row.id)[0];
-  return held ? effectWaitingLine(held.effect) : null;
+  if (held) return effectWaitingLine(held.effect);
+  // CODE-PR-05: a failed check on the pull request waits for Fix it or Not now (a `checks` part with status waiting).
+  const status = (checks ?? openChecksFor(row.personId, [row.id])).get(row.id);
+  return !status ? null : status === "ready" ? "Fix is ready: push it" : "Checks failed on your pull request";
+}
+
+/** The newest `checks` card still waiting or ready, per session, in one statement whatever the number of sessions. */
+function openChecksFor(personId: string, sessionIds: readonly string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const marks = sessionIds.map(() => "?").join(",");
+  const found = sqlite.query(`SELECT m.session_id AS sid, m.parts AS parts FROM coding_messages m WHERE m.person_id = ? AND m.session_id IN (${marks}) AND m.parts LIKE '%"type":"checks"%' ORDER BY m.session_id, m.seq`).all(personId, ...sessionIds) as { sid: string; parts: string }[];
+  for (const f of found) for (const part of JSON.parse(f.parts) as { type: string; status?: string }[]) if (part.type === "checks" && (part.status === "waiting" || part.status === "ready")) out.set(f.sid, part.status);
+  return out;
 }
 
 /** The failure line of a session row, from its kept error stop (the one definition the list, a session and the Code filter rows share). */
@@ -199,15 +212,16 @@ const KNOWN_STATES: readonly string[] = ["queued", "starting", "working", "needs
 /** A stored row whose state is not one the app knows (an old or hand-edited row) is shown as a quiet archived row, so one bad row never fails a list. */
 /** A session whose live child waits on the person reads needs_you itself (derived, never stored), so the parent row asks for them too. A settled or stopped parent keeps its own state. */
 const ASKED_THROUGH: readonly string[] = ["idle", "working", "queued", "starting"];
-function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, ChildAggregate>): CodingSessionWire {
+function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, ChildAggregate>, list?: { pulls: ReadonlyMap<string, PullRequestWire>; checks: ReadonlyMap<string, string> }): CodingSessionWire {
   const kids = (aggregates ?? childAggregates(stored.personId, [stored.id])).get(stored.id);
   const known: Row = KNOWN_STATES.includes(stored.state) ? stored : { ...stored, state: "archived" };
   const row: Row = kids?.asking && ASKED_THROUGH.includes(known.state) ? { ...known, state: "needs_you" } : known;
   const link = subSessionOf(row);
+  const pullRequest = list ? list.pulls.get(row.id) ?? null : pullRequestWireForSession(row.personId, row.id); // CODE-PR-04: the stored pull request, not the old session column
   const spec = CodingSessionHomeWire.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier, ...(row.worker ? { worker: row.worker } : {}), ...(row.workerModel && /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/.test(row.workerModel) ? { model: row.workerModel } : {}), ...(row.effort && (EFFORT_LEVELS as readonly string[]).includes(row.effort) ? { effort: row.effort as (typeof EFFORT_LEVELS)[number] } : {}),
     ...(link.parent ? { parent: link.parent } : {}),
-    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(row.pullRequest ? { pull_request: row.pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null, ...(row.plan ? { plan: row.plan } : {}), ...(row.goal ? { goal: row.goal } : {}),
+    network: row.network, ...(row.mounts ? { mounts: row.mounts } : {}), ...(row.modelId ? { model_id: row.modelId } : {}), ...(row.checkpoints ? { checkpoints: row.checkpoints.map(({ id, at, label, files }) => ({ id, at, label, files })) } : {}), ...(pullRequest ? { pull_request: pullRequest } : {}), usage: row.usage, changes: row.changes, tests: row.tests ?? null, ...(row.plan ? { plan: row.plan } : {}), ...(row.goal ? { goal: row.goal } : {}),
     created_at: row.createdAt, last_activity_at: row.lastActivityAt, ...(row.deletedAt ? { deleted_at: row.deletedAt, trash_until: row.trashUntil } : {}),
     provenance: row.provenance, hlc: row.hlc,
   });
@@ -216,7 +230,7 @@ function wire(stored: Row, ctx?: ListReadContext, aggregates?: Map<string, Child
   const found = known.state === "failed" || known.state === "idle" ? readLastErrorStopFromParts(row.personId, row.id, ctx ? ctx.actor : () => ownerOf(row.personId), ctx) : null;
   const linked = { parent_session_id: link.parent_session_id, agent_kind: link.agent_kind };
   const usage_with_children = { input_tokens: row.usage.input_tokens + (kids?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (kids?.output_tokens ?? 0) };
-  return { ...spec, ...linked, needs_reconnect: found?.code === "outside_login", usage_with_children, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx) ?? (kids?.asking && row !== known ? "A helper is waiting for you." : null), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
+  return { ...spec, ...linked, needs_reconnect: found?.code === "outside_login", usage_with_children, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: failureLineOf(row, found), waiting_reason: waitingReason(row, ctx, list?.checks) ?? (kids?.asking && row !== known ? "A helper is waiting for you." : null), reviews_waiting: ctx?.has(row.id) ? waitingReviewsOf(ctx.wire(row.id)) : countWaitingReviews(row.personId, row.id) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */
@@ -331,7 +345,8 @@ export function listCodingSessions(person: Pick<PersonRow, "id">): CodingSession
   // Flag off: no context at all, the list runs the old per-session statements exactly (no batch message load, no transcripts held in memory).
   const ctx = readFromPartsPeek() ? listReadContext(person.id, rows.map((r) => r.id), wanted, () => ownerOf(person.id)) : undefined;
   const aggregates = childAggregates(person.id);
-  return rows.map((r) => wire(r, ctx, aggregates));
+  const list = rows.length ? { pulls: pullRequestWiresForSessions(person.id, rows), checks: openChecksFor(person.id, rows.map((r) => r.id)) } : undefined;
+  return rows.map((r) => wire(r, ctx, aggregates, list));
 }
 export function listCodingSessionsForAdmin(): CodingSessionAdminWire[] {
   return db.select().from(codingSessions).where(isNull(codingSessions.deletedAt)).all()

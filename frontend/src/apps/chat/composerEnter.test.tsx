@@ -41,6 +41,7 @@ afterEach(() => {
   cleanup();
   globalThis.fetch = realFetch;
   window.matchMedia = realMatchMedia;
+  resetEnterSendsForTests(); // later files send with Enter as the same person
 });
 
 async function type(view: ReturnType<typeof render>, init: KeyboardEventInit) {

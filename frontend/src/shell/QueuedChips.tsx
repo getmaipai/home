@@ -12,15 +12,16 @@ const X = getIcon("x");
 const More = getIcon("ellipsis");
 
 /** Q1-QUEUEDCHIP: messages sent while the worker is busy, as quiet chips above the composer. One column at every width, muted tokens only; the words use text-supporting, one step under the composer and transcript text
- * (no accent: that stays on send and "needs you"). Three show; the rest are counted. Tapping the words takes the message back to edit. */
+ * (no accent: that stays on send and "needs you"). On a phone one shows; elsewhere three show; the rest are counted. Tapping the words takes the message back to edit. */
 export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: readonly QueuedChip[]; onCancel: (id: string) => void; onSendNow?: ((id: string) => void) | undefined; onEdit: (item: QueuedChip) => void }) {
   const phone = useIsPhoneLayout();
   if (queued.length === 0) return null;
-  const shown = queued.slice(0, MAX_VISIBLE);
+  const shown = queued.slice(0, phone ? 1 : MAX_VISIBLE);
   const more = queued.length - shown.length;
   return (
     // The remove button's hit area reaches past the chip; clipped here so the composer queue never scrolls sideways.
-    <div data-slot="queued-chips" className="flex w-full min-w-0 flex-col gap-1.5 overflow-x-clip">
+    // On a phone the composer queue scrolls (the kit caps its height), so the chips stick to its foot and stay in view.
+    <div data-slot="queued-chips" className={`flex w-full min-w-0 flex-col gap-1.5 overflow-x-clip${phone ? " sticky bottom-0 bg-background" : ""}`}>
       <ul className="flex min-w-0 flex-col gap-2">
         {shown.map((q) => {
           const words = queuedWords(q.text);

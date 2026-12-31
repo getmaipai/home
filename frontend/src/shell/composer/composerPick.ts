@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import { useSyncExternalStore } from "react";
+import { modeName } from "@/apps/code/codeWords";
 
 // COMPOSER-PICK-01 (Phase 1, UI and local state only): the one small "Auto" control left of Send says who answers the next message.
 // Chat choices are the shipped Answer style (Instant, Thinking); Code agents exist only for a person with coding on.
@@ -73,10 +74,10 @@ export function codeAgentFixtures(): readonly CodeAgentFixture[] {
 export interface PermissionDef { id: PermissionMode; label: string; line: string; warning?: string }
 export function permissionDefs(fullAccessWarning?: string): readonly PermissionDef[] {
   const all: PermissionDef[] = [
-    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), line: i18n._({ id: "Plans only. No edits.", message: "Plans only. No edits." }) },
-    { id: "ask", label: i18n._({ id: "Asks first", message: "Asks first" }), line: i18n._({ id: "Asks before edits or commands.", message: "Asks before edits or commands." }) },
-    { id: "auto_edit", label: i18n._({ id: "Auto-accept edits", message: "Auto-accept edits" }), line: i18n._({ id: "Edits, runs commands, no asking.", message: "Edits, runs commands, no asking." }) },
-    ...(fullAccessWarning ? [{ id: "full_access" as const, label: i18n._({ id: "Full access", message: "Full access" }), line: i18n._({ id: "Does everything without asking.", message: "Does everything without asking." }), warning: fullAccessWarning }] : []),
+    { id: "plan", label: modeName("plan"), line: i18n._({ id: "Plans only. No edits.", message: "Plans only. No edits." }) },
+    { id: "ask", label: modeName("ask"), line: i18n._({ id: "Asks before edits or commands.", message: "Asks before edits or commands." }) },
+    { id: "auto_edit", label: modeName("auto_edit"), line: i18n._({ id: "Edits, runs commands, no asking.", message: "Edits, runs commands, no asking." }) },
+    ...(fullAccessWarning ? [{ id: "full_access" as const, label: modeName("full_access"), line: i18n._({ id: "Does everything without asking.", message: "Does everything without asking." }), warning: fullAccessWarning }] : []),
   ];
   return all;
 }

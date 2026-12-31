@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { codingSessions, conversations, conversationTurns, people, sessions } from "@/db/schema";
 import { conversationsRoutes } from "@/routes/conversations";
 import { nextHlc } from "@/lib/hlc";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { newConversationTurnId } from "@/lib/id";
 import { resetDb } from "./reset-db";
 
@@ -37,7 +38,8 @@ async function search(token: string, query: string) {
   const res = await app.request(`http://localhost/api/conversations/search/chats?${query}`, { headers: { cookie: `session=${token}` } });
   return { status: res.status, body: (await res.json()) as Body };
 }
-beforeEach(() => { resetDb(); tick = 0; });
+// P3-FO-16: coding chats are searched only for a person Code admits, so the household has Code on for its adults.
+beforeEach(() => { resetDb(); tick = 0; setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); });
 afterEach(() => resetDb());
 
 describe("CODE-09: find in session", () => {

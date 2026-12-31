@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { UndoPreview } from "./UndoPreview";
+import { RouteFallback } from "@/shell/RouteFallback";
 import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { threadContext } from "./threadContext";
@@ -8,10 +9,15 @@ import { codeApi, type CodeSession } from "./codeApi";
 import { codeErrorLine } from "./codeShared";
 import { activityOf, changesTabTarget, type SessionActivity } from "./codeTranscript";
 import type { CodeMessage } from "./codeApi";
-import { ChangesTab, FilesTab, NotesTab } from "./SessionTabs";
 import { ProgressTab } from "@/apps/progress/ProgressTab";
 import { showWaiting } from "@/apps/progress/progressEvents";
 import { ActivityTab } from "./ActivityTab";
+
+// The tab bodies load when the panel is opened, to keep the main screen chunk under its limit (BUNDLE-SPLIT-01).
+const loadTabs = () => import("./SessionTabs");
+const ChangesTab = lazy(() => loadTabs().then((m) => ({ default: m.ChangesTab })));
+const FilesTab = lazy(() => loadTabs().then((m) => ({ default: m.FilesTab })));
+const NotesTab = lazy(() => loadTabs().then((m) => ({ default: m.NotesTab })));
 
 export function useCodingPanel(sessionId: string, messages: CodeMessage[] = []) {
   const queryClient = useQueryClient();
@@ -46,11 +52,11 @@ export function useCodingPanel(sessionId: string, messages: CodeMessage[] = []) 
 
   const activity: SessionActivity = activityOf(messages);
   const tabs = session ? [
-    { id: "changes", label: i18n._({ id: "Changes", message: "Changes" }), content: <><ChangesTab session={session} context={meter} storage={storage.data} activity={activity} busy={busy} selectedPath={changesPath} onUndo={undo} onPush={() => void run(() => codeApi.push(sessionId), i18n._({ id: "Could not push. Try again.", message: "Could not push. Try again." }))} onPullRequest={() => void run(() => codeApi.pullRequest(sessionId), i18n._({ id: "Could not open the pull request. Try again.", message: "Could not open the pull request. Try again." }))} />{undoDialog}</> },
-    { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <FilesTab session={session} activity={activity} /> },
+    { id: "changes", label: i18n._({ id: "Changes", message: "Changes" }), content: <Suspense fallback={<RouteFallback />}><ChangesTab session={session} context={meter} storage={storage.data} activity={activity} busy={busy} selectedPath={changesPath} onUndo={undo} onPush={() => void run(() => codeApi.push(sessionId), i18n._({ id: "Could not push. Try again.", message: "Could not push. Try again." }))} onPullRequest={() => void run(() => codeApi.pullRequest(sessionId), i18n._({ id: "Could not open the pull request. Try again.", message: "Could not open the pull request. Try again." }))} />{undoDialog}</Suspense> },
+    { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <Suspense fallback={<RouteFallback />}><FilesTab session={session} activity={activity} /></Suspense> },
     { id: "activity", label: i18n._({ id: "Activity", message: "Activity" }), content: <><ActivityTab session={session} activity={activity} busy={busy} onUndo={undo} />{undoDialog}</> },
     { id: "progress", label: i18n._({ id: "Progress", message: "Progress" }), content: <ProgressTab key={sessionId} workRef={{ kind: "coding", id: sessionId }} onShow={showWaiting} /> },
-    { id: "notes", label: i18n._({ id: "Notes", message: "Notes" }), content: <NotesTab sessionId={sessionId} /> },
+    { id: "notes", label: i18n._({ id: "Notes", message: "Notes" }), content: <Suspense fallback={<RouteFallback />}><NotesTab sessionId={sessionId} /></Suspense> },
   ] : [];
   return { tabs, session: session as CodeSession | undefined, context: meter, busy, error, setChangesPath, openChanges: (path: string | null) => { const target = changesTabTarget(path); setChangesPath(target.path); return target.tab; } };
 }

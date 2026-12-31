@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 /** A stand-in for `codex login --device-auth`: prints the link, the display code, and (like the real exchange) secrets Home must never touch. */
-function stub(opts: { exit?: number; writeLogin?: boolean; silent?: boolean } = {}) {
+function stub(opts: { exit?: number; writeLogin?: boolean; silent?: boolean; text?: string } = {}) {
   const spawned: { cmd: string[]; env: Record<string, string> }[] = []; const killed: number[] = [];
   let finish: (n: number) => void = () => undefined; let push: (s: string) => void = () => undefined; let end: () => void = () => undefined;
   const spawner: Spawner = (cmd, env) => {
@@ -44,10 +44,11 @@ function stub(opts: { exit?: number; writeLogin?: boolean; silent?: boolean } = 
     const stdout = new ReadableStream<Uint8Array>({ start(c) { ctl = c; } });
     push = (s) => ctl.enqueue(enc.encode(s)); end = () => { try { ctl.close(); } catch { /* closed */ } };
     const exited = new Promise<number>((r) => { finish = (n) => { if (opts.writeLogin && n === 0) writeFileSync(join(env.CODEX_HOME!, "auth.json"), TOKEN); end(); r(n); }; });
-    if (!opts.silent) push(`Open ${LINK}\nEnter code ${DEVICE_CODE}\nreceived authorization ${AUTH_CODE}\naccess token ${TOKEN}\n`);
+    if (opts.text !== undefined) push(opts.text);
+    else if (!opts.silent) push(`Open ${LINK}\nEnter code ${DEVICE_CODE}\nreceived authorization ${AUTH_CODE}\naccess token ${TOKEN}\n`);
     return { stdout, stderr: null, kill: () => { killed.push(1); end(); finish(143); }, exited };
   };
-  return { spawner, spawned, killed, finish: (n = opts.exit ?? 0) => finish(n) };
+  return { spawner, spawned, killed, finish: (n = opts.exit ?? 0) => finish(n), push: (s: string) => push(s) };
 }
 function splitStub(chunks: string[]) {
   const spawner: Spawner = () => {
@@ -64,7 +65,9 @@ describe("sign in on a headless hub", () => {
     const s = stub(); __setLoginSpawnerForTests(s.spawner);
     const a = person("adult");
     const r = await startConnect(a.id, "codex");
-    expect(r).toMatchObject({ state: "waiting", url: LINK, code: DEVICE_CODE, message: null });
+    expect(r).toMatchObject({ state: "waiting", url: LINK, code: DEVICE_CODE });
+    // While the person is at the provider's page, the screen already says what to do if the provider turns the code down.
+    expect(r.message).toMatch(/device code sign-in is turned off.*ChatGPT.*Settings.*Security.*Connect again/);
     expect(r.expires_at).toMatch(/^\d{4}-/);
     expect(s.spawned[0]!.env.CODEX_HOME).toBe(personAgentEnv(a.id).CODEX_HOME!);
     expect(await startConnect(a.id, "codex")).toEqual(r);
@@ -102,6 +105,23 @@ describe("sign in on a headless hub", () => {
       expect(v.state).toBe("failed"); expect(v.message).toMatch(/did not finish.*Connect.*try again/s); expect(v.url).toBeNull(); expect(v.code).toBeNull();
     }
   });
+  test("the provider's own refusal (device code sign-in is off for the account) is told apart and says what to turn on", async () => {
+    // Before any link: the program says so and quits.
+    const early = stub({ text: "Error: device code login is not enabled for this account.\n" }); __setLoginSpawnerForTests(early.spawner); __setLoginTimingForTests({ waitMs: 2000 });
+    const a = person("adult"); const first = startConnect(a.id, "codex"); await tick(); early.finish(1);
+    expect(await first).toMatchObject({ state: "failed", url: null, code: null });
+    expect(connectState(a.id, "codex").message).toMatch(/device code sign-in is turned off.*Settings.*Security.*turn on device code sign-in for Codex.*Connect again/);
+    // After the link was shown: the program reports the refusal later and quits.
+    const late = stub(); __setLoginSpawnerForTests(late.spawner);
+    const b = person("adult"); expect((await startConnect(b.id, "codex")).state).toBe("waiting");
+    late.push("Device code sign-in is disabled. Enable device code sign-in for Codex in your security settings.\n"); await tick(); late.finish(1); await tick();
+    expect(connectState(b.id, "codex")).toMatchObject({ state: "failed", url: null, code: null });
+    expect(connectState(b.id, "codex").message).toMatch(/device code sign-in is turned off/);
+    // Any other failure keeps the general line.
+    const other = stub(); __setLoginSpawnerForTests(other.spawner);
+    const c = person("adult"); await startConnect(c.id, "codex"); other.finish(1); await tick();
+    expect(connectState(c.id, "codex").message).toMatch(/did not finish/);
+  });
   test("no link in time: failed with a plain message and the program is stopped", async () => {
     __setLoginTimingForTests({ waitMs: 40 }); const s = stub({ silent: true }); __setLoginSpawnerForTests(s.spawner);
     const a = person("adult"); const r = await startConnect(a.id, "codex");
@@ -123,7 +143,7 @@ describe("sign in on a headless hub", () => {
     expect(c.state).toBe("terminal_required"); expect(c.message).toMatch(/terminal/); expect(s.spawned).toHaveLength(1);
     const other = person("adult");
     expect(c.url).toBeNull(); expect(c.code).toBeNull();
-    expect(c.command).toBe(`CLAUDE_CONFIG_DIR='${personAgentEnv(a.id).CLAUDE_CONFIG_DIR}' claude auth login`);
+    expect(c.command).toBe(`HOME='${personAgentEnv(a.id).HOME}' CLAUDE_CONFIG_DIR='${personAgentEnv(a.id).CLAUDE_CONFIG_DIR}' claude auth login`);
     expect(c.command).not.toContain(other.id); expect(JSON.stringify(connectState(a.id, "claude_code"))).not.toMatch(/https?:/);
   });
 });
@@ -144,7 +164,8 @@ describe("whole link and code", () => {
     const a = person("adult"); const c = await startConnect(a.id, "claude_code");
     const dir = personAgentEnv(a.id).CLAUDE_CONFIG_DIR!;
     expect(dir).toContain("it's here");
-    expect(c.command).toBe(`CLAUDE_CONFIG_DIR='${dir.replace(/'/g, "'\\''")}' claude auth login`);
+    const q = (v: string): string => `'${v.replace(/'/g, "'\\''")}'`;
+    expect(c.command).toBe(`HOME=${q(personAgentEnv(a.id).HOME!)} CLAUDE_CONFIG_DIR=${q(dir)} claude auth login`);
     expect(c.command).toContain("it'\\''s here");
   });
 });

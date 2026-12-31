@@ -102,6 +102,8 @@ export const TIMEOUTS = Object.freeze({
   documentParserMs: 15_000,
   /** One call to the code host when opening a pull request. codingPullRequest.ts. */
   codingPullRequestMs: 20_000,
+  /** One read of a pull request's checks from the code host. codingChecks.ts. */
+  codingChecksMs: 15_000,
   /** One push notification call. barkChannel.ts. */
   pushNotifyMs: 5_000,
   /** Fetching one site icon. favicons.ts. */

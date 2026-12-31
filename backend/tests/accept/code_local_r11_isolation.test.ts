@@ -24,6 +24,7 @@ import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import type { ExecChunk, ExecInput, ExecSandbox } from "@/lib/codingSandbox";
 import type { PersonRow } from "@/types";
 import { input, person, settled, startRig, isVersionCheck, versionReply } from "../codingRig";
+import { goalLabelsSettled } from "@/lib/codingGoal";
 
 const SAGE = "sage-marker-4417";
 const MARLOW = "marlow-marker-9052";
@@ -58,6 +59,10 @@ const SESSION_ROUTES: R[] = [
   { method: "GET", suffix: "/apply" }, { method: "POST", suffix: "/apply" }, { method: "POST", suffix: "/apply/undo" },
   { method: "GET", suffix: "/note" }, { method: "POST", suffix: "/note/undo" }, { method: "DELETE", suffix: "/note" },
   { method: "POST", suffix: "/pull-request", body: { confirm: true } },
+  { method: "POST", suffix: "/rewind", body: { message_id: "m1", confirm: true } }, { method: "POST", suffix: "/rewind/preview", body: { message_id: "m1" } }, { method: "POST", suffix: "/rewind/undo", body: { marker_id: "m1", confirm: true } },
+  { method: "POST", suffix: "/fork", body: { message_id: "m1", confirm: true } }, { method: "GET", suffix: "/export" }, { method: "GET", suffix: "/review-comments" },
+  { method: "POST", suffix: "/checks/fix", body: { confirm: true } }, { method: "POST", suffix: "/checks/dismiss" }, { method: "POST", suffix: "/checks/recheck" },
+  { method: "GET", suffix: "/checks/auto-fix" }, { method: "POST", suffix: "/checks/auto-fix", body: { confirm: true } }, { method: "DELETE", suffix: "/checks/auto-fix" },
 ];
 const S = "/api/code/sessions/:id";
 
@@ -166,6 +171,8 @@ async function bothBusy(): Promise<{ s: Mine; m: Mine }> {
   }
   await until(() => pendingRequestsFor(s.who.id, s.id).length && pendingRequestsFor(m.who.id, m.id).length && listAllowances(s.id).length && listAllowances(m.id).length);
   for (const p of [s, m]) expect((await call(p.who, "POST", `/api/code/sessions/${p.id}/messages`, { text: `then ${p.mark} again` })).status).toBe(202);
+  // The goal line is written by a model call after the message; wait for it so a later snapshot does not race it.
+  await goalLabelsSettled();
   return { s, m };
 }
 const idsOf = (p: Mine): Ids => ({ id: p.id, request: pendingRequestsFor(p.who.id, p.id)[0]?.request_id ?? "creq-abcdef1234", allowance: listAllowances(p.id)[0]?.id ?? "callow-abcdef1234", message: queuedMessages(p.who, p.id)[0]?.id ?? "cqm-abcdef1234" });

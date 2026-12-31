@@ -14,12 +14,12 @@ const realFetch = globalThis.fetch;
 const session = { id: "csess-abc123", title: "Fix the thermostat", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, mode: "ask", state: "idle", tier: "standard", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-11-21T10:00:00.000Z" };
 let tiers = ["standard", "max"]; let calls: string[] = []; let conns: unknown[] = [];
 let readiness: { ready: boolean; reason: string; line: string | null; can_fix: boolean } = { ready: true, reason: "ready", line: null, can_fix: true };
-let queuedList: { id: string; text: string }[] = []; let sessionState = "idle"; let failureLine: string | null = null; let waiting: { turn_id: string; line: string; offers_standard: boolean } | null = null;
+let messageList: unknown[] = []; let queuedList: { id: string; text: string }[] = []; let sessionState = "idle"; let failureLine: string | null = null; let waiting: { turn_id: string; line: string; offers_standard: boolean } | null = null;
 
 beforeEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1400 }); // the details pane opens by default only on a wide screen
   readiness = { ready: true, reason: "ready", line: null, can_fix: true };
-  queuedList = []; tiers = ["standard", "max"]; calls = []; waiting = null; conns = []; sessionState = "idle"; failureLine = null;
+  messageList = []; queuedList = []; tiers = ["standard", "max"]; calls = []; waiting = null; conns = []; sessionState = "idle"; failureLine = null;
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input); calls.push(`${init?.method ?? "GET"} ${path}`);
     if (path.endsWith("/context")) return Promise.resolve(Response.json({ used_tokens: 52000, window_tokens: 64000, source: "engine", model_name: "Coder Large" }));
@@ -31,7 +31,7 @@ beforeEach(() => {
     if (path.endsWith("/files")) return Promise.resolve(Response.json({ entries: [{ path: "src", name: "src", depth: 0, kind: "folder" }, { path: "src/a.ts", name: "a.ts", depth: 1, kind: "file" }], truncated: false }));
     if (path.includes("/file?path=")) return Promise.resolve(Response.json({ path: "src/a.ts", content: "const a = 1;\n" }));
     if (path.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers, last: "standard" }));
-    if (path.endsWith("/messages") && (init?.method ?? "GET") === "GET") return Promise.resolve(Response.json([]));
+    if (path.endsWith("/messages") && (init?.method ?? "GET") === "GET") return Promise.resolve(Response.json(messageList));
     if (path.includes("/use-standard")) return Promise.resolve(Response.json({ ok: true }));
     if (path.endsWith("/api/code/sessions/csess-abc123")) return Promise.resolve(Response.json({ session: { ...session, state: waiting ? "queued" : sessionState, tier: "max", failure: failureLine }, waiting, requests: [], queued_messages: queuedList.map((q) => q.id), queued: queuedList, runs_on: { computer: "rover", branch: "maipai/fix" } }));
     if (path.endsWith("/api/code/sessions")) return Promise.resolve(Response.json([session]));
@@ -194,6 +194,14 @@ describe("the Code app page", () => {
     await waitFor(() => expect(document.querySelector('[data-slot="running-line"]')).toBeTruthy());
     expect(document.querySelector('[data-slot="running-line"]')!.textContent).toContain("Waiting for the model");
     expect(document.querySelector('button[aria-label="Stop generating"]')).toBeTruthy();
+  });
+  test("while working, the live line sits under the latest reply, not across an empty gap above the composer (R6)", async () => {
+    sessionState = "working";
+    const at = "2026-11-21T10:00:00.000Z";
+    messageList = [{ id: "m1", session_id: session.id, role: "user", parts: [{ type: "text", text: "Fix it." }], created_at: at }, { id: "m2", session_id: session.id, role: "agent", parts: [{ type: "text", text: "Looking now." }], created_at: at }];
+    open("/apps/code/csess-abc123");
+    await waitFor(() => expect(document.querySelector('[data-slot="aui_assistant-message-root"] [data-slot="running-line"]')).toBeTruthy());
+    expect(document.querySelectorAll('[data-slot="running-line"]').length).toBe(1);
   });
   test("a failed session shows why, from the reason and the ready check, in plain words", async () => {
     sessionState = "failed";

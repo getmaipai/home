@@ -17,11 +17,14 @@ const refuse = (c: Context) => c.json({ error: NO }, 403);
 
 const Agent = z.object({ id: z.enum(["claude_code", "codex", "claude_api", "openai_api"]), kind: z.enum(["login", "api_key"]), state: z.enum(["ready", "not_set_up", "not_installed", "not_checked"]), hint: z.string().optional() });
 const Status = z.object({ allowed: z.boolean(), agents: z.array(Agent) });
+import { LocalUsageSummarySchema, localUsageSummary } from "@/lib/codingLocalUsage";
 const Sum = z.object({ input_tokens: z.number(), output_tokens: z.number(), cached_tokens: z.number(), cost_usd: z.number().nullable() });
 const Window = z.object({ used_percent: z.number(), resets_at: z.string().nullable() });
 const Usage = z.object({
   totals: Sum, agents: z.array(Sum.extend({ agent: z.string() })), workers: z.array(Sum.extend({ worker: z.string(), agent: z.string() })),
   sessions: z.array(z.object({ session_id: z.string(), parent_session_id: z.string().nullable(), own: Sum, with_children: Sum })),
+  /** R6: the local coder, by time, turns and tokens. No cost or quota field exists here. */
+  local: LocalUsageSummarySchema,
 });
 const Limits = z.object({
   claude_code: z.object({ five_hour: Window.nullable(), seven_day: Window.nullable() }).nullable(),
@@ -137,7 +140,8 @@ const usageR = createRoute({ method: "get", path: "/usage", tags: ["Code"], summ
 codingAccountsRoutes.openapi(usageR, (c) => {
   const person = c.get("person");
   if (!mayHaveExternalCredential(person)) return refuse(c) as never;
-  return c.json(usageSummary(person, c.req.valid("query")), 200);
+  const range = c.req.valid("query");
+  return c.json({ ...usageSummary(person, range), local: localUsageSummary(person.id, range) }, 200);
 });
 
 const limitsR = createRoute({ method: "get", path: "/limits", tags: ["Code"], summary: "Limits the agents reported (an agent that did not report is null, so the screen hides its meter)", middleware: [requireAuth] as const,

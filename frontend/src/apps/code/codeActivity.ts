@@ -35,9 +35,10 @@ function agoWords(ms: number): string {
 }
 
 /** "Working 2:40" while the session runs; "12 turns, 48k tokens, 6 min · Active 3 min ago" once it stops. Null when there is nothing true to say. */
-export function activityLine({ messages, running, now, lastActivityAt, partial = false }: { messages: readonly CodeMessage[]; running: boolean; now: number; lastActivityAt?: string | undefined; /** Only the newest page of a long transcript is loaded, so counts would be too small: say only when it was last active. */ partial?: boolean }): string | null {
+export function activityLine({ messages, running, state, now, lastActivityAt, partial = false }: { messages: readonly CodeMessage[]; running: boolean; /** A session waiting for the person has no running clock. */ state?: string | undefined; now: number; lastActivityAt?: string | undefined; /** Only the newest page of a long transcript is loaded, so counts would be too small: say only when it was last active. */ partial?: boolean }): string | null {
   const users = messages.filter((m) => m.role === "user");
   if (users.length === 0) return null;
+  if (state === "needs_you") return null;
   if (running) {
     const started = Date.parse(users[users.length - 1]!.created_at);
     if (!Number.isFinite(started) || now - started < 0 || now - started > 24 * 3_600_000) return null;

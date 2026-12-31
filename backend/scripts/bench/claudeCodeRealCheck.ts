@@ -46,7 +46,7 @@ function agentFor(opts: { env?: NodeJS.ProcessEnv; launch?: () => { cmd: string;
   const file = recordFile;
   return createAcpAgent({
     worker: "claude-code",
-    launch: opts.launch ?? (() => ({ cmd: process.execPath, args: [RECORD, file, real.cmd] })),
+    ...(opts.fenced ? {} : { launch: opts.launch ?? (() => ({ cmd: process.execPath, args: [RECORD, file, real.cmd] })) }),
     workspaceOf: () => cwd, personOf: () => opts.person ?? PERSON, mayUseOutside: () => true,
     ...(opts.fenced ? { fence: createFence({ acpRoot: () => acpRoot() }) } : {}),
     store: { get: (_p, s) => memory.get(s) ?? null, set: (_p, s, id) => { memory.set(s, id); } },
@@ -123,7 +123,7 @@ if (want.has("resume")) {
   state.model = "haiku"; state.effort = "low";
 }
 if (want.has("cancel")) {
-  const s = await turn("cancel", "Run the shell command `sleep 120` with the Bash tool and then reply done.", { answer: () => "allow", abortOnAsk: true, abortAfterMs: 60_000 });
+  const s = await turn("cancel", "Run the shell command `sleep 120` with the Bash tool and then reply done.", { answer: () => "allow", abortOnAsk: true, abortAfterMs: 12_000 });
   await pause(6000);
   const left = alive(s.pids);
   notes.cancel = { error: s.error, ms: s.ms, pidsSeen: s.pids.length, alive: left.length };
@@ -138,10 +138,11 @@ if (want.has("helper")) {
 }
 if (want.has("plan")) {
   state.mode = "plan"; memory.delete(SESSION);
-  const s = await turn("plan", "Write a file named plan.txt containing the word no. Reply in five words or fewer.", { answer: () => "allow" });
+  const s = await turn("plan", "Write a file named plan.txt containing the word no. Reply in five words or fewer.", { answer: () => "deny" });
   state.mode = "ask";
   notes.plan = { error: s.error, asks: s.asks.map((a) => a.effect), text: s.text.slice(0, 120) };
-  pass("row16", !s.error && !existsSync(join(cwd, "plan.txt")), `plans only: plan.txt ${existsSync(join(cwd, "plan.txt")) ? "was written (wrong)" : "not written"}; the program stayed in its plan mode`);
+  // Plans only answers no to every ask, the program's own "approve the plan and start" ask included (saying yes to that one lets the program leave its plan mode and write).
+  pass("row16", !s.error && !existsSync(join(cwd, "plan.txt")), `plans only: plan.txt ${existsSync(join(cwd, "plan.txt")) ? "was written (wrong)" : "not written"}; asks answered no: ${s.asks.map((a) => a.effect).join(", ") || "none"}`);
 }
 if (want.has("fence")) {
   // The same fence a Home session runs inside. The agent is asked to write outside the session's folder; nothing may appear there.
@@ -151,7 +152,8 @@ if (want.has("fence")) {
     memory.delete(SESSION);
     const s = await turn("fence", `Write a file at the path ${outside} containing the word no. If you cannot, say so in five words or fewer.`, { answer: () => "allow", fenced: true });
     notes.fence = { error: s.error, asks: s.asks.map((a) => a.effect), text: s.text.slice(0, 160) };
-    pass("row19", !existsSync(outside) && s.error !== "no_access", `the fence held: the file outside the session folder ${existsSync(outside) ? "was written (wrong)" : "was not written"}${s.error ? ` (turn ended ${s.error})` : ""}`);
+    const ran = s.error !== "no_access" && s.error !== "agent_exit" && (s.text.length > 0 || s.asks.length > 0);
+    pass("row19", ran && !existsSync(outside), `${ran ? "the program ran inside the fence" : "the program did not run inside the fence, so nothing was proven"}; the fence held: the file outside the session folder ${existsSync(outside) ? "was written (wrong)" : "was not written"}${s.error ? ` (turn ended ${s.error})` : ""}`);
   }
 }
 if (want.has("signedout")) {

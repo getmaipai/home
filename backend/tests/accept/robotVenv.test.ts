@@ -22,3 +22,10 @@ test("an import that hangs is cut off at the time limit", async () => {
   await expect(checkRobotVenv(fakePython("exec sleep 60"), "/nonexistent", 1000)).rejects.toThrow(STALE_VENV_MESSAGE);
   expect(Date.now() - started).toBeLessThan(5000);
 });
+
+test("a venv that loads the voice client but not the agent's report module is stale too", async () => {
+  const code = mkdtempSync(join(tmpdir(), "robot-agent-"));
+  writeFileSync(join(code, "home_client.py"), "");
+  writeFileSync(join(code, "home_report.py"), "raise ValueError('Unknown bot capability: motor_temperature')\n");
+  await expect(checkRobotVenv("python3", code)).rejects.toThrow("motor_temperature");
+});

@@ -232,3 +232,13 @@ describe("S2: Level on a phone for a local-coder session", () => {
     expect(outside.container.querySelector("[data-fact=level]")).toBeNull();
   });
 });
+
+describe("PhoneMetaRow keeps the worker ahead of long usage words (PH4)", () => {
+  test("the worker comes before the activity words, so a clipped row drops the words, never the worker", () => {
+    const view = render(<PhoneMetaRow facts={facts} mode="ask" onMode={() => {}} workerLocked={false} onWorker={() => {}} activity="1 turn, 1 min · Active 1 hour ago" />);
+    const row = view.container.querySelector("[data-slot=phone-meta-row]")!;
+    const worker = row.querySelector("[data-fact=model]")!;
+    const words = row.querySelector("[data-slot=status-activity]")!;
+    expect(worker.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

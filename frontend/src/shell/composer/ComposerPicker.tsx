@@ -1,7 +1,9 @@
 import { i18n } from "@lingui/core";
 import { useContext, useState, useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { codeApi } from "@/apps/code/codeApi";
+import { workerWords } from "@/apps/code/codeThreadParts";
+import { workerIconOfKind } from "@/shell/composer/workerIcons";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 import { ComposerAgentPicker } from "@maipai/ui/src/elements/composer-agent-picker";
 import { ThinkingModeCapabilityContext, ThinkingModeContext, ChatAgeBandContext } from "@/apps/chat/chatThreadContexts";
@@ -60,7 +62,10 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
   const gone = choice.kind === "code" && !locked && !sessionId && agents.some((agent) => agent.id === choice.agent && !agent.ready);
   useEffect(() => { if (gone) setPick({ choice: DEFAULT_PICK.choice }); }, [gone]);
   const accessible = i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: fullLabel } });
-  return {
+  // A helper session is no worker the picker lists, so the control names it as the sidebar and thread do and offers no choice.
+  const session = useQuery({ queryKey: ["code-session", sessionId], queryFn: () => codeApi.view(sessionId!), enabled: codingOn && Boolean(sessionId), retry: false, refetchInterval: false }).data?.session;
+  const helper = session?.agent_kind === "claude_helper" ? workerWords(session.agent_kind) : undefined;
+  const picker = {
     label, truncate: !belowInput, ariaLabel: accessible, menuLabel: i18n._({ id: "Who answers", message: "Who answers" }), open, onOpenChange: setOpen, locked,
     // Wide rows, hung from the composer box; the locked sheet's one-line header already names the worker, so its detail title is left out.
     menuWidth: "wide" as const, anchor: "composer" as const, side: "below" as const, hideTitle: locked,
@@ -93,6 +98,10 @@ export function useComposerPickerProps(codingOn: boolean, locked: boolean, below
       if (agent && !(choice.kind === "code" && choice.agent === agent.id)) setPick({ choice: defaultChoiceForAgent(agent) });
     },
   };
+  if (!helper) return picker;
+  return { ...picker, label: helper, ariaLabel: i18n._({ id: "Who answers: {name}", message: "Who answers: {name}", values: { name: helper } }), locked: true, hideTitle: true,
+    lockedHint: i18n._({ id: "This session stays with {name}", message: "This session stays with {name}", values: { name: helper } }),
+    groups: [{ id: "locked", items: [{ id: "helper", name: helper, icon: workerIconOfKind("claude_helper"), selected: true }] }], onSelect: () => {} };
 }
 
 export { ComposerAgentPicker };

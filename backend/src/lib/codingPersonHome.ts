@@ -28,6 +28,8 @@ export function personAgentEnv(personId: string): Record<string, string> {
     HOME: home,
     XDG_CONFIG_HOME: ensure(join(home, ".config")), XDG_DATA_HOME: ensure(join(home, ".local", "share")), XDG_CACHE_HOME: ensure(join(home, ".cache")),
     CODEX_HOME: ensure(join(base, "codex")), CLAUDE_CONFIG_DIR: ensure(join(base, "claude")),
+    // Temp files stay inside the person's own home: the hub's temp folder is outside the fence, so a fenced program's shell could not make its working files there.
+    TMPDIR: ensure(join(home, "tmp")), CLAUDE_CODE_TMPDIR: join(home, "tmp"),
   };
 }
 

@@ -148,8 +148,9 @@ describe("R2: what a turn does reaches the stream", () => {
     const later = await readFrames(await client.get(`/api/code/sessions/${created.id}/stream?after=${last}`), (f) => partsOf(f, "text").some((p) => p.text === "pong") && f.some((x) => x.data.role === "user"));
     expect(later.every((f) => f.seq > last)).toBe(true);
     expect(later.some((f) => f.data.parts.some((p) => p.text === "again"))).toBe(true);
-    const stored = await (await client.get(`/api/code/sessions/${created.id}/messages`)).json() as Array<{ seq: number }>;
-    expect(stored.map((m) => m.seq)).toEqual([...new Set([...all.map((f) => f.seq), ...later.map((f) => f.seq)])].sort((a, b) => a - b));
+    const stored = await (await client.get(`/api/code/sessions/${created.id}/messages`)).json() as Array<{ seq: number; parts: Array<{ type: string }> }>;
+    // R6: a finished local turn leaves one usage line (turns and seconds) after the reader above has what it waited for; it is not part of this comparison.
+    expect(stored.filter((m) => !m.parts.every((p) => p.type === "usage")).map((m) => m.seq)).toEqual([...new Set([...all, ...later].filter((f) => !f.data.parts.every((p) => p.type === "usage")).map((f) => f.seq))].sort((a, b) => a - b));
   });
 });
 

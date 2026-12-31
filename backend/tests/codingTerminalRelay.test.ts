@@ -146,6 +146,7 @@ describe("the rig wiring behind the refusals", () => {
     __setMissingCodingPieceForTests("The coding engine is not installed yet.");
     const a = owner();
     expect(codingSessionRefusal(a)).toContain("engine");
+    __setMissingCodingPieceForTests(null); // the next test file shares this process
     rig.restore();
   });
 });

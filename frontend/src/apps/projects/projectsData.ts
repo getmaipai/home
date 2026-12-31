@@ -3,9 +3,10 @@
 import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { codeApi, type CodeSession, type CodeState } from "@/apps/code/codeApi";
-import { projectsApi, type ProjectWire, type WorktreeWire } from "./projectsApi";
+import type { PullRequestLike } from "@/apps/code/pullRequestShared";
+import { projectsApi, type ProjectWire, type SyncWire, type WorktreeWire } from "./projectsApi";
 
-export interface ProjectWorktree extends WorktreeWire { title: string | null; sessionState: CodeState | null; sessionChanges: CodeSession["changes"] | null }
+export interface ProjectWorktree extends WorktreeWire { title: string | null; sessionState: CodeState | null; sessionChanges: CodeSession["changes"] | null; pullRequest: PullRequestLike | null }
 export interface ProjectSessionRow { id: string; title: string; state: CodeState; changes: CodeSession["changes"]; lastActivityAt: string; branch: string }
 export interface Project {
   id: string;
@@ -31,7 +32,7 @@ export function groupProjects(projects: ProjectWire[], worktreesOf: Record<strin
   const groups = new Map<string, ComputerGroup>();
   for (const wire of projects) {
     const trees = (worktreesOf[wire.id] ?? []).filter((w) => w.state !== "removed");
-    const worktrees = trees.map((w): ProjectWorktree => { const s = w.session_id ? byId.get(w.session_id) : undefined; return { ...w, title: s?.title ?? null, sessionState: s?.state ?? null, sessionChanges: s?.changes ?? null }; });
+    const worktrees = trees.map((w): ProjectWorktree => { const s = w.session_id ? byId.get(w.session_id) : undefined; return { ...w, title: s?.title ?? null, sessionState: s?.state ?? null, sessionChanges: s?.changes ?? null, pullRequest: s?.pull_request ?? null }; });
     const rows = trees.flatMap((w) => { const s = w.session_id ? byId.get(w.session_id) : undefined; return s ? [{ id: s.id, title: s.title, state: s.state, changes: s.changes, lastActivityAt: s.last_activity_at, branch: w.branch }] : []; })
       .sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
     const project: Project = { id: wire.id, name: wire.name, kind: wire.kind, computerId: wire.computer_id, computerName: wire.computer_name, repo: repoOf(wire.remote_url), baseBranch: wire.default_branch, currentBranch: wire.current_branch, worktrees, sessions: rows, lastActivityAt: rows[0]?.lastActivityAt ?? null };
@@ -59,4 +60,10 @@ export function useProjects() {
   }, [projects.data, sessions.data, treesKey]);
   const refetchAll = () => { void projects.refetch(); void sessions.refetch(); trees.forEach((t) => void t.refetch()); };
   return { groups, loading: projects.isPending || treesLoading || sessions.isPending, error: projects.isError || trees.some((t) => t.isError), retry: refetchAll };
+}
+
+/** How far one worktree is from its base branch. Read once when the row mounts and again after each action (the row's actions invalidate ["projects", id]); no polling. */
+export function useWorktreeSync(projectId: string, worktreeId: string, enabled: boolean): SyncWire | null {
+  const sync = useQuery({ queryKey: ["projects", projectId, "worktrees", worktreeId, "sync"], queryFn: () => projectsApi.sync(projectId, worktreeId), enabled, retry: false });
+  return sync.data && typeof sync.data.ahead === "number" ? sync.data : null;
 }

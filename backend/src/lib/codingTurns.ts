@@ -29,6 +29,7 @@ import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { createTurnHost, denyAllPending, denyPendingFor, hasPendingAsk, startTaint, type CodingHost, type CodingStreamEvent } from "@/lib/codingBridge";
 import { dueSessions, liveSessionIds, quietWatch, raceAfterAbort, sessionActive, sessionReleased, sessionWentLive, SESSION_SWEEP_MS, StopGraceExpired, toolQuietMs, turnQuietMs, watchNow, type WatchStop } from "@/lib/codingWatchdog";
+import { noticeSessionBlocked, noticeSessionFailed, noticeSessionLimitStop } from "@/lib/codingFailedNotice";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
@@ -54,6 +55,7 @@ import { parseLedgerLines, resolveFixOrdinal } from "@/lib/codingLedger";
 import { promptFor } from "@/lib/codingNativeCommands";
 import { runWithIdleWatch } from "@/lib/codingLocalWatch";
 import { queueLocalCompaction } from "@/lib/codingLocalCompact";
+import { recordTurnUsage } from "@/lib/codingLocalUsage";
 import { assertLeftoverEnded, destroyOrOwe, owesEnd } from "@/lib/codingLocalOrphan";
 
 /** What the agent bridge returns for a finished turn. `modelId` is provenance from the Stack's reply (never chosen or branched on). */
@@ -444,6 +446,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
   timer?.unref?.();
   // P2 gap C: no sign of life for `coding.turn_quiet_seconds` stops the turn. Waiting on an unanswered approval is not silence (the ask has its own expiry).
   const toolsInFlight = new Set<string>();
+  let ranAt: number | null = null; // R6: when the agent started, for the turn's working seconds
   let agentRunning = false; // the clock starts when the agent does: a cold sandbox or gateway start is not silence from the agent
   const quiet = quietWatch({ quietMs: () => (toolsInFlight.size > 0 ? toolQuietMs() : turnQuietMs()), paused: () => !agentRunning || hasPendingAsk(turn.sessionId), onQuiet: () => { turn.stopReason ??= "quiet_stop"; log("turn_quiet", turn); turn.abort.abort(); } });
   sessionWentLive(turn.sessionId);
@@ -455,6 +458,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [part] });
     recordCodingEvent({ sessionId: turn.sessionId, personId: turn.personId, kind: "stopped", detail: part.type === "stopped" && "code" in part ? { reason: part.reason, code: part.code } : { reason } });
     log("turn_stopped", turn, `reason=${reason}`);
+    noticeSessionLimitStop(turn, reason); // CODE-NOTIFY-03: a watchdog or limit stop tells the person; their own stop does not
   };
   // Stage timings (milliseconds only, rule 6a): where a turn's time goes, in the log as one `coding stages` line per turn.
   const t0 = Date.now(); const marks: string[] = [`queue=${t0 - turn.createdAt}`];
@@ -465,7 +469,9 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     if (turn.pauseAfter && turn.state !== "cancelled") holdPaused(turn.sessionId, turn.personId);
     else if (turn.state === "done") {
       // CODE-NOTIFY-01: "finished its work" means nothing is left in the message queue; a person who typed ahead is not pinged between messages.
-      if (listQueue(turn.sessionId).length === 0) void trigger("coding.session_done", {}, { personId: turn.personId });
+      // A run the unattended loop just marked blocked stopped with a problem: it raises coding.session_failed instead of session_done, never both.
+      if (getSessionRow(turn.personId, turn.sessionId)?.state === "blocked") noticeSessionBlocked(turn);
+      else if (listQueue(turn.sessionId).length === 0) void trigger("coding.session_done", { session: turn.sessionId }, { personId: turn.personId });
       advanceQueue(turn.sessionId, turn.personId);
     } else if (turn.state === "cancelled" && turn.advanceOnCancel) advanceQueue(turn.sessionId, turn.personId);
     else if (!turn.keepQueue) clearQueue(turn.sessionId);
@@ -554,9 +560,9 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // An agent that ignores its stop would hold the slot and its process forever: a stop not answered within the grace ends the turn here and releases the process.
     // Only the ACP workers take prompt blocks; any other agent (the local coder, Claude API on the Pi path) is told the file names in the message instead.
     const blocks = takesBlocks(getSessionRow(turn.personId, turn.sessionId)?.worker);
-    agentRunning = true; quiet.touch();
+    agentRunning = true; ranAt = Date.now(); quiet.touch();
     const result = await runWithIdleWatch({ agent: rt.agent, sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
-    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); await checkpointWithin(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
+    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); recordTurnUsage(turn.personId, turn.sessionId, undefined, ranAt); stopped(); await checkpointWithin(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
     // Purged while the agent ran: the finish has nothing to write to (usage, changes, tests, a restore point), so the turn just ends, like a stop.
     if (!sessionRowExists(turn.sessionId)) { log("turn_stopped", turn, "reason=session_gone"); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
@@ -588,7 +594,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       updateSession(row.id, { state: hasUnansweredQuestion(row.personId, row.id) ? "needs_you" : "idle", lastActivityAt: new Date().toISOString(), ...(modelId ? { modelId } : {}),
         usage: { input_tokens: row.usage.input_tokens + (result.usage?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (result.usage?.output_tokens ?? 0) } });
     }
-    if (result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "system", parts: [{ type: "usage", input: result.usage.input_tokens, output: result.usage.output_tokens }] });
+    recordTurnUsage(turn.personId, turn.sessionId, result.usage, ranAt);
     if (!computerOfEnvironment(environmentId)) {
       await recordChanges(rt, turn.sessionId, turn.personId);
       await recordTests(rt, turn.sessionId, turn.personId, wroteFile, result.tests);
@@ -622,7 +628,8 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // Reason code only: the error text can hold a path or a repository name (rule 6a).
 const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown }).name ?? "error").replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "error";
     if (sessionRowExists(turn.sessionId)) updateSession(turn.sessionId, { state: turn.abort.signal.aborted ? "idle" : "failed", lastActivityAt: new Date().toISOString() });
-    if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); if (sessionRowExists(turn.sessionId)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); }
+    recordTurnUsage(turn.personId, turn.sessionId, undefined, ranAt);
+    if (turn.abort.signal.aborted) stopped(); else { log("turn_failed", turn, `reason=${why}`); if (sessionRowExists(turn.sessionId)) { appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: why }] }); noticeSessionFailed(turn); } }
     settle(turn, turn.abort.signal.aborted ? "cancelled" : "failed");
   } finally {
     collectedAssistantText.delete(turn.id);

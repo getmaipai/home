@@ -1,11 +1,11 @@
 {
   "counts": {
-    "routes": 1413,
-    "tables": 202,
-    "settings": 414,
+    "routes": 1428,
+    "tables": 203,
+    "settings": 417,
     "large_files_backend": 21,
     "large_files_frontend": 6,
-    "loop_backend": 136,
+    "loop_backend": 142,
     "loop_frontend": 3
   },
   "history": [
@@ -38,6 +38,30 @@
       "from": 411,
       "to": 414,
       "reason": "three settings, robot liveliness and the spoken quiet time (plan P46 to P66)"
+    },
+    {
+      "count": "routes",
+      "from": 1413,
+      "to": 1428,
+      "reason": "Code PR, rewind, notification and lookup features add their own endpoints"
+    },
+    {
+      "count": "tables",
+      "from": 202,
+      "to": 203,
+      "reason": "one new table for the Code revamp's stored records"
+    },
+    {
+      "count": "settings",
+      "from": 414,
+      "to": 417,
+      "reason": "three new Code notification and lookup settings"
+    },
+    {
+      "count": "loop_backend",
+      "from": 136,
+      "to": 142,
+      "reason": "main at ed26112eff already counts 138 against its baseline of 136; those 2 add to this branch's recorded 142."
     }
   ]
 }

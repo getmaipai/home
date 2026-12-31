@@ -82,6 +82,9 @@ const CODING_PERSON_BAND_DEFAULTS: Record<string, { child: unknown; teen: unknow
   "coding.person.outside_workers": { child: [], teen: [], adult: [] },
   "coding.person.outside_max_mode": { child: "plan", teen: "plan", adult: "auto_edit" },
   "coding.person.max_external_sessions": { child: null, teen: null },
+  // CODE-NOTIFY-02: an adult's own lock-screen choices; a minor never holds them, so the band default is the key default.
+  "coding.person.closed_push": { child: true, teen: true },
+  "coding.person.closed_push_names": { child: false, teen: false },
 };
 
 describe("settings guard agreement metadata", () => {
@@ -104,7 +107,9 @@ describe("settings guard agreement metadata", () => {
         expect(result.ok, `${key.key} ${band} self write`).toBe(adminOverride || childVoiceGuard || adultOnlyQuiet ? false : key.control?.[band] === "self");
         // Topic levels exist for a child only; assertCanSetChildTopic refuses a teen or adult target (topicSettingsAccess.test.ts).
         if (key.key.startsWith("topics.") && band !== "child") continue;
-        if (key.control?.[band] === "guardian" && !adultOnlyQuiet) {
+        // CODE-NOTIFY-02: the lock-screen keys are an adult's own; nobody, a guardian included, writes one for a minor (assertCanSetCodingPersonKey).
+        const ownAdultOnly = key.key.startsWith("coding.person.closed_push");
+        if (key.control?.[band] === "guardian" && !adultOnlyQuiet && !ownAdultOnly) {
           const guardianResult = setValue(owner, `person:${person.id}`, key.key, value);
           expect(guardianResult.ok, `${key.key} ${band} guardian write`).toBe(true);
         }
