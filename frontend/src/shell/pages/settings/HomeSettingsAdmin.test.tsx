@@ -211,20 +211,25 @@ describe("Media cards (VIDEO-SETTINGS-04)", () => {
     expect(styles.queryByText("Use Civitai")).toBeNull();
   });
 
-  test("each tab has its link rows from the spec copy, and no old style list or Quick and Detailed section", async () => {
+  // One screen per test: three in one took past the 5 s limit on a loaded machine, and the render it left behind failed the next test.
+  test("the Pictures tab has its models link row from the spec copy, and no old style list", async () => {
     const pictures = open(makePerson("owner"), "/settings/ai-media/pictures");
     expect(await pictures.findByText("Picture models")).toBeTruthy();
     expect(pictures.getByText("Choose which models make Standard and Boost pictures.")).toBeTruthy();
     expect(pictures.queryByText("Quick and Detailed pictures")).toBeNull();
     expect(pictures.queryByText("Add a style")).toBeNull();
-    cleanup();
+  });
+
+  test("the Videos tab has its link rows from the spec copy, and no Quick and Detailed section", async () => {
     const videos = open(makePerson("owner"), "/settings/ai-media/videos");
     expect(await videos.findByText("Video models")).toBeTruthy();
     expect(videos.getByText(/Max is for the people you allow/)).toBeTruthy();
     expect(videos.getByRole("button", { name: "Open Styles" })).toBeTruthy();
     expect(videos.queryByText("Quick and Detailed videos")).toBeNull();
     expect(videos.queryByText("Video styles")).toBeNull();
-    cleanup();
+  });
+
+  test("the Music tab has its models link row", async () => {
     const music = open(makePerson("owner"), "/settings/ai-media/music");
     expect(await music.findByText("Song models")).toBeTruthy();
   });
