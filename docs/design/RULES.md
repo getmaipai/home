@@ -476,7 +476,10 @@ drawer, S2 phone layout, S3 widths); they supersede the earlier S1
 profile-menu list and the "every width" wording. Owner-approved 2026-10-17: S6
 (system status reaches the person through the existing mechanisms); his words are the
 record: "make a rule for that: we already have a pattern and mechanisms to relay system
-status to the user". Owner-approved 2026-10-23: S1 (one Settings entry; household
+status to the user". Owner-approved 2026-12-30: the S6 row "The
+plan and progress of one piece of work" and its header button in chat and Code, which
+supersedes the 2026-10-06 removal of an activity button from chat's header; asked
+"Should I add that button?" he answered "do it". Owner-approved 2026-10-23: S1 (one Settings entry; household
 pages live in the same column for owner and admin); his words: "get rid of household
 settings now since settings includes both". Owner-approved 2026-10-29: the S6 row "Pictures and video
 are not ready" and its one recovery toast (record: [status surfaces review](status-surfaces-review-2026-10-29.md),
@@ -570,7 +573,9 @@ S2. **Each app area emulates its native app.** Everything to the right of
     player stay where that app puts them. Global things (switching apps,
     Home, Search everywhere, profile, settings, notifications, status)
     live only in the main navigation, and an app never draws a second
-    copy of them. A search box that searches only that app's own
+    copy of them. The Progress button in the header of chat and Code (S6,
+    Owner-approved 2026-12-30) shows one piece of work, not system status, and
+    is that app's own button. A search box that searches only that app's own
     records and never other apps (chat's thread search; News's search
     over its own stories, topics, sources and saved items) is part of
     that app's own native layout, not a second copy of Search
@@ -651,9 +656,10 @@ S6. **System status reaches the person through the existing mechanisms.**
     running, an install in progress, a service down, a failed background
     action) uses the surface that already carries that kind of status and
     feeds its data source a new reason or state. It never adds a banner, dot,
-    panel, toast or polling loop of its own; the one exception is the single
+    panel, toast or polling loop of its own; the only exceptions are the single
     recovery toast of the "Pictures and video are not ready" row below
-    (Owner-approved 2026-10-29).
+    (Owner-approved 2026-10-29) and the button, dot and Progress tab of the
+    "plan and progress of one piece of work" row (Owner-approved 2026-12-30).
 
     | Kind of status | Surface (file) | Data source | Who sees it |
     |---|---|---|---|
@@ -661,6 +667,7 @@ S6. **System status reaches the person through the existing mechanisms.**
     | Something needs fixing | a Repairs item with Try again, `RepairsPage.tsx` | `lib/issues.ts` `raiseIssue` / `resolveIssue`, `/api/repairs` (the Stack link raises one in `lib/stack/linkRepairs.ts`) | owner and admin |
     | The AI or chat is not ready | the chat paused or starting state: composer line, Send hold, Welcome state, `useEngineDownReason` | `lib/roleHealth.ts` through `lib/healthSnapshot.ts` (`/api/health`, `availability`, `reason`, `cause`); the admin pause switch is `lib/chatPause.ts` | everyone in chat; a child gets only the composer line |
     | Pictures and video are not ready (Owner-approved 2026-10-29; record [status surfaces review](status-surfaces-review-2026-10-29.md), "Owner's ruling 2026-10-29") | every control that starts a picture or a clip is disabled, with one line where the person acts (the screen's existing muted line, or the control's own hint in a chat card or menu); when the pause ends with a request still waiting on that screen, one dismissable kit toast, once | `lib/roleHealth.ts` `image` and `video` rows (the Stack's role list, its memory watchdog, coding mode and a remembered media refusal) through `lib/healthSnapshot.ts` (`/api/health`, `engines.image`, `engines.video`, `availability`, `cause`, `notice` from `lib/failureCopy.ts` `makingNotice`, never a figure); read by `useMakingAvailability` on the same `["health"]` query | the person acting, every band; a child gets the child line |
+    | The plan and progress of one piece of work (Owner-approved 2026-12-30) | the "Progress" tab of the right pane, opened by one icon button in the header of chat and Code, with a dot only while something needs the person; no button when there is nothing to show | one read, `work-status` ([record](work-status-records-2026-12-30.md)), over the records the work already writes (no new store or polling loop); a client never derives the plan or counts itself | the person whose work it is; a child or teen sees only their own work, in child-safe words, with no coding detail |
     | Whole-system health | the Status page and the header pill and rail menu, `StatusPage.tsx`, `StatusIndicator.tsx` | `lib/statusApps.ts`, `lib/statusBoard.ts`, `/api/status` (the Stack's health list is synced by `lib/stackHealthSync.ts`) | the Status page everyone; the pill hidden from a child |
     | One job's progress | that job's own card (picture, video, download) | the job record | whoever started it |
     | Everything the person made or asked for, now and before (Owner-approved 2026-11-09, Jesse in chat: "Build that all out", about the approved status design; option (i) of PRO-LOOK-01 section 20) | the Activity page, `ActivityPage.tsx` at `/activity`, with its entry and quiet dot in the rail, drawer and All apps, the kit StatusCard as shipped | `lib/activity.ts`, `GET /api/activity`, over the same job records (picture, video, music and the unified jobs list; no new store or poll); the last-opened time is the person's `ui.activity_seen_at` | the person whose jobs they are, own rows only (rule 6a); a locked or adult-only item is left out; a child gets the child-safe label and line |

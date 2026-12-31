@@ -34,8 +34,8 @@ goal, task or helper may carry `about`, one sentence written when the item is ma
   a job record says done.
 - Every supplier returns the viewer's own work only (rule 6a). A locked or adult-only item is left out, a child gets the
   child-safe label, a guest, robot or API key session gets nothing.
-- It is not a status surface. S6 lists where status is shown; showing this shape needs the owner to change S6 and S2
-  first, and nothing here draws it. When something does, it reads this function and computes nothing itself.
+- Where it is shown is set by the RULES.md S6 row "The plan and progress of one piece of work" (Owner-approved
+  2026-12-30). Whatever draws it reads this function and computes nothing itself.
 - The words for a job's state and the rule for which parked ask waits on a person each live in one function that the
   existing Activity list and the supplier both call.
 
@@ -47,5 +47,6 @@ and the coding session row. A task-tracking library or service would be a second
 
 ## Supersedes
 
+The 2026-10-06 removal of an activity button from chat's header (ACTIVITY-01d), for the Progress button only.
 For the coding plan only: the session record's `plan` becomes the authority, and the `plan` part in the transcript is a
 snapshot written from `acceptPlan()`. Logs of `plan_update` carry ids and counts only (rule 6a). Nothing else.
