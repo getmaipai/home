@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1407,
+    "routes": 1410,
     "tables": 201,
     "settings": 411,
     "large_files_backend": 21,
@@ -8,5 +8,12 @@
     "loop_backend": 136,
     "loop_frontend": 3
   },
-  "history": []
+  "history": [
+    {
+      "count": "routes",
+      "from": 1407,
+      "to": 1410,
+      "reason": "three read routes for a coding session's progress, steps and full output (STATUS-DESIGN section 12, slice 11)"
+    }
+  ]
 }
