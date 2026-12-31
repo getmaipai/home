@@ -1,10 +1,13 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { sqlite } from "@/db";
+import { seedCodeDemoSessions } from "../../scripts/seedCodeDemo";
 import { resetDb } from "./reset-db";
 import { createBenchPeople } from "../scripts/bench/conversationRunner";
 import { createArtifact } from "@/lib/artifacts";
 import { createConversation, insertProvisionalTurn, setPendingAsk } from "@/lib/conversationHistory";
 import { listJobsForViewer } from "@/lib/jobs";
 import { workStatus } from "@/lib/workStatus";
+import { startRig } from "./codingRig";
 
 let people: ReturnType<typeof createBenchPeople>;
 beforeEach(() => { resetDb(); people = createBenchPeople(); });
@@ -62,5 +65,23 @@ describe("the chat's work status", () => {
     for (const person of others) expect(workStatus(person, { kind: "chat", id })).toBeNull();
     expect(workStatus(people.owner, { kind: "nothing", id })).toBeNull();
     expect(workStatus(people.owner, { kind: "__proto__", id })).toBeNull();
+  });
+});
+
+describe("a chat that coding sessions were started from", () => {
+  const seed = process.env.MAIPAI_DEV_SEED;
+  let rig: ReturnType<typeof startRig> | undefined;
+  afterEach(() => { rig?.restore(); if (seed === undefined) delete process.env.MAIPAI_DEV_SEED; else process.env.MAIPAI_DEV_SEED = seed; });
+
+  test("lists them as helpers, with the approval one of them waits on", () => {
+    rig = startRig(); people = createBenchPeople(); // Coding on, as on the demo hub (the rig resets the data).
+    process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, people.owner.id);
+    const status = read("conv-demopara")!;
+    expect(status.helpers.map((h) => h.title)).toEqual(["Resize the gallery images", "Build the gallery grid", "Dark theme for the gallery"]);
+    expect(status.needs_you).toEqual([{ id: "creq-demopara2", line: "Allow a command?", ref: { kind: "coding", id: "csess-demopara2" }, action: "open" }]);
+    expect(status.state).toBe("needs_you");
+    expect(status.line).toBe("Allow a command?");
+    for (const person of Object.values(people).filter((p) => p.id !== people.owner.id)) expect(workStatus(person, { kind: "chat", id: "conv-demopara" })).toBeNull();
   });
 });

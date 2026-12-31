@@ -33,8 +33,13 @@ function statusOf(person: PersonRow, id: string, read: TaskRead | undefined): Wo
 
   const helpers = childIdsOf(person.id, id).flatMap((childId) => statusOf(person, childId, undefined) ?? []);
 
+  const approval = (requestId: string, effect: string) => ({ id: requestId, line: APPROVAL_LINES[effect] ?? "Allow what it asks to do?", ref, action: "show" as const });
+  const held = pendingRequestsFor(person.id, id);
+  const heldIds = new Set(held.map((ask) => ask.request_id));
   const own: WorkStatus["needs_you"] = [
-    ...pendingRequestsFor(person.id, id).map((ask) => ({ id: ask.request_id, line: APPROVAL_LINES[ask.effect] ?? "Allow what it asks to do?", ref, action: "show" as const })),
+    ...held.map((ask) => approval(ask.request_id, ask.effect)),
+    // The transcript's own pending card, which is what the chat and the Code screen draw (a restart dismisses the stale ones).
+    ...parts.flatMap(({ part }) => (part.type === "approval" && part.status === "pending" && !heldIds.has(part.request_id) ? [approval(part.request_id, part.effect)] : [])),
     ...parts.flatMap(({ part }) => (part.type === "question" && part.answered === undefined ? [{ id: part.request_id, line: clipLine(part.question, 300) || "A question for you", ref, action: "show" as const }] : [])),
     ...parts.flatMap(({ part }) => (part.type === "review" && part.done !== true ? [{ id: part.request_id, line: clipLine(part.summary, 300) || "A review for you", ref, action: "show" as const }] : [])),
   ];

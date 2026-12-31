@@ -107,8 +107,10 @@ test("needs you, results and a helper: Show, Open and Back", async () => {
   await view.findByText("Write the tests");
 });
 
-test("a quiet panel says where work will show", async () => {
+test("a quiet record with nothing in it draws no tab content", async () => {
   reads["csess-1"] = record({ state: "quiet", goal: null, line: null });
   const view = show(<ProgressTab workRef={ref} />);
-  await view.findByText("Nothing in progress. Work this chat starts shows here.");
+  await waitFor(() => expect(workStatusApi.read).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(view.container.textContent).toBe("");
 });

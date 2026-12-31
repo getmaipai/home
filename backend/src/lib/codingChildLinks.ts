@@ -21,7 +21,8 @@ export function parentIdOf(sessionId: string): string | null {
 /** The ids of a session's live children (not in the Trash), oldest first. */
 export function childIdsOf(personId: string, parentId: string): string[] {
   return db.select({ id: codingSessions.id }).from(codingSessions)
-    .where(and(eq(codingSessions.personId, personId), eq(codingSessions.parentSessionId, parentId), isNull(codingSessions.deletedAt))).orderBy(codingSessions.createdAt).all().map((r) => r.id);
+    // The same link the session list reads (codingSessions' subSessionOf): the column, else the ledger's parent.
+    .where(and(eq(codingSessions.personId, personId), sql`coalesce(${codingSessions.parentSessionId}, json_extract(${codingSessions.ledger}, '$.parent_session_id')) = ${parentId}`, isNull(codingSessions.deletedAt))).orderBy(codingSessions.createdAt).all().map((r) => r.id);
 }
 
 export interface ChildAggregate { children: number; asking: boolean; input_tokens: number; output_tokens: number }

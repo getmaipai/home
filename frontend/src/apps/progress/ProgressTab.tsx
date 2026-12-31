@@ -66,7 +66,8 @@ export function ProgressTab({ workRef, onShow }: { workRef: WorkRef; onShow?: ()
   if (read.isError) return <Stack>{back}<p>{i18n._({ id: "Could not read the progress. Close this and open it again.", message: "Could not read the progress. Close this and open it again." })}</p></Stack>;
   const status = read.data;
   if (!status) return back;
-  if (status.state === "quiet") return <Stack>{back}<p className="text-supporting text-muted-foreground">{i18n._({ id: "Nothing in progress. Work this chat starts shows here.", message: "Nothing in progress. Work this chat starts shows here." })}</p></Stack>;
+  // Quiet with nothing in it says nothing: there is no button for it either.
+  if (status.state === "quiet" && !status.needs_you.length && !status.tasks.length && !status.helpers.length && !status.results.length) return back;
   const counts = status.task_counts;
   const onePage = status.next_task_offset === null || status.next_task_offset === undefined;
   const planned = onePage && status.tasks.length > 0;

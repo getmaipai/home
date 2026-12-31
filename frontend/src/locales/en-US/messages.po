@@ -670,7 +670,7 @@ msgid "{display_name} is now enrolled for face recognition."
 msgstr "{display_name} is now enrolled for face recognition."
 
 #. js-lingui-explicit-id
-#: src/apps/progress/ProgressTab.tsx:78
+#: src/apps/progress/ProgressTab.tsx:79
 msgid "{done} done, {left} left"
 msgstr "{done} done, {left} left"
 
@@ -680,7 +680,7 @@ msgid "{done} of {total}"
 msgstr "{done} of {total}"
 
 #. js-lingui-explicit-id
-#: src/apps/progress/ProgressTab.tsx:79
+#: src/apps/progress/ProgressTab.tsx:80
 msgid "{done} of {total} with helpers"
 msgstr "{done} of {total} with helpers"
 
@@ -27534,11 +27534,6 @@ msgid "Nothing in {label} yet."
 msgstr "Nothing in {label} yet."
 
 #. js-lingui-explicit-id
-#: src/apps/progress/ProgressTab.tsx:69
-msgid "Nothing in progress. Work this chat starts shows here."
-msgstr "Nothing in progress. Work this chat starts shows here."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/CompanionAudienceDialog.tsx:16
 msgid "Nothing in the pictures or the personality would scare or confuse a young child."
 msgstr "Nothing in the pictures or the personality would scare or confuse a young child."
@@ -28806,9 +28801,9 @@ msgstr "Ooh, fun."
 #: src/apps/chat/chatToolUis.tsx:112
 #: src/apps/code/codeThreadParts.tsx:203
 #: src/apps/people/CareCards.tsx:46
-#: src/apps/progress/ProgressTab.tsx:85
-#: src/apps/progress/ProgressTab.tsx:94
-#: src/apps/progress/ProgressTab.tsx:96
+#: src/apps/progress/ProgressTab.tsx:86
+#: src/apps/progress/ProgressTab.tsx:95
+#: src/apps/progress/ProgressTab.tsx:97
 #: src/shell/activityRows.tsx:21
 #: src/shell/activityRows.tsx:23
 #: src/shell/activityRows.tsx:24
@@ -31219,7 +31214,7 @@ msgstr "Program updated"
 
 #. js-lingui-explicit-id
 #: src/apps/code/useCodingPanel.tsx:52
-#: src/apps/progress/ProgressTab.tsx:73
+#: src/apps/progress/ProgressTab.tsx:74
 #: src/apps/progress/useProgressButton.ts:23
 #: src/shell/pages/companionFlow/AnimateStep.tsx:150
 #: src/shell/pages/CompanionsPage.tsx:351
@@ -36930,7 +36925,7 @@ msgid "setting.ease.reading_level.option.plain"
 msgstr "Shorter sentences and everyday words."
 
 #. js-lingui-explicit-id
-#: src/apps/progress/ProgressTab.tsx:84
+#: src/apps/progress/ProgressTab.tsx:85
 #: src/apps/trackers/TrackerPage.tsx:71
 #: src/shell/pages/CompanionsPage.tsx:277
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
@@ -42261,7 +42256,7 @@ msgid "setting.weather.default_place.help"
 msgstr "The place weather uses when you do not name one."
 
 #. js-lingui-explicit-id
-#: src/apps/progress/ProgressTab.tsx:80
+#: src/apps/progress/ProgressTab.tsx:81
 msgid "The plan may be out of date."
 msgstr "The plan may be out of date."
 
@@ -43319,7 +43314,7 @@ msgid "This key is shown once."
 msgstr "This key is shown once."
 
 #. js-lingui-explicit-id
-#: src/apps/progress/ProgressTab.tsx:92
+#: src/apps/progress/ProgressTab.tsx:93
 msgid "This list is too long to show here for now."
 msgstr "This list is too long to show here for now."
 
