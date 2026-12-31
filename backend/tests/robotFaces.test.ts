@@ -345,3 +345,24 @@ describe("PLACE-06: a pictured face is never present", () => {
     expect(namedNames(sceneFor(deviceId, 1_000_000) ?? {})).toEqual([]);
   });
 });
+
+describe("face match margin", () => {
+  test("two near-equal faces give no name, and the face is not remembered as a stranger (plan P47)", async () => {
+    const { owner, ownerRow, deviceId } = await household();
+    const marlow = await addPerson(owner, "Marlow");
+    const first = Array.from({ length: 128 }, (_, i) => (i === 0 ? 1 : 0));
+    const second = Array.from({ length: 128 }, (_, i) => (i === 1 ? 1 : 0));
+    enroll(ownerRow.id, first);
+    enroll(marlow.id, second);
+    // Cosine 0.707 to Sage and 0.69 to Marlow: both pass the threshold, neither leads by the margin.
+    __setFaceModelForTests(seamWith([unit(Float32Array.from({ length: 128 }, (_, i) => (i === 0 ? 1 : i === 1 ? 0.97 : 0)))]));
+
+    const outcome = await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: 1_000_000 });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(namedNames(outcome.scene)).toEqual([]);
+    expect(outcome.scene.faces?.unknown).toBe(1);
+    expect(outcome.scene.faces?.seenBefore ?? 0).toBe(0);
+    expect(db.select().from(biometricPrints).where(eq(biometricPrints.subjectKind, "met_at_home")).all()).toEqual([]);
+  });
+});

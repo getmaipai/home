@@ -92,14 +92,30 @@ export function __setFaceModelForTests(seam: FaceModelSeam | null): void {
   seamForTests = seam;
 }
 
-/** The best-matching enrolled person for one face, or null when nothing reached the threshold. Ties go to the first print seen. */
-function bestMatch(vector: Float32Array, enrolled: EnrolledFace[]): { personId: string; name: string; score: number } | null {
-  let best: { personId: string; name: string; score: number } | null = null;
+/** How far the best person must lead the next person before a face is named. Unmeasured starting value, the same as the voice margin. */
+export const FACE_MATCH_MARGIN = 0.05;
+
+/** Each enrolled person's own best score for one face, those that reach the threshold, highest first. */
+function scoredPeople(vector: Float32Array, enrolled: EnrolledFace[]): Array<{ personId: string; name: string; score: number }> {
+  const best = new Map<string, { personId: string; name: string; score: number }>();
   for (const entry of enrolled) {
     const score = faceCosine(vector, entry.embedding);
-    if (score >= FACE_MATCH_THRESHOLD && (best === null || score > best.score)) best = { personId: entry.personId, name: entry.name, score };
+    if (score >= FACE_MATCH_THRESHOLD && score > (best.get(entry.personId)?.score ?? -Infinity)) best.set(entry.personId, { personId: entry.personId, name: entry.name, score });
   }
-  return best;
+  return [...best.values()].sort((a, b) => b.score - a.score);
+}
+
+/** The person to name for one face, or null when nobody reached the threshold or two people are too close to tell apart. Every enrolled
+ * person is a rival, including one who is not to be named; only somebody in `naming` can be the answer. */
+function bestMatch(vector: Float32Array, naming: EnrolledFace[], enrolled: EnrolledFace[]): { personId: string; name: string; score: number } | null {
+  const [first, second] = scoredPeople(vector, enrolled);
+  if (!first || (second && first.score - second.score < FACE_MATCH_MARGIN)) return null;
+  return naming.some((entry) => entry.personId === first.personId) ? first : null;
+}
+
+/** True when this face reaches any enrolled person, named or not: such a face is never treated as a stranger. */
+function looksEnrolled(vector: Float32Array, enrolled: EnrolledFace[]): boolean {
+  return scoredPeople(vector, enrolled).length > 0;
 }
 
 /** PERCEPT-49 (rule I13): an admin turned on remembering unnamed faces for this robot, and its camera is not off. */
@@ -176,13 +192,13 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
     } catch {
       vector = null;
     }
-    const match = vector === null ? null : bestMatch(vector, naming);
+    const match = vector === null ? null : bestMatch(vector, naming, enrolled);
     // A recognized person who is not to be named is neither described nor mistaken for a stranger.
-    if (match !== null || vector === null || bestMatch(vector, enrolled) === null) found.push({ box: face.bbox, personId: match?.personId ?? null });
+    if (match !== null || vector === null || !looksEnrolled(vector, enrolled)) found.push({ box: face.bbox, personId: match?.personId ?? null });
     if (match === null) {
       unknown++;
       // Somebody enrolled who is not to be named (watch off) is never remembered as an unnamed face either.
-      if (vector !== null && remember && bestMatch(vector, enrolled) === null) {
+      if (vector !== null && remember && !looksEnrolled(vector, enrolled)) {
         const met = seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector);
         // PM-R2: the face that reached nobody is also left in view, so a heard introduction can name it.
         noteUnnamedInView(deviceId, met.id, Date.now());
@@ -219,7 +235,7 @@ async function weighSpeakingFrame(jpeg: Uint8Array, deviceId: string): Promise<v
   const found = await LOCAL_SEAM.detect(png);
   const vector = found.length === 1 ? await LOCAL_SEAM.embed(png, found[0]!) : null;
   // A household member who enrolled their face is already named by it.
-  if (!vector || bestMatch(vector, enrolledFaces(deviceId)) !== null) return;
+  if (!vector || looksEnrolled(vector, enrolledFaces(deviceId))) return;
   applyLink(noteMouth(deviceId, seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector).id));
 }
 
