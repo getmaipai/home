@@ -7,7 +7,7 @@ import { createAssistantStream } from "assistant-stream";
 import { notify } from "@/lib/notify";
 import { createChatHistoryAdapter } from "@/apps/chat/chatHistoryAdapter";
 import { discardDraft } from "@/apps/chat/draftStore";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { askDeleteMedia } from "@/apps/chat/chatDeleteMedia";
 import { CHAT_DELETE_RESTORED_EVENT, isChatDeletePending, scheduleChatDelete } from "@/apps/chat/chatDeleteUndo";
 import type { Conversation } from "@maipai/spec/gen/ts/conversation.js";
@@ -20,7 +20,7 @@ export class DeleteCancelled extends Error {}
 export interface ChatThreadListOptions {
   /** getmaipai/home#206: told when a saved chat could not be opened, so the
    * page stops holding Send for a chat that will never open. */
-  onOpenFailed?: (remoteId: string) => void;
+  onOpenFailed?: (remoteId: string, notFound: boolean) => void;
   /** The household member whose own conversations to list - omit for
    * the caller's own. Restoring ConversationsPage's own admin oversight
    * (HOME-UI-02e): the server enforces who may view whom
@@ -349,7 +349,7 @@ export function createChatThreadListAdapter(selfName: string, options: ChatThrea
         // The same metadata list() gives: without it an opened chat drops out of its project and its pin in the column.
         return { status: "regular", remoteId: row.id, title: row.title ?? undefined, custom: rememberCustom(row.id, { pinned: row.pinned, folder_id: row.folder_id ?? null, coding_session_id: row.coding_session_id ?? null }) };
       } catch (error) {
-        onOpenFailed?.(remoteId);
+        onOpenFailed?.(remoteId, error instanceof ApiError && error.status === 404);
         throw error;
       }
     },

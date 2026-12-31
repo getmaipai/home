@@ -80,12 +80,13 @@ describe("getmaipai/home#206", () => {
     }
   }, 15_000);
 
+  // A chat that does not exist (404) draws no message box at all (shell/missingConversation.test.tsx).
   test("a saved chat that cannot be opened does not leave Send held", async () => {
     const original = globalThis.fetch;
     (globalThis as unknown as { AudioContext: unknown }).AudioContext = FakeAudioContext;
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const path = new URL(typeof input === "string" ? input : input.toString(), "http://hub.example.com").pathname;
-      if (path === "/api/conversations/conv-empty206") return Promise.resolve(Response.json({ error: "Not found" }, { status: 404 }));
+      if (path === "/api/conversations/conv-empty206") return Promise.resolve(Response.json({ error: "The hub could not read it." }, { status: 500 }));
       if (path.startsWith("/api/conversations")) return Promise.resolve(Response.json([]));
       return Promise.resolve(new Response("{}", { status: 200 }));
     }) as unknown as typeof fetch;

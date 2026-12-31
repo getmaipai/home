@@ -463,9 +463,15 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   // Send hold ChatThread keeps while that chat is opening.
   const [unopenableConversationId, setUnopenableConversationId] = useState<string | undefined>(undefined);
   const forgetUnopenableConversation = useCallback(() => setUnopenableConversationId(undefined), []);
+  // PREP-44: only a chat the hub says does not exist replaces the screen; any other failure keeps the message box.
+  const [goneConversationId, setGoneConversationId] = useState<string | undefined>(undefined);
+  const onOpenFailed = useCallback((id: string, notFound: boolean) => {
+    setUnopenableConversationId(id);
+    setGoneConversationId(notFound ? id : undefined);
+  }, []);
   // A skill picked but not sent never follows another person.
   useEffect(() => () => setSkillPick(null), [person.id]);
-  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed: setUnopenableConversationId }), [person.id, person.display_name, temporaryNext, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onConversationSettingsLoaded]);
+  const threadListAdapter = useMemo(() => createChatThreadListAdapter(person.display_name, { personId: person.id, incognito: temporaryNext, folderIdRef, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onSettingsLoaded: onConversationSettingsLoaded, onOpenFailed }), [person.id, person.display_name, temporaryNext, kindRef, codeSubRef, onCodeTotals, onCodeListFailed, onArchiveUnavailable, onConversationSettingsLoaded]);
   // SHELL-02 slice 6: the same real adapters ChatPage.tsx's composer
   // already uses - images plus, new here, text/Markdown files through
   // the shipped `SimpleTextAttachmentAdapter` (client-side only, no
@@ -796,7 +802,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
     },
   });
 
-  return { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies: setConversationAutoReadReplies, ttsAvailable, packageScope, setPackageScope, temporaryNext, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, voiceTurnSpeakingChange: voiceTurn.onSpeakingChange, dictationLevelMeter };
+  return { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, goneConversationId, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies: setConversationAutoReadReplies, ttsAvailable, packageScope, setPackageScope, temporaryNext, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, voiceTurnSpeakingChange: voiceTurn.onSpeakingChange, dictationLevelMeter };
 }
 
 /** Mounted inside AssistantRuntimeProvider only for its side effect: a
@@ -1612,7 +1618,7 @@ export function ChatPage({ person }: { person: Roster }) {
   // inside useChatRuntime) left a previous thread's artifact
   // canvas open over the newly-loaded one - the panel has to close on
   // the same signal the phone/tablet Sheet already does.
-  const { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies, ttsAvailable, packageScope, setPackageScope, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, voiceTurnSpeakingChange, dictationLevelMeter } = useChatRuntime(person, () => {
+  const { runtime, threadListAdapter, photoUploadsEnabled, imagePartsAvailable, goneConversationId, unopenableConversationId, forgetUnopenableConversation, connection, setConnection, thinking, setThinking, thinkingModeVisible, thinkingModeCapability, bareMode, setBareMode, autoReadReplies, setAutoReadReplies, ttsAvailable, packageScope, setPackageScope, turnSchedulerRef, liveVoiceActiveRef, pendingSpeechRef, pendingSpeculationRef, visibleConversationIdRef, activeTurnRef, askAnswerRef, isSpeaking, speakingEndedAt, speechFailed, voiceTurnSpeakingChange, dictationLevelMeter } = useChatRuntime(person, () => {
     setSheetOpen(false);
     setOpenArtifactId(null);
     setCompareTarget(null);
@@ -1826,7 +1832,8 @@ export function ChatPage({ person }: { person: Roster }) {
   const originMessageRole = pageSearchParams.get("message") === "user" ? "user" : "assistant";
   const openingConversationId = requestedConversationId !== unopenableConversationId ? requestedConversationId : undefined;
   // PREP-44: a chat that will not open shows that one line and nothing of a new chat or of the chat itself (no welcome, composer or header).
-  const chatMissing = Boolean(requestedConversationId) && requestedConversationId === unopenableConversationId;
+  const openFailed = Boolean(requestedConversationId) && requestedConversationId === unopenableConversationId;
+  const chatMissing = openFailed && requestedConversationId === goneConversationId;
   // A greeting by name on an empty chat, the same line until another chat is opened. The lines are English only, so other languages keep the stock question.
   const greetingKey = `${routeLocation.key}:${openingConversationId ?? ""}:${newChatTick}`;
   const greetingPick = useMemo(() => Math.random(), [greetingKey]);
@@ -2108,11 +2115,12 @@ export function ChatPage({ person }: { person: Roster }) {
               <ConnectionStateContext.Provider value={{ ...connection, setConnection }}>
                 <PageContext.Provider value={projectPage?.context ?? null}>
                 <CompanionSpeechContext.Provider value={{ isSpeaking, liveVoiceListening: voiceSession.mode === "listening" }}>
-                {chatMissing ? (
+                {openFailed ? (
                   <p data-slot="chat-missing-conversation" role="status" className="px-4 pt-2 text-center text-supporting text-muted-foreground">
                     {i18n._({ id: "This chat could not be found.", message: "This chat could not be found." })} <Link to="/chat" className="underline underline-offset-2">{i18n._({ id: "Start a new chat", message: "Start a new chat" })}</Link>
                   </p>
-                ) : embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
+                ) : null}
+                {chatMissing ? null : embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
                   <WelcomeGreetingContext.Provider value={greeting}>
                   <ChatThread
                     personId={person.id}
