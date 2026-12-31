@@ -1,5 +1,5 @@
-// Claude Code row 11: each person's program runs in that person's own private config home. Connect is the program's own sign-in, run by the person in a terminal
-// inside that home: Home starts nothing, shows the one command and reads only signed in or not. Disconnect removes only that person's folder for this program.
+// Claude Code row 11: each person's program runs in that person's own private config home. Connect runs the program's own sign-in inside that home: Home shows its
+// link, hands the pasted code to the program and reads only signed in or not. Disconnect removes only that person's folder for this program.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,19 +27,16 @@ describe("Claude Code row 11: per-person sign-in", () => {
     expect(statSync(seen.CLAUDE_CONFIG_DIR!).mode & 0o777).toBe(0o700);
     expect(statSync(join(HOMES, "pers-sage")).mode & 0o777).toBe(0o700);
   });
-  test("connect starts no program for Claude Code: Home answers with the one command to run in a terminal, for this person's config home only, and no link or code", async () => {
-    let spawned = 0;
-    __setLoginSpawnerForTests(() => { spawned += 1; return { stdout: new Response(REAL_LOGIN_TEXT).body, stderr: null, kill: () => undefined, exited: new Promise<number>(() => undefined) }; });
-    const sage = person("adult"); const willow = person("adult");
-    const r = (await startConnect(sage.id, "claude_code")) as unknown as { state: string; url: string | null; code: string | null; command: string | null; message: string | null };
-    expect(spawned).toBe(0);
-    expect(r).toMatchObject({ state: "terminal_required", url: null, code: null });
+  test("connect runs the program's own sign-in in this person's folders and answers with its link, ready for the code to be pasted back", async () => {
+    const spawned: { cmd: string[]; env: Record<string, string> }[] = [];
+    __setLoginSpawnerForTests((cmd, env) => { spawned.push({ cmd, env }); return { stdout: new Response(REAL_LOGIN_TEXT).body, stderr: null, stdin: { write: () => undefined, end: () => undefined }, kill: () => undefined, exited: new Promise<number>(() => undefined) }; });
+    const sage = person("adult");
+    const r = await startConnect(sage.id, "claude_code");
+    expect(spawned).toHaveLength(1); expect(spawned[0]!.cmd.slice(1)).toEqual(["auth", "login"]);
     // Both of the person's folders, the same two the launch sets, so the sign-in lands where Home's own check and the program's later runs look.
     const env = personAgentEnv(sage.id);
-    expect(r.command).toBe(`HOME='${env.HOME}' CLAUDE_CONFIG_DIR='${env.CLAUDE_CONFIG_DIR}' claude auth login`);
-    expect(r.command).not.toContain(willow.id);
-    expect(r.message).toMatch(/terminal.*then tap Check/i);
-    expect(JSON.stringify(r)).not.toContain("https://");
+    expect([spawned[0]!.env.HOME, spawned[0]!.env.CLAUDE_CONFIG_DIR]).toEqual([env.HOME!, env.CLAUDE_CONFIG_DIR!]);
+    expect(r).toMatchObject({ state: "waiting", url: "https://claude.ai/oauth/authorize?code=true&client_id=example&state=STATE-0001", code: null, command: null });
   });
   test("disconnect removes only that person's folder for Claude Code: the other person and their own Codex folder stay", () => {
     const sage = person("adult"); const willow = person("adult");
