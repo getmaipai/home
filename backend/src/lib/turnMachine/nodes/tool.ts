@@ -24,6 +24,7 @@ import { runTaint } from "@/lib/accounts/taint";
 import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
 import { houseBotForTurn } from "@/lib/house/deviceTurn";
+import { lookCameraWide } from "@/lib/perception/lookCameraWide";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, runPaperlessTool } from "@/lib/paperless/tool";

@@ -74,23 +74,17 @@ export async function lookAcross(input: {
   const asked = input.cameras.slice(0, max);
   const outcomes = await Promise.all(asked.map((camera) => lookOne(camera, input.take, input.describe, timeoutMs)));
 
-  const answeredIds: string[] = [];
-  const silentIds: string[] = [];
-  asked.forEach((camera, index) => {
-    if (outcomes[index].answered) answeredIds.push(camera.id);
-    else silentIds.push(camera.id);
-  });
+  const results = asked.map((camera, index) => ({ camera, outcome: outcomes[index]! }));
+  const answeredIds = results.filter(({ outcome }) => outcome.answered).map(({ camera }) => camera.id);
+  const silentIds = results.filter(({ outcome }) => !outcome.answered).map(({ camera }) => camera.id);
 
   const sentences: string[] = [];
   if (answeredIds.length === 0) {
     sentences.push("None of the cameras there answered. Check the Home Assistant connection and ask again.");
   } else {
-    for (let index = 0; index < asked.length; index += 1) {
-      const outcome = outcomes[index];
-      if (outcome.answered) sentences.push(`${asked[index].name}: ${outcome.description}`);
-    }
+    for (const { camera, outcome } of results) if (outcome.answered) sentences.push(`${camera.name}: ${outcome.description}`);
     if (silentIds.length > 0) {
-      const names = asked.filter((_camera, index) => !outcomes[index].answered).map((camera) => camera.name);
+      const names = results.filter(({ outcome }) => !outcome.answered).map(({ camera }) => camera.name);
       if (names.length === 1) sentences.push(`${names[0]} did not answer.`);
       else if (names.length === 2) sentences.push(`${names[0]} and ${names[1]} did not answer.`);
       else sentences.push(`${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} did not answer.`);

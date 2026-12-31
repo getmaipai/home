@@ -14,7 +14,7 @@ const adult = { id: "person-oliver", role: "owner" } as PersonRow;
 const bot = (see: string, assignedBand: HouseDevice["assignedBand"] = "adult"): HouseDevice => ({ kind: "robot", assignedBand, see, control: "" });
 function deps(over: Partial<WideLookDeps> = {}) {
   const taken: string[] = []; const onBot: boolean[] = [];
-  const d: WideLookDeps = { registry: () => ({ areas, entities }), cameras: () => entities.map((entity) => entity.id), take: async (id) => { taken.push(id); return { ok: true, bytes: JPEG, mediaType: "image/jpeg" }; }, describe: async (_bytes, _type, bot) => { onBot.push(bot); return "A car is parked."; }, ...over };
+  const d: WideLookDeps = { frigate: async () => [], registry: () => ({ areas, entities }), cameras: () => entities.map((entity) => entity.id), take: async (id) => { taken.push(id); return { ok: true, bytes: JPEG, mediaType: "image/jpeg" }; }, describe: async (_bytes, _type, bot) => { onBot.push(bot); return "A car is parked."; }, ...over };
   return { d, taken, onBot };
 }
 
@@ -60,5 +60,47 @@ describe("a look on a bot", () => {
   test("the bot's describer is told to name and describe no person", () => {
     expect(BOT_LOOK_SYSTEM).toContain("never who they are");
     expect(BOT_LOOK_SYSTEM).toContain("nothing about their looks");
+  });
+});
+
+describe("cameras that come from Frigate", () => {
+  const frigate = async () => ["driveway_street", "driveway_gate", "patio", "gate"];
+  test("a home with only Frigate looks across the cameras whose names say the place", async () => {
+    const { d, taken } = deps({ registry: () => null, cameras: () => [], frigate });
+    const out = await lookCameraWide({ actor: adult, bot: null, area: "the driveway", deps: d });
+    expect(out.text).toBe("Driveway street: A car is parked. Driveway gate: A car is parked.");
+    expect(taken.sort()).toEqual(["frigate.driveway_gate", "frigate.driveway_street"]);
+  });
+  test("a Frigate camera Home Assistant already has is one camera, not two, and both sources answer one question", async () => {
+    const { d } = deps({ frigate });
+    const out = await lookCameraWide({ actor: adult, bot: null, area: "driveway", deps: d });
+    expect(out.cameras).toEqual(["camera.street", "camera.gate", "frigate.driveway_street", "frigate.driveway_gate"]);
+    expect(out.text).not.toContain("Gate: A car is parked. Gate:");
+  });
+  test("a bot sees a Frigate camera only when it was given it", async () => {
+    const { d } = deps({ registry: () => null, cameras: () => [], frigate });
+    expect(botCameras(bot("entity:frigate.driveway_gate"), d, await frigate()).map((camera) => camera.id)).toEqual(["frigate.driveway_gate"]);
+    expect((await lookCameraWide({ actor: adult, bot: bot("entity:frigate.driveway_gate"), area: "driveway", deps: d })).cameras).toEqual(["frigate.driveway_gate"]);
+  });
+  test("neither source answering says so", async () => {
+    const { d } = deps({ registry: () => null, cameras: () => [], frigate: async () => [] });
+    expect((await lookCameraWide({ actor: adult, bot: null, area: "driveway", deps: d })).failed).toBe(true);
+  });
+});
+
+describe("the Frigate camera list", () => {
+  test("is read from Frigate's own setup, skips a camera turned off, and is kept for a minute", async () => {
+    const { listFrigateCameras, peekFrigateCameras, frigatePicture, __resetFrigateCamerasForTests } = await import("@/lib/perception/frigateCameras");
+    __resetFrigateCamerasForTests();
+    const paths: string[] = [];
+    const session = { request: async (path: string) => { paths.push(path); return path === "/api/config" ? { ok: true, status: 200, text: JSON.stringify({ cameras: { patio: {}, driveway_gate: { enabled: true }, attic: { enabled: false } } }) } : { ok: true, status: 200, bytes: JPEG }; } };
+    expect(peekFrigateCameras({ session, now: () => 1_000 })).toEqual([]);
+    expect(await listFrigateCameras({ session, now: () => 1_000 })).toEqual(["driveway_gate", "patio"]);
+    expect(await listFrigateCameras({ session, now: () => 30_000 })).toEqual(["driveway_gate", "patio"]);
+    expect(peekFrigateCameras({ session, now: () => 30_000 })).toEqual(["driveway_gate", "patio"]);
+    expect(paths.filter((path) => path === "/api/config").length).toBeLessThanOrEqual(2);
+    expect(await frigatePicture("driveway_gate", { session })).toEqual({ ok: true, bytes: JPEG });
+    expect(paths.at(-1)).toBe("/api/driveway_gate/latest.jpg?h=720");
+    __resetFrigateCamerasForTests();
   });
 });

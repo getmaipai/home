@@ -29,7 +29,9 @@ import type { TurnBudget } from "./contract";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { peekHouseRegistries, warmHouseRegistries } from "@/lib/house/cache";
 import { visibleHouseEntities } from "@/lib/house/tool";
-import { houseDeviceForTurn, houseOfferFor } from "@/lib/house/deviceTurn";
+import { houseBotForTurn, houseDeviceForTurn, houseOfferFor } from "@/lib/house/deviceTurn";
+import { botCameras } from "@/lib/perception/lookCameraWide";
+import { peekFrigateCameras } from "@/lib/perception/frigateCameras";
 import { effectivePermissions } from "@/lib/permissions";
 import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -256,7 +258,7 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   // PERCEPT-WIRED: an adult on a home that added at least one camera may look through it.
   // SHB-04: on a bot that holds its own lists, the look is offered when the bot was given a camera, whoever speaks.
   const lookBot = safeGate(() => !!houseBotForTurn({ surface: input.surface, deviceId: input.deviceId })) ? houseBotForTurn({ surface: input.surface, deviceId: input.deviceId }) : null;
-  const lookCameraOk = !input.bare && safeGate(() => (lookBot ? botCameras(lookBot).length > 0 : lookCameraAllowed(input.actor, input.band)));
+  const lookCameraOk = !input.bare && safeGate(() => (lookBot ? botCameras(lookBot, {}, peekFrigateCameras()).length > 0 : lookCameraAllowed(input.actor, input.band)));
   const investigateOk = !input.bare && input.hasVideoInConversation !== true && safeGate(() => investigateScreenAllowed(input.actor, input.band, input.hasPictureInConversation === true, lookNowOk));
   const identifyThingOk = !input.bare && safeGate(() => identifyThingAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));

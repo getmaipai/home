@@ -9,12 +9,15 @@ import { peekHouseRegistries } from "@/lib/house/cache";
 import { listCameras, pictureFrom, pictureFromAdded } from "@/lib/perception/cameraSource";
 import { askPictureBytes, describePictureBytes } from "@/lib/chatPictures";
 import { camerasForArea, lookAcross, type Taken } from "@/lib/perception/lookArea";
+import { frigateCameraEntities, frigatePicture, frigateSlug, listFrigateCameras } from "@/lib/perception/frigateCameras";
 
 export const BOT_LOOK_SYSTEM = "You report what one home camera picture shows, in one or two plain sentences. Say whether a person, a vehicle, an animal or a package is there and roughly where. If a person is there, say only that a person is there: never who they are, never a name, and nothing about their looks, age, clothes or body. Describe only what is there.";
 
 export type WideLookDeps = {
   registry?: () => { areas: HouseArea[]; entities: HouseEntity[] } | null;
   cameras?: () => string[];
+  /** The camera names Frigate has; a home may take its cameras from Home Assistant, from Frigate, or both. */
+  frigate?: () => Promise<string[]>;
   take?: (entityId: string) => Promise<Taken>;
   describe?: (bytes: Uint8Array, mediaType: string, onBot: boolean) => Promise<string | null>;
 };
@@ -23,21 +26,27 @@ export type WideLook = { text: string; failed: boolean; cameras: string[] };
 const mediaTypeOf = (bytes: Uint8Array): string => (bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes.slice(0, 4).join(" ") === "231 119 80 114" ? "image/webp" : "image/jpeg");
 
 /** The cameras this bot was given: added to the home, in the registry, and on the bot's own see list. */
-export function botCameras(bot: HouseDevice, deps: WideLookDeps = {}): Array<{ id: string; name: string }> {
-  const registry = (deps.registry ?? peekHouseRegistries)();
-  if (!registry) return [];
-  const added = new Set((deps.cameras ?? listCameras)());
-  return registry.entities.filter((entity) => entity.kind === "camera" && added.has(entity.id) && deviceAccess({ device: bot, entity, level: "see" }).allowed).map((entity) => ({ id: entity.id, name: entity.name }));
+export function botCameras(bot: HouseDevice, deps: WideLookDeps = {}, frigateNames: readonly string[] = []): Array<{ id: string; name: string }> {
+  const registry = (deps.registry ?? peekHouseRegistries)() ?? { areas: [], entities: [] };
+  const extra = frigateCameraEntities(frigateNames, registry.entities);
+  const added = new Set([...(deps.cameras ?? listCameras)(), ...extra.map((entity) => entity.id)]);
+  return [...registry.entities, ...extra].filter((entity) => entity.kind === "camera" && added.has(entity.id) && deviceAccess({ device: bot, entity, level: "see" }).allowed).map((entity) => ({ id: entity.id, name: entity.name }));
 }
 
 export async function lookCameraWide(input: { actor: PersonRow; bot: HouseDevice | null; area?: string; camera?: string; move?: string; deps?: WideLookDeps }): Promise<WideLook> {
   const deps = input.deps ?? {};
   const onBot = input.bot !== null;
-  const registry = (deps.registry ?? peekHouseRegistries)();
-  if (!registry) return { text: "I cannot reach Home Assistant just now. Check the connection in Settings, Connections and ask again.", failed: true, cameras: [] };
-  const added = (deps.cameras ?? listCameras)();
-  const mine = input.bot ? botCameras(input.bot, deps) : null;
+  const house = (deps.registry ?? peekHouseRegistries)();
+  const frigateNames = await (deps.frigate ?? listFrigateCameras)().catch(() => [] as string[]);
+  if (!house && frigateNames.length === 0) return { text: "I cannot reach the cameras just now. Check Home Assistant or Frigate in Settings, Connections and ask again.", failed: true, cameras: [] };
+  const frigate = frigateCameraEntities(frigateNames, house?.entities ?? []);
+  const frigateName = new Map(frigateNames.map((name) => [`frigate.${frigateSlug(name)}`, name]));
+  const registry = { areas: house?.areas ?? [], entities: [...(house?.entities ?? []), ...frigate] };
+  const added = [...(deps.cameras ?? listCameras)(), ...frigate.map((entity) => entity.id)];
+  const mine = input.bot ? botCameras(input.bot, deps, frigateNames) : null;
   const take = deps.take ?? (async (entityId: string): Promise<Taken> => {
+    const fromFrigate = frigateName.get(entityId);
+    if (fromFrigate) { const shot = await frigatePicture(fromFrigate); return shot.ok ? { ok: true, bytes: shot.bytes, mediaType: mediaTypeOf(shot.bytes) } : { ok: false }; }
     const taken = input.bot ? await pictureFromAdded(entityId) : await pictureFrom(input.actor, entityId);
     return taken.ok ? { ok: true, bytes: taken.value.bytes, mediaType: mediaTypeOf(taken.value.bytes) } : { ok: false };
   });
@@ -47,7 +56,12 @@ export async function lookCameraWide(input: { actor: PersonRow; bot: HouseDevice
   const area = (input.area ?? "").trim();
   if (area) {
     const found = camerasForArea({ area, cameras: added, entities: registry.entities, areas: registry.areas, ...(mine ? { allowed: mine.map((camera) => camera.id) } : {}) });
-    if (!found.area) return { text: "I do not know a place by that name. Say the room or area the way Home Assistant names it.", failed: false, cameras: [] };
+    // A Frigate camera has no room of its own: it belongs to a place when its name says so ("driveway_gate" is in the driveway).
+    const words = area.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((word) => word && !["the", "a", "an", "in", "at", "my", "our"].includes(word));
+    const allowed = mine ? new Set(mine.map((camera) => camera.id)) : null;
+    const byName = words.length ? frigate.filter((entity) => (!allowed || allowed.has(entity.id)) && words.every((word) => entity.name.toLowerCase().split(" ").includes(word))).map((entity) => ({ id: entity.id, name: entity.name })) : [];
+    if (byName.length) { found.cameras.push(...byName.filter((camera) => !found.cameras.some((have) => have.id === camera.id))); found.area ??= { id: words.join("_"), name: area }; }
+    if (!found.area) return { text: "I do not know a place by that name. Say the room or area the way your cameras name it.", failed: false, cameras: [] };
     if (found.cameras.length === 0) return { text: `There is no camera I can look through in the ${found.area.name}.`, failed: false, cameras: [] };
     const out = await lookAcross({ cameras: found.cameras, take, describe: (bytes, mediaType) => describe(bytes, mediaType, onBot) });
     return { text: out.text, failed: out.answered.length === 0, cameras: out.answered };
