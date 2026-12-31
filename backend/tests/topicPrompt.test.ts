@@ -173,6 +173,9 @@ const CARRIES: Record<string, RegExp> = {
 };
 
 const EXEMPT: Record<string, string> = {
+  "lib/codingGoal.ts": "words the goal line of the person's own coding request as a short title; it passes the reply gate at their age band before it is kept, gives no advice and is never a chat reply",
+  "lib/perception/walkInWatch.ts": "a closed yes or no on whether one camera description shows someone dozing; no text reaches a person",
+  "lib/robotOverheardDecline.ts": "a closed yes or no on whether an overheard line was meant for the robot; it can only make the robot quieter and no text reaches a person",
   "lib/picturedRegions.ts": "returns JSON boxes around screens and framed pictures so they can be painted black before face matching; it names nothing and no text reaches a person",
   "lib/placeLabels.ts": "asks where an object word usually sits (strict JSON: a height and nearby object words) to aim the robot's search; no person details go in and no text reaches a person",
   "lib/placeLookup.ts": "reads labels, brands and models from a masked survey frame as strict JSON, sanitized and stored as background data; never a reply, and a turn that reads it carries the topic block and passes the output gate",
