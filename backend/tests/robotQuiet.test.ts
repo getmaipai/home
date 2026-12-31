@@ -33,10 +33,10 @@ async function household() {
 }
 
 /** A connected robot, so the only thing that can stop a spoken line is Home's own gate. */
-function connect(id: string): string[] {
+function connect(id: string, settings: unknown[] = []): string[] {
   const announced: string[] = [];
   const handlers = deviceCommandWebSocket(id);
-  const ws = { readyState: 1, send: (raw: string) => { const event = JSON.parse(raw); if (event.kind === "announce") announced.push(event.kind); }, close: () => {} };
+  const ws = { readyState: 1, send: (raw: string) => { const event = JSON.parse(raw); if (event.kind === "announce") announced.push(event.kind); if (event.kind === "settings_changed") settings.push(event.payload.values); }, close: () => {} };
   handlers.onOpen!(new Event("open"), ws as never);
   return announced;
 }
@@ -73,9 +73,13 @@ describe("be quiet for a while", () => {
 
   test("you can talk again ends it at once (plan P32)", async () => {
     const { actor, robot } = await household();
+    const settings: unknown[] = [];
+    connect(robot, settings);
     const deps = makeDuplexDeps(actor, runTurn, robot);
     deps.robotCommand!("be quiet for twenty five minutes");
+    expect(settings.at(-1)).toEqual({ "robot.quiet_until": at(25).toISOString() });
     expect(deps.robotCommand!("okay, you can talk again")?.say).toBe("Okay, I'm back.");
+    expect(settings.at(-1)).toEqual({ "robot.quiet_until": "" });
     offer(actor.id);
     expect(dispatchRobotOffers(at(1)).sent).toHaveLength(1);
   });

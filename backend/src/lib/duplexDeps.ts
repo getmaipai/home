@@ -76,6 +76,7 @@ import { createCueEchoFilter } from "@/lib/cueEcho";
 import { OVERHEARD_DEFAULT_WINDOW_S, OVERHEARD_ENABLED_KEY, OVERHEARD_WINDOW_KEY } from "@/settings/robotOverheardKeys";
 import { takeRobotNotice } from "@/lib/robotNotices";
 import { robotQuiet } from "@/lib/robotQuiet";
+import { publishSettingsChanged } from "@/lib/deviceCommands";
 import { ROBOT_QUIET_UNTIL_KEY } from "@/settings/robotQuietKeys";
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { hearIntroduction } from "@/lib/perception/nameFromSpeech";
@@ -297,6 +298,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const robotNames = () => [...new Set([robot?.name, name()].filter((n): n is string => !!n))];
   const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: robotNames, judge: opts.judge ?? judgeAddressed, personId: actor.id }) : null;
 
+  /** Stores a robot setting a spoken command changed, and sends it to the robot, as the settings page does. */
+  function tellRobot(deviceId: string, key: string, value: unknown): boolean {
+    if (!setValue(actor, `device:${deviceId}`, key, value).ok) return false;
+    publishSettingsChanged(`device:${deviceId}`, key, value);
+    return true;
+  }
+
   /** A spoken command for this robot, or null. Volume goes through the robot's own robot.volume setting, as the speaker. */
   function robotCommandFor(text: string, deviceId: string) {
     const demo = parseDemoCommand(text, robotNames());
@@ -309,7 +317,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         return typeof value === "number" && Number.isFinite(value) ? value : 70;
       },
       setVolume: (level) => setValue(actor, `device:${deviceId}`, "robot.volume", Math.max(VOLUME_FLOOR, level)).ok,
-      setQuiet: (minutes) => setValue(actor, `device:${deviceId}`, ROBOT_QUIET_UNTIL_KEY, minutes > 0 ? new Date(Date.now() + minutes * 60_000).toISOString() : "").ok,
+      setQuiet: (minutes) => tellRobot(deviceId, ROBOT_QUIET_UNTIL_KEY, minutes > 0 ? new Date(Date.now() + minutes * 60_000).toISOString() : ""),
     });
   }
 
