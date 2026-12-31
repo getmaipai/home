@@ -976,7 +976,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkers/claudeCodeOffer.ts` | claudeOfferOf, claudeInstalledVersion, __resetClaudeOffersForTests, readClaudeOffer |
 | `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, isDemoSession, sessionChanges, workspaceBranch, sessionTree, sessionFile |
-| `backend/src/lib/comingUp.ts` | listComingUp, createTimer, extendTimer, doneComingUp, snoozeComingUp |
+| `backend/src/lib/comingUp.ts` | createTimer, extendTimer, doneComingUp, snoozeComingUp |
+| `backend/src/lib/comingUpList.ts` | JOB_KINDS, parseInputs, listComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |
 | `backend/src/lib/companionArt.ts` | COMPANION_STILL_MODEL_MISSING_LINE, COMPANION_CLIP_MODEL_MISSING_LINE, COMPANION_MODEL_MISMATCH_LINE, __setCompanionArtStatusReadersForTests, promptHash, resolveCompanionStillFromCatalog |
 | `backend/src/lib/companionArtCheck.ts` | ArtWithheldError, audienceLane, companionAudience, AUDIENCE_PHOTO_LINE, __setCompanionArtCheckThrowForTests, checkCompanionArt |
@@ -1783,7 +1784,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/speakingMouth.ts` | speakingFace, noteMouth, noteVoice |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
 | `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, MARK_FACT, rememberedMarks |
-| `backend/src/lib/perception/walkInWatch.ts` | mayWatchWalkIns, addWalkInWatch, removeWalkInWatch, noteRobotFaces, __setDozeJudgeForTests, noteRobotCaption |
+| `backend/src/lib/perception/walkInRules.ts` | WATCHES, asked, mayWatchWalkIns, addWalkInWatch, removeWalkInWatch |
+| `backend/src/lib/perception/walkInWatch.ts` | noteRobotFaces, __setDozeJudgeForTests, noteRobotCaption, __resetWalkInForTests |
 | `backend/src/lib/perception/watchTask.ts` | SAY_MAX, WATCH_JUDGE_TIMEOUT_MS, parseWatchRequest, judgeScene, onScene, onTaskFrame |
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
 | `backend/src/lib/perception/whoIsThat.ts` | whoIsThat, runWhoIsThat |

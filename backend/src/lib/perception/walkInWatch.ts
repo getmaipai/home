@@ -1,49 +1,17 @@
 // Spoken camera watches: "tell me when someone walks in", "... a visitor is here", "... someone dozes off". Each is an adult owner or
 // admin's own request that becomes one camera alert rule, with fixed words and never a name, stopped like any other watch. Nothing is
 // on unless asked. What a look showed is held in this process's memory only.
-import { deleteCameraAlertRule, getCameraAlertRule, listCameraAlertRules, saveCameraAlertRule } from "@/lib/perception/cameraAlertStore";
 import { deliverRecognitionToCameraAlerts } from "@/lib/perception/frigateMqtt";
 import { __resetSeenForTests, seenLately } from "@/lib/perception/recentlySeen";
 import { completeBackground } from "@/lib/llm";
 import { robotShipsOn } from "@/lib/robotDefaults";
-import { isOwnerOrAdmin } from "@/lib/access";
-import { speakerAgeBand } from "@/lib/ageBand";
+import { asked, WATCHES } from "@/lib/perception/walkInRules";
 import type { WatchKind } from "@/lib/parseWatchSentence";
-import type { PersonRow } from "@/types";
 
 /** A visitor or a doze is told on the second look this long after the first. */
 const SECOND_LOOK_MS = 2 * 60_000;
 /** Looks further apart than this are not the same visit or nap. */
 const LOOKS_GAP_MS = 5 * 60_000;
-
-/** `cameras: ["source-robot"]` keeps a two-look watch off admin cameras, which report single events. */
-const WATCHES: Record<WatchKind, { prefix: string; name: string; text: string; cameras: string[]; match: "person" | "unknown_person"; channels: Array<"in_app" | "robot"> }> = {
-  walk_in: { prefix: "alert-rule-walk-in-", name: "Someone walks in", text: "Someone walked in.", cameras: [], match: "person", channels: ["in_app", "robot"] },
-  visitor: { prefix: "alert-rule-visitor-", name: "A visitor is here", text: "Someone I do not recognize is here.", cameras: ["source-robot"], match: "unknown_person", channels: ["in_app", "robot"] },
-  // In app only: a robot does not say this out loud beside the person (rule I17 bars unasked talk about a body).
-  doze: { prefix: "alert-rule-doze-", name: "Someone dozes off", text: "Someone seems to be dozing.", cameras: ["source-robot"], match: "person", channels: ["in_app"] },
-};
-
-const ruleId = (kind: WatchKind, actor: PersonRow) => `${WATCHES[kind].prefix}${actor.id.toLowerCase().replace(/[^a-z0-9-]/g, "-")}`;
-const asked = (kind: WatchKind) => listCameraAlertRules().some((rule) => rule.id.startsWith(WATCHES[kind].prefix));
-
-export function mayWatchWalkIns(actor: PersonRow): boolean {
-  return isOwnerOrAdmin(actor) && speakerAgeBand(actor, new Date()) === "adult";
-}
-
-/** The new rule's id, or null when this person may not make one. */
-export function addWalkInWatch(actor: PersonRow, kind: WatchKind = "walk_in"): string | null {
-  if (!mayWatchWalkIns(actor)) return null;
-  const id = ruleId(kind, actor);
-  const { name, cameras, match, channels } = WATCHES[kind];
-  saveCameraAlertRule({ id, name, enabled: true, cameras, match: { kind: match }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: 0.5, cooldown: { seconds: 600, scope: "rule" }, recipients: [actor.id], channels, wording: "narration" });
-  return id;
-}
-
-/** Stops this person's own spoken camera watch. False when the id is not theirs or there is none. */
-export function removeWalkInWatch(actor: PersonRow, id: string): boolean {
-  return (Object.keys(WATCHES) as WatchKind[]).some((kind) => id === ruleId(kind, actor)) && getCameraAlertRule(id) !== null && deleteCameraAlertRule(id);
-}
 
 function tell(kind: WatchKind, deviceId: string, now: number): void {
   const result = { source_id: "source-robot", at: new Date(now).toISOString(), objects: [], people: [{ score: 1 }], vehicles: [], packages: [], carriers: [], narration: WATCHES[kind].text, confidence: 1, tiers: [], withheld: [] };

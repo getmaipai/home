@@ -1,7 +1,7 @@
 // HOME-07: the `guided_step` assistant tool. It is offered only while the person's chat has a running guided session (lib/guidedSessionStore.ts),
 // so a chat with no session never sees it. `current` hands the model the step it must stay on; `advance` is a request, not a move: the step
 // changes only when this turn's answer is stored, so the answer has to tell the person (no silent advance). Read-only for the policy runner.
-import { listComingUp } from "@/lib/comingUp";
+import { listComingUp } from "@/lib/comingUpList";
 import type { ToolSpec } from "@/lib/llm";
 import type { ContextItem } from "@/lib/turnMachine/contract";
 import type { PersonRow } from "@/types";

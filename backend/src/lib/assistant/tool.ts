@@ -27,7 +27,7 @@ import { parsePlainRule } from "@/lib/plainRuleDecision";
 import { plainRuleDecision } from "@/lib/plainRuleDecision";
 import { addPersonalWatch, listPersonalWatches, removePersonalWatch } from "@/lib/personalWatches";
 import { cameraWatchKind, parseWatchSentence } from "@/lib/parseWatchSentence";
-import { addWalkInWatch, mayWatchWalkIns, removeWalkInWatch } from "@/lib/perception/walkInWatch";
+import { addWalkInWatch, mayWatchWalkIns, removeWalkInWatch } from "@/lib/perception/walkInRules";
 import { watchFields, type WatchFields } from "@/lib/watchDraft";
 import { addNote, checkNoteDraft, noteCard, NOTE_KINDS } from "@/lib/noteStore";
 import { checkGoalDraft, createGoal, goalDraftSummary } from "@/lib/goalStore";
