@@ -113,6 +113,7 @@ export function createDuplexSocket(
         if (parsed === null || typeof parsed !== "object") return;
         const record = parsed as Record<string, unknown>;
         if (record.type === "hello") {
+          sendJson({ type: "session_start", accepts: ["source_evidence_v2"] });
           const geometry = PerceptionSource.shape.geometry.safeParse(record.geometry);
           if (geometry.success && geometry.data) deps.setGeometry?.(geometry.data);
           // SOFT-WORD-01: a robot that woke for its name in a sentence says so; it is not a wake word, the overheard clip that follows is judged.
