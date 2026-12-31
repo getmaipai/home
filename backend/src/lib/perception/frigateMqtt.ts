@@ -13,6 +13,7 @@ import { FRIGATE_LOGIN_KEY, FRIGATE_NO_SIGNIN_KEY, FRIGATE_MQTT_LOGIN_KEY, FRIGA
 import { listCameraAlertRules } from "@/lib/perception/cameraAlertStore";
 import { evaluate, type AlertState } from "@/lib/perception/alertRules";
 import { createRepeatGuard } from "@/lib/perception/alertRepeat";
+import { peekHouseRegistries } from "@/lib/house/cache";
 import { trigger } from "@/lib/notifications";
 import { db } from "@/db";
 import { people } from "@/db/schema";
@@ -66,7 +67,7 @@ export async function deliverRecognitionToCameraAlerts(result: RecognitionResult
 
 const eventSchema = z.object({ type: z.string(), after: z.object({ id: z.string(), camera: z.string() }).passthrough() }).passthrough();
 const lprSchema = z.object({ type: z.literal("lpr"), id: z.string(), plate: z.string(), score: z.number().optional(), camera: z.string() }).passthrough();
-type EventState = { camera: string; label: string | null; subLabel: string | null; zones: Set<string>; plate: string | null; plateScore: number; topScore: number; lastRecognizedAt: number; endedAt: number; ended: boolean; pending: boolean; timer?: ReturnType<typeof setTimeout> };
+type EventState = { camera: string; label: string | null; subLabel: string | null; zones: Set<string>; plate: string | null; plateScore: number; topScore: number; stationary: boolean; lastRecognizedAt: number; endedAt: number; ended: boolean; pending: boolean; timer?: ReturnType<typeof setTimeout> };
 /** `login` is the optional MQTT broker sign-in; `frigateLogin` is the Frigate viewer sign-in (name:password) for the websocket and API. */
 /** `noSignIn`: the household opted in to watching a Frigate whose own sign-in is turned off; never assumed. */
 export interface IngestSettings { url: string; mqttUrl: string; login?: string; frigateLogin?: string; noSignIn?: boolean }
@@ -77,7 +78,12 @@ export interface IngestDeps {
   recognize?: (request: RecognitionRequest, jpeg: Uint8Array) => Promise<RecognitionResult>;
   settings?: () => IngestSettings;
   now?: () => number;
-  onResult?: (result: RecognitionResult, eventId: string) => void;
+  onResult?: (result: RecognitionResult, eventId: string, meta: { moving: boolean; area: string | null }) => void;
+  /** SHB-05: the Home Assistant area a Frigate camera is in, when Home knows it. */
+  areaOf?: (camera: string) => string | null;
+  /** SHB-05: the events Frigate is tracking right now, read once per connect. */
+  fetchInProgress?: () => Promise<unknown[]>;
+  seedRepeats?: (events: Array<{ eventId: string; camera: string; area: string | null }>, now: number) => void;
   sessionHttp?: FrigateSessionDeps["http"];
   openSocket?: (url: string, headers: Record<string, string>) => SocketLike;
 }
@@ -96,6 +102,12 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
     try { const r = await session.request(`/api/events?after=${Math.max(0, Math.floor(seconds))}&limit=50`, { headers: { accept: "application/json" } }); if (!r.ok || !r.status || r.status < 200 || r.status >= 300 || r.truncated) return []; const x = JSON.parse(r.text ?? ""); return Array.isArray(x) ? x : []; } catch { return []; }
   });
   const recognize = deps.recognize ?? realRecognize;
+  const areaOf = deps.areaOf ?? ((camera: string): string | null => {
+    try { const id = `camera.${camera.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`; return peekHouseRegistries()?.entities.find((entity) => entity.id === id)?.area ?? null; } catch { return null; }
+  });
+  const getInProgress = deps.fetchInProgress ?? (async () => {
+    try { const r = await session.request("/api/events?in_progress=1&limit=100", { headers: { accept: "application/json" } }); if (!r.ok || !r.status || r.status < 200 || r.status >= 300 || r.truncated) return []; const x = JSON.parse(r.text ?? ""); return Array.isArray(x) ? x : []; } catch { return []; }
+  });
   let client: MqttClient | null = null; let socket: SocketLike | null = null; let reconnectTimer: ReturnType<typeof setTimeout> | null = null; let pruneTimer: ReturnType<typeof setInterval> | null = null; let stopped = false; let connectedOnce = false; let lastStartTimeSeen = 0; let lastFailure = ""; let retry = 1000;
   const warn = (kind: string) => { if (lastFailure !== kind) { lastFailure = kind; console.warn(`[frigate] ${kind}`); } };
   const parsePayload = (payload: Buffer) => { try { return JSON.parse(payload.toString("utf8")) as unknown; } catch { return null; } };
@@ -106,7 +118,7 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
     const known = s.plate ? lookupPlate(s.plate)?.label ?? null : null;
     const request = { source_id: sourceId, media: { kind: "frigate_event", event_id: id }, context: { surface: "camera", learn: false, deadline_ms: 2500 }, hints: { ...(s.label ? { label: s.label } : {}), zones: [...s.zones], sub_label: s.subLabel, score: s.topScore, ...(s.plate ? { plate: { text: s.plate, score: s.plateScore, known } } : {}) } } as unknown as RecognitionRequest;
     let jpeg: Uint8Array = new Uint8Array(); if (picture) { try { jpeg = await getPicture(s.camera) ?? new Uint8Array(); } catch { jpeg = new Uint8Array(); } }
-    try { const result = await recognize(request, jpeg); const seen = { ...result, source_id: result.source_id ?? sourceId, zones: [...s.zones] } as RecognitionResult; ring.push(seen); if (ring.length > 50) ring.shift(); for (const object of seen.objects ?? []) __recordWhereSighting(object.label, s.camera, now()); deps.onResult?.(seen, id); } catch { warn("recognize_failed"); } finally { jpeg = new Uint8Array(); }
+    try { const result = await recognize(request, jpeg); const seen = { ...result, source_id: result.source_id ?? sourceId, zones: [...s.zones] } as RecognitionResult; ring.push(seen); if (ring.length > 50) ring.shift(); for (const object of seen.objects ?? []) __recordWhereSighting(object.label, s.camera, now()); deps.onResult?.(seen, id, { moving: !s.stationary, area: areaOf(s.camera) }); } catch { warn("recognize_failed"); } finally { jpeg = new Uint8Array(); }
   };
   const trigger = (id: string, s: EventState, picture: boolean) => {
     if (s.pending || s.ended) return;
@@ -118,12 +130,13 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
     const msg = parsed.data; const ev = msg.after as Record<string, unknown>; const id = ev.id as string; const camera = ev.camera as string;
     const start = typeof ev.start_time === "number" ? ev.start_time : 0; lastStartTimeSeen = Math.max(lastStartTimeSeen, start);
     let s = states.get(id); const fresh = !s;
-    if (!s) { s = { camera, label: null, subLabel: null, zones: new Set(), plate: null, plateScore: 0, topScore: 0, lastRecognizedAt: 0, endedAt: 0, ended: false, pending: false }; states.set(id, s); }
+    if (!s) { s = { camera, label: null, subLabel: null, zones: new Set(), plate: null, plateScore: 0, topScore: 0, stationary: false, lastRecognizedAt: 0, endedAt: 0, ended: false, pending: false }; states.set(id, s); }
     s.camera = camera; s.label = typeof ev.label === "string" ? ev.label : s.label;
     if (Array.isArray(ev.sub_label) && typeof ev.sub_label[0] === "string") s.subLabel = ev.sub_label[0].slice(0, 80); else if (typeof ev.sub_label === "string") s.subLabel = ev.sub_label.slice(0, 80);
     const oldZones = s.zones.size; for (const z of [...(Array.isArray(ev.current_zones) ? ev.current_zones : []), ...(Array.isArray(ev.entered_zones) ? ev.entered_zones : [])]) if (typeof z === "string") s.zones.add(z);
     const oldPlate = s.plate; const oldScore = s.topScore; if (typeof ev.recognized_license_plate === "string" && ev.recognized_license_plate) { s.plate = ev.recognized_license_plate; s.plateScore = typeof ev.recognized_license_plate_score === "number" ? ev.recognized_license_plate_score : 0; }
     if (typeof ev.top_score === "number") s.topScore = ev.top_score;
+    s.stationary = ev.stationary === true;
     if (msg.type === "end") { s.ended = true; s.endedAt = now(); }
     if (ev.false_positive === true) return;
     const changed = fresh || s.zones.size > oldZones || (!oldPlate && !!s.plate) || s.topScore - oldScore >= .1;
@@ -132,9 +145,15 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
   };
   const handle = (kind: "events" | "tracked_object_update", raw: unknown) => { if (kind === "events") feedEvent(raw); else { const p = lprSchema.safeParse(raw); if (!p.success) return; const s = states.get(p.data.id); if (!s || s.ended || s.plate) return; s.plate = p.data.plate; s.plateScore = p.data.score ?? 0; trigger(p.data.id, s, true); } };
   const onMessage = (_topic: string, payload: Buffer) => { const raw = parsePayload(payload); if (raw === null) return; if (_topic === "frigate/events") handle("events", raw); else if (_topic === "frigate/tracked_object_update") handle("tracked_object_update", raw); };
+  const seedInProgress = async () => {
+    try {
+      const rows = (await getInProgress()).filter((row): row is { id: string; camera: string } => !!row && typeof (row as { id?: unknown }).id === "string" && typeof (row as { camera?: unknown }).camera === "string");
+      (deps.seedRepeats ?? seedCameraAlertRepeats)(rows.map((row) => ({ eventId: row.id, camera: row.camera, area: areaOf(row.camera) })), now());
+    } catch { warn("seed_failed"); }
+  };
   const catchup = async () => { try { const rows = await getEvents(lastStartTimeSeen); for (const row of rows) feedEvent({ type: "new", before: {}, after: row }, true); } catch { warn("catchup_failed"); } };
   return {
-    start() { if (client || socket || stopped) return; pruneTimer = setInterval(() => { pruneUnlabeledPlates(now()); }, 86400000); pruneTimer.unref?.(); const cfg = readSettings(); if (!cfg.url) return; if (cfg.mqttUrl) { currentStatus = { source: "mqtt", connected: false, role: null, problem: null }; const options: IClientOptions = { reconnectPeriod: 1000, ...(cfg.login ? { username: cfg.login.split(":", 1)[0], password: cfg.login.slice(cfg.login.indexOf(":") + 1) } : {}) }; client = (deps.connect ?? mqtt.connect)(cfg.mqttUrl, options); client.on("connect", () => { currentStatus.connected = true; lastFailure = ""; client?.subscribe(["frigate/events", "frigate/tracked_object_update"]); if (connectedOnce) void catchup(); else connectedOnce = true; }); client.on("message", onMessage); client.on("error", () => warn("connection_failed")); client.on("close", () => { currentStatus.connected = false; if (!stopped) warn("connection_closed"); }); return; } if (!(cfg.frigateLogin ?? "") && !cfg.noSignIn) { currentStatus = { source: "off", connected: false, role: null, problem: null }; return; } currentStatus = { source: "websocket", connected: false, role: null, problem: null }; void connectSocket(); },
+    start() { if (client || socket || stopped) return; pruneTimer = setInterval(() => { pruneUnlabeledPlates(now()); }, 86400000); pruneTimer.unref?.(); const cfg = readSettings(); if (!cfg.url) return; if (cfg.mqttUrl) { currentStatus = { source: "mqtt", connected: false, role: null, problem: null }; const options: IClientOptions = { reconnectPeriod: 1000, ...(cfg.login ? { username: cfg.login.split(":", 1)[0], password: cfg.login.slice(cfg.login.indexOf(":") + 1) } : {}) }; client = (deps.connect ?? mqtt.connect)(cfg.mqttUrl, options); client.on("connect", () => { currentStatus.connected = true; lastFailure = ""; client?.subscribe(["frigate/events", "frigate/tracked_object_update"]); void seedInProgress().then(() => { if (connectedOnce) void catchup(); else connectedOnce = true; }); }); client.on("message", onMessage); client.on("error", () => warn("connection_failed")); client.on("close", () => { currentStatus.connected = false; if (!stopped) warn("connection_closed"); }); return; } if (!(cfg.frigateLogin ?? "") && !cfg.noSignIn) { currentStatus = { source: "off", connected: false, role: null, problem: null }; return; } currentStatus = { source: "websocket", connected: false, role: null, problem: null }; void connectSocket(); },
     async stop() { stopped = true; if (reconnectTimer) clearTimeout(reconnectTimer); if (pruneTimer) clearInterval(pruneTimer); pruneTimer = null; socket?.close(); socket = null; for (const s of states.values()) if (s.timer) clearTimeout(s.timer); if (client) await new Promise<void>(resolve => client!.end(true, {}, () => resolve())); client = null; currentStatus = { source: "off", connected: false, role: null, problem: null }; },
     recent() { return [...ring]; },
   };
@@ -148,7 +167,7 @@ export function createFrigateIngest(deps: IngestDeps = {}) {
       } else if (!auth.ok || auth.status !== 200 || !session.cookie()) { currentStatus.problem = auth.status === 401 ? "login_refused" : "unreachable"; schedule(auth.status === 401 ? 300_000 : retry); return; }
       else headers.Cookie = session.cookie()!;
     } else { currentStatus.problem = "no_signin"; warn("watching without a Frigate sign-in because the household turned that on"); }
-    const role = await session.profile(); currentStatus.role = role; if (role === "admin") { currentStatus.problem = "admin_login"; warn("Frigate sign-in has the admin role; use a viewer user, Home only needs to watch."); } const wsUrl = `ws://${target.host}:${target.port}/ws`; const opener = deps.openSocket ?? ((u, headers) => new WebSocket(u, { headers } as any) as unknown as SocketLike); const s = opener(wsUrl, headers); socket = s; s.onopen = () => { retry = 1000; currentStatus.connected = true; s.send(JSON.stringify({ topic: "onConnect", message: "", retain: false })); if (connectedOnce) void catchup(); else connectedOnce = true; const timer = setTimeout(() => { if (socket === s) { s.close(); } }, 12 * 60 * 60 * 1000); timer.unref?.(); }; s.onmessage = e => { try { const frame = JSON.parse(String(e.data)); if (frame.topic !== "events" && frame.topic !== "tracked_object_update") return; handle(frame.topic, JSON.parse(frame.payload)); } catch {} }; const lost = () => { if (socket !== s) return; currentStatus.connected = false; socket = null; schedule(); }; s.onclose = lost; s.onerror = lost; }
+    const role = await session.profile(); currentStatus.role = role; if (role === "admin") { currentStatus.problem = "admin_login"; warn("Frigate sign-in has the admin role; use a viewer user, Home only needs to watch."); } const wsUrl = `ws://${target.host}:${target.port}/ws`; const opener = deps.openSocket ?? ((u, headers) => new WebSocket(u, { headers } as any) as unknown as SocketLike); const s = opener(wsUrl, headers); socket = s; s.onopen = () => { retry = 1000; currentStatus.connected = true; s.send(JSON.stringify({ topic: "onConnect", message: "", retain: false })); void seedInProgress().then(() => { if (connectedOnce) void catchup(); else connectedOnce = true; }); const timer = setTimeout(() => { if (socket === s) { s.close(); } }, 12 * 60 * 60 * 1000); timer.unref?.(); }; s.onmessage = e => { try { const frame = JSON.parse(String(e.data)); if (frame.topic !== "events" && frame.topic !== "tracked_object_update") return; handle(frame.topic, JSON.parse(frame.payload)); } catch {} }; const lost = () => { if (socket !== s) return; currentStatus.connected = false; socket = null; schedule(); }; s.onclose = lost; s.onerror = lost; }
   function schedule(delay = retry) { if (stopped || reconnectTimer) return; reconnectTimer = setTimeout(() => { reconnectTimer = null; retry = Math.min(30_000, retry * 2); void connectSocket(); }, delay); reconnectTimer.unref?.(); }
 }
 

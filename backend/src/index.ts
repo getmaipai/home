@@ -131,7 +131,7 @@ const configuredPort = configuredHubPort();
 startPerfWatch();
 purgeLegacyHubLogs();
 initSafetyAlarm();
-try { startFrigateIngestFromSettings({ onResult: (result, id) => { void deliverRecognitionToCameraAlerts(result, id).catch((error) => console.warn(`[camera-alerts] delivery failed: ${(error as Error).message}`)); } }); } catch { /* optional LAN ingest must never hold boot */ }
+try { startFrigateIngestFromSettings({ onResult: (result, id, meta) => { void deliverRecognitionToCameraAlerts(result, id, undefined, meta).catch((error) => console.warn(`[camera-alerts] delivery failed: ${(error as Error).message}`)); } }); } catch { /* optional LAN ingest must never hold boot */ }
 installConsoleFileMirror();
 installFatalErrorHandlers(shutdownEngines);
 
