@@ -213,3 +213,17 @@ describe("S10: a coding row is title only", () => {
     expect(rows.t?.line).toBeUndefined();
   });
 });
+
+describe("the helper count", () => {
+  const threads = [thread("t1", { codingSessionId: "p" }), thread("t2")];
+  test("counts the sessions under a row, with or without chats of their own, and says when one runs", () => {
+    const sessions = [session("p"), session("a", { parent_session_id: "p", state: "working" }), session("b", { parent_session_id: "p", state: "done" }), session("gone", { parent_session_id: "p", archived_at: ago(1) })];
+    const rows = buildSidebarRows({ threads, sessions, codingOn: true, now });
+    expect(rows.t1?.helpers).toEqual({ count: 2, running: true });
+    expect(rows.t2?.helpers).toBeUndefined();
+  });
+  test("none under a row shows nothing, and with coding off nothing is counted", () => {
+    expect(buildSidebarRows({ threads, sessions: [session("p")], codingOn: true, now }).t1?.helpers).toBeUndefined();
+    expect(buildSidebarRows({ threads, sessions: [session("p"), session("a", { parent_session_id: "p" })], codingOn: false, now }).t1?.helpers).toBeUndefined();
+  });
+});

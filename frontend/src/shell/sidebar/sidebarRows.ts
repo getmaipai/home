@@ -50,6 +50,9 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
   if (codingOn) for (const t of threads) if (t.codingSessionId && byId.has(t.codingSessionId)) threadOf.set(t.codingSessionId, t.id);
   const kids = new Map<string, CodeSession[]>();
   if (codingOn) for (const s of sessions) if (s.parent_session_id && !s.archived_at && threadOf.has(s.parent_session_id) && threadOf.has(s.id)) kids.set(s.parent_session_id, [...(kids.get(s.parent_session_id) ?? []), s]);
+  // The helper count takes every live session under a row, whether or not it has a chat of its own.
+  const under = new Map<string, CodeSession[]>();
+  if (codingOn) for (const s of sessions) if (s.parent_session_id && !s.archived_at) under.set(s.parent_session_id, [...(under.get(s.parent_session_id) ?? []), s]);
   for (const t of threads) {
     const s = codingOn && t.codingSessionId ? byId.get(t.codingSessionId) : undefined;
     if (!s) {
@@ -59,6 +62,7 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
       continue;
     }
     const helpers = kids.get(s.id) ?? [];
+    const working = under.get(s.id) ?? [];
     const waitingKids = helpers.filter(waitsOnOwner);
     const own = waitsOnOwner(s);
     const lifted = own || waitingKids.length > 0;
@@ -68,6 +72,7 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
     const since = [s, ...waitingKids].filter(waitsOnOwner).map((x) => x.last_activity_at).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
     out[t.id] = {
       icon: workerIconOfKind(s.agent_kind),
+      ...(working.length ? { helpers: { count: working.length, running: working.some(running) } } : {}),
       ...(running(s) ? { running: true } : {}),
       ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : s.state === "done" ? { badge: "done" as const } : {}),
       ...(lifted && since ? { waited: compactWaited(since, now) } : {}),
