@@ -3203,7 +3203,6 @@ export const AREA_COPY: Record<string, () => string> = {
   "Resources": () => i18n._({ id: "area.Resources", message: "Resources" }),
   "Restart, check, and repair.": () => i18n._({ id: "area.Restart, check, and repair.", message: "Restart, check, and repair." }),
   "Robot": () => i18n._({ id: "area.Robot", message: "Robot" }),
-  "Robot password": () => i18n._({ id: "area.Robot password", message: "Robot password" }),
   "Robot settings": () => i18n._({ id: "area.Robot settings", message: "Robot settings" }),
   "Robots": () => i18n._({ id: "area.Robots", message: "Robots" }),
   "Routines": () => i18n._({ id: "area.Routines", message: "Routines" }),
