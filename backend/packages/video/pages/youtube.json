@@ -230,6 +230,137 @@
               }
             }
           ]
+        },
+        {
+          "id": "account",
+          "label": "Account",
+          "body": [
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-account-link"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "{state}",
+              "hide_when_empty": true,
+              "row_action": {
+                "icon": "plus",
+                "label": "Link",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/account/link",
+                    "success_label": "Here is your code"
+                  }
+                }
+              }
+            },
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-account-code"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "{state}",
+              "hide_when_empty": true,
+              "row_action": {
+                "icon": "check",
+                "label": "I typed the code",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/account/poll",
+                    "success_label": "Linked"
+                  }
+                }
+              }
+            },
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-account-sync"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "{state}",
+              "hide_when_empty": true,
+              "row_action": {
+                "icon": "refresh-cw",
+                "label": "Sync now",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/account/sync",
+                    "success_label": "Checked"
+                  }
+                }
+              }
+            },
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-account-lists"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "{state}",
+              "hide_when_empty": true
+            },
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-account-changes"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "{state}",
+              "hide_when_empty": true
+            },
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-account-unlink"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "{state}",
+              "hide_when_empty": true,
+              "row_action": {
+                "icon": "trash-2",
+                "label": "Unlink",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/account",
+                    "success_label": "Unlinked",
+                    "method": "DELETE"
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     }

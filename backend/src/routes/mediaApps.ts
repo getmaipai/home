@@ -2,6 +2,9 @@
 // `POST /:id/data/:dataId` in routes/plugins.ts (app.ts mounts it first). It answers only an installed, visible media app: for any other
 // package, or an id it does not know, it passes on, so the generic route (and its 404) still decide. The rules live in
 // lib/media/appHost.ts; this file is the wire.
+import { mayHaveExternalCredential } from "@/lib/codingAccounts";
+import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink } from "@/lib/youtubeAccount";
+import { syncYouTubeAccount } from "@/lib/youtubeSync";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -122,7 +125,7 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*"] : [])]);
 
   // MEDIA-ONLINE-01: a screen the whole room sees gets no one's save targets or follow list.
   if (appId === "video") routes.post("/data/channels", requireAuth, async (c, next) => {
@@ -750,6 +753,32 @@ export function createMediaAppRoutes(appId: MediaAppId) {
 
   // MEDIA-ONLINE-01: a package page may only call its own app's routes, so the follow actions live here too.
   if (appId === "video") {
+    // YT-ACCOUNT-01, YT-SYNC-01: the page's buttons for the person's own linked account (the same functions as /api/accounts/video-link).
+    const ADULTS_ONLY = "Only an adult can link an account. Switch to your own adult profile.";
+    const ownAccount = (c: Context, run: () => Promise<Response>) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      if (!mayHaveExternalCredential(c.get("person"))) return c.json({ error: ADULTS_ONLY }, 403);
+      return run().catch((error) => c.json({ error: error instanceof Error ? error.message : "That did not work. Try again." }, 503));
+    };
+    routes.post("/account/link", requireAuth, (c) => ownAccount(c, async () => { await startYouTubeLink(c.get("person").id); return c.json({ ok: true as const }, 200); }));
+    routes.post("/account/poll", requireAuth, (c) => ownAccount(c, async () => {
+      const { status } = await pollYouTubeLink(c.get("person").id);
+      if (status === "linked") return c.json({ ok: true as const }, 200);
+      const said = { pending: "Not done yet. Type the code at the web address, then press this again.", slow_down: "Not done yet. Wait a little, then press this again.", expired: "That code ran out. Link your account again to get a new one.", denied: "The link was turned down. Link your account again to start over." }[status];
+      return c.json({ error: said }, 409);
+    }));
+    routes.post("/account/sync", requireAuth, (c) => ownAccount(c, async () => {
+      const result = await syncYouTubeAccount(c.get("person"));
+      if (result.status === "busy") return c.json({ error: "A check is already running. Try again in a few minutes." }, 409);
+      if (result.status === "relink") return c.json({ error: "The link stopped working. Link your account again." }, 409);
+      return c.json({ ok: true as const }, 200);
+    }));
+    // No age gate: anyone may remove their own stored link.
+    routes.delete("/account", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const revoked = await forgetYouTubeAccount(c.get("person").id);
+      return revoked ? c.json({ ok: true as const }, 200) : c.json({ error: "Home removed the link, but could not tell Google. Remove MaiPai on your Google account's security page." }, 502);
+    });
     routes.post("/follows", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
       const body = FollowBody.safeParse(await jsonBody(c));

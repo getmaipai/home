@@ -16,7 +16,7 @@ import type { PersonRow } from "@/types";
 
 // The access token's lifetime stays inside the secret: the row's `expiresAt` means the grant itself has ended.
 type TokenSecret = { access_token: string; refresh_token: string; access_expires_at: string };
-type Flow = { deviceCode: string; interval: number; nextPollAt: number; expiresAt: number };
+type Flow = { deviceCode: string; userCode: string; verificationUrl: string; interval: number; nextPollAt: number; expiresAt: number };
 type DeviceReply = { device_code: string; user_code: string; verification_url: string; interval: number; expires_in: number };
 type PollReply = { status: "pending" | "slow_down" | "expired" | "denied" } | { status: "linked"; access_token: string; refresh_token: string; expires_in: number };
 const flows = new Map<string, Flow>();
@@ -40,6 +40,12 @@ export function youtubeAccountStatus(personId: string): { linked: boolean; statu
   return { linked: !expired, status: expired ? "expired" : "active" };
 }
 
+/** The code and address a person still has to type in, for their own screen. Never the device code. */
+export function pendingYouTubeLink(personId: string): { user_code: string; verification_url: string } | null {
+  const flow = flows.get(personId);
+  return flow && Date.now() < flow.expiresAt ? { user_code: flow.userCode, verification_url: flow.verificationUrl } : null;
+}
+
 export async function startYouTubeLink(personId: string): Promise<{ user_code: string; verification_url: string; interval: number }> {
   try {
     const answer = await forwardToStack("POST", "/stack/v1/youtube/account/device", {});
@@ -48,7 +54,7 @@ export async function startYouTubeLink(personId: string): Promise<{ user_code: s
       throw new Error("The Stack returned an incomplete YouTube device code. Check the Stack's YouTube account service, then try again.");
     }
     const interval = Math.max(3, reply.interval);
-    flows.set(personId, { deviceCode: reply.device_code, interval, nextPollAt: Date.now() + interval * 1000, expiresAt: Date.now() + reply.expires_in * 1000 });
+    flows.set(personId, { deviceCode: reply.device_code, userCode: reply.user_code, verificationUrl: reply.verification_url, interval, nextPollAt: Date.now() + interval * 1000, expiresAt: Date.now() + reply.expires_in * 1000 });
     return { user_code: reply.user_code, verification_url: reply.verification_url, interval };
   } catch (error) { throw new Error(errorText(error)); }
 }

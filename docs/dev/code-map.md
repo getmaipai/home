@@ -1419,6 +1419,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/libraryUpload.ts` | MAX_LIBRARY_UPLOAD_BYTES |
 | `backend/src/lib/libraryUploadStream.ts` | LIBRARY_CHUNK_BYTES, UploadError, __setLibraryUploadCapForTests, assertLibraryUploadAllowed, beginLibraryUpload, appendLibraryUpload |
 | `backend/src/lib/linkedCompanionsMigration.ts` | recordLastMigration, readLastMigration, migrateForksToLinks |
+| `backend/src/lib/linkedVideoScreen.ts` | accountRows |
 | `backend/src/lib/listActionNames.ts` | LIST_ACTIONS |
 | `backend/src/lib/listActions.ts` | PARENT_CAN_DO_THAT, runListAction |
 | `backend/src/lib/listAisles.ts` | AISLES, __setAisleCompleterForTests, sortAisles, queueAisleSort |
@@ -2527,5 +2528,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/writingFormats.ts` | WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, writingFormatsFor, writingFormatsAvailable, writingFormatToolSpec |
 | `backend/src/lib/wyoming.ts` | encodeWyomingMessage, WyomingFramer, readWavPcm |
 | `backend/src/lib/wyomingServer.ts` | startWyomingServer |
-| `backend/src/lib/youtubeAccount.ts` | NoLinkInProgress, youtubeAccountStatus, startYouTubeLink, pollYouTubeLink, forgetYouTubeAccount, getYouTubeAccessToken |
+| `backend/src/lib/youtubeAccount.ts` | NoLinkInProgress, youtubeAccountStatus, pendingYouTubeLink, startYouTubeLink, pollYouTubeLink, forgetYouTubeAccount |
+| `backend/src/lib/youtubeSync.ts` | ACCOUNT_LISTS, PUSH_ACTIONS, syncYouTubeAccount, youtubeSyncStatus, enqueueYouTubePush |
 | `backend/src/lib/zip.ts` | zipStore |
