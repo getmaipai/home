@@ -174,6 +174,20 @@ export function webVideoGuard(lookup: WebVideoLookup) {
   return Object.assign(guard, { [GUARD]: true });
 }
 
+/** YT-WATCH-01 page entry point. Uses the route guard's exact judgement and also blocks shared screens and disabled YouTube
+ * before creating any Stack session. Returns null for the empty state. */
+export async function webWatchEntry(person: PersonRow, deviceId: string | undefined, videoId: string, lookup: WebVideoLookup): Promise<WebVideo | null> {
+  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId)) return null;
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  const found = await lookup(videoId, person);
+  const known = found && found.videoId === videoId ? found : null;
+  const viewer = personFor({ person, shared: false });
+  if (!viewer || (!known && !isAdultBand(audienceBand(viewer)))) return null;
+  const video = known ?? { videoId, channelId: null, title: "" };
+  if (!judgeFor({ person })(video) || mediaTimeUpRefusal(person)) return null;
+  return video;
+}
+
 /** A signed playback address is a bearer capability for players that cannot send Home's cookie (Apple TV). `resolve` verifies the
  * signature and its binding; this then repeats the ordinary judgement on every request, as `webVideoGuard` does. */
 export function signedWebVideoGuard(

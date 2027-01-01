@@ -741,6 +741,8 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
     case "history":
       return rowsOf(person, itemsInOrder(person, appId, recentProgress(person.id, 120).map((progress) => progress.media_id), 60));
     case "library": {
+      // A scoped read belongs to a registered hook (the saved web video lists), and is empty without one.
+      if (appId === "video" && params.scope?.startsWith("youtube-")) return hookRows(person, appId, dataId, params);
       const where = params.channel ? eq(mediaItems.subtitle, params.channel) : undefined;
       const items = queryItems(person, appId, { where, limit: Math.max(limit, 100), order: [sql`lower(coalesce(${mediaItems.subtitle}, ''))`, sql`lower(${mediaItems.title})`] });
       return rowsOf(person, items);

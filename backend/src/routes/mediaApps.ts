@@ -124,9 +124,21 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
   gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*"] : [])]);
 
+  // A screen the whole room sees gets no one's saved web videos.
+  if (appId === "video") routes.post("/data/library", requireAuth, async (c, next) => {
+    const body = await jsonBody(c);
+    if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+    return next();
+  });
   // MEDIA-ONLINE-01: a screen the whole room sees gets no one's save targets or follow list.
   if (appId === "video") routes.post("/data/channels", requireAuth, async (c, next) => {
     const body = await jsonBody(c);
+    if (body.scope === "youtube-watch") {
+      const person = c.get("person");
+      const { youtubeWatchData } = await import("@/routes/youtube");
+      const row = await youtubeWatchData(person, c.get("deviceId") as string | undefined, typeof body.id === "string" ? body.id : "", coerceNumber(body.height), coerceNumber(body.t));
+      return c.json(row ?? [], 200);
+    }
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
     return next();
   });
