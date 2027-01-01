@@ -11095,7 +11095,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotHouseAccess.tsx:41
-msgid "Could not load your rooms and devices. Check the Home Assistant connection in Settings, House, then open this page again."
+msgid "Could not load your rooms and devices. Check the Home Assistant connection in Settings, Connections, Home Assistant, then open this page again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27045,7 +27045,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotHouseAccess.tsx:42
-msgid "No rooms or devices yet. Connect Home Assistant in Settings, House, then come back."
+msgid "No rooms or devices yet. Connect Home Assistant in Settings, Connections, Home Assistant, then come back."
 msgstr ""
 
 #. js-lingui-explicit-id

@@ -11098,8 +11098,8 @@ msgstr "Could not load your robots."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotHouseAccess.tsx:41
-msgid "Could not load your rooms and devices. Check the Home Assistant connection in Settings, House, then open this page again."
-msgstr "Could not load your rooms and devices. Check the Home Assistant connection in Settings, House, then open this page again."
+msgid "Could not load your rooms and devices. Check the Home Assistant connection in Settings, Connections, Home Assistant, then open this page again."
+msgstr "Could not load your rooms and devices. Check the Home Assistant connection in Settings, Connections, Home Assistant, then open this page again."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/RoutinesView.tsx:60
@@ -27058,8 +27058,8 @@ msgstr "No robots yet. An admin adds one in Settings, Devices."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotHouseAccess.tsx:42
-msgid "No rooms or devices yet. Connect Home Assistant in Settings, House, then come back."
-msgstr "No rooms or devices yet. Connect Home Assistant in Settings, House, then come back."
+msgid "No rooms or devices yet. Connect Home Assistant in Settings, Connections, Home Assistant, then come back."
+msgstr "No rooms or devices yet. Connect Home Assistant in Settings, Connections, Home Assistant, then come back."
 
 #. js-lingui-explicit-id
 #: src/apps/trackers/TrackerTable.tsx:22
