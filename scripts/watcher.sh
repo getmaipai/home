@@ -315,6 +315,20 @@ watch_tier() {
   [[ -z "${MAIPAI_WATCH_TIER:-}" ]] || { echo "$MAIPAI_WATCH_TIER"; return 0; }
   [[ -z "${MAIPAI_WATCH_SUITE_CMD:-}" && -f "$checkout/scripts/quick-verdict.ts" ]] && echo quick || echo full
 }
+already_red() { # are all of these failing files in the newest green, flaky or red run, and was that run red?
+  python3 - "$data/runs.jsonl" "$1" <<'PY'
+import json, sys
+last = {}
+try:
+    for line in open(sys.argv[1]):
+        try: run = json.loads(line)
+        except Exception: continue
+        if run.get("result") in ("green", "flaky", "red"): last = run
+except OSError: pass
+now = set(sys.argv[2].split())
+sys.exit(0 if now and last.get("result") == "red" and now <= set(last.get("failing", [])) else 1)
+PY
+}
 quick_mark() { mkdir -p "$data/quick"; atomic_value "$data/quick/$1" "$2"; }
 # The base of the range is the last head whose tests ran (last-verdict, not last-run: a stalled or boot-check-red head ran none); its red files are run again, so an unrelated landing cannot turn a red main green.
 run_quick_suite() {
@@ -815,6 +829,7 @@ run_once_body() {
     fi
   fi
   # A quick run is a few files at low priority, so it waits seconds for a quiet machine, not minutes.
+  local tick_started; tick_started="$(date +%s)"
   if [[ "$(watch_tier)" == quick ]]; then MAIPAI_WATCH_QUIET_MAX_SECONDS="${MAIPAI_QUICK_QUIET_SECONDS:-20}" wait_for_quiet || return 0
   elif ! wait_for_quiet; then return 0; fi
   refresh_now="$(date +%s)"
@@ -884,7 +899,9 @@ run_once_body() {
   else echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) gate lock acquire failed; running watcher suite without it" >> "$data/watcher.log"
   fi
   set +e
-  run_suite "$output"
+  # The 5 minutes a ship waits cover the checkout and boot check too, so the tests get what is left of 270 s (never under 90).
+  local quick_budget=$(( 270 - ($(date +%s) - tick_started) )); (( quick_budget >= 90 )) || quick_budget=90
+  MAIPAI_QUICK_BUDGET_SECONDS="${MAIPAI_QUICK_BUDGET_SECONDS:-$quick_budget}" run_suite "$output"
   rc=$?
   set -e
   [[ "$tier" != quick ]] || grep '^quick: ' "$output" | cut -c1-600 | while IFS= read -r line; do echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $line (at ${head:0:7})"; done >> "$data/watcher.log" || true
@@ -934,6 +951,16 @@ run_once_body() {
   files="$(failing_files "$output")"
   # The ship is waiting: say red now; the isolated reruns below turn it green again if the files were only flaky.
   [[ "$tier" != quick || -z "$files" ]] || quick_mark "$head" red
+  # A red that is only the last red's files is already noted, filed and with the fixer: rerunning and bisecting it again held back the next verdict.
+  if [[ "$tier" == quick && -n "$files" ]] && already_red "$files"; then
+    append_run "$head" red "$seconds" "$files" ""
+    atomic_value "$data/last-verdict" "$head"
+    atomic_value "$data/last-run" "$head"
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) red at $head: only files already red ($files); no new bisect" >> "$data/watcher.log"
+    rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts"
+    echo "red at ${head:0:7}: already red"
+    return 0
+  fi
   # WATCHER-CRASH-01 (2026-12-08): the runner itself died from a signal (Bun's segmentation fault under memory pressure, exit 139) and no test failed:
   # there is nothing to blame, so this is not a red. Recorded unverified; the next tick tests the head again (no last-run, no marker, no issue).
   if [[ -z "$files" ]] && grep -qE 'Bun has crashed|Segmentation fault|^shard: exit (134|137|139)\b' "$output" "$output.backend" "$output.frontend" "$output.scripts" 2>/dev/null; then

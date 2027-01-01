@@ -107,13 +107,13 @@ async function main(): Promise<number> {
     if (result.cut && Date.now() >= deadline) left.push(path);
     else results.push(result);
   };
-  // Load sensitive files run alone: the ones that matter most before the parallel pool, the rest after it.
-  for (const path of [...serial].sort(byRank).filter((p) => first.has(p))) await attempt(path);
+  // The pool first: it is many short files. Load sensitive files run alone after it, with what time is left; running them first let
+  // two of them use the whole budget (2026-12-31: 2 of 241 files ran).
   const queue = [...parallel].sort(byRank);
   await Promise.all(Array.from({ length: Math.max(1, workers) }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) await attempt(path);
   }));
-  for (const path of [...serial].sort(byRank).filter((p) => !first.has(p))) await attempt(path);
+  for (const path of [...serial].sort(byRank)) await attempt(path);
 
   const seconds = Math.round((Date.now() - began) / 1000);
   let failed = 0;

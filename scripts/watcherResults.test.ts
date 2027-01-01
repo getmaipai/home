@@ -84,6 +84,11 @@ describe("main watcher", () => {
     expect(run(f, "watcher.sh", ["run-once"], { ...f.env, MAIPAI_WATCH_TIER: "quick", MAIPAI_WATCH_FIXER_CMD: "true" }).status).toBe(0);
     expect(readFileSync(join(f.data, "quick", bad), "utf8").trim()).toBe("red");
     expect(readFileSync(join(f.data, "last-verdict"), "utf8").trim()).toBe(bad);
+    const after = commit(f, "landing on a red main", { other: "x\n" });
+    const again = run(f, "watcher.sh", ["run-once"], { ...f.env, MAIPAI_WATCH_TIER: "quick", MAIPAI_WATCH_FIXER_CMD: "true" });
+    expect(again.stdout).toContain("already red");
+    expect(readFileSync(join(f.data, "quick", after), "utf8").trim()).toBe("red");
+    expect(readFileSync(join(f.data, "last-verdict"), "utf8").trim()).toBe(after);
   }, 90_000);
 
   test("records failing files from multiple leg sections", () => {
