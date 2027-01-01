@@ -2035,6 +2035,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotPeopleTalking.ts` | TALK_WINDOW_MS, TALK_PAUSE_MS, noteRoomLine, peopleTalking, clearPeopleTalking |
 | `backend/src/lib/robotQuiet.ts` | robotQuiet, robotMuted |
 | `backend/src/lib/robotReplyExpected.ts` | REPLY_WINDOW_S, REPLY_WINDOW_MS, replyExpected, maySayUnheard, listenMessage |
+| `backend/src/lib/robotScreenLook.ts` | noteSoundDirection, noteAskerDirection, otherSourceYawDeg, registerRobotAimer, pictureOfOtherSource, __resetRobotScreenLookForTests |
 | `backend/src/lib/robotSelfTest.ts` | ROBOT_SELF_TEST_PARTS, robotSelfTestPartsFor |
 | `backend/src/lib/robotSelfTestRuns.ts` | ROBOT_SELF_TEST_TIMEOUT_MS, ROBOT_SELF_TEST_RESULT_TTL_MS, startRobotSelfTest, acceptRobotSelfTestResult, pruneRobotSelfTests, __resetRobotSelfTestsForTests |
 | `backend/src/lib/robotSoftWord.ts` | SOFT_WORD_KEY, SOFT_WORD_SENSITIVITY_KEY, SOFT_WORD_WOKE, softWordOn, softWordLevel, decideSoftWord |
