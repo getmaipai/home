@@ -17,7 +17,7 @@ A robot can turn on lights, look through cameras and lock doors for anyone who t
 
 1. Open **Settings**, **Devices**, **Robots**, and choose the robot.
 2. Open **Access** and find **Smart home**.
-3. Open a room. For the whole room or for one device, choose **Can see** or **Can see and change**.
+3. Next to **The whole house** or a room, choose **Can see** or **Can see and change**. Open a room to choose for one device. Each device shows its Home Assistant ID under its name, which helps when several share a name.
 4. Cameras are listed in their room, and Frigate cameras under **Frigate cameras**. A camera can only be seen.
 
 A lock, garage door or alarm never comes with its room. Choose it by name.

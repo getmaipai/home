@@ -370,7 +370,7 @@ msgid "{count, plural, one {# robot} other {# robots}}"
 msgstr "{count, plural, one {# robot} other {# robots}}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:42
+#: src/apps/settings/RobotHouseAccess.tsx:43
 msgid "{count, plural, one {# room or device chosen} other {# rooms and devices chosen}}"
 msgstr "{count, plural, one {# room or device chosen} other {# rooms and devices chosen}}"
 
@@ -1175,7 +1175,7 @@ msgid "{name} can be closed again if it is on the Always close list."
 msgstr "{name} can be closed again if it is on the Always close list."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:42
+#: src/apps/settings/RobotHouseAccess.tsx:43
 msgid "{name} cannot use anything in the house yet."
 msgstr "{name} cannot use anything in the house yet."
 
@@ -2231,6 +2231,11 @@ msgid "A child can't enroll themself for face recognition. Ask an owner or admin
 msgstr "A child can't enroll themself for face recognition. Ask an owner or admin to run this for you."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotHouseAccess.tsx:58
+msgid "A choice for a room or the whole house covers its ordinary devices and lets its cameras be seen. A lock, garage door or alarm is never included: choose it by name. The robot asks before it locks or closes one. Unlocking needs the switch and code below."
+msgstr "A choice for a room or the whole house covers its ordinary devices and lets its cameras be seen. A lock, garage door or alarm is never included: choose it by name. The robot asks before it locks or closes one. Unlocking needs the switch and code below."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2296
 msgid "setting.robot.face.color.option.sky"
 msgstr "A clear pale blue."
@@ -2500,11 +2505,6 @@ msgstr "A little more often, at most twice per reply."
 #: src/lib/settingCopy.generated.ts:3018
 msgid "setting.voice.hesitations.option.natural"
 msgstr "A little more often, at most twice per reply."
-
-#. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:55
-msgid "A lock, garage door or alarm is never included with its room: choose it by name. The robot asks before it locks or closes one. Unlocking needs the switch and code below."
-msgstr "A lock, garage door or alarm is never included with its room: choose it by name. The robot asks before it locks or closes one. Unlocking needs the switch and code below."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1494
@@ -5363,7 +5363,7 @@ msgid "Asks before edits or commands."
 msgstr "Asks before edits or commands."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:51
+#: src/apps/settings/RobotHouseAccess.tsx:54
 msgid "asks first"
 msgstr "asks first"
 
@@ -8482,7 +8482,7 @@ msgid "Choose Voice"
 msgstr "Choose Voice"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:39
+#: src/apps/settings/RobotHouseAccess.tsx:40
 msgid "Choose what {name} may use in the house. Anyone who talks to {name} can use what you choose here, so pick only what you would let a guest use."
 msgstr "Choose what {name} may use in the house. Anyone who talks to {name} can use what you choose here, so pick only what you would let a guest use."
 
@@ -11097,7 +11097,7 @@ msgid "Could not load your robots."
 msgstr "Could not load your robots."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:40
+#: src/apps/settings/RobotHouseAccess.tsx:41
 msgid "Could not load your rooms and devices. Check the Home Assistant connection in Settings, House, then open this page again."
 msgstr "Could not load your rooms and devices. Check the Home Assistant connection in Settings, House, then open this page again."
 
@@ -14791,11 +14791,6 @@ msgstr "Everything MaiPai remembers about {display_name}, every conversation the
 #: src/apps/settings/UsersSection.tsx:232
 msgid "Everything MaiPai remembers about them, every conversation they had, their settings and any voice they recorded will be deleted. So will any files only they could see; files they shared stay with the household. To save someone's files first, remove them one at a time. This cannot be undone."
 msgstr "Everything MaiPai remembers about them, every conversation they had, their settings and any voice they recorded will be deleted. So will any files only they could see; files they shared stay with the household. To save someone's files first, remove them one at a time. This cannot be undone."
-
-#. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:46
-msgid "Everything ordinary in {room}"
-msgstr "Everything ordinary in {room}"
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:36
@@ -27062,7 +27057,7 @@ msgid "No robots yet. An admin adds one in Settings, Devices."
 msgstr "No robots yet. An admin adds one in Settings, Devices."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:41
+#: src/apps/settings/RobotHouseAccess.tsx:42
 msgid "No rooms or devices yet. Connect Home Assistant in Settings, House, then come back."
 msgstr "No rooms or devices yet. Connect Home Assistant in Settings, House, then come back."
 
@@ -38305,7 +38300,7 @@ msgid "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud
 msgstr "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/RobotHouseAccess.tsx:37
+#: src/apps/settings/RobotHouseAccess.tsx:38
 msgid "Smart home"
 msgstr "Smart home"
 
@@ -38395,6 +38390,11 @@ msgstr "Soft wake word sensitivity"
 #: src/apps/settings/HouseholdRobotsSection.tsx:216
 msgid "Software"
 msgstr "Software"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotHouseAccess.tsx:29
+msgid "Some"
+msgstr "Some"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/useChatAvailability.ts:139
@@ -43371,6 +43371,12 @@ msgstr "The voice you chose in Settings"
 #: src/apps/settings/RobotCompanionChoices.tsx:100
 msgid "The weather needs a Home location."
 msgstr "The weather needs a Home location."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/RobotHouseAccess.tsx:44
+#: src/apps/settings/RobotHouseAccess.tsx:44
+msgid "The whole house"
+msgstr "The whole house"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:207

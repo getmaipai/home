@@ -24,15 +24,18 @@ describe("RobotHouseAccess", () => {
   test("a robot with nothing says so and lists the home's rooms and Frigate cameras", async () => {
     const { view } = show();
     await view.findByText("Rivet cannot use anything in the house yet.");
-    expect(view.getByText("Kitchen")).toBeTruthy();
-    expect(view.getByText("Frigate cameras")).toBeTruthy();
+    expect(view.getByText("Kitchen · 2")).toBeTruthy();
+    expect(view.getByText("Frigate cameras · 1")).toBeTruthy();
+    expect(view.getByLabelText("The whole house").textContent).toContain("Cannot use");
   });
   test("what is already chosen is counted, and a room choice covers its ordinary items but not its lock", async () => {
     const { view } = show("entity:frigate.driveway_gate", "area:kitchen");
     await view.findByText("2 rooms and devices chosen");
-    fireEvent.click(view.getByText("Kitchen"));
-    await waitFor(() => expect(view.getByLabelText("Ceiling light").textContent).toContain("Can see and change"));
-    expect(view.getByLabelText("Back door").textContent).toContain("Cannot use");
+    expect(view.getByLabelText("Kitchen").textContent).toContain("Can see and change");
+    fireEvent.click(view.getByText("Kitchen · 2"));
+    await waitFor(() => expect(view.getByLabelText("Ceiling light (light.ceiling)").textContent).toContain("Can see and change"));
+    expect(view.getByLabelText("Back door (lock.back)").textContent).toContain("Cannot use");
+    expect(view.getByText("light.ceiling")).toBeTruthy();
     expect(view.getByText(/asks first/)).toBeTruthy();
   });
 });
