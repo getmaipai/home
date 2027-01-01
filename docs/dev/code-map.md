@@ -2333,7 +2333,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/nodes/answer.ts` | NOT_AVAILABLE_LINE, PARENT_REQUIRED_LINE, HOUSEHOLD_SUBJECT_NEVER_LINE, GUIDED_STEP_LOCKED_LINE, policyRefusalLine, PICTURE_STARTED_LINE |
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
-| `backend/src/lib/turnMachine/nodes/lookupFallback.ts` | lookupMissed, actionFailed, actionFailedInstruction, lookupMissKind, lookupMissedClause, lookupMissedInstruction |
+| `backend/src/lib/turnMachine/nodes/lookupFallback.ts` | lookupMissed, actionFailed, actionFailedInstruction, houseCallFailed, houseFailedInstruction, lookupMissKind |
 | `backend/src/lib/turnMachine/nodes/model.ts` | NOT_AVAILABLE_NOTE, toolSpecFor, replyMaxTokensFor, rememberCeilingSpentInvisibly, __resetLearnedCeilingsForTests, __setLookupClaimAnyBucketForTests |
 | `backend/src/lib/turnMachine/nodes/noVolunteer.ts` | withoutQuoted, volunteerGate |
 | `backend/src/lib/turnMachine/nodes/outputGate.ts` | gateGrainFor, StreamGate, outputGateNode |
