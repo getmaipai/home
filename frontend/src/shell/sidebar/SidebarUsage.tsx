@@ -1,4 +1,4 @@
-// The foot of the sidebar for people with coding on: one line, the subscription closest to a limit. It opens a card with one compact row per
+// The foot of the sidebar for people with coding on: one bar per connected subscription (its 5 hour limit), stacked. It opens a card with one compact row per
 // set-up subscription (5 hour and weekly in one split bar), and a row opens a panel with each limit's reset time. The figures come from workerUsage(),
 // the same definition the worker picker uses. Nothing reported: nothing drawn.
 import { i18n } from "@lingui/core";
@@ -60,20 +60,27 @@ function Details({ worker }: { worker: WorkerUsage }) {
   );
 }
 
+/** One stacked line in the sidebar: the 5 hour limit, or the weekly one when that is all the program reports; a dash and no bar before it reports any. */
+function Bar({ worker }: { worker: WorkerUsage }) {
+  const windows = worker.windows ?? [];
+  const w = tightest(windows.filter((x) => x.window === "5 hour")) ?? tightest(windows);
+  return (
+    <span data-slot="sidebar-usage-row" className="grid grid-cols-[6rem_minmax(1.5rem,1fr)_5rem] items-center gap-x-2">
+      <span className="whitespace-nowrap text-foreground">{worker.label}</span>
+      <div className="min-w-0">{w ? <Progress value={w.usedPct} tone={tone(w.state, "neutral")} aria-label={`${worker.label}: ${[w.words, w.resets].filter(Boolean).join(". ")}`} /> : null}</div>
+      <span className="whitespace-nowrap text-right tabular-nums text-muted-foreground">{w ? figure(w) : "–"}</span>
+    </span>
+  );
+}
+
 export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
   const workers = useWorkerUsage(codingOn).filter((w) => w.ready);
-  const closest = workers
-    .flatMap((worker) => { const w = tightest(worker.windows ?? []); return w ? [{ worker, w }] : []; })
-    .sort((a, b) => b.w.usedPct - a.w.usedPct)[0];
-  if (!closest) return null;
-  const { worker, w } = closest;
+  if (!workers.some((w) => w.windows)) return null;
   return (
     <div data-slot="sidebar-usage" role="group" aria-label={t("Usage")} className="border-t px-3 py-2 text-supporting">
       <DropdownMenu>
-        <DropdownMenuTrigger openOnHover delay={0} nativeButton={false} render={<div data-slot="sidebar-usage-row" className="grid cursor-default grid-cols-[max-content_minmax(1.5rem,1fr)_max-content] items-center gap-x-2" />}>
-          <span className="whitespace-nowrap text-foreground">{worker.label}</span>
-          <div className="min-w-0"><Progress value={w.usedPct} tone={tone(w.state, "neutral")} aria-label={`${worker.label}: ${[w.words, w.resets].filter(Boolean).join(". ")}`} /></div>
-          <span className="whitespace-nowrap tabular-nums text-muted-foreground">{figure(w)}</span>
+        <DropdownMenuTrigger openOnHover delay={0} nativeButton={false} render={<div data-slot="sidebar-usage-trigger" className="flex cursor-default flex-col gap-1.5" />}>
+          {workers.map((each) => <Bar key={each.id} worker={each} />)}
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" width="auto" data-slot="sidebar-usage-card">
           <div className="flex w-64 flex-col">

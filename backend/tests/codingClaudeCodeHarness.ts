@@ -39,7 +39,7 @@ export interface ClaudeRig {
   use(fixture: Fixture): void;
 }
 /** Home's ACP agent for Claude Code over a replayed recording. `prior` makes the next turn load a stored session (every recording but `start` begins with a load). */
-export function claudeRig(fixture: Fixture, over: { personId?: string; prior?: boolean; mcpServers?: () => AcpMcpServer[]; mayUseOutside?: () => boolean; /** Keep the adapter's session id in the person's trail, as Home does for real. */ trail?: boolean; /** A short silence limit for the watchdog rows. */ quietMs?: number; env?: NodeJS.ProcessEnv } = {}): ClaudeRig {
+export function claudeRig(fixture: Fixture, over: { personId?: string; prior?: boolean; mcpServers?: () => AcpMcpServer[]; mayUseOutside?: () => boolean; /** Keep the adapter's session id in the person's trail, as Home does for real. */ trail?: boolean; /** A short silence limit for the watchdog rows. */ quietMs?: number; env?: NodeJS.ProcessEnv; onLimits?: (personId: string, limits: { window: string; used_percent: number; resets_at?: string }[]) => void } = {}): ClaudeRig {
   useTestHomes();
   const workspace = mkdtempSync(join(tmpdir(), "claude-row-")); writeFileSync(join(workspace, "hello.txt"), "hello from the check\n");
   const log = join(mkdtempSync(join(tmpdir(), "claude-sent-")), "sent.ndjson");
@@ -49,7 +49,7 @@ export function claudeRig(fixture: Fixture, over: { personId?: string; prior?: b
   const agent = createAcpAgent({
     worker: "claude-code",
     launch: () => ({ cmd: process.execPath, args: [REPLAY, fixturePath(current)], env: { REPLAY_LOG: log, REPLAY_PID: pidFile, REPLAY_ENV: envFile } }),
-    ...(over.quietMs ? { quietMs: over.quietMs } : {}), ...(over.env ? { env: over.env } : {}),
+    ...(over.quietMs ? { quietMs: over.quietMs } : {}), ...(over.env ? { env: over.env } : {}), ...(over.onLimits ? { onLimits: over.onLimits } : {}),
     workspaceOf: () => workspace, personOf: () => over.personId ?? "p1", mayUseOutside: over.mayUseOutside ?? (() => true),
     ...(over.trail ? {} : { store: { get: (_p: string, s: string) => memory.get(s) ?? (prior ? "recorded-session" : null), set: (_p: string, s: string, id: string) => { memory.set(s, id); } } }),
     choices: () => (choice.effort ? { effort: choice.effort } : {}),

@@ -250,7 +250,8 @@ export function recordLimits(person: PersonRow, agent: LoginAgent, payload: unkn
   if (agent === "claude_code") {
     const rl = rec(p.rate_limits); const win = (k: string): LimitWindow | null => { const w = rec(rl?.[k]); const u = pct(w?.used_percentage); return u === null ? null : { used_percent: u, resets_at: iso(w?.resets_at) }; };
     const five = win("five_hour"); const seven = win("seven_day");
-    entry.claude = five || seven ? { five_hour: five, seven_day: seven } : undefined;
+    // A reading names only the windows it has: the other one keeps its last value (limitsFor drops it once it has reset).
+    if (five || seven) entry.claude = { five_hour: five ?? entry.claude?.five_hour ?? null, seven_day: seven ?? entry.claude?.seven_day ?? null };
   } else {
     const windows: CodexLimits["windows"] = [];
     for (const k of ["primary", "secondary"]) {

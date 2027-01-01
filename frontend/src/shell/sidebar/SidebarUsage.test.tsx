@@ -22,20 +22,32 @@ async function renderUsage(codingOn: boolean, reported = true) {
 const rowFor = (container: HTMLElement, name: string) => Array.from(container.querySelectorAll('[data-slot="sidebar-usage-row"]')).find((r) => r.firstElementChild!.textContent === name)!;
 const figureOf = (row: Element) => row.lastElementChild!.textContent;
 
-test("the sidebar is one line: the subscription closest to a limit", async () => {
+const barRows = (container: HTMLElement) => Array.from(container.querySelectorAll('[data-slot="sidebar-usage-row"]')).map((r) => [r.firstElementChild!.textContent, figureOf(r)]);
+
+test("one bar per connected subscription, stacked: the 5 hour limit, or the weekly one when that is all it reports", async () => {
   const view = await renderUsage(true);
-  expect(view.container.querySelectorAll('[data-slot="sidebar-usage-row"]').length).toBe(1);
-  expect(figureOf(rowFor(view.container, "Codex"))).toBe("41% 5 hour");
+  expect(barRows(view.container)).toEqual([["Claude Code", "23% weekly"], ["Codex", "41% 5 hour"]]);
   expect(view.container.textContent).not.toContain("Local coder");
 });
 
-test("the row stays one line", async () => {
+test("each row stays one line", async () => {
   const view = await renderUsage(true);
   expect(Array.from(rowFor(view.container, "Codex").children).map((c) => c.tagName)).toEqual(["SPAN", "DIV", "SPAN"]);
 });
 
+test("a connected subscription that has reported nothing yet keeps its row, with a dash and no bar", async () => {
+  const view = renderWithQueryClient(<MemoryRouter><SidebarUsage /></MemoryRouter>);
+  await act(async () => {
+    view.queryClient.setQueryData(["code-worker-options", "claude-code"], limits([]));
+    view.queryClient.setQueryData(["code-worker-options", "codex"], limits([{ window: "5 hour", label: "5-hour window", used_percent: 41 }]));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(barRows(view.container)).toEqual([["Claude Code", "–"], ["Codex", "41% 5 hour"]]);
+  expect(rowFor(view.container, "Claude Code").querySelector('[data-slot="progress-indicator"]')).toBeNull();
+});
+
 async function openCard(view: Awaited<ReturnType<typeof renderUsage>>) {
-  const row = view.container.querySelector('[data-slot="sidebar-usage-row"]')!;
+  const row = view.container.querySelector('[data-slot="sidebar-usage-trigger"]')!;
   await act(async () => { fireEvent.pointerDown(row, { pointerType: "touch" }); fireEvent.mouseDown(row); fireEvent.pointerUp(row, { pointerType: "touch" }); fireEvent.mouseUp(row); fireEvent.click(row, { detail: 1 }); });
   return waitFor(() => { const el = document.querySelector('[data-slot="sidebar-usage-card"]'); if (!el) throw new Error("no card"); return el; });
 }

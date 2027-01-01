@@ -8,7 +8,7 @@ import { codeAgentFixtures, mergeLiveAgents, workerRoute, type CodeAgentFixture,
  * The local coder has no route (its levels come from /api/code/sessions/tiers), so it stays disabled here. */
 export function useWorkerOptions(agent: CodeAgentId, enabled = true) {
   const route = workerRoute(agent);
-  return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: enabled && route !== null, staleTime: 60_000, retry: false });
+  return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: enabled && route !== null, staleTime: 60_000, refetchInterval: 60_000, retry: false }); // the interval is what moves the usage bars after a turn; the hub remembers each program's lists
 }
 
 /** Retry: ask the program again, past what the hub remembered. */
