@@ -13,7 +13,7 @@ import { listPrintsForSync, visionWatchOf } from "@/lib/biometricPrints";
 import { detectFaces, embedFace, faceCosine, type Face } from "@/lib/pictures/likeness/faces";
 import { nameUnnamedFace, namedMetFaces, seenBefore } from "@/lib/perception/seenBefore";
 import { forgetFacesInView, noteUnnamedInView } from "@/lib/perception/faceInView";
-import { noteMouth, speakingFace } from "@/lib/perception/speakingMouth";
+import { noteMouth, speakingFaces, type SpeakingCandidate } from "@/lib/perception/speakingMouth";
 import { maskPictured } from "@/lib/picturedRegions";
 import { LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { setFaceHooks, type EnrolledFace, type FaceRecognition, type FaceWatchLevel } from "@/lib/robotVision";
@@ -263,17 +263,24 @@ async function weighSpeakingFrame(jpeg: Uint8Array, deviceId: string): Promise<v
   const personId = getDeviceById(deviceId)?.personId;
   const person = personId ? db.select().from(people).where(eq(people.id, personId)).get() : undefined;
   if (!person || isGuestRole(person.role) || audienceBand(person) !== "adult") return;
-  const face = await speakingFace(deviceId, jpeg);
-  if (!face) return;
+  const seam = seamForTests ?? LOCAL_SEAM;
+  const moving = await speakingFaces(deviceId, await seam.detect(await seam.toPng(jpeg)), jpeg);
+  if (!moving.length) return;
   // PLACE-06: a face on a screen or in a photograph is nobody here.
   const safe = await maskPictured(jpeg);
   if (!safe) return;
-  const png = await LOCAL_SEAM.toPng(safe);
-  const found = await LOCAL_SEAM.detect(png);
-  const vector = found.length === 1 ? await LOCAL_SEAM.embed(png, found[0]!) : null;
-  // A household member who enrolled their face is already named by it.
-  if (!vector || looksEnrolled(vector, enrolledFaces(deviceId))) return;
-  applyLink(noteMouth(deviceId, seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector).id));
+  const png = await seam.toPng(safe);
+  const found = await seam.detect(png);
+  const enrolled = enrolledFaces(deviceId);
+  const candidates: SpeakingCandidate[] = [];
+  for (const { face, rank, total } of moving.slice(0, 3)) {
+    // The same face must still be there once screens and framed pictures are painted out.
+    const real = found.find((other) => Math.hypot(other.bbox[0] - face.bbox[0], other.bbox[1] - face.bbox[1]) <= face.bbox[2] / 2);
+    const vector = real ? await seam.embed(png, real) : null;
+    // A household member who enrolled their face is already named by it.
+    if (vector && !looksEnrolled(vector, enrolled)) candidates.push({ face: seenBefore(robotCompanionOf(deviceId)?.id ?? null, vector).id, rank, total });
+  }
+  if (candidates.length) applyLink(noteMouth(deviceId, candidates));
 }
 
 /** Name the face of a finished voice-face link. */

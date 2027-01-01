@@ -121,6 +121,26 @@ export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null;
 }
 
 
+/** Which face the voice came from, counted from the robot's left among the faces it saw. Null unless enough samples agree on one. */
+export function voiceFacePlace(raw: unknown[] | undefined): { rank: number; total: number } | null {
+  const votes = new Map<string, { rank: number; total: number; count: number }>();
+  for (const item of raw ?? []) {
+    const parsed = sourceEvidenceSchema.safeParse(item);
+    if (!parsed.success || !parsed.data.speech) continue;
+    const ev = parsed.data;
+    const bearing = ev.voice_bearing_deg;
+    if (bearing === null || ev.align_ms > DUPLEX_MAX_ALIGN_MS) continue;
+    const live = ev.faces.filter((f) => f.age_ms <= GATE_MAX_FACE_AGE_MS);
+    const near = live.filter((f) => degreeGap(f.bearing_deg, bearing) <= GATE_DIRECTION_TOLERANCE_DEG);
+    if (near.length !== 1) continue;
+    const rank = live.filter((f) => f.bearing_deg > near[0]!.bearing_deg).length;
+    const key = `${rank}/${live.length}`;
+    votes.set(key, { rank, total: live.length, count: (votes.get(key)?.count ?? 0) + 1 });
+  }
+  const best = [...votes.values()].sort((a, b) => b.count - a.count)[0];
+  return best && best.count >= MIN_AGREEING_SAMPLES ? { rank: best.rank, total: best.total } : null;
+}
+
 /** Samples Home received within this many seconds of the line's end count as a recent look. */
 export const RECENT_LOOK_S = 2;
 
