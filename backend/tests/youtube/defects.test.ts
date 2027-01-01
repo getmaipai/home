@@ -144,6 +144,8 @@ test("turning YouTube off stops scheduled and queued downloads", async () => {
   // The pasted link is not lost: the next scheduled run after YouTube is back on asks for it.
   expect(setHouseholdSettingValue("youtube.enabled", true).ok).toBe(true);
   db.delete(mediaSources).where(eq(mediaSources.id, "msrc-offchannel01")).run();
+  // Its poll interval has passed.
+  db.update(mediaSources).set({ lastCheckedAt: null }).run();
   await runDueYouTubeChecks();
   await drain();
   expect(asked).toBeGreaterThan(0);
