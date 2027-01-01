@@ -1884,11 +1884,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels, priorFor, rememberPrior, __resetPriorCacheForTests |
 | `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, NEW_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset |
-| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, screenKind |
+| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, thingsFoundAgain |
 | `backend/src/lib/placeModel.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256 |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
-| `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, roomNamedListeners, __resetRoomsForTests, redirectCurrentPlace, currentPlace, pendingQuestion |
-| `backend/src/lib/placeSighting.ts` | __setPlaceSightingRecognizeForTests, noteOrdinaryPicture, __resetPlaceSightingsForTests |
+| `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, roomNamedListeners, __resetRoomsForTests, placeUnchecked, notePlaceChecked, redirectCurrentPlace |
+| `backend/src/lib/placeSighting.ts` | __setPlaceSightingRecognizeForTests, lookedAt, noteOrdinaryPicture, __resetPlaceSightingsForTests |
 | `backend/src/lib/placeSurvey.ts` | __resetSurveysForTests, clearPlaceCandidate, __setSurveyDepsForTests, acceptSurveyFrame, finishSurvey, stackDeps |
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |

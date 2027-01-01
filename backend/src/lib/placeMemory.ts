@@ -227,6 +227,25 @@ export function recordSighting(placeId: string, survey: Survey, now: string, opt
   return { seen_again: seenAgain, added: result.added.length, dropped: result.dropped.length, offsetDeg: offset };
 }
 
+/** How many of a place's known things this look would find again, once turned the way the look best fits. Reads only: nothing is written. */
+export function thingsFoundAgain(placeId: string, things: SurveyThing[]): number {
+  const known = loadThings(placeId);
+  const seen: SeenThing[] = things.map((thing) => ({ label: thing.label, bearing_deg: thing.bearing_deg, class: thing.class, brand: thing.brand ?? null }));
+  const result = applySighting(known, turnedBy(seen, bearingOffset(seen, known)), new Date().toISOString(), []);
+  const before = new Map(known.map((thing) => [thing.id, thing.times_seen]));
+  return result.updated.filter((thing) => thing.times_seen > (before.get(thing.id) ?? 0)).length;
+}
+
+/** The id a bot's own looks are kept under in each thing's record. */
+export const robotSourceId = (deviceId: string): string => `source-robot-${deviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
+
+/** The place a source last saw a thing in, read from the stored thing records (newest first). Null when it has none. */
+export function lastPlaceSeenFrom(sourceId: string): { placeId: string; lastSeenAt: string } | null {
+  const rows = db.select({ placeId: placeLandmarks.placeId, lastSeenAt: placeLandmarks.lastSeenAt, detailEncrypted: placeLandmarks.detailEncrypted }).from(placeLandmarks).all().sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+  for (const row of rows) if (decode<Detail>(row.detailEncrypted)?.source_id === sourceId) return { placeId: row.placeId, lastSeenAt: row.lastSeenAt };
+  return null;
+}
+
 /** The kinds of screen the room map keeps a bearing for. A monitor the place vocabulary folds into "tv" is a tv here too. */
 export type ScreenKind = "tv" | "monitor" | "laptop" | "phone";
 const SCREEN_KINDS: Record<string, ScreenKind> = { tv: "tv", "computer monitor": "monitor", laptop: "laptop", "cell phone": "phone", phone: "phone" };

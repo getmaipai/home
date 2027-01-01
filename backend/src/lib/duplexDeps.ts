@@ -374,6 +374,17 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return parseDemoCommand(text, robotNames()) !== null;
   };
 
+  /** "Go to sleep" is one of four fixed phrasings. Said on a live line of an open conversation it reaches the bot without the judge,
+   * unless the line's own source is a screen or the bot's own voice: a room full of unexplained talk must not leave a bot that cannot be
+   * sent to sleep. True when the line was let through here. */
+  const sleepAsked = (input: { text: string; overheard?: unknown; traceId?: string | null }, source: SourceLabel & { apply?: () => void }): boolean => {
+    if (input.overheard || !robotDeviceId || getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") === false) return false;
+    if (source.source === "screen" || source.source === "own_voice" || !isSleepRequest(input.text, robotNames())) return false;
+    source.apply?.();
+    noteDecision(input.traceId, { verdict: "answer", reason: "sleep_request", source });
+    return true;
+  };
+
   // Rule 6a's turn record exception: words only for an adult's robot, only for a line whose speaker check ran (it fails closed), and never
   // again in this call once a child, teen or unknown-age person's voice has been recognized.
   let minorHeard = false;
@@ -440,6 +451,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (input.overheard && (!decision.learn || !addressed)) return "drop"; // a kept clip is answered only after the addressed judgement
     if (!decision.learn || !addressed) return "allow";
     if (!input.overheard && demoLine(input.text)) return "allow";
+    if (sleepAsked(input, source)) return "allow";
     const verdict = addressed.decideSync({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, null) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
     noteDecision(input.traceId, verdict);
     return gateOutcome(verdict);
@@ -592,6 +604,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (input.overheard && (!decision.learn || !addressed)) return "drop"; // a kept clip is answered only after the addressed judgement
     if (!decision.learn || !addressed) return "allow";
     if (!input.overheard && demoLine(input.text)) return "allow";
+    if (sleepAsked(input, source)) return "allow";
     // Rule A6: the turn's speaker embedding is a cue for the addressed gate only (a voice heard before), held in memory, never a name.
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
     const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });

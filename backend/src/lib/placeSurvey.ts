@@ -5,7 +5,7 @@
 import { getStackClient } from "@/lib/stackEngine";
 import sharp from "sharp";
 import { activeTurnCount } from "@/lib/turnActivity";
-import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, matchSurvey, mergeDuplicatePlaces, recordSighting, robotSourceId, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 import { getDeviceById } from "@/lib/devices";
 import { ACCEPT_SCORE, rankPlaces } from "@/lib/placeMatch";
 import { noteFinishedSurvey, roomNamedListeners } from "@/lib/placeRoom";
@@ -112,7 +112,7 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   const existing = open.get(key);
   if (!existing && open.size >= MAX_OPEN_SURVEYS) return { ok: false, code: "too_many_surveys", error: "Too many surveys are open at once. Finish or wait for one to expire, then start again." };
   if (existing && existing.views.length >= MAX_FRAMES) return { ok: false, code: "too_many_frames", error: `A survey takes at most ${MAX_FRAMES} pictures. Finish this one and start another.` };
-  const sourceId = `source-robot-${input.deviceId.replace(/[^a-z0-9-]/g, "-").toLowerCase()}`;
+  const sourceId = robotSourceId(input.deviceId);
   const geometry = geometryOf(input.deviceId) ?? deps.geometry?.(sourceId) ?? DEFAULT_ROBOT_GEOMETRY;
   const found = deps.recognize ? await deps.recognize(sourceId, input.jpeg, input.yawDeg, input.pitchDeg) : (await deps.look(input.jpeg))?.objects ?? [];
   // P3: people and screens are masked before the fingerprint, so neither shapes the place's vector.

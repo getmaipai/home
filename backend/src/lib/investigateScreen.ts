@@ -4,7 +4,8 @@
 // buildOutboundQuery. A private or unsure screen records nothing and searches nothing. Picture and transcript live in
 // memory for this call and are never stored or logged.
 import { aimedPicture } from "@/lib/findAim";
-import { noteOrdinaryPicture } from "@/lib/placeSighting";
+import { lookedAt } from "@/lib/placeSighting";
+import { geometryOf } from "@/lib/robotGeometry";
 import { sourceLabelerFor } from "@/lib/robotSourceLabel";
 import { noteDeviceTurnStage } from "@/lib/robotTurnTrace";
 import { dropMediaTitle, holdMediaTitle, mediaHeardRecently } from "@/lib/perception/mediaDialogue";
@@ -30,7 +31,7 @@ import { identifySong } from "@/lib/music/identify";
 import { listCameras, pictureFrom } from "@/lib/perception/cameraSource";
 import { isAdultBand } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
-import { pictureOnce } from "@/lib/robotVision";
+import { pictureOnce, robotVisionMode } from "@/lib/robotVision";
 
 const MAX_CLIPS = 6;
 const LISTEN_MS = 60_000;
@@ -328,15 +329,56 @@ export function titleAnswer(found: Investigation): string {
   return ["I can't tell what is playing.", ...read, ...(found.synopsis ? [`What I can make out: ${found.synopsis}`] : found.scene ? [`What I can see: ${found.scene}`] : []), "Say the title or send a clearer picture and I will look again."].join(" ");
 }
 
-/** Aims the bot's head at the screen the source label points to and returns the picture taken there, or null when nothing says where a
- * screen is or no picture came. The picture also goes to the room map, so a look that finds the screen corrects its bearing. */
+/** Yaws of a look-around for a screen, in degrees from the bot's front: each picture is about 70 degrees wide, so these five cover the
+ * range a head turns. A body that cannot turn that far stops at its own limit and answers with what it sees there. */
+const SWEEP_YAWS_DEG = [0, -60, 60, -110, 110];
+/** A look this close to one already taken shows the same part of the room. */
+const SAME_LOOK_DEG = 25;
+/** The whole look-around ends after this long, found or not. */
+const SWEEP_BUDGET_MS = 40_000;
+
+const yawGap = (a: number, b: number): number => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+
+/** One picture of the screen a "what is playing" question means. The head turns to where the source label says a screen is (the one
+ * that just spoke, the room map's, or the other voice in the room). When nothing says where, or that look shows no screen, the head
+ * looks around its range until a picture shows one; the room map and the label learn where it is. Null when no picture came. */
 export async function pictureOfScreen(deviceId: string): Promise<Uint8Array | null> {
-  const look = sourceLabelerFor(deviceId).screenToLookAt();
+  const labeler = sourceLabelerFor(deviceId);
+  const started = Date.now();
+  const taken: number[] = [];
+  let first: Uint8Array | null = null;
+  // Home can say what a picture shows only for a bot whose camera it may use and knows the shape of.
+  const readable = robotVisionMode(deviceId) !== "none" && geometryOf(deviceId) !== null;
+  /** One aimed picture and whether it shows a screen (null when that could not be told). Null when no picture came. */
+  const shows = async (yawDeg: number): Promise<{ jpeg: Uint8Array; screen: boolean | null } | null> => {
+    const result = await aimedPicture(deviceId, yawDeg);
+    if (!result) return null;
+    taken.push(yawDeg);
+    first ??= result.jpeg;
+    const things = readable ? await lookedAt(deviceId, result.jpeg, result.pose).catch(() => null) : null;
+    const screen = things?.filter((one) => one.screen === "tv" || one.screen === "monitor" || one.screen === "laptop").sort((a, b) => yawGap(a.bearing_deg, yawDeg) - yawGap(b.bearing_deg, yawDeg))[0];
+    if (screen) labeler.sawScreen(screen.screen!, screen.bearing_deg);
+    return { jpeg: result.jpeg, screen: things ? !!screen : null };
+  };
+  const look = labeler.screenToLookAt();
   noteDeviceTurnStage(deviceId, "robot_action", { reason: `aim:${look?.why ?? "none"}` });
-  if (!look) return null;
-  const result = await aimedPicture(deviceId, look.yawDeg);
-  noteDeviceTurnStage(deviceId, "robot_action", { reason: result ? "aim:picture" : "aim:no_picture" });
-  if (!result) return null;
-  void noteOrdinaryPicture(deviceId, result.jpeg, result.pose, { deliberate: true });
-  return result.jpeg;
+  if (look) {
+    const result = await shows(look.yawDeg);
+    noteDeviceTurnStage(deviceId, "robot_action", { reason: result ? "aim:picture" : "aim:no_picture" });
+    // No picture means the bot cannot aim right now, and a picture Home cannot check is taken as it is: no look-around either way.
+    if (!result || result.screen !== false) return result?.jpeg ?? null;
+  } else if (!readable) return null;
+  noteDeviceTurnStage(deviceId, "robot_action", { reason: "aim:look_around" });
+  for (const yawDeg of SWEEP_YAWS_DEG) {
+    if (Date.now() - started > SWEEP_BUDGET_MS) break;
+    if (taken.some((done) => yawGap(done, yawDeg) <= SAME_LOOK_DEG)) continue;
+    const result = await shows(yawDeg);
+    if (!result || result.screen === null) break;
+    if (result.screen) {
+      noteDeviceTurnStage(deviceId, "robot_action", { reason: "aim:found_screen" });
+      return result.jpeg;
+    }
+  }
+  noteDeviceTurnStage(deviceId, "robot_action", { reason: "aim:no_screen_found" });
+  return first;
 }
