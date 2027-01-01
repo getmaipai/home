@@ -217,7 +217,9 @@ const ASSISTANT_SWAP_ORDER = "get_score writing_format show_images browser".spli
 const MUSIC_SHRINK_ORDER = `get_score writing_format show_images start_project make_song_style make_album edit_band edit_album edit_song_style make_sound edit_music make_band generate_music`.split(" ");
 
 /** Past the cap with no video clip: the creation tools go first, then the song edit when an object's own edit tool is in the set (the song is not in view then). Nothing else is dropped. */
-const STUDIO_SHRINK_ORDER = "get_score house uptime browser writing_format make_song_style make_album make_sound edit_music show_images".split(" ");
+// SHB-17: `house` goes last. It acts on the home an admin connected, and dropping it early left a full owner chat with no way to
+// switch a light (the model searched the web instead), so the studio and service tools give way before it.
+const STUDIO_SHRINK_ORDER = "get_score uptime browser writing_format make_song_style make_album make_sound edit_music show_images house".split(" ");
 
 export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, picturesOk = false, videosOk = false, musicOk = false, musicEditOk = false, itemRefOk = false, musicBandOk = false, videoEditOk = false, musicObject: MusicObjectGate = null, writingFormatOk = false, editPictureOk = false, voiceoverOk = false, filmOk = false, houseOk = false, uptimeOk = false, inspiredVoiceOk = false, referenceVideoOk = false, sceneOk = false, songNameOk = false, impressionOk = false, videoFrameToPictureOk = false, musicSongOk = false, musicMinorEditOk = false, mailOk = false, browserOk = false, calendarOk = false, householdIds: readonly string[] = [], codeOk = false, lookNowOk = false, assistantOk = false, lookCameraOk = false, whoIsThatOk = false, identifyThingOk = false, investigateOk = false, selfKnowledgeOk = false, services: { paperlessOk?: boolean; mealieOk?: boolean; notesOk?: boolean; guidedOk?: boolean } = {}, structural: { hasPicture?: boolean; songReference?: boolean; musicInConversation?: boolean } = {}): TurnBudget {
   const household = new Set(householdIds);
@@ -285,7 +287,7 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
     for (const id of MUSIC_SHRINK_ORDER) { if (candidates.size <= cap) break; if (!structuralKeep.has(id)) candidates.delete(id); }
   }
   // MUSIC-STUDIO-HOME: the studio tools are the newest and the least needed, so they also give way (and only they) when the music set alone would pass the cap.
-  const studioShrinkOrder = [...STUDIO_SHRINK_ORDER.slice(0, 3), "paperless", "mealie", ...STUDIO_SHRINK_ORDER.slice(3)].filter((id) => !structuralKeep.has(id));
+  const studioShrinkOrder = [...STUDIO_SHRINK_ORDER.slice(0, 2), "paperless", "mealie", ...STUDIO_SHRINK_ORDER.slice(2)].filter((id) => !structuralKeep.has(id));
   for (const id of studioShrinkOrder) {
     if (candidates.size <= cap) break;
     if (id === "edit_music" && !(candidates.has("edit_band") || candidates.has("edit_album") || candidates.has("edit_song_style"))) continue;
