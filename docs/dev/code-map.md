@@ -1278,6 +1278,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/act.ts` | supportedActions, performHouseServerAction, houseServiceCall, undoFor, readHouseState, performHouseAction |
 | `backend/src/lib/house/automations.ts` | AUTOMATION_ID, AUTOMATION_TEXT, newAutomationId, buildAutomationBody, LIST_TEMPLATE_BODY, createAutomation |
 | `backend/src/lib/house/cache.ts` | peekHouseRegistry, warmHouseRegistry, loadHouseRegistry, peekHouseRegistries, warmHouseRegistries, loadHouseRegistries |
+| `backend/src/lib/house/callTrace.ts` | newHouseCallTrace, step, houseCallLine, noteHouseCall, __resetHouseCallsForTests |
 | `backend/src/lib/house/connectHooks.ts` | onHouseConnected, emitHouseConnected, __clearHouseConnectHooksForTests, onScheduleRecheck, emitScheduleRecheck, __clearScheduleRechecksForTests |
 | `backend/src/lib/house/connection.ts` | houseLanFetch, houseInstanceLanFetch, houseAnyConnected |
 | `backend/src/lib/house/deviceAccess.ts` | deviceAccess, visibleToDevice |
@@ -2046,7 +2047,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotStatusHistory.ts` | ROBOT_HISTORY_KEEP_DAYS, ROBOT_HISTORY_SAMPLE_MS, ROBOT_HISTORY_ONLINE_MS, ROBOT_HISTORY_MAX_ROWS, PULSE_KEEPALIVE_MS, PULSE_OFFLINE_MS |
 | `backend/src/lib/robotTraceStages.ts` | ROBOT_STAGES |
-| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, startTurnTraceSweep, noteTurnWords, withoutWords |
+| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, writeDiagnosticsFile, startTurnTraceSweep, noteTurnWords |
 | `backend/src/lib/robotTvAssessment.ts` | assessTvSpeech |
 | `backend/src/lib/robotTvDirection.ts` | readRobotTvDirections, matchesIgnoredTvDirection, updateRobotTvDirection, isTvCalibrationPhrase, wakePhrasePresent, shouldDropTvUtterance |
 | `backend/src/lib/robotTvLearning.ts` | TV_QUIET_MS, beginTvObservation, learnedTvSnapshot, forgetLearnedTv, clearLearnedTv, expireLearnedTv |
