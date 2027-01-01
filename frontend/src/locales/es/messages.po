@@ -49247,3 +49247,78 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:3076
 msgid "setting.youtube.max_height.label"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3068
+msgid "setting.youtube.export.folder.help"
+msgstr "Una carpeta existente para los videos de YouTube guardados y sus metadatos de TV. Déjala vacía para desactivar la exportación."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3069
+msgid "setting.youtube.export.folder.does"
+msgstr "Copia los videos de YouTube guardados a una carpeta de biblioteca de TV local."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3070
+msgid "setting.youtube.export.keep_latest.label"
+msgstr "Conservar los videos más recientes de YouTube"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3071
+msgid "setting.youtube.export.keep_latest.help"
+msgstr "Conserva solo esta cantidad de videos recientes por programa seguido. Cero conserva todos los videos."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3072
+msgid "setting.youtube.export.keep_latest.does"
+msgstr "Limita los videos exportados por programa seguido."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3108
+msgid "setting.youtube.titles.enabled.does"
+msgstr "Ofrece títulos más claros para videos de YouTube y descripciones sin enlaces basura."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3074
+msgid "setting.youtube.export.remove_watched.help"
+msgstr "Quita los videos de la exportación cuando la persona que sigue el canal los termina."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3073
+msgid "setting.youtube.export.remove_watched.label"
+msgstr "Quitar los videos vistos de YouTube"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3075
+msgid "setting.youtube.export.remove_watched.does"
+msgstr "Quita los videos vistos de YouTube de la exportación a la biblioteca de TV local."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3106
+msgid "setting.youtube.titles.enabled.label"
+msgstr "Reescribir títulos de YouTube"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3109
+msgid "setting.youtube.transcribe_saved.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3107
+msgid "setting.youtube.titles.enabled.help"
+msgstr "Usa el modelo local para ofrecer títulos más claros y quitar enlaces basura de las descripciones."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3110
+msgid "setting.youtube.transcribe_saved.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3111
+msgid "setting.youtube.transcribe_saved.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3067
+msgid "setting.youtube.export.folder.label"
+msgstr "Carpeta de exportación de YouTube"

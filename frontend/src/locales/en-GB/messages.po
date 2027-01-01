@@ -49239,3 +49239,78 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:3076
 msgid "setting.youtube.max_height.label"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3068
+msgid "setting.youtube.export.folder.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3069
+msgid "setting.youtube.export.folder.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3070
+msgid "setting.youtube.export.keep_latest.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3071
+msgid "setting.youtube.export.keep_latest.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3072
+msgid "setting.youtube.export.keep_latest.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3108
+msgid "setting.youtube.titles.enabled.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3074
+msgid "setting.youtube.export.remove_watched.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3073
+msgid "setting.youtube.export.remove_watched.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3075
+msgid "setting.youtube.export.remove_watched.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3106
+msgid "setting.youtube.titles.enabled.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3109
+msgid "setting.youtube.transcribe_saved.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3107
+msgid "setting.youtube.titles.enabled.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3110
+msgid "setting.youtube.transcribe_saved.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3111
+msgid "setting.youtube.transcribe_saved.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3067
+msgid "setting.youtube.export.folder.label"
+msgstr ""

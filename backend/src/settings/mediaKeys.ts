@@ -2,7 +2,22 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 export const MEDIA_ALLOWLIST_KEY = "media.allowlist_only";
 export const MEDIA_AUDIO_EXEMPT_KEY = "media.budget.exempt_bedtime_audio";
+export const YOUTUBE_TITLES_KEY = "youtube.titles.enabled";
+export const YOUTUBE_EXPORT_FOLDER_KEY = "youtube.export.folder";
+export const YOUTUBE_EXPORT_KEEP_LATEST_KEY = "youtube.export.keep_latest";
+export const YOUTUBE_EXPORT_REMOVE_WATCHED_KEY = "youtube.export.remove_watched";
+export const YOUTUBE_TRANSCRIBE_KEY = "youtube.transcribe_saved";
 export const MEDIA_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({ key: YOUTUBE_TRANSCRIBE_KEY, scope: "household", selector: "boolean", default: false, label: "Transcribe saved videos", help: "Write a local transcript of each video Home saves from a follow.", copy: { does: "Writes a transcript of saved videos on this computer." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: YOUTUBE_EXPORT_FOLDER_KEY, scope: "household", selector: "text", default: "", label: "YouTube export folder", help: "An existing folder for saved YouTube videos and TV metadata. Empty turns export off.", copy: { does: "Copies saved YouTube videos into a local TV library folder." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: YOUTUBE_EXPORT_KEEP_LATEST_KEY, scope: "household", selector: "number", default: 0, label: "Keep latest YouTube videos", help: "Keep only this many recent videos per followed show. Zero keeps all videos.", copy: { does: "Limits exported YouTube videos per followed show." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: YOUTUBE_EXPORT_REMOVE_WATCHED_KEY, scope: "household", selector: "boolean", default: false, label: "Remove watched YouTube videos", help: "Remove videos from the export after the follow owner finishes them.", copy: { does: "Removes watched YouTube videos from the local TV library export." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
+  SettingsKey.parse({
+    key: YOUTUBE_TITLES_KEY, scope: "household", selector: "boolean", default: false,
+    label: "Rewrite YouTube titles", help: "Use the local model to offer clearer video titles and remove link spam from descriptions.",
+    copy: { does: "Offers optional clearer YouTube titles and descriptions without link spam." },
+    level: "expert", lives_in: "media.youtube", honoured_by: ["home"],
+  }),
   SettingsKey.parse({
     key: "youtube.max_height", scope: "household", selector: "select", range: { options: ["360", "480", "720", "1080", "1440", "2160"] }, default: "1080",
     label: "YouTube picture quality", help: "Sets the highest picture quality Home may use for YouTube.",

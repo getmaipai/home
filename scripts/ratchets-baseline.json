@@ -2,7 +2,7 @@
   "counts": {
     "routes": 1445,
     "tables": 206,
-    "settings": 418,
+    "settings": 422,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 144,
@@ -134,6 +134,42 @@
       "from": 1439,
       "to": 1440,
       "reason": "the playback, playlist, progress and HEVC routes of the video relay"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1437,
+      "reason": "three gated routes under /api/youtube for saved-video chapters, ask and titles"
+    },
+    {
+      "count": "settings",
+      "from": 417,
+      "to": 418,
+      "reason": "youtube.titles.enabled, the off-by-default switch for title rewriting"
+    },
+    {
+      "count": "routes",
+      "from": 1437,
+      "to": 1438,
+      "reason": "three gated routes under /api/youtube for saved-video chapters, ask and titles"
+    },
+    {
+      "count": "settings",
+      "from": 418,
+      "to": 421,
+      "reason": "youtube.titles.enabled"
+    },
+    {
+      "count": "routes",
+      "from": 1438,
+      "to": 1441,
+      "reason": "save now, catch up and pause on the video app's follow routes"
+    },
+    {
+      "count": "settings",
+      "from": 421,
+      "to": 422,
+      "reason": "youtube.transcribe_saved"
     }
   ]
 }
