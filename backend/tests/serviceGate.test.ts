@@ -27,22 +27,26 @@ test("only three server errors in a row wall a host; no status and a 404 count f
   expect(db.select().from(serviceWalls).get()?.signal).toBe("three_failures_in_a_row");
 });
 
-test("a walled host is refused to every package without a request, and page words never wall one", async () => {
+test("a walled host is refused to every package without a request, and another host's refusal never walls", async () => {
   await new TestClient().post("/api/auth/setup", { displayName: "atlas", secret: "correcthorse" });
   const actor = db.select().from(people).get()!;
-  const pkg = (id: string) => createHost(actor, PackageManifest.parse({ id, version: "0.1.0", kind: "plugin", category: "Utilities", display: "Test", description: "A test package.", author: "MaiPai", license: "AGPL-3.0", platforms: ["home"], min_role: "child", incognito: "unaffected", consequential: false, offline: "full", min_app: "0.1.0", tier: 0, permissions: ["net:www.youtube.com"] }));
-  let requests = 0;
-  let status = 200;
-  __setPackageFetchForTests(async () => { requests++; return new Response("Please sign in to pass the captcha", { status }); });
+  const pkg = (id: string) => createHost(actor, PackageManifest.parse({ id, version: "0.1.0", kind: "plugin", category: "Utilities", display: "Test", description: "A test package.", author: "MaiPai", license: "AGPL-3.0", platforms: ["home"], min_role: "child", incognito: "unaffected", consequential: false, offline: "full", min_app: "0.1.0", tier: 0, permissions: ["net:example.com", "net:www.youtube.com"] }));
+  let status = 403;
+  const sent: string[] = [];
+  // The only way to the walled host here is a fixture redirect, so nothing in this test can call it.
+  __setPackageFetchForTests(async (url) => {
+    sent.push(new URL(String(url)).host);
+    return status === 302 ? new Response(null, { status, headers: { location: "https://www.youtube.com/fixture" } }) : new Response("Please sign in to pass the captcha", { status });
+  });
   try {
     __resetRateLimiterForTests();
-    await pkg("first-pkg").fetch("https://www.youtube.com/a");
+    await expect(pkg("first-pkg").fetch("https://example.com/a")).rejects.toBeTruthy();
     expect(db.select().from(serviceWalls).all()).toEqual([]);
-    status = 429;
-    await expect(pkg("first-pkg").fetch("https://www.youtube.com/b")).rejects.toBeTruthy();
-    const sent = requests;
+    recordServiceWallOutcome("www.youtube.com", 429);
+    status = 302;
+    await expect(pkg("second-pkg").fetch("https://example.com/b")).rejects.toMatchObject({ code: "rate_limited" });
     __resetRateLimiterForTests();
-    await expect(pkg("second-pkg").fetch("https://www.youtube.com/c")).rejects.toMatchObject({ code: "rate_limited" });
-    expect(requests).toBe(sent);
+    await expect(pkg("third-pkg").fetch("https://example.com/c")).rejects.toMatchObject({ code: "rate_limited" });
+    expect(sent).toEqual(["example.com", "example.com", "example.com"]);
   } finally { __setPackageFetchForTests(null); }
 });
