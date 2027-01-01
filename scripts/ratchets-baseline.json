@@ -1,8 +1,8 @@
 {
   "counts": {
-    "routes": 1438,
+    "routes": 1441,
     "tables": 203,
-    "settings": 421,
+    "settings": 422,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 142,
@@ -104,6 +104,18 @@
       "from": 418,
       "to": 421,
       "reason": "youtube.titles.enabled"
+    },
+    {
+      "count": "routes",
+      "from": 1438,
+      "to": 1441,
+      "reason": "save now, catch up and pause on the video app's follow routes"
+    },
+    {
+      "count": "settings",
+      "from": 421,
+      "to": 422,
+      "reason": "youtube.transcribe_saved"
     }
   ]
 }
