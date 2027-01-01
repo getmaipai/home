@@ -1,9 +1,10 @@
 import { beforeEach, expect, test } from "bun:test";
 import { resetDb } from "../reset-db";
-import { setupVideoPeople } from "./extraHelpers";
+import { seedSavedVideo, setupVideoPeople } from "./extraHelpers";
 import { parseDescriptionChapters, validChapters, videoChapters } from "@/lib/media/youtubeExtras";
 import * as llm from "@/lib/llm";
 import { spyOn } from "bun:test";
+import { TestClient } from "../client";
 
 beforeEach(() => resetDb());
 
@@ -22,4 +23,30 @@ test("rejects malformed AI seconds, and a child gets no chapters from an unappro
   const spy = spyOn(llm, "complete");
   expect(await videoChapters({ person: child, video, description: "0:00 A\n1:00 B\n2:00 C", duration: 180 })).toEqual({ chapters: [], ai_made: false });
   expect(spy).not.toHaveBeenCalled(); spy.mockRestore();
+});
+
+test("AI chapters are marked made only when every second is valid", async () => {
+  const { adult, video } = await setupVideoPeople();
+  const model = spyOn(llm, "complete").mockImplementation(async () => ({ ok: true, value: { text: JSON.stringify([{ seconds: 0, title: "Start" }, { seconds: 20, title: "Middle" }, { seconds: 50, title: "End" }]), model: "fixture" } }) as never);
+  expect(await videoChapters({ person: adult, video, description: "No timestamps here", duration: 60 })).toEqual({ chapters: [{ seconds: 0, title: "Start" }, { seconds: 20, title: "Middle" }, { seconds: 50, title: "End" }], ai_made: true });
+  model.mockRestore();
+});
+
+test("chapter route refuses an unapproved child", async () => {
+  const { child, video } = await setupVideoPeople();
+  const client = new TestClient();
+  expect((await client.post("/api/auth/verify-secret", { personId: child.id, secret: "0000" })).status).toBe(200);
+  expect((await client.get(`/api/youtube/${video.videoId}/chapters`)).status).toBe(404);
+});
+
+test("approved adult chapter route returns valid AI chapters", async () => {
+  const { adult, video } = await setupVideoPeople();
+  seedSavedVideo(video.videoId, "No timestamps", 60);
+  const client = new TestClient();
+  expect((await client.post("/api/auth/verify-secret", { personId: adult.id, secret: "0000" })).status).toBe(200);
+  const model = spyOn(llm, "complete").mockImplementation(async () => ({ ok: true, value: { text: JSON.stringify([{ seconds: 0, title: "Start" }, { seconds: 20, title: "Middle" }, { seconds: 50, title: "End" }]), model: "fixture" } }) as never);
+  const response = await client.get(`/api/youtube/${video.videoId}/chapters`);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ ai_made: true, chapters: [{ seconds: 0 }, { seconds: 20 }, { seconds: 50 }] });
+  model.mockRestore();
 });

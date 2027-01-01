@@ -3094,6 +3094,9 @@ export const SETTING_COPY: Record<string, { en: string; t: () => string }> = {
   "setting.youtube.sponsorblock.label": { en: "Skip markers", t: () => i18n._({ id: "setting.youtube.sponsorblock.label", message: "Skip markers" }) },
   "setting.youtube.sponsorblock.help": { en: "Ask SponsorBlock about videos in this home. Turn off to stop it for everyone.", t: () => i18n._({ id: "setting.youtube.sponsorblock.help", message: "Ask SponsorBlock about videos in this home. Turn off to stop it for everyone." }) },
   "setting.youtube.sponsorblock.does": { en: "Asks SponsorBlock which parts of a video can be skipped.", t: () => i18n._({ id: "setting.youtube.sponsorblock.does", message: "Asks SponsorBlock which parts of a video can be skipped." }) },
+  "setting.youtube.titles.enabled.label": { en: "Rewrite YouTube titles", t: () => i18n._({ id: "setting.youtube.titles.enabled.label", message: "Rewrite YouTube titles" }) },
+  "setting.youtube.titles.enabled.help": { en: "Use the local model to offer clearer video titles and remove link spam from descriptions.", t: () => i18n._({ id: "setting.youtube.titles.enabled.help", message: "Use the local model to offer clearer video titles and remove link spam from descriptions." }) },
+  "setting.youtube.titles.enabled.does": { en: "Offers optional clearer YouTube titles and descriptions without link spam.", t: () => i18n._({ id: "setting.youtube.titles.enabled.does", message: "Offers optional clearer YouTube titles and descriptions without link spam." }) },
 };
 
 /** Reason-line templates ({admin} and {person} are filled by the reader). */

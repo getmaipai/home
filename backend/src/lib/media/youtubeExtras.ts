@@ -64,12 +64,12 @@ export async function askAboutVideo(input: { person: PersonRow; video: WebVideo;
   const transcript = await stack.youtubeTranscript(session.session, {});
   const before = transcript.cues.filter((cue) => cue.start_s < Math.max(0, input.position_s ?? 0));
   const cueText = transcript.cues.map((cue) => `[${cue.start_s}-${cue.end_s}] ${cue.text}`).join("\n");
-  const answer = await generated(input.person, `Summarize this video, answer the viewer's question, identify useful moments as JSON seconds and text, and recap only the watched portion. Question: ${input.question}. Return JSON with summary, answer, moments, recap.`, cueText);
+  const answer = await generated(input.person, `Summarize the video and answer the viewer's question. Identify useful moments as JSON seconds and text. Return JSON with summary, answer, moments. Question: ${input.question}.`, cueText);
   if (!answer) return { summary: null, answer: null, moments: [], recap: null };
   try {
     const parsed = JSON.parse(answer) as { answer?: unknown; moments?: unknown; recap?: unknown; summary?: unknown };
     const moments = Array.isArray(parsed.moments) ? parsed.moments.filter((m): m is { seconds: number; text: string } => !!m && Number.isInteger((m as { seconds?: number }).seconds) && (m as { seconds: number }).seconds >= 0 && (m as { seconds: number }).seconds < (session.duration ?? Infinity) && typeof (m as { text?: unknown }).text === "string" && safe(input.person, (m as { text: string }).text)) : [];
-    // Model recap is constrained with the pre-position cues in a separate generation below.
+    // Recap input is limited to cues before Home's stored watch position.
     const recapText = before.length ? await generated(input.person, "Recap only these cues before the saved watch position.", before.map((cue) => `[${cue.start_s}] ${cue.text}`).join("\n"), 250) : null;
     const answerText = typeof parsed.answer === "string" && safe(input.person, parsed.answer) ? parsed.answer : null;
     const summary = typeof parsed.summary === "string" && safe(input.person, parsed.summary) ? parsed.summary : null;
