@@ -752,6 +752,19 @@ function moveToFrontOfQueue(sessionId: string, messageId: string): boolean {
   rows.forEach((m, i) => { db.update(codingQueuedMessages).set({ position: i + 1 }).where(eq(codingQueuedMessages.id, m.id)).run(); });
   return true;
 }
+/** A waiting message whose turn cannot start: nothing typed is lost. It and any behind it go into the thread, followed by
+ * why they were not sent and what to do, and the queue is cleared. */
+function keepUnsent(sessionId: string, personId: string, first: QueuedMessage & { attachments?: PreparedAttachment[] }, error: unknown): void {
+  log("queue_dropped", { id: "none", sessionId, personId });
+  const row = getSessionRow(personId, sessionId);
+  if (row) {
+    const unsent = [first, ...listQueue(sessionId).map((m) => ({ ...m, attachments: loadAttachments(sessionId, `q-${m.id}`) ?? undefined }))];
+    for (const m of unsent) appendCodingMessage({ sessionId, personId, role: "user", parts: [{ type: "text", text: m.text }, ...(m.attachments ?? []).map((a) => attachmentPart(a, row.worker))] });
+    const why = error instanceof CodingSessionError ? error.message : "The agent could not start. Send it again, or ask an admin to check Settings, AI and media, Coding.";
+    appendCodingMessage({ sessionId, personId, role: "agent", parts: [{ type: "notice", text: `${unsent.length > 1 ? "Your messages were" : "Your message was"} not sent. ${why}` }] });
+  }
+  clearQueue(sessionId);
+}
 function clearQueue(sessionId: string): void {
   for (const m of listQueue(sessionId)) forgetAttachments(sessionId, `q-${m.id}`);
   db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, sessionId)).run();
@@ -760,7 +773,7 @@ function advanceQueue(sessionId: string, personId: string): void {
   const next = takeFirstFromQueue(sessionId);
   const person = ownerOf(personId);
   if (!next || !person) return;
-  try { submitTurn(person, sessionId, next.text, { queued: true, ...(next.attachments ? { attachments: next.attachments } : {}) }); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId }); }
+  try { submitTurn(person, sessionId, next.text, { queued: true, ...(next.attachments ? { attachments: next.attachments } : {}) }); } catch (error) { keepUnsent(sessionId, personId, next, error); }
 }
 /** The person's message: it starts a turn now, or joins the session's message queue when the agent is still working. */
 export function sendMessage(person: PersonRow, sessionId: string, message: string, attachments?: PreparedAttachment[]): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
@@ -835,7 +848,7 @@ export function sendNow(person: PersonRow, sessionId: string, messageId: string)
   else if (!turn) {
     // No turn runs: the front message starts now.
     const next = takeFirstFromQueue(sessionId)!;
-    try { submitTurn(person, sessionId, next.text, { queued: true, ...(next.attachments ? { attachments: next.attachments } : {}) }); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId: person.id }); }
+    try { submitTurn(person, sessionId, next.text, { queued: true, ...(next.attachments ? { attachments: next.attachments } : {}) }); } catch (error) { keepUnsent(sessionId, person.id, next, error); }
   }
   appendLogLine(`coding message_send_now session=${sessionId} person=${person.id} message=${messageId}`);
   refreshHouseholdQueue();
