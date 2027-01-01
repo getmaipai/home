@@ -1135,6 +1135,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/elementsDetail.ts` | entryFor, elementFacts, elementPictures, elementFilms, elementActions, elementEditRows |
 | `backend/src/lib/elementsMake.ts` | ELEMENT_WORDS_MAX, elementPrompt, elementWordsOf, makeElementFromWords |
 | `backend/src/lib/emergencyKit.ts` | generateEmergencyKit |
+| `backend/src/lib/engagementScore.ts` | ENGAGED_SCORE, noteEngagement, clearEngagement |
 | `backend/src/lib/engineAutotune.ts` | autotuneContextSize, resolveLaunchFlags, launchFlagsToArgs |
 | `backend/src/lib/engineBoot.ts` | engineWarmupsForStackRoles |
 | `backend/src/lib/engineCatalog.ts` | ENGINE_BINARIES, ENGINE_READY_MARKER, selectEngineBinary |
