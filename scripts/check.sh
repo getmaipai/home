@@ -678,7 +678,8 @@ run_tests() {
     # The same 20 s per-test timeout scripts/gate/shardTests.ts passes (#216).
     (cd "$dir" && ${CAPPED:+"$CAPPED" --} bun test --timeout 20000)
   else
-    GATE_FAILURE_LOG="$GATE_FAILURE_LOG" GATE_DIFF_BASE="${GATE_DIFF_BASE:-}" \
+    # GATE-SPEED-02: the watcher's ceilings and load floor (8). The sharder still caps workers by memory and the shared slot pool.
+    GATE_FAILURE_LOG="$GATE_FAILURE_LOG" GATE_DIFF_BASE="${GATE_DIFF_BASE:-}" MAIPAI_GATE_MIN_SHARDS="${MAIPAI_GATE_MIN_SHARDS:-8}" \
       MAIPAI_GATE_SHARD_PEAKS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-peaks" \
       MAIPAI_GATE_WORKER_SLOTS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-workers" \
       bun scripts/gate/shardTests.ts --dir "$dir" --root "$root" ${shards:+--shards "$shards"}
@@ -727,9 +728,9 @@ tests_finish() {
 
 run_backend_suite() {
   stage "scripts: bun test"
-  tests_start scripts scripts . 1
+  tests_start scripts scripts . "${MAIPAI_GATE_SCRIPTS_SHARDS:-8}"
   tests_finish scripts
-  tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-2}"
+  tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-10}"
   stage "backend: settings registry, regenerate and check for drift"
   # $SPEC_DIR is a per-tag worktree shared by every consumer pinning
   # spec-v0.1.2 (home, bot, and any other session's check.sh run) - a
@@ -807,7 +808,7 @@ if [ "$SCOPE" = "full" ] && [ -d backend/src ] && [ -d frontend/src ]; then
   ( export GATE_CHILD_DONE="$GATE_LEG_DONE_DIR/backend.done"; trap child_exit EXIT; run_backend_suite; stage_end ) > "$BACKEND_LOG" 2>&1 &
   BACKEND_PID=$!
   ( export GATE_CHILD_DONE="$GATE_LEG_DONE_DIR/frontend.done"; trap child_exit EXIT
-    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-2}"
+    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-12}"
     stage "frontend: ui rules (same script as the pre-commit hook; MAIPAI_SKIP_UI_RULES is ignored here)"
     (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)
 
@@ -893,7 +894,7 @@ else
   fi
 
   if { [ "$SCOPE" = "frontend" ] || [ "$SCOPE" = "full" ]; } && [ -d frontend/src ]; then
-    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-2}"
+    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-12}"
 
     stage "frontend: eslint"
     (cd frontend && bunx eslint . --cache --cache-location .eslintcache)
