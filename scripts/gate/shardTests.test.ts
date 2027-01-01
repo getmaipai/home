@@ -829,3 +829,19 @@ describe("a session's check has no one-at-a-time stretch", () => {
     expect(start).toBeLessThan(text.indexOf("tests_finish scripts"));
   });
 });
+
+// GATE-SPEED-13 (2027-01-01): in the affected-tests mode the preflight runs only the steps the change can break.
+describe("check.sh preflight is narrowed to the change", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("the lint and schema steps are tied to the paths that can break them", () => {
+    expect(text).toContain("touched '^frontend/' && wave+=(\"pre: i18n lint");
+    expect(text).toContain("touched '^(frontend/|scripts/hooks/)' && wave+=(\"pre: UI rules");
+    expect(text).toContain("&& wave+=(\"pre: schema version");
+    expect(text).toContain("&& wave+=(\"pre: bundled packages load");
+  });
+  test("narrowing applies only in the affected mode, and the secrets scan then reads only changed files", () => {
+    expect(text).toContain('if [ "${TESTS_MODE:-whole}" = affected ] && [ -n "${GATE_DIFF_BASE:-}" ]; then');
+    expect(text).toContain("pre: secrets scan (changed files)");
+    expect(text).toContain('touched() { [ "$narrow" = 0 ] ||');
+  });
+});

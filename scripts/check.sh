@@ -626,6 +626,22 @@ NODE
     rm -rf "$PRE_SETTINGS_SCRATCH"
 }
 
+# The secrets scan over only the changed files: they are copied, paths kept, into a scratch folder and that folder is scanned.
+pre_secrets_changed() {
+  command -v gitleaks >/dev/null 2>&1 || { echo "WARN: gitleaks not installed (brew install gitleaks)"; return 0; }
+  local scratch f rc=0
+  scratch="$(mktemp -d)"
+  while IFS= read -r f; do
+    [ -n "$f" ] && [ -f "$f" ] || continue
+    mkdir -p "$scratch/$(dirname "$f")" && cp "$f" "$scratch/$f"
+  done <<< "$PRE_CHANGED_PATHS"
+  [ -f .gitleaks.toml ] && cp .gitleaks.toml "$scratch/.gitleaks.toml"
+  [ -f .gitleaksignore ] && cp .gitleaksignore "$scratch/.gitleaksignore"
+  (cd "$scratch" && gitleaks dir --no-banner --redact .) || rc=$?
+  rm -rf "$scratch"
+  return "$rc"
+}
+
 preflight_stage() { stage "$1"; }
 run_preflight() {
   if [ "$SCOPE" != "docs" ]; then
@@ -636,6 +652,14 @@ run_preflight() {
   # generators and the read-only scans, then the typechecks and ratchets, which read what the generators write.
   local backend=0; if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then backend=1; fi
   local -a wave=()
+  # GATE-SPEED-13 (2027-01-01): in the affected-tests mode a step runs only when the change can break it, and the secrets scan reads
+  # only the changed files (the whole tree is 173 MB and took 142 s). The watcher runs the whole preflight on main after every landing.
+  local narrow=0 changed_paths=""
+  if [ "${TESTS_MODE:-whole}" = affected ] && [ -n "${GATE_DIFF_BASE:-}" ]; then
+    narrow=1
+    changed_paths="$( { git diff --name-only --no-renames --diff-filter=d "$GATE_DIFF_BASE" -- .; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u)"
+  fi
+  touched() { [ "$narrow" = 0 ] || printf '%s\n' "$changed_paths" | grep -qE "$1"; }
   if [ "$backend" = 1 ]; then
     wave+=("pre: settings registry generated files" "pre_settings_registry")
     # MAIPAI_PRE_GENERATED=1: the lander generated these files for this tree moments ago and committed any change, so it is not run twice.
@@ -643,18 +667,23 @@ run_preflight() {
       wave+=("pre: API docs generated files" '(gen_data="$(mktemp -d)"; trap '"'"'rm -rf "$gen_data"'"'"' EXIT; cd backend && MAIPAI_DATA_DIR="$gen_data/data" bun run gen:api-docs >/dev/null)')
     fi
     # A migration or table change that forgets the schema-version bump turned the watcher red three times on 2026-10-29 and 10-30.
-    wave+=("pre: schema version matches the schema" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 tests/schemaChain.test.ts')
+    touched '^backend/(src/db/|drizzle|migrations)|schema' && wave+=("pre: schema version matches the schema" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 tests/schemaChain.test.ts')
   fi
   if [ "${MAIPAI_PRE_GENERATED:-0}" != 1 ]; then
     wave+=("pre: elements adoption generated file" "bun run scripts/elementsAdoption.ts")
   fi
-  wave+=("pre: UI rules and shrinking baselines" 'bash scripts/hooks/guard-canaries.test.sh && (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)')
+  touched '^(frontend/|scripts/hooks/)' && wave+=("pre: UI rules and shrinking baselines" 'bash scripts/hooks/guard-canaries.test.sh && (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)')
   # Catalogs current, placeholders intact, no needs-review flag on child, teen, crisis, consent, refusal, spoken, robot or SEARCH-DOWN-EMPTY-01 copy.
-  wave+=("pre: i18n lint, catalogs and safety review flags" 'cd frontend && bun run lint:i18n --timeout 60000 >/dev/null && bun run i18n:check >/dev/null')
+  touched '^frontend/' && wave+=("pre: i18n lint, catalogs and safety review flags" 'cd frontend && bun run lint:i18n --timeout 60000 >/dev/null && bun run i18n:check >/dev/null')
   # CHECK-PRE-PACKAGES-01: every bundled package passes the loader's own check (a refused app vanishes at boot with no other sign). Always, not
   # path-scoped: a spec pin bump can refuse a package without touching backend/packages. About 1.4 s, no server.
-  wave+=("pre: bundled packages load" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 ./src/lib/bundledPackages.test.ts >/dev/null')
-  wave+=("pre: secrets scan" 'if command -v gitleaks >/dev/null 2>&1; then gitleaks dir --no-banner --redact .; else echo "WARN: gitleaks not installed (brew install gitleaks)"; fi')
+  touched '^backend/(packages/|src/lib/bundledPackages)' && wave+=("pre: bundled packages load" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 ./src/lib/bundledPackages.test.ts >/dev/null')
+  if [ "$narrow" = 1 ]; then
+    PRE_CHANGED_PATHS="$changed_paths"
+    wave+=("pre: secrets scan (changed files)" 'pre_secrets_changed')
+  else
+    wave+=("pre: secrets scan" 'if command -v gitleaks >/dev/null 2>&1; then gitleaks dir --no-banner --redact .; else echo "WARN: gitleaks not installed (brew install gitleaks)"; fi')
+  fi
   wave+=("pre: PII wordlist" 'bash "$STANDARDS_DIR/standards/bin/pii-scan.sh" "$(pwd)"')
   preflight_stage "pre: generators and scans (running at once)"
   run_parallel_stages "${wave[@]}" || return 1
