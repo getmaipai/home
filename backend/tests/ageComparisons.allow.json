@@ -127,7 +127,7 @@
   "backend/src/lib/turnMachine/nodes/context.ts": 6,
   "backend/src/lib/turnMachine/nodes/outputGate.ts": 13,
   "backend/src/lib/turnMachine/research.ts": 1,
-  "backend/src/lib/turnMachine/toolGates.ts": 9,
+  "backend/src/lib/turnMachine/toolGates.ts": 8,
   "backend/src/lib/turnMachine/whisperLine.ts": 1,
   "backend/src/lib/uptime/tool.ts": 4,
   "backend/src/lib/videos/editTool.ts": 1,

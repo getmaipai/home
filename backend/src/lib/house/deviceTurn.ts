@@ -44,7 +44,7 @@ export function houseBotForTurn(turn: { surface: string; deviceId?: string | nul
 export function houseOfferFor(input: { bare: boolean; spoken: boolean; surfaceClass: string; surface: string; role: string; houseMode: string; device: HouseDevice | null }): "person" | "bot" | "none" {
   if (input.bare || input.houseMode === "never") return "none";
   if (input.surface === "robot") return input.device && (input.device.see.trim() !== "" || input.device.control.trim() !== "") ? "bot" : "none";
-  return !input.spoken && input.surfaceClass === "written" && input.role !== "guest" ? "person" : "none";
+  return !input.spoken && input.surfaceClass === "written" && !isGuestRole(input.role) ? "person" : "none";
 }
 /** SHB-08: the room a bot was told it is in. It is the device row's own area field, so every surface that names the bot's place agrees. */
 export function botRoomFor(deviceId: string | undefined): { get: () => string | null; set: (name: string) => void } {
