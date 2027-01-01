@@ -19,3 +19,6 @@ export const FollowPatch = z
     ...(body.checking === undefined ? {} : { paused: !body.checking }),
     auto: { ...body.auto, ...(body.remove_watched === undefined ? {} : { remove_watched: body.remove_watched }), ...(body.latest_only === undefined ? {} : { keep_latest: body.latest_only ? 5 : null }) },
   }));
+
+export const FollowCountBody = z.object({ count: z.number().int().min(1).max(10) }).strict();
+export const FollowPauseBody = z.object({ person_id: z.string().min(1).max(64), paused: z.boolean() }).strict();

@@ -13,6 +13,9 @@ import { nextHlc } from "@/lib/hlc";
 import { newMediaItemId, newMediaSourceId } from "@/lib/id";
 import { StackError } from "@/lib/stack/errors";
 import { getStackClient, isRemoteStackSelected } from "@/lib/stackEngine";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { transcribeJob } from "@/lib/transcripts/stack";
+import { createTranscript } from "@/lib/transcripts/store";
 import type { PersonRow } from "@/types";
 import { bandOkAtIngest } from "./band";
 import { createFetchedFileFromPath } from "./fetchedFiles";
@@ -158,6 +161,47 @@ export function updateFollow(actor: PersonRow, id: string, patch: { paused?: boo
   return { ok: true, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!) };
 }
 
+export function pausePersonFollows(actor: PersonRow, personId: string, paused: boolean): { ok: true } | Fail {
+  if (!managesFollows(actor)) return { ok: false, status: 403, error: UNSAFE };
+  const rows = liveFollowRows().filter((row) => row.ownerPersonId === personId && managedBy(actor, row));
+  for (const row of rows) db.update(mediaSources).set({ paused, hlc: nextHlc() }).where(eq(mediaSources.id, row.id)).run();
+  return { ok: true };
+}
+
+function currentFollow(id: string): SourceRow | null {
+  return liveFollowRows().find((row) => row.id === id) ?? null;
+}
+
+function countArg(count: number): number | null { return Number.isInteger(count) && count >= 1 && count <= 10 ? count : null; }
+
+function runFollowAction(actor: PersonRow, id: string, count: number, mode: "save-now" | "catch-up"): { ok: true } | Fail {
+  const row = managedRow(actor, id);
+  if ("ok" in row) return row;
+  if (row.paused) return { ok: false, status: 400, error: "This follow is paused. Resume it before saving videos." };
+  const amount = countArg(count);
+  if (amount === null) return { ok: false, status: 400, error: "Choose between 1 and 10 videos." };
+  enqueue(async () => {
+    const source = currentFollow(id);
+    const follower = personById(source?.ownerPersonId ?? null);
+    if (!source || !follower || source.paused) return;
+    if (source.kind !== "channel") {
+      await runOne(id, true, new Map());
+      return;
+    }
+    if (mode === "save-now") await saveNowChannel(source, follower, amount);
+    else await catchUpChannel(source, follower, amount);
+  });
+  return { ok: true };
+}
+
+export function saveNow(actor: PersonRow, id: string, count: number): { ok: true } | Fail {
+  return runFollowAction(actor, id, count, "save-now");
+}
+
+export function catchUp(actor: PersonRow, id: string, count: number): { ok: true } | Fail {
+  return runFollowAction(actor, id, count, "catch-up");
+}
+
 export function removeFollow(actor: PersonRow, id: string): { ok: true } | Fail {
   const row = managedRow(actor, id);
   if ("ok" in row) return row;
@@ -248,7 +292,8 @@ function isoDate(value: string | undefined | null): string | null {
 }
 
 async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntry, personInitiated: boolean): Promise<void> {
-  if (!liveFollowRows().some((row) => row.id === source.id)) return;
+  const current = currentFollow(source.id);
+  if (!current || current.paused) return;
   if (!entry.id || !VIDEO_ID.test(entry.id) || archived(source.id, entry.id) || takeHeld(source, entry.id)) return;
   if (!entry.path) throw new Error("Home could not find the saved video file. Try saving it again.");
   const file = await createFetchedFileFromPath(follower, { mediaType: entry.ext === "webm" ? "video/webm" : "video/mp4", mediaSourceId: source.id, note: personInitiated ? "youtube:manual" : "youtube:auto" }, entry.path);
@@ -262,6 +307,7 @@ async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntr
     added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance,
   });
   db.insert(mediaItems).values(itemToRow(item)).run();
+  enqueue(() => autoTranscript(follower, item.id));
   nameFor(source, follower, source.kind === "channel" ? entry.channel : title);
 }
 
@@ -292,6 +338,78 @@ const rulesOf = (source: SourceRow): Rules => MediaSourceSchema.shape.auto.parse
 const qualityOf = (rules: Rules): string => String([1080, 720, 480, 360].find((step) => step <= (rules.quality_max_height ?? 1080)) ?? 360);
 const videoUrl = (id: string): string => `https://www.youtube.com/watch?v=${id}`;
 
+const backgroundRequests: number[] = [];
+// The pinned @maipai/spec in this checkout does not contain vocab/service-wall.json.
+// Keep background work stopped until the pinned contract supplies its cap; never guess it.
+const BACKGROUND_CAP: number | null = null;
+let backgroundCapForTest: number | null = null;
+function backgroundCapReached(): boolean {
+  const cap = BACKGROUND_CAP ?? backgroundCapForTest;
+  if (cap === null) return false;
+  const cutoff = Date.now() - DAY_MS;
+  while (backgroundRequests[0] !== undefined && backgroundRequests[0] <= cutoff) backgroundRequests.shift();
+  return backgroundRequests.length >= cap;
+}
+function countBackgroundRequest(): void { backgroundRequests.push(Date.now()); }
+export function __setYouTubeBackgroundUsageForTests(count: number, cap: number | null = null): void {
+  backgroundCapForTest = cap;
+  backgroundRequests.splice(0, backgroundRequests.length, ...Array.from({ length: Math.max(0, count) }, () => Date.now()));
+}
+
+async function autoTranscript(follower: PersonRow, itemId: string): Promise<void> {
+  if (getHouseholdSettingValue("youtube.transcribe_saved") !== true) return;
+  try {
+    const result = await transcribeJob(follower, { item_id: itemId });
+    createTranscript(follower, {
+      itemId, language: result.language || "und", segments: result.segments,
+      speakers: result.speakers, vocabulary: result.vocabulary,
+      provenance: { engine: result.engine ?? "stack", model_id: result.model_id ?? "unknown", source_kind: "generated" },
+    });
+  } catch { /* Transcription is optional and never changes a successful save. */ }
+}
+
+async function saveNowChannel(source: SourceRow, follower: PersonRow, count: number): Promise<void> {
+  const address = youtubeUrl(source.url ?? "", "channel");
+  if (!address) throw new Error("This channel link no longer works. Remove it and follow the channel again.");
+  const refusal = await stackRefusal();
+  if (refusal) throw new Error(refusal);
+  const client = getStackClient();
+  if (!client.youtubeFeed) throw new Error("The AI engine needs an update before Home can save videos.");
+  const feed = await client.youtubeFeed({ channel: address.url });
+  nameSource(source, undefined, feed.channel_id);
+  nameFor(source, follower, feed.channel_title);
+  let saved = 0;
+  for (const item of feed.items) {
+    const current = currentFollow(source.id);
+    if (!current || current.paused || saved >= count) break;
+    if (!VIDEO_ID.test(item.id) || archived(source.id, item.id) || takeHeld(current, item.id)) continue;
+    await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rulesOf(current)), playlist: false, person_initiated: true }, async (entries) => {
+      if (currentFollow(source.id)?.paused) return;
+      const entry = entries.find((candidate) => candidate.id === item.id);
+      if (entry) { await ingest(currentFollow(source.id)!, follower, entry, true); saved++; }
+    });
+  }
+  const live = currentFollow(source.id);
+  if (live) { tidyFollow(live, follower); db.update(mediaSources).set({ lastStatus: "ok", lastCheckedAt: now(), failures: 0, hlc: nextHlc() }).where(eq(mediaSources.id, live.id)).run(); }
+}
+
+async function catchUpChannel(source: SourceRow, follower: PersonRow, count: number): Promise<void> {
+  if ((BACKGROUND_CAP === null && backgroundCapForTest === null) || backgroundCapReached()) return;
+  const address = youtubeUrl(source.url ?? "", "channel");
+  if (!address) throw new Error("This channel link no longer works. Remove it and follow the channel again.");
+  const refusal = await stackRefusal();
+  if (refusal) throw new Error(refusal);
+  const rules = rulesOf(source);
+  countBackgroundRequest();
+  await mediaFetch({ url: `${address.url}/videos`, kind: "video", quality: qualityOf(rules), playlist: true, max_items: count, archive_key: source.id, person_initiated: false }, async (entries) => {
+    for (const entry of entries.slice(0, count)) {
+      const current = currentFollow(source.id);
+      if (!current || current.paused) break;
+      await ingest(current, follower, entry, false);
+    }
+  });
+}
+
 async function saveLink(source: SourceRow, follower: PersonRow): Promise<void> {
   const link = youtubeUrl(source.url ?? "", "link");
   if (!link?.id || archived(source.id, link.id) || takeHeld(source, link.id)) return;
@@ -311,12 +429,14 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
   const rules = rulesOf(source);
   const refusal = await stackRefusal();
   if (refusal) throw new Error(refusal);
+  if (!personInitiated && backgroundCapReached()) return;
   let listing = listings.get(address.url);
   const client = getStackClient();
   if (!listing && client.youtubeFeed) {
     const until = restingUntil();
     if (until) throw new Quiet(until);
     try {
+      if (!personInitiated) countBackgroundRequest();
       const feed = await client.youtubeFeed({ channel: address.url, ...(personInitiated ? {} : { background: true }) });
       listing = { ids: feed.items.map((item) => ({ id: item.id, published: item.published })), channelId: feed.channel_id, title: feed.channel_title };
     } catch (error) {
@@ -357,12 +477,17 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
   const minimum = Math.max(rules.min_duration_s ?? 0, rules.skip_shorts ? 61 : 0);
   let failure: unknown = null;
   for (const item of wanted) {
+    if (currentFollow(source.id)?.paused) return;
+    if (!personInitiated && backgroundCapReached()) return;
     if (archived(source.id, item.id) || takeHeld(source, item.id)) continue;
     try {
+      if (!personInitiated) countBackgroundRequest();
       await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rules), playlist: false, person_initiated: personInitiated, ...(minimum ? { min_duration_s: minimum } : {}), ...(rules.max_duration_s ? { max_duration_s: rules.max_duration_s } : {}) }, async (entries) => {
+        const current = currentFollow(source.id);
+        if (!current || current.paused) return;
         const entry = entries.find((candidate) => candidate.id === item.id);
         // No entry is a video a length rule left out: remembered, so it is not asked for again.
-        if (entry) await ingest(source, follower, entry, personInitiated);
+        if (entry) await ingest(current, follower, entry, personInitiated);
         else archivePath(source.id, item.id);
       });
     } catch (error) {
