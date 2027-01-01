@@ -2009,7 +2009,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotAssets.ts` | ROBOT_ASSETS, robotAssetPath, verifyRobotAssetFile, isRobotAssetAvailable, ensureRobotAssets, ensureRobotAssetIds |
 | `backend/src/lib/robotBody.ts` | robotPrefixOptions |
 | `backend/src/lib/robotCheckin.ts` | ROBOT_CHECKIN_ONLINE_MS, recordRobotCheckin, getRobotCheckin, getRobotUnitOnlineAt, forgetRobotCheckin, __forgetRobotCheckinsForTests |
-| `backend/src/lib/robotClips.ts` | REACHY_BOARD, REACHY_CLIPS, buildRobotClips, robotClipBundlePath, robotClipBundleExists, readRobotClipBundle |
+| `backend/src/lib/robotClips.ts` | buildRobotClips, keptClips, bodyOfDevice, robotClipBundlePath, robotClipBundleExists, readRobotClipBundle |
 | `backend/src/lib/robotCommands.ts` | ROBOT_COMMAND_IDS, VOLUME_STEP, VOLUME_FLOOR, VOLUME_CEILING, MAX_TURN_DEG_PER_S, parseRobotCommand |
 | `backend/src/lib/robotCompanion.ts` | ROBOT_CONTROLS_KEY, ROBOT_COMPANION_KEY, ROBOT_GUISE_KEY, companionAudienceOf, companionFloor, companionInfo |
 | `backend/src/lib/robotCredentials.ts` | storeRobotCredential, getRobotCredential, getRobotCredentialForHostKey, getRobotCredentialsForHostKey, hasRotatedRobotCredential, robotNeedsPasswordRotation |
