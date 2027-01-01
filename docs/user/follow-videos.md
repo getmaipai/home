@@ -21,7 +21,9 @@ Home looks for new videos about once an hour and saves up to two each time. Each
 
 ## Change or stop
 
-Open the **Following** tab. You can pause a channel or stop following it. You can also keep only the newest five videos, or remove videos once they are watched. Removed videos go to Trash and do not come back.
+Open the **Following** tab. It lists your channels and the videos you saved by link. You can pause a channel, or keep only the newest five videos, or remove videos once they are watched.
+
+**Remove** stops following and moves the saved videos to Trash. If a save did not work, paste the link again.
 
 ## Children and teens
 

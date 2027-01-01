@@ -159,7 +159,7 @@
               },
               "row_action": {
                 "icon": "trash-2",
-                "label": "Stop following",
+                "label": "Remove",
                 "action": {
                   "call": {
                     "target": "/api/plugins/video/follows/{id}",
@@ -170,7 +170,7 @@
               "empty_state": {
                 "type": "empty_state",
                 "icon": "plus",
-                "text": "You follow no channels yet."
+                "text": "Nothing saved or followed yet."
               }
             },
             {
@@ -180,7 +180,7 @@
                 "source": "package",
                 "path": "channels",
                 "params": {
-                  "scope": "youtube-follows"
+                  "scope": "youtube-channels"
                 }
               },
               "item_key_field": "id",
@@ -208,7 +208,7 @@
                 "source": "package",
                 "path": "channels",
                 "params": {
-                  "scope": "youtube-follows"
+                  "scope": "youtube-channels"
                 }
               },
               "item_key_field": "id",

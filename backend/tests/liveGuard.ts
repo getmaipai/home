@@ -1,6 +1,10 @@
 // YT-GUARD-01 (RULES.md V1): no test reaches a live video service or a skip service. The preload installs this over fetch,
 // sockets and child programs, so a mistake fails by name before anything leaves the computer. Mirrors the Stack's guard.
+import http from "node:http";
+import https from "node:https";
+import { syncBuiltinESMExports } from "node:module";
 import net from "node:net";
+import tls from "node:tls";
 import { isLiveVideoHost } from "../src/lib/liveVideoHosts";
 
 const MORE_HOSTS = ["yewtu.be", "sponsor.ajay.app", "dearrow.ajay.app", "dearrow-thumb.ajay.app", "returnyoutubedislikeapi.com"];
@@ -46,6 +50,22 @@ export function installLiveGuard(): void {
       return original.apply(this, args);
     };
   }
+  const guard = (holder: object, key: string, check: (args: unknown[]) => void) => {
+    const target = holder as Record<string, (...args: unknown[]) => unknown>;
+    const original = target[key]!;
+    target[key] = function (this: unknown, ...args: unknown[]) { check(args); return original.apply(this, args); };
+  };
+  guard(tls, "connect", (args) => assertNoLiveRequest(hostOf(args)));
+  for (const module of [http, https]) for (const key of ["request", "get"]) guard(module, key, ([first]) => {
+    if (typeof first === "string" || first instanceof URL) assertNoLiveRequest(first);
+    else assertNoLiveRequest((first as { host?: string; hostname?: string } | undefined)?.hostname ?? (first as { host?: string } | undefined)?.host);
+  });
+  // node:child_process runs through Bun.spawn and Bun.spawnSync, guarded below.
+  const Socket = globalThis.WebSocket;
+  globalThis.WebSocket = class extends Socket {
+    constructor(url: string | URL, options?: string | string[]) { assertNoLiveRequest(String(url).replace(/^ws/, "http")); super(url, options); }
+  } as typeof WebSocket;
+  syncBuiltinESMExports();
   const bun = Bun as unknown as Record<"spawn" | "spawnSync" | "connect", (...args: unknown[]) => unknown>;
   const connect = bun.connect;
   bun.connect = (...args) => { assertNoLiveRequest(hostOf(args)); return connect(...args); };

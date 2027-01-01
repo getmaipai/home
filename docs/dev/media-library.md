@@ -12,8 +12,9 @@ only call its own app). The Video page reads `data/channels` with the scopes `yo
 
 No request is sent unless the Stack's privacy list has `youtube-read` (the service wall, RULES.md V2). Jobs run one at a time.
 A video Home already holds is shared, not asked for again. A channel check reads `POST /stack/v1/youtube/feed`; a Stack without
-that route (404) gets one playlist `media.fetch` with a per-follow archive instead. A quiet answer rests every channel check until
-the Stack's time, and nothing is retried. Serving stays with `readableItem`, so a child needs a rating stamp.
+that route (404) gets one playlist `media.fetch` with a per-follow archive instead. A quiet answer rests every request until the
+Stack's time; checks and held pasted links resume after it. A video the site no longer has is archived and skipped. Removing a
+follow sends its items to Trash. A child's or teen's source keeps a neutral label, since source lists show it without item checks. Serving stays with `readableItem`, so a child needs a rating stamp.
 
 ## Tables (one migration, 0107, schema version 64)
 

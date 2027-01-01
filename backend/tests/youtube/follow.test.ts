@@ -38,7 +38,7 @@ async function household() {
 }
 
 /** A Stack that answers from memory: one small file per asked video, plus what it was asked. */
-function fakeStack(options: { wall?: boolean; feed?: boolean; quiet?: boolean } = {}) {
+function fakeStack(options: { wall?: boolean; feed?: boolean; quiet?: boolean; gone?: string } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "yt-fixture-"));
   const asked: Array<Record<string, unknown>> = [];
   const released: string[] = [];
@@ -60,6 +60,7 @@ function fakeStack(options: { wall?: boolean; feed?: boolean; quiet?: boolean } 
       const ids = input.playlist ? VIDEOS.slice(0, input.max_items as number) : [String(input.url).split("v=")[1]!];
       const base = { id: `job-${asked.length}`, kind: "media.fetch", reason: null as string | null };
       if (options.quiet) return { ...base, state: "failed", reason: "slow down", result: { code: "rate_limited", quiet_until: "2099-01-01T00:00:00.000Z" } };
+      if (options.gone && ids.includes(options.gone)) return { ...base, state: "failed", reason: "gone", result: { code: "unavailable" } };
       return { ...base, state: "done", result: { items: ids.map(entry) } };
     },
     releaseMediaOutput: async (id: string) => { released.push(id); return { released: true }; },
@@ -200,5 +201,62 @@ describe("the Videos page", () => {
     const rows = await (await owner.post("/api/plugins/video/data/channels", { scope: "youtube-targets", q: LINK })).json() as { rows?: unknown[] } | unknown[];
     expect(JSON.stringify(rows)).toContain(LINK);
     expect(JSON.stringify(await (await child.client.post("/api/plugins/video/data/channels", { scope: "youtube-targets", q: LINK })).json())).not.toContain("Save for");
+  });
+});
+
+describe("what a review found", () => {
+  test("a child's source never carries a video title, and an adult's does", async () => {
+    const { owner, child } = await household();
+    fakeStack();
+    await owner.post("/api/media/fetch", { url: LINK, person_id: child.id });
+    await follow(owner, {});
+    await drain();
+    expect(sources().find((row) => row.ownerPersonId === child.id)!.label).toBe("Saved video");
+    expect(sources().find((row) => row.kind === "channel")!.label).toBe("Fixture channel");
+  });
+
+  test("adding a channel again keeps its rules and makes no second follow", async () => {
+    const { owner } = await household();
+    fakeStack();
+    const handle = "https://www.youtube.com/@fixture";
+    await owner.post("/api/media/fetch", { url: handle, kind: "channel", auto: { keep_latest: 5 } });
+    await drain();
+    await owner.post("/api/media/fetch", { url: handle, kind: "channel" });
+    await drain();
+    expect(sources()).toHaveLength(1);
+    expect(JSON.parse(sources()[0]!.auto).keep_latest).toBe(5);
+  });
+
+  test("stopping a follow sends its videos to Trash", async () => {
+    const { owner } = await household();
+    fakeStack();
+    await follow(owner, {});
+    await drain();
+    expect(items()).toHaveLength(2);
+    expect((await owner.request(`/api/plugins/video/follows/${sources()[0]!.id}`, { method: "DELETE" })).status).toBe(200);
+    expect(items()).toHaveLength(0);
+  });
+
+  test("after a quiet answer a new link waits without asking the Stack", async () => {
+    const { owner } = await household();
+    const stack = fakeStack({ quiet: true });
+    await follow(owner, {});
+    await drain();
+    const before = stack.asked.length;
+    await owner.post("/api/media/fetch", { url: LINK });
+    await drain();
+    expect(stack.asked).toHaveLength(before);
+    expect(sources().find((row) => row.kind === "link")!.lastStatus).toBe("quiet");
+  });
+
+  test("the feed path passes the length rules, and a video that is gone does not stop the others", async () => {
+    const { owner } = await household();
+    const stack = fakeStack({ gone: VIDEOS[0] });
+    await follow(owner, { auto: { max_duration_s: 600 } });
+    await drain();
+    expect(stack.asked[0]).toMatchObject({ min_duration_s: 61, max_duration_s: 600 });
+    expect(items().map((row) => row.externalId)).toEqual([VIDEOS[1]!]);
+    expect(sources()[0]!.lastStatus).toBe("ok");
+    expect(JSON.parse(sources()[0]!.archive)).toContain(VIDEOS[0]);
   });
 });

@@ -29,7 +29,8 @@ import { passForPerson } from "@/lib/filter/pass";
 import { audienceBand } from "@/lib/audience";
 import { getStamps, stampAllowed } from "@/lib/filter/stamps";
 import { mediaItemLocked } from "@/lib/adultLock";
-import { madeFileFor } from "@/lib/media/appHost";
+import { madeFileFor, mediaAppAllowed } from "@/lib/media/appHost";
+import { MEDIA_APP_REFUSAL } from "@/middleware/mediaAppGate";
 import { MediaProgress } from "@maipai/spec/gen/ts/media-progress.js";
 import { MediaCollection } from "@maipai/spec/gen/ts/media-collection.js";
 import { extendMediaBudget, mediaBudget, mediaTimeUpRefusal } from "@/lib/media/watchTime";
@@ -52,6 +53,7 @@ mediaRoutes.openapi(createRoute({
     403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "An adult adds saved videos, from their own screen." },
   },
 }), (c) => {
+  if (!mediaAppAllowed(c.get("person"), "video")) return c.json({ error: MEDIA_APP_REFUSAL }, 403);
   if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
   const result = createFollow(c.get("person"), c.req.valid("json"));
   if (!result.ok) return refuseWith(c, result);

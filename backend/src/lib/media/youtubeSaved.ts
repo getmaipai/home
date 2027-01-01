@@ -17,6 +17,7 @@ import type { PersonRow } from "@/types";
 import { bandOkAtIngest } from "./band";
 import { createFetchedFileFromPath } from "./fetchedFiles";
 import { removeItem } from "./items";
+import { archivePath } from "./sources";
 import { itemFromRow, itemToRow, MediaItem, sourceFromRow, type MediaSource } from "./model";
 import { getProgress } from "./progress";
 
@@ -80,6 +81,20 @@ export function followTargets(actor: PersonRow): PersonRow[] {
   return rows.sort((a, b) => Number(b.id === actor.id) - Number(a.id === actor.id));
 }
 
+// The address as the adult typed it is kept in the source's archive: a check rewrites a channel's url to its id (nameSource).
+const TYPED = "follow-address:";
+
+function typedAddress(row: SourceRow): string | null {
+  return (JSON.parse(row.archive) as string[]).find((entry) => entry.startsWith(TYPED))?.slice(TYPED.length) ?? null;
+}
+
+/** What the adult's list calls a follow: its title once known, else the end of the link they typed. */
+export function followName(row: SourceRow): string {
+  if (row.label !== DEFAULT_LABEL[row.kind as "link" | "channel"]) return row.label;
+  const typed = typedAddress(row) ?? row.url ?? "";
+  return typed.split(/[/=]/).pop() || row.label;
+}
+
 const running = new Set<string>();
 const errors = new Map<string, string>();
 
@@ -111,9 +126,10 @@ export function createFollow(actor: PersonRow, input: { url: string; kind: "link
   if (!address) return { ok: false, status: 400, error: input.kind === "channel" ? "Paste the link of a YouTube channel page, such as https://www.youtube.com/@name." : "Paste the https link of one YouTube video." };
   const follower = personById(input.person_id || actor.id);
   if (!follower || follower.role === "guest") return { ok: false, status: 400, error: "Choose someone in the household to save this for." };
-  const auto = parseAuto("{}", input.auto ?? {});
+  const same = liveFollowRows().find((row) => row.kind === input.kind && row.ownerPersonId === follower.id && (row.url === address.url || typedAddress(row) === address.url));
+  // Adding the same link again keeps the rules already chosen for it.
+  const auto = parseAuto(same?.auto ?? "{}", input.auto ?? {});
   if (!auto) return { ok: false, status: 400, error: "Check the save rules, then try again." };
-  const same = liveFollowRows().find((row) => row.kind === input.kind && row.ownerPersonId === follower.id && row.url === address.url);
   if (same) {
     if (!managedBy(actor, same)) return { ok: false, status: 403, error: "Another adult already set this up for them." };
     db.update(mediaSources).set({ auto, paused: false, hlc: nextHlc() }).where(eq(mediaSources.id, same.id)).run();
@@ -122,7 +138,7 @@ export function createFollow(actor: PersonRow, input: { url: string; kind: "link
   const id = newMediaSourceId();
   db.insert(mediaSources).values({
     id, kind: input.kind, scope: "person", ownerPersonId: follower.id, label: input.label?.trim() || DEFAULT_LABEL[input.kind], url: address.url, auto,
-    pollMinutes: 60, visibleTo: JSON.stringify([follower.id]), createdAt: now(), hlc: nextHlc(), provenance: `person:${actor.id}`,
+    archive: JSON.stringify([TYPED + address.url]), pollMinutes: 60, visibleTo: JSON.stringify([follower.id]), createdAt: now(), hlc: nextHlc(), provenance: `person:${actor.id}`,
   }).run();
   return { ok: true, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!) };
 }
@@ -145,11 +161,17 @@ export function updateFollow(actor: PersonRow, id: string, patch: { paused?: boo
 export function removeFollow(actor: PersonRow, id: string): { ok: true } | Fail {
   const row = managedRow(actor, id);
   if ("ok" in row) return row;
+  // Its saved videos go to Trash, where they stop counting once emptied.
+  for (const item of db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.sourceId, id), isNull(mediaItems.deletedAt))).all()) removeItem(item.id);
   db.update(mediaSources).set({ deletedAt: now(), trashUntil: new Date(Date.now() + 30 * DAY_MS).toISOString(), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
   return { ok: true };
 }
 
 // ---- the Stack ----
+
+class FetchFailed extends Error {
+  constructor(message: string, readonly code: string | null) { super(message); }
+}
 
 class Quiet extends Error {
   constructor(readonly until: string | null) { super("YouTube asked us to slow down. Home will try again later."); }
@@ -176,6 +198,8 @@ async function stackRefusal(): Promise<string | null> {
 
 /** One media.fetch job, its result handed to `use`, and its output folder released whatever happens. */
 async function mediaFetch(input: Record<string, unknown>, use: (entries: FetchedEntry[]) => Promise<void>): Promise<void> {
+  const until = restingUntil();
+  if (until) throw new Quiet(until);
   const client = getStackClient();
   let job: StackJob = await client.submitJob({ kind: "media.fetch", input });
   try {
@@ -188,7 +212,7 @@ async function mediaFetch(input: Record<string, unknown>, use: (entries: Fetched
     const result = (job.result ?? {}) as { code?: string; quiet_until?: string; items?: FetchedEntry[] };
     if (job.state !== "done") {
       if (result.code && QUIET_CODES.has(result.code)) throw new Quiet(result.quiet_until ?? null);
-      throw new Error(job.reason ?? "The save did not finish. Try again later.");
+      throw new FetchFailed(job.reason ?? "The save did not finish. Try again later.", result.code ?? null);
     }
     await use(result.items ?? []);
   } finally {
@@ -224,6 +248,7 @@ function isoDate(value: string | undefined | null): string | null {
 }
 
 async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntry, personInitiated: boolean): Promise<void> {
+  if (!liveFollowRows().some((row) => row.id === source.id)) return;
   if (!entry.id || !VIDEO_ID.test(entry.id) || archived(source.id, entry.id) || takeHeld(source, entry.id)) return;
   if (!entry.path) throw new Error("Home could not find the saved video file. Try saving it again.");
   const file = await createFetchedFileFromPath(follower, { mediaType: entry.ext === "webm" ? "video/webm" : "video/mp4", mediaSourceId: source.id, note: personInitiated ? "youtube:manual" : "youtube:auto" }, entry.path);
@@ -237,7 +262,12 @@ async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntr
     added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance,
   });
   db.insert(mediaItems).values(itemToRow(item)).run();
-  if (source.label === DEFAULT_LABEL[source.kind as "link" | "channel"]) nameSource(source, source.kind === "channel" ? entry.channel : title, null);
+  nameFor(source, follower, source.kind === "channel" ? entry.channel : title);
+}
+
+/** A source's label is shown without the item checks (GET /api/media/sources), so a child's or teen's source never takes a title. */
+function nameFor(source: SourceRow, follower: PersonRow, title: string | null | undefined): void {
+  if (title && isAdultBand(audienceBand(follower)) && source.label === DEFAULT_LABEL[source.kind as "link" | "channel"]) nameSource(source, title, null);
 }
 
 /** A channel is stored by its id once known: that is the form the approved list reads (webWatch.ts). */
@@ -247,9 +277,15 @@ function nameSource(source: SourceRow, label: string | undefined, channelId: str
   db.update(mediaSources).set({ ...(label ? { label } : {}), ...(url ? { url } : {}), hlc: nextHlc() }).where(eq(mediaSources.id, source.id)).run();
 }
 
+/** Until when YouTube asked to be left alone, or null. One home address, so every follow waits, removed ones included. */
+function restingUntil(): string | null {
+  const rows = db.select({ until: mediaSources.backoffUntil }).from(mediaSources).where(and(inArray(mediaSources.kind, ["link", "channel"]), eq(mediaSources.lastStatus, "quiet"))).all();
+  return rows.map((row) => row.until).filter((until): until is string => !!until && Date.parse(until) > Date.now()).sort().pop() ?? null;
+}
+
 // ---- checks ----
 
-type Listing = { ids: Array<{ id: string; published: string | null }>; channelId: string | null; title: string | null; feed: boolean };
+type Listing = { ids: Array<{ id: string; published: string | null }>; channelId: string | null; title: string | null };
 type Rules = { max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
 
 const rulesOf = (source: SourceRow): Rules => MediaSourceSchema.shape.auto.parse({ ...autoDefaults, ...(JSON.parse(source.auto) as object) }) as unknown as Rules;
@@ -278,18 +314,19 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
   let listing = listings.get(address.url);
   const client = getStackClient();
   if (!listing && client.youtubeFeed) {
+    const until = restingUntil();
+    if (until) throw new Quiet(until);
     try {
       const feed = await client.youtubeFeed({ channel: address.url, background: true });
-      listing = { ids: feed.items.map((item) => ({ id: item.id, published: item.published })), channelId: feed.channel_id, title: feed.channel_title, feed: true };
+      listing = { ids: feed.items.map((item) => ({ id: item.id, published: item.published })), channelId: feed.channel_id, title: feed.channel_title };
     } catch (error) {
       if (!(error instanceof StackError && error.status === 404)) throw error;
     }
   }
   // A Stack with no feed read (404): one listing-and-save job. Its per-source archive keeps it from fetching a video twice.
   if (!listing) {
-    const ids: Listing["ids"] = [];
+    // Not shared between followers: what it returns depends on this follow's own archive and rules.
     let channelId: string | null = null;
-    let title: string | null = null;
     await mediaFetch({
       url: rules.skip_shorts ? `${address.url}/videos` : address.url, kind: "video", quality: qualityOf(rules), playlist: true, max_items: rules.max_per_check,
       archive_key: source.id, person_initiated: false,
@@ -299,26 +336,36 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
     }, async (entries) => {
       for (const entry of entries.slice(0, rules.max_per_check)) {
         await ingest(source, follower, entry, personInitiated);
-        if (entry.id) ids.push({ id: entry.id, published: isoDate(entry.upload_date) });
         channelId = entry.channel_id ?? channelId;
-        title = entry.channel ?? title;
       }
     });
-    listings.set(address.url, { ids, channelId, title, feed: false });
     nameSource(source, undefined, channelId);
     return;
   }
   listings.set(address.url, listing);
-  nameSource(source, source.label === DEFAULT_LABEL.channel ? (listing.title ?? undefined) : undefined, listing.channelId);
+  nameSource(source, undefined, listing.channelId);
+  nameFor(source, follower, listing.title);
   const wanted = listing.ids.filter((item) => VIDEO_ID.test(item.id) && (!rules.cutoff_date || !item.published || item.published.slice(0, 10) >= rules.cutoff_date)).slice(0, rules.max_per_check);
+  // The feed does not say which videos are Shorts, so skipping them is a floor of a minute.
+  const minimum = Math.max(rules.min_duration_s ?? 0, rules.skip_shorts ? 61 : 0);
+  let failure: unknown = null;
   for (const item of wanted) {
     if (archived(source.id, item.id) || takeHeld(source, item.id)) continue;
-    await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rules), playlist: false, person_initiated: personInitiated }, async (entries) => {
-      const entry = entries.find((candidate) => candidate.id === item.id);
-      // No entry is a video a length rule or the site left out: nothing to keep.
-      if (entry) await ingest(source, follower, entry, personInitiated);
-    });
+    try {
+      await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rules), playlist: false, person_initiated: personInitiated, ...(minimum ? { min_duration_s: minimum } : {}), ...(rules.max_duration_s ? { max_duration_s: rules.max_duration_s } : {}) }, async (entries) => {
+        const entry = entries.find((candidate) => candidate.id === item.id);
+        // No entry is a video a length rule left out: remembered, so it is not asked for again.
+        if (entry) await ingest(source, follower, entry, personInitiated);
+        else archivePath(source.id, item.id);
+      });
+    } catch (error) {
+      if (error instanceof Quiet || quietFrom(error)) throw error;
+      // A video that cannot be had is dropped; anything else waits for the next check. Either way the others still come.
+      if (error instanceof FetchFailed && (error.code === "unavailable" || error.code === "unsupported")) archivePath(source.id, item.id);
+      else failure = error;
+    }
   }
+  if (failure) throw failure;
 }
 
 /** This follower's "remove watched" and "keep latest N", to Trash. Trashed ids are archived so they never come back. */
@@ -331,11 +378,6 @@ export function tidyFollow(source: SourceRow, follower: PersonRow): void {
     kept = kept.filter((row) => !getProgress(follower.id, row.id)?.completed);
   }
   if (rules.keep_latest) for (const row of kept.slice(rules.keep_latest)) removeItem(row.id);
-}
-
-/** True while any follow is resting after a quiet answer: one home address, so everything waits. */
-function resting(): boolean {
-  return liveFollowRows().some((row) => row.lastStatus === "quiet" && row.backoffUntil && Date.parse(row.backoffUntil) > Date.now());
 }
 
 /** One follow, start to finish. Returns false when the whole run must stop. */
@@ -380,16 +422,16 @@ export function startSave(sourceId: string): void {
 
 let checkQueued = false;
 
-/** The scheduler's tick: queue every channel whose interval passed, without holding the scheduler while they run. */
+/** The scheduler's tick: queue every channel (and every pasted link a quiet answer held up) whose interval passed, without holding the scheduler while they run. */
 export function runDueYouTubeChecks(): void {
   if (checkQueued) return;
   checkQueued = true;
   enqueue(async () => {
     try {
       const listings = new Map<string, Listing>();
-      const due = liveFollowRows().filter((row) => row.kind === "channel" && !row.paused && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000));
+      const due = liveFollowRows().filter((row) => (row.kind === "channel" || row.lastStatus === "quiet") && !row.paused && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000));
       for (const row of due) {
-        if (resting()) return;
+        if (restingUntil()) return;
         if (!(await runOne(row.id, false, listings))) return;
       }
     } finally {
