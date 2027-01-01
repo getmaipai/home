@@ -8,14 +8,17 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { __resetLimitsForTests, recordLimits } from "@/lib/codingAccounts";
-import { setOutsideCredentialCheck } from "@/lib/codingOutside";
+import { setOutsideCredentialCheck, setOutsidePolicyCheck } from "@/lib/codingOutside";
+import { createCodingSession, workerChoiceOf } from "@/lib/codingSessions";
+import { registerCodingAgent } from "@/lib/codingTurns";
+import { fakeAgent } from "./codingFakes";
 import { personHomeFor } from "@/lib/codingPersonHome";
 import { __resetClaudeOffersForTests, readClaudeOffer } from "@/lib/codingWorkers/claudeCodeOffer";
 import { __setClaudeOfferSourceForTests } from "@/routes/codingClaudeCode";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import type { PersonRow } from "@/types";
 import { TestClient } from "./client";
-import { startRig } from "./codingRig";
+import { input, startRig } from "./codingRig";
 import { REPLAY, fixturePath, useTestHomes, type Fixture } from "./codingClaudeCodeHarness";
 
 const URL = "/api/code/workers/claude-code/options";
@@ -30,7 +33,7 @@ beforeEach(async () => {
   log = join(mkdtempSync(join(tmpdir(), "claude-offer-")), "sent.ndjson"); cwd = mkdtempSync(join(tmpdir(), "claude-offer-cwd-"));
   setOutsideCredentialCheck(() => true); __setClaudeOfferSourceForTests(source("start"));
 });
-afterEach(() => { __setClaudeOfferSourceForTests(null); setOutsideCredentialCheck(null); __resetClaudeOffersForTests(); base.restore(); });
+afterEach(() => { __setClaudeOfferSourceForTests(null); setOutsideCredentialCheck(null); setOutsidePolicyCheck(null); __resetClaudeOffersForTests(); base.restore(); });
 
 describe("Claude Code options route", () => {
   test("every window the program reported is answered, 5 hour and weekly each with its reset time", async () => {
@@ -80,6 +83,21 @@ describe("Claude Code options route", () => {
     const res = await client.get(URL);
     expect(res.status).toBe(403); expect(String(((await res.json()) as any).error)).toMatch(/connect|set up|sign in/i);
     expect(lines(`${log}.env`).length).toBe(0);
+  });
+
+  test("a person the admin has not turned Claude Code on for is refused, and no program starts", async () => {
+    setOutsidePolicyCheck(() => "Claude Code is not turned on for you.");
+    const res = await client.get(URL);
+    expect(res.status).toBe(403); expect(((await res.json()) as any).error).toBe("Claude Code is not turned on for you.");
+    expect(lines(`${log}.env`).length).toBe(0);
+  });
+
+  test("the model the composer sends mid-chat is kept for the next message", async () => {
+    registerCodingAgent("claude-code", fakeAgent().agent);
+    const session = createCodingSession(sage, input({ worker: "claude-code" }));
+    const res = await client.put(`/api/code/workers/claude-code/sessions/${session.id}/choice`, { model: "opus" });
+    expect(res.status).toBe(200);
+    expect(workerChoiceOf(session.id).model_id).toBe("opus");
   });
 
   test("a child is refused", async () => {

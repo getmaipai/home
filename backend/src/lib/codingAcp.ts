@@ -264,6 +264,8 @@ export interface AcpAgentDeps {
   quietToolMs?: number;
   /** Called when a turn fails because the person's sign-in ran out (drop the cached login state). */
   onLoginLost?(personId: string): void;
+  /** Limit windows the agent reported during a turn, as soon as they are read, so a turn the limit stopped still records them. */
+  onLimits?(personId: string, limits: ReturnType<typeof limitsOfUpdate>): void;
   hooks?: AcpWorkerHooks;
   /** The person's model and effort choice for a session, read at every turn so a change mid-session applies from the next message. */
   choices?(ctx: { personId: string; sessionId: string }): { model?: string; effort?: string };
@@ -319,7 +321,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
         cwd, env: adapterEnv(deps.env ?? process.env, { ...personAgentEnv(personId), ...(deps.envFor?.(personId) ?? {}) }),
         handlers: {
           // Only the quota notification is read (limits for the meter). `auth/status_update` carries the person's account email: it is never read, stored or shown.
-          onNotification: (method, params) => { if (live && method === "quota/status_update") { const found = limitsOfQuotaStatus(params as Record<string, any>); if (found.length) limits = found; } },
+          onNotification: (method, params) => { if (live && method === "quota/status_update") { const found = limitsOfQuotaStatus(params as Record<string, any>); if (found.length) { limits = found; deps.onLimits?.(personId, found); } } },
           onUpdate: (u) => {
             host.alive?.(); // any update is a sign of life for the quiet-turn watchdog, mapped or not
             // The adapter lists its own slash commands right after the session starts, before `live`: kept in memory for the composer only (never stored or logged).
@@ -333,7 +335,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
               const next = { ...prev }; for (const k of ["title", "kind", "rawInput", "locations"]) if (up[k] !== undefined && up[k] !== null && !(Array.isArray(up[k]) && up[k].length === 0)) next[k] = up[k];
               known.set(String(up.toolCallId), next);
             }
-            if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) limits = found; if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
+            if (up.sessionUpdate === "usage_update") { const found = limitsOfUpdate(up); if (found.length) { limits = found; deps.onLimits?.(personId, found); } if (Number.isFinite(up.used) && Number.isFinite(up.size) && up.size > 0) recordContextMeter(input.sessionId, { used: up.used, size: up.size }); }
             // A file is recorded as written only when its tool call completed, never while the ask is still open or after a deny.
             if ((up.sessionUpdate === "tool_call_update" || up.sessionUpdate === "tool_call") && up.status === "completed") for (const d of completedDiffs(open, up)) { wrote.add(d.path); host.emit({ kind: "file_write", path: d.path }); }
             for (const e of mapAcpUpdate(u as Record<string, any>, open)) host.stream?.(e); sign(); },

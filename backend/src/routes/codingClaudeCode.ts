@@ -10,7 +10,7 @@ import { requireAuth } from "@/middleware/auth";
 import { isOutsideAgentAudience } from "@/lib/audience";
 import { replayAgentServing } from "@/lib/codingReplay";
 import { replayWorkerOffer } from "@/lib/codingReplayFixtures";
-import { acpChoicesOf, contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
+import { acpChoicesOf, contextMeterOf, outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow, setWorkerChoice, workerChoiceOf } from "@/lib/codingSessions";
 import { limitsFor } from "@/lib/codingAccounts";
 import { CLAUDE_LIMIT_LABEL, claudeContextNote } from "@/lib/codingWorkers/claudeCode";
@@ -21,6 +21,7 @@ import { makeDir } from "@/lib/classFolders";
 export const codingClaudeCodeRoutes = apiRouter();
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found" };
 const refusal = (person: PersonRow): string | null => !isOutsideAgentAudience(person) ? "Only adults can use an outside coding agent. Ask an adult in your home."
+  : outsidePolicyRefusal(person.id, "claude-code") ? outsidePolicyRefusal(person.id, "claude-code")
   : !outsideCredentialReady(person.id, "claude-code") ? outsideSetupLine("claude-code") : null;
 
 let offerSource: Parameters<typeof readClaudeOffer>[1] | null = null;
@@ -52,6 +53,9 @@ codingClaudeCodeRoutes.openapi(optionsR, async (c) => {
   const person = c.get("person");
   if (replayAgentServing() && isOutsideAgentAudience(person)) return c.json(replayWorkerOffer("claude-code"), 200);
   // PREP-47: a provider the person set up always answers with a state and a reason; only the age gate and "not set up" are refusals.
+  // A person the admin has not turned Claude Code on for is not offered it, so the picker never shows a choice the send would refuse.
+  const off = outsidePolicyRefusal(person.id, "claude-code");
+  if (off) { logOfferState("claude-code", "refused", off); return c.json({ error: off }, 403); }
   const setup = isOutsideAgentAudience(person) ? await outsideSetupState(person, "claude-code") : null;
   if (!setup?.setUp) { const no = refusal(person) ?? outsideSetupLine("claude-code"); logOfferState("claude-code", "refused", no); return c.json({ error: no }, 403); }
   if (setup.blocked) { logOfferState("claude-code", "not_installed", setup.blocked); return c.json({ state: "not_installed" as const, line: setup.blocked, models: [], efforts: [], current: { model: null, effort: null }, limits: null }, 200); }
@@ -78,13 +82,15 @@ codingClaudeCodeRoutes.openapi(getR, (c) => {
   if (!own(person, id)) return c.json({ error: "That Claude Code session was not found. It may have been deleted." }, 404);
   return c.json(view(id), 200);
 });
-const Body = z.object({ model_id: z.string().max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*$/).nullable().optional(), effort: z.string().max(60).regex(/^[A-Za-z0-9_-]+$/).nullable().optional() });
+// The composer's mid-session change sends `model` (every worker's choice route takes the same two names); `model_id` is the older spelling.
+const Body = z.object({ model: z.string().max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*$/).optional(), model_id: z.string().max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*$/).nullable().optional(), effort: z.string().max(60).regex(/^[A-Za-z0-9_-]+$/).nullable().optional() });
 const putR = createRoute({ method: "put", path: "/sessions/{id}/choice", tags: ["Code"], summary: "Change the model or effort of a Claude Code session; it applies from the next message", middleware: [requireAuth] as const,
   request: { params: sessionIdParam, body: { content: { "application/json": { schema: Body } }, required: true } },
   responses: { 200: { content: { "application/json": { schema: View } }, description: "The choice after the change." }, ...errorResponses(errors) } });
 codingClaudeCodeRoutes.openapi(putR, (c) => {
   const person = c.get("person"); const no = refusal(person); if (no) return c.json({ error: no }, 403);
-  const { id } = c.req.valid("param"); const body = c.req.valid("json");
+  const { id } = c.req.valid("param"); const given = c.req.valid("json");
+  const body = given.model && given.model_id === undefined ? { ...given, model_id: given.model } : given;
   if (!own(person, id)) return c.json({ error: "That Claude Code session was not found. It may have been deleted." }, 404);
   const offered = acpChoicesOf(id);
   if (body.model_id && offered?.models.length && !offered.models.some((m) => m.id === body.model_id)) return c.json({ error: "Claude Code does not offer that model. Pick one from the list." }, 400) as never;

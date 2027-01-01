@@ -108,7 +108,14 @@ export function discoverTests(dir: string, root = "."): string[] {
 
 /** One test process runs at most about this many files. Bun keeps file descriptors open across test files, and past about 10,240 open
  * macOS refuses every posix_spawn with EBADF (2026-12-29: 108 false failures in a 1,100-file shard). */
-export const MAX_FILES_PER_PROCESS = 300;
+/** GATE-SPEED-11 (2027-01-01): the most test workers all checks on this Mac may run at once. It was 6, so with checks running side by
+ * side every session's workers logged "waiting for a shared worker slot" on an 18-core, 137 GB machine. Cores and free memory still
+ * lower it (chooseShardCount). */
+export const GLOBAL_WORKER_CAP = 16;
+
+export const MAX_FILES_PER_PROCESS = 60;
+// GATE-SPEED-08 (2027-01-01): 300 became 60. A frontend worker that ran 154 files in one process peaked at 10.7 GB, and the memory
+// budget then allowed only 6 workers on an 18-core Mac. Shorter processes peak lower, so more of them run at once.
 
 /** Seconds a test file may take in the lane sessions wait on. A slower file belongs in the ledger's slow lane, or gets faster. */
 export const MAX_FILE_SECONDS = 60;
@@ -248,6 +255,11 @@ export function familyYield(ask: () => boolean = familyPresent, env = process.en
     if (now - at >= FAMILY_ASK_MS) { at = now; try { last = ask(); } catch { last = false; } }
     return last;
   };
+}
+
+/** Workers allowed while a person is using the hub: half, never fewer than one. */
+export function familyCap(cap: number, personThere: boolean): number {
+  return personThere ? Math.max(1, Math.floor(cap / 2)) : cap;
 }
 
 /** The shard command, started at a lower scheduling priority (nice) so a voice turn always gets the CPU first. MAIPAI_GATE_NICE=0 turns it off. */
@@ -573,7 +585,9 @@ export async function run(opts: RunOptions): Promise<number> {
   const skipped = SKIPPED_FILES[label] ?? [];
   // GATE-SPEED-03 (2027-01-01): the slow lane holds test files of a minute or more (8 backend files were 2,015 of the suite's 2,600 s).
   // A session's check never waits on them; the watcher and the nightly run set MAIPAI_GATE_INCLUDE_SLOW=1, so main still goes red on one.
-  const slow = slowFilesFor(ledger, label);
+  // GATE-SPEED-12: the run-alone files join the slow lane for a session's check. They run one at a time at 1 to 3 minutes each (ten
+  // of them held a whole check for 20 minutes on 2027-01-01); the watcher still runs every one of them alone on main.
+  const slow = [...slowFilesFor(ledger, label), ...(SERIAL_FILES[label] ?? [])];
   const includeSlow = (opts.includeSlow ?? process.env.MAIPAI_GATE_INCLUDE_SLOW === "1") || lane === "bench";
   const inLane = (f: string) => (lane === "bench" ? bench.includes(f) : !bench.includes(f) && (includeSlow || !slow.includes(f)));
   if (lane === "gate" && !includeSlow && slow.length > 0) console.log(`shard: ${label}: ${slow.length} slow-lane files left to the watcher (MAIPAI_GATE_INCLUDE_SLOW=1 runs them here)`);
@@ -769,7 +783,7 @@ export async function run(opts: RunOptions): Promise<number> {
         }
       }
       const reservedGb = workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0;
-      const capacity = chooseShardCount({ cores: cpus().length, load: loadavg()[0], freeGb: resources.reclaimableGb + reservedGb, totalGb: resources.totalGb, engineGb, osReserveGb: 3, files: 6, gbPerShard: shardPeakGb });
+      const capacity = chooseShardCount({ cores: cpus().length, load: loadavg()[0], freeGb: resources.reclaimableGb + reservedGb, totalGb: resources.totalGb, engineGb, osReserveGb: 3, files: GLOBAL_WORKER_CAP, gbPerShard: shardPeakGb });
       const slot = reserveSharedSlot(capacity);
       if (slot !== null) return slot;
       console.log("shard: waiting for a shared worker slot");
@@ -779,6 +793,7 @@ export async function run(opts: RunOptions): Promise<number> {
   let nextShard = 0;
   let yieldedMs = 0;
   const familyBusy = familyYield();
+  let saidFamily = false;
   const yieldMaxMs = (Number.isFinite(Number(process.env.MAIPAI_GATE_YIELD_MAX)) ? Number(process.env.MAIPAI_GATE_YIELD_MAX) : 600) * 1000;
   while (nextShard < plan.length || active.size > 0) {
     if (firstFail || deferred) {
@@ -803,7 +818,7 @@ export async function run(opts: RunOptions): Promise<number> {
       totalGb: resources.totalGb,
       engineGb,
       osReserveGb: 3,
-      files: 6,
+      files: GLOBAL_WORKER_CAP,
       gbPerShard: shardPeakGb,
     });
     const underPressure = tight(resources);
@@ -815,15 +830,12 @@ export async function run(opts: RunOptions): Promise<number> {
       yieldedMs += Math.max(1000, clock() - t0);
       continue;
     }
-    if (nextShard < plan.length && yieldedMs < yieldMaxMs && familyBusy(clock())) {
-      if (yieldedMs === 0) console.log("shard: a person is using the hub; starting no new workers until they stop");
-      const t0 = clock();
-      await Promise.race([pause(1000), ...[...active].map((shard) => shard.done)]);
-      yieldedMs += Math.max(1000, clock() - t0);
-      continue;
-    }
+    // GATE-SPEED-08: while a person uses the hub the run keeps going on half its workers (they are already niced below a voice turn).
+    // Starting none at all left whole checks idle for up to ten minutes on 2027-01-01.
+    const personThere = nextShard < plan.length && familyBusy(clock());
+    if (personThere && !saidFamily) { saidFamily = true; console.log("shard: a person is using the hub; running on half the workers until they stop"); }
     // Under pressure: one worker at a time, and only with room for two worker peaks. The source throttle hook caps the rest.
-    const cap = underPressure ? (roomForOne(resources) ? 1 : 0) : Math.min(n, sourceThrottleCap(currentCap)); // extra processes queue; they never add concurrency
+    const cap = underPressure ? (roomForOne(resources) ? 1 : 0) : familyCap(Math.min(n, sourceThrottleCap(currentCap)), personThere); // extra processes queue; they never add concurrency
     if (active.size >= cap || nextShard >= plan.length) {
       if (active.size > 0) {
         await Promise.race([...active].map((shard) => shard.done));

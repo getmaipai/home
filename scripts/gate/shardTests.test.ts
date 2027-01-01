@@ -677,7 +677,7 @@ describe("hand-run test scripts", () => {
 });
 
 test("no test process takes more than the file cap, however few workers there are", () => {
-  expect(planSize(2237, 2)).toBe(8);
+  expect(planSize(2237, 2)).toBe(Math.ceil(2237 / MAX_FILES_PER_PROCESS));
   expect(planSize(100, 4)).toBe(4);
   const files = Array.from({ length: 2237 }, (_, i) => `tests/f${i}.test.ts`);
   const plan = balance(files, {}, planSize(files.length, 2));
@@ -741,5 +741,107 @@ describe("check.sh runs side by side", () => {
   });
   test("every worker still reserves a slot from the shared pool", () => {
     expect(text).toContain("MAIPAI_GATE_WORKER_SLOTS_DIR=");
+  });
+});
+
+// GATE-SPEED-06 (2027-01-01): the preflight runs its steps at once and does not wait minutes for one of three shared slots.
+describe("check.sh preflight runs at once and does not queue", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  const body = text.slice(text.indexOf("run_preflight() {"), text.indexOf('if [ "$PRE_ONLY" = 1 ]; then\n  GATE_RUN_KIND=pre'));
+  test("every step after the dependency check is in a parallel wave", () => {
+    expect(body.length).toBeGreaterThan(500);
+    const sequential = [...body.matchAll(/^\s*preflight_stage "([^"]+)"/gm)].map((m) => m[1]);
+    expect(sequential).toEqual(["pre: dependencies match the lockfiles", "pre: generators and scans (running at once)", "pre: typechecks (running at once)"]);
+    for (const step of ["settings registry", "API docs", "schema version", "elements adoption", "UI rules", "i18n lint", "bundled packages", "secrets scan", "PII wordlist"]) {
+      expect(body).toContain(`wave+=("pre: ${step}`);
+    }
+    expect(body.match(/run_parallel_stages/g)?.length).toBe(2);
+  });
+  test("the preflight picks from eight slots with no load delay", () => {
+    expect(text).toContain('export GATE_HEAVY_SLOTS="${MAIPAI_PRE_SLOTS:-8}" GATE_HEAVY_LOAD_WAIT_SECONDS=0');
+  });
+});
+
+// GATE-SPEED-07 (2027-01-01): a check's suites do not wait for the one-at-a-time dev checkout lease or the six-job launch limit.
+describe("check.sh suites skip the dev checkout queue", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("run_tests turns the lease off unless MAIPAI_GATE_SERIAL=1 and raises the launch limit", () => {
+    expect(text).toContain('MAIPAI_CHECKOUT="$([ "${MAIPAI_GATE_SERIAL:-0}" = 1 ] && echo on || echo off)"');
+    expect(text).toContain('MAIPAI_JOBS_MAX_CONCURRENT="${MAIPAI_JOBS_MAX_CONCURRENT:-24}"');
+  });
+});
+
+// GATE-SPEED-08 (2027-01-01): hub use halves the workers and never stops the run; processes stay short so their memory peak stays low.
+describe("a check keeps moving", () => {
+  test("a person using the hub halves the workers, never to zero", () => {
+    const { familyCap } = require("./shardTests") as typeof import("./shardTests");
+    expect(familyCap(10, false)).toBe(10);
+    expect(familyCap(10, true)).toBe(5);
+    expect(familyCap(1, true)).toBe(1);
+    const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "shardTests.ts"), "utf8") as string;
+    expect(text).not.toContain("starting no new workers until they stop");
+  });
+  test("a test process runs at most 60 files", () => {
+    expect(MAX_FILES_PER_PROCESS).toBeLessThanOrEqual(60);
+  });
+});
+
+// GATE-SPEED-10 (2027-01-01): a check runs the least that can catch the change; --full is a request.
+describe("check.sh runs the minimal tests", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("--full no longer forces the whole suites by itself", () => {
+    expect(text).not.toContain('SCOPE_WHY="--full requested"');
+    expect(text).toContain("--full asked, but this change does not need the whole suites");
+  });
+  test("whole suites are kept for lockfiles, the gate, spec paths, a clean tree, safety surfaces and the override", () => {
+    expect(text).toContain('"a workspace package.json or lockfile"*|"the gate itself"*|"a spec workspace path"*|"no changed files"*) TESTS_MODE=whole');
+    expect(text).toContain("WT_T2_GLOBS");
+    expect(text).toContain('if [ "${MAIPAI_GATE_WHOLE:-0}" = 1 ]; then TESTS_MODE=whole');
+  });
+  test("the affected path runs test-changed.sh and ends before any suite or lock", () => {
+    const affected = text.indexOf("bash scripts/test-changed.sh");
+    expect(affected).toBeGreaterThan(0);
+    expect(affected).toBeLessThan(text.indexOf("# One full gate at a time on this machine"));
+  });
+});
+
+// GATE-SPEED-11 (2027-01-01): the machine-wide worker pool is sized for the machine, not fixed at six.
+test("the shared worker pool allows up to 16 workers", () => {
+  const mod = require("./shardTests") as typeof import("./shardTests");
+  expect(mod.GLOBAL_WORKER_CAP).toBe(16);
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "shardTests.ts"), "utf8") as string;
+  expect(text).not.toContain("files: 6");
+  expect(mod.chooseShardCount({ cores: 18, freeGb: 60, files: mod.GLOBAL_WORKER_CAP, gbPerShard: 2, load: 40, minShards: 8 })).toBe(8);
+  expect(mod.chooseShardCount({ cores: 18, freeGb: 60, files: mod.GLOBAL_WORKER_CAP, gbPerShard: 2, load: 4 })).toBe(14);
+});
+
+// GATE-SPEED-12 (2027-01-01): nothing in a session's check runs one file at a time, and the two backend-side suites overlap.
+describe("a session's check has no one-at-a-time stretch", () => {
+  const fs = require("node:fs") as typeof import("node:fs");
+  const path = require("node:path") as typeof import("node:path");
+  test("the run-alone files are left to the watcher with the slow lane", () => {
+    expect(fs.readFileSync(path.join(import.meta.dir, "shardTests.ts"), "utf8")).toContain("const slow = [...slowFilesFor(ledger, label), ...(SERIAL_FILES[label] ?? [])];");
+  });
+  test("check.sh starts the backend suite before it waits for the scripts suite", () => {
+    const text = fs.readFileSync(path.join(import.meta.dir, "..", "check.sh"), "utf8");
+    const start = text.indexOf("tests_start backend backend tests");
+    expect(start).toBeGreaterThan(0);
+    expect(start).toBeLessThan(text.indexOf("tests_finish scripts"));
+  });
+});
+
+// GATE-SPEED-13 (2027-01-01): in the affected-tests mode the preflight runs only the steps the change can break.
+describe("check.sh preflight is narrowed to the change", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("the lint and schema steps are tied to the paths that can break them", () => {
+    expect(text).toContain("touched '^frontend/' && wave+=(\"pre: i18n lint");
+    expect(text).toContain("touched '^(frontend/|scripts/hooks/)' && wave+=(\"pre: UI rules");
+    expect(text).toContain("&& wave+=(\"pre: schema version");
+    expect(text).toContain("&& wave+=(\"pre: bundled packages load");
+  });
+  test("narrowing applies only in the affected mode, and the secrets scan then reads only changed files", () => {
+    expect(text).toContain('if [ "${TESTS_MODE:-whole}" = affected ] && [ -n "${GATE_DIFF_BASE:-}" ]; then');
+    expect(text).toContain("pre: secrets scan (changed files)");
+    expect(text).toContain('touched() { [ "$narrow" = 0 ] ||');
   });
 });

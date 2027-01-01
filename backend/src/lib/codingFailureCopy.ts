@@ -30,6 +30,8 @@ export const CODING_FAILURE_COPY = {
   outside_version: "The installed agent program does not match what Home expects. Ask an admin to update the coding component with the Stack, then tap Retry.",
   outside_network: "Home could not reach the agent's online service. Check the internet connection, then tap Retry.",
   outside_login: "Your account was signed out, so the agent stopped. Your work is saved. Reconnect your account in Settings, Account, Agent accounts, then tap Retry to carry on.",
+  api_key_refused: "Anthropic did not accept your API key. Remove it and save a new one in Settings, Account, Agent accounts, then tap Retry.",
+  api_limit: "Your Anthropic account is at its limit. Wait a little, or check the limits in the Anthropic console, then tap Retry.",
   quiet_stop: "The agent went quiet for too long, so Home stopped it. Nothing is running. Tap Retry, or send a message to carry on.",
   timed_out: "The model took too long to answer, so the work was stopped. Tap Retry, or ask an admin to check the AI engine.",
   session_max_time: "This session reached its time limit, so its agent was stopped. Your files are kept. Tap Retry to start it again, or ask an admin to raise the limit in Settings, AI and media, Coding.",

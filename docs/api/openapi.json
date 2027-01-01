@@ -90008,7 +90008,8 @@
                         "local",
                         "codex",
                         "claude_code",
-                        "claude_helper"
+                        "claude_helper",
+                        "claude_api"
                       ]
                     },
                     "usage_with_children": {
@@ -90812,7 +90813,8 @@
                           "local",
                           "codex",
                           "claude_code",
-                          "claude_helper"
+                          "claude_helper",
+                          "claude_api"
                         ]
                       },
                       "usage_with_children": {
@@ -91944,7 +91946,8 @@
                             "local",
                             "codex",
                             "claude_code",
-                            "claude_helper"
+                            "claude_helper",
+                            "claude_api"
                           ]
                         },
                         "usage_with_children": {
@@ -93256,7 +93259,8 @@
                         "local",
                         "codex",
                         "claude_code",
-                        "claude_helper"
+                        "claude_helper",
+                        "claude_api"
                       ]
                     },
                     "usage_with_children": {
@@ -94097,7 +94101,8 @@
                         "local",
                         "codex",
                         "claude_code",
-                        "claude_helper"
+                        "claude_helper",
+                        "claude_api"
                       ]
                     },
                     "usage_with_children": {
@@ -94930,7 +94935,8 @@
                         "local",
                         "codex",
                         "claude_code",
-                        "claude_helper"
+                        "claude_helper",
+                        "claude_api"
                       ]
                     },
                     "usage_with_children": {
@@ -95763,7 +95769,8 @@
                         "local",
                         "codex",
                         "claude_code",
-                        "claude_helper"
+                        "claude_helper",
+                        "claude_api"
                       ]
                     },
                     "usage_with_children": {
@@ -96596,7 +96603,8 @@
                         "local",
                         "codex",
                         "claude_code",
-                        "claude_helper"
+                        "claude_helper",
+                        "claude_api"
                       ]
                     },
                     "usage_with_children": {
@@ -97411,7 +97419,8 @@
                         "local",
                         "codex",
                         "claude_code",
-                        "claude_helper"
+                        "claude_helper",
+                        "claude_api"
                       ]
                     },
                     "usage_with_children": {
@@ -105600,6 +105609,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "model": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]*$"
+                  },
                   "model_id": {
                     "type": "string",
                     "nullable": true,
@@ -105700,6 +105714,270 @@
                     "efforts",
                     "context",
                     "context_line"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/workers/claude-api/options": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The models and effort levels Anthropic lists for this person's API key",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "fresh",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Anthropic's own list. A state other than ready comes with a line that says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "not_signed_in",
+                        "not_responding"
+                      ]
+                    },
+                    "line": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "efforts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "current": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "effort": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "model",
+                        "effort"
+                      ]
+                    },
+                    "limits": {
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "line",
+                    "models",
+                    "efforts",
+                    "current",
+                    "limits"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/workers/claude-api/sessions/{id}/choice": {
+      "put": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Change the model or effort of a Claude API session; it applies from the next request",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "effort": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The choice after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "effort": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "effort"
                   ]
                 }
               }
@@ -106500,7 +106778,8 @@
                             "local",
                             "codex",
                             "claude_code",
-                            "claude_helper"
+                            "claude_helper",
+                            "claude_api"
                           ]
                         },
                         "usage_with_children": {

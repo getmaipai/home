@@ -209,6 +209,7 @@ export function workerWords(kind: string | undefined): string | undefined {
     case "local": return i18n._({ id: "Local coder", message: "Local coder" });
     case "codex": return i18n._({ id: "Codex", message: "Codex" });
     case "claude_code": return i18n._({ id: "Claude Code", message: "Claude Code" });
+    case "claude_api": return i18n._({ id: "Claude API", message: "Claude API" });
     case "claude_helper": return i18n._({ id: "Claude Code helper", message: "Claude Code helper" });
     default: return undefined;
   }

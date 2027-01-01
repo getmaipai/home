@@ -1,3 +1,4 @@
+import { accountsCredentialCheck } from "@/lib/codingOutsideCredentials";
 // P2-T3 stage B: the ACP client against a stub adapter process, the update mapping, and the routing rules from the spikes (Pi stays off ACP).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
@@ -271,10 +272,11 @@ describe("the ACP agent against a stub adapter", () => {
   });
 });
 
-describe("the Claude API worker is refused until it is wired", () => {
-  test("creating a claude-api session says so in plain words", () => {
-    resetDb(); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true);
-    expect(() => createCodingSession(person(), { title: "T", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: "cenv-abcdef12", worker: "claude-api" })).toThrow(/not available on this home yet/);
+describe("the Claude API worker needs the person's own key", () => {
+  test("creating a claude-api session without one says so in plain words", () => {
+    resetDb(); setOutsideCredentialCheck(accountsCredentialCheck); setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true);
+    expect(() => createCodingSession(person(), { title: "T", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, environment_id: "cenv-abcdef12", worker: "claude-api" })).toThrow(/Set up the Claude API in Settings/);
+    setOutsideCredentialCheck(null);
   });
 });
 

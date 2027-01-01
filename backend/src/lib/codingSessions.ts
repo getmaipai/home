@@ -46,7 +46,7 @@ export const CodingSessionListed = CodingSession.extend({
   /** The session that started this one, or null for a top-level session. */
   parent_session_id: z.string().nullable(),
   /** Which agent runs it: local, codex, claude_code or claude_helper. */
-  agent_kind: z.enum(["local", "codex", "claude_code", "claude_helper"]),
+  agent_kind: z.enum(["local", "codex", "claude_code", "claude_helper", "claude_api"]),
   /** P2-T8: this session's own tokens plus its children's (a child has none of its own children, so it equals `usage`). `usage` itself is never changed by a child. */
   usage_with_children: z.object({ input_tokens: z.number(), output_tokens: z.number() }),
   /** When the owner pinned it, or null. Pinned sessions lead the list, newest pin first. */
@@ -196,14 +196,14 @@ export function codeRowLines(rows: Row[]): Map<string, { failure: string | null;
 }
 
 /** A session's parent link and agent kind. The real columns win (P2-T8); a Phase 1 demo row that still carries them only in two keys of its `ledger` JSON reads from there, so it keeps its card. */
-const AGENT_KINDS = ["local", "codex", "claude_code", "claude_helper"] as const;
+const AGENT_KINDS = ["local", "codex", "claude_code", "claude_helper", "claude_api"] as const;
 const SESSION_ID = /^csess-[a-z0-9]{6,}$/;
 function subSessionOf(row: Pick<Row, "ledger" | "worker" | "parentSessionId" | "parentKind">): { parent_session_id: string | null; agent_kind: (typeof AGENT_KINDS)[number]; parent: { session_id: string; kind: "delegate" | "helper" | "review" } | null } {
   const l = (row.ledger ?? {}) as { parent_session_id?: unknown; agent_kind?: unknown };
   const seeded = AGENT_KINDS.find((k) => k === l.agent_kind);
   const parentId = row.parentSessionId ?? (typeof l.parent_session_id === "string" ? l.parent_session_id : null);
   const kind = row.parentKind ?? (seeded === "claude_helper" ? "helper" : "delegate");
-  const agent_kind = row.worker === "codex" ? "codex" : row.worker === "claude-code" ? (kind === "helper" ? "claude_helper" : "claude_code") : row.worker ? "local" : seeded ?? "local";
+  const agent_kind = row.worker === "codex" ? "codex" : row.worker === "claude-code" ? (kind === "helper" ? "claude_helper" : "claude_code") : row.worker === "claude-api" ? "claude_api" : row.worker ? "local" : seeded ?? "local";
   return { parent_session_id: parentId, agent_kind, parent: parentId && SESSION_ID.test(parentId) ? { session_id: parentId, kind } : null };
 }
 
@@ -294,10 +294,9 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   // P2 admin: only a worker an admin turned on for this person, and never a mode above the person's ceiling.
   const policyLine = body.worker && body.worker !== "local" ? outsidePolicyRefusal(person.id, body.worker, body.mode) : null;
   if (policyLine) throw new CodingSessionError("not_allowed", policyLine);
-  if (body.worker && body.worker !== "local" && body.worker !== "claude-api" && !outsideCredentialReady(person.id, body.worker)) throw new CodingSessionError("not_allowed", outsideSetupLine(body.worker));
+  if (body.worker && body.worker !== "local" && !outsideCredentialReady(person.id, body.worker)) throw new CodingSessionError("not_allowed", outsideSetupLine(body.worker));
   const out = body.worker && body.worker !== "local" ? workerOutLine(person, body.worker) : null;
   if (out) throw new CodingSessionError("not_allowed", out);
-  if (body.worker === "claude-api") throw new CodingSessionError("not_allowed", "The Claude API agent is not available on this home yet. Pick the local coder, Claude Code or Codex.");
   // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
   if (body.repo.kind === "hub_folder" && !parseStoredRepoPath(body.repo.path)) {
     throw new CodingSessionError("bad_input", "That folder path is not valid. Pick a folder inside your projects folder, then start the session again.");

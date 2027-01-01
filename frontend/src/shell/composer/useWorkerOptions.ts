@@ -8,7 +8,7 @@ import { codeAgentFixtures, mergeLiveAgents, workerRoute, type CodeAgentFixture,
  * The local coder has no route (its levels come from /api/code/sessions/tiers), so it stays disabled here. */
 export function useWorkerOptions(agent: CodeAgentId, enabled = true) {
   const route = workerRoute(agent);
-  return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: enabled && route !== null, staleTime: 60_000, retry: false });
+  return useQuery<WorkerOptions>({ queryKey: ["code-worker-options", route], queryFn: () => codeApi.workerOptions(route!), enabled: enabled && route !== null, staleTime: 60_000, refetchInterval: 60_000, retry: false }); // the interval is what moves the usage bars after a turn; the hub remembers each program's lists
 }
 
 /** Retry: ask the program again, past what the hub remembered. */
@@ -29,11 +29,12 @@ export function useChatLevels(enabled = true): readonly string[] {
 export function useLiveAgents(codingOn: boolean, sessionId?: string | null): readonly CodeAgentFixture[] {
   const codex = useWorkerOptions("codex").data;
   const claude = useWorkerOptions("claude-code").data;
+  const claudeApi = useWorkerOptions("claude-api").data;
   // A session's levels are coding's; with none open the next message is a chat turn, so the chat levels are the menu's.
   const coding = useQuery({ queryKey: ["code-tiers"], queryFn: () => codeApi.tiers(), enabled: Boolean(sessionId), staleTime: 60_000, retry: false }).data;
   const chat = useChatLevels(!sessionId);
   const tiers = sessionId ? coding?.tiers : chat.length > 0 ? chat : undefined;
-  return mergeLiveAgents(codingOn ? codeAgentFixtures() : [], { ...(codex ? { codex } : {}), ...(claude ? { "claude-code": claude } : {}), ...(tiers ? { tiers } : {}) });
+  return mergeLiveAgents(codingOn ? codeAgentFixtures() : [], { ...(codex ? { codex } : {}), ...(claude ? { "claude-code": claude } : {}), ...(claudeApi ? { "claude-api": claudeApi } : {}), ...(tiers ? { tiers } : {}) });
 }
 
 /** The usage meters from what the hub reports (the options routes the picker already loads). Nothing reported: no meter. */

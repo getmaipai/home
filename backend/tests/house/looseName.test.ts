@@ -62,17 +62,23 @@ describe("asking Home Assistant to match a sentence without acting", () => {
   }
   const config = { baseUrl: "http://192.0.2.10:8123", accessToken: "test-token" };
 
+  test("SHB-29: the trace detail says why nothing matched, as slot keys and counts, never a name", async () => {
+    const fake = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" } : { id: frame.id, type: "result", success: true, result: { results: [{ intent: { name: "HassTurnOn" }, match: false, slots: { name: "Hallway Secret", area: "Upstairs" }, unmatched_slots: { name: "Hallway Secret" }, targets: {} }] } });
+    const result = await parseSentenceWithHomeAssistant("turn on the hallway secret", { config, socket: () => fake.socket, timeoutMs: 500 });
+    expect(result).toEqual({ ok: true, intent: "HassTurnOn", matched: [], detail: "ha_match=no_targets=0_slots=area+name_unmatched=name" });
+    expect(JSON.stringify(result)).not.toContain("Secret");
+  });
   test("returns the matched entity ids and closes the socket", async () => {
     const fake = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" } : { id: frame.id, type: "result", success: true, result: { results: [{ intent: { name: "HassTurnOff" }, match: true, targets: { "light.office_ceiling": { matched: true }, "light.kitchen_ceiling": { matched: false } } }] } });
     const result = await parseSentenceWithHomeAssistant("turn off the ceiling light", { config, socket: () => fake.socket, timeoutMs: 500 });
-    expect(result).toEqual({ ok: true, intent: "HassTurnOff", matched: ["light.office_ceiling"] });
+    expect(result).toMatchObject({ ok: true, intent: "HassTurnOff", matched: ["light.office_ceiling"] });
     expect(fake.sent[0]).toEqual({ type: "auth", access_token: "test-token" });
     expect(fake.sent[1]).toMatchObject({ type: "conversation/agent/homeassistant/debug", sentences: ["turn off the ceiling light"] });
     expect(fake.closed()).toBe(true);
   });
   test("no match is an empty list, not an error", async () => {
     const fake = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" } : { id: frame.id, type: "result", success: true, result: { results: [null] } });
-    expect(await parseSentenceWithHomeAssistant("blorp the fnord", { config, socket: () => fake.socket, timeoutMs: 500 })).toEqual({ ok: true, intent: null, matched: [] });
+    expect(await parseSentenceWithHomeAssistant("blorp the fnord", { config, socket: () => fake.socket, timeoutMs: 500 })).toMatchObject({ ok: true, intent: null, matched: [] });
   });
   test("a refused token, an unknown command or silence is unavailable", async () => {
     const refused = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_invalid" } : undefined);

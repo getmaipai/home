@@ -6,6 +6,7 @@ import { homeToolForTurns, sweepHomeToolSockets } from "@/lib/codingHomeToolSock
 import { endLeftoverRuns, oweLeftoverStops } from "@/lib/codingLocalOrphan";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
+import { createClaudeApiAgent } from "@/lib/codingClaudeApi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { createCodexHooks, codexChoiceOf, codexInstalledVersion } from "@/lib/codingAcpCodex";
 import { forgetLoginState, recordLimits } from "@/lib/codingAccounts";
@@ -29,6 +30,17 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import type { PersonRow } from "@/types";
+
+/** Where Claude Code's own limit readings go: the accounts store the sidebar's usage bars read. Codex's arrive through its hooks. */
+export function acpLimitsSink(worker: string): ((personId: string, limits: { window: string; used_percent: number; resets_at?: string }[]) => void) | undefined {
+  if (worker !== "claude-code") return undefined;
+  return (personId, limits) => {
+    const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
+    if (!who) return;
+    const rate_limits = Object.fromEntries(limits.map((l) => [l.window, { used_percentage: l.used_percent, resets_at: l.resets_at ? Date.parse(l.resets_at) / 1000 : undefined }]));
+    recordLimits(who, "claude_code", { rate_limits });
+  };
+}
 
 export { DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayUrl };
 const gatewayUrl = (): string | null => sandboxGatewayUrl();
@@ -68,11 +80,14 @@ export function startCodingRuntime(): void {
     ...(homeMcpOffered(worker) ? { homeTool: homeToolForTurns() } : {}),
     ...(worker === "codex" ? { hooks: createCodexHooks({ fenced: () => true, installedVersion: codexInstalledVersion, onLimits: (personId, limits) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; if (who) recordLimits(who, "codex", codexLimitsPayload(limits)); } }), choices: ({ personId, sessionId }: { personId: string; sessionId: string }) => { const e = codexChoiceOf(personId, sessionId).effort; return e ? { effort: e } : {}; } } : {}),
     ...(worker === "claude-code" ? { hooks: claudeCodeHooks({ modelOf: (sessionId) => workerChoiceOf(sessionId).model_id, modeOf: (sessionId) => db.select({ mode: codingSessions.mode }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.mode ?? "ask" }), choices: ({ sessionId }: { personId: string; sessionId: string }) => { const e = workerChoiceOf(sessionId).effort; return e ? { effort: e } : {}; } } : {}),
+    ...(acpLimitsSink(worker) ? { onLimits: acpLimitsSink(worker) } : {}),
     onLoginLost: (personId: string) => forgetLoginState(personId, worker === "codex" ? "codex" : "claude_code"),
     workspaceOf: ({ personId, sessionId }) => codingWorkspace(personId, sessionId),
     personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
     mayUseOutside: (personId) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return !!who && isOutsideAgentAudience(who); },
   })]));
+  // D3: the Claude API is the same Pi in the same sandbox, answered by Anthropic through Home's own door (routes/codeAnthropic.ts).
+  agents["claude-api"] = createClaudeApiAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
   // Outside agents are off until a person sets up their own account in the credentials center (Settings, Accounts); checked at every send.
   setOutsideCredentialCheck(accountsCredentialCheck);
   void primeOutsideLogins().catch(() => undefined);

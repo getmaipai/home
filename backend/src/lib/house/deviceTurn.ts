@@ -40,11 +40,19 @@ export function houseBotForTurn(turn: { surface: string; deviceId?: string | nul
   return device && (device.see.trim() !== "" || device.control.trim() !== "") ? device : null;
 }
 
-/** Who gets the house tool this turn: a written person turn, a robot turn with a bot that holds a list, or nothing. */
+/** SHB-25 (owner decision 2027-01-01: "Yes, same as typed"): the surfaces where the speaker is the signed-in person, so a spoken
+ * request there uses that person's own permissions. A pod or a TV is a shared device in a room, where the speaker is not known
+ * to be the signed-in person, so a spoken turn there still gets nothing. */
+const OWN_VOICE_SURFACES = new Set(["chat", "overlay", "phone"]);
+
+/** Who gets the house tool this turn: a person's own turn (typed, or spoken on their own signed-in surface), a robot turn with a
+ * bot that holds a list, or nothing. */
 export function houseOfferFor(input: { bare: boolean; spoken: boolean; surfaceClass: string; surface: string; role: string; houseMode: string; device: HouseDevice | null }): "person" | "bot" | "none" {
   if (input.bare || input.houseMode === "never") return "none";
   if (input.surface === "robot") return input.device && (input.device.see.trim() !== "" || input.device.control.trim() !== "") ? "bot" : "none";
-  return !input.spoken && input.surfaceClass === "written" && !isGuestRole(input.role) ? "person" : "none";
+  if (isGuestRole(input.role)) return "none";
+  const spoken = input.spoken || input.surfaceClass !== "written";
+  return !spoken || OWN_VOICE_SURFACES.has(input.surface) ? "person" : "none";
 }
 /** SHB-08: the room a bot was told it is in. It is the device row's own area field, so every surface that names the bot's place agrees. */
 export function botRoomFor(deviceId: string | undefined): { get: () => string | null; set: (name: string) => void } {

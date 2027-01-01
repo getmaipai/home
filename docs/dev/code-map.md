@@ -889,6 +889,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingChecksWatch.ts` | WATCH_LIMIT_MS, NONE_GRACE_MS, checkAppearance, __resetChecksWatchForTests, noteBranchPushed, checkAgain |
 | `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, spawnChild |
+| `backend/src/lib/codingClaudeApi.ts` | __setAnthropicBaseForTests, ANTHROPIC_VERSION, anthropicRequest, claudeOffer, claudeChoiceFor, noteClaudeApiCall |
 | `backend/src/lib/codingCodexReading.ts` | setCodexReading, setStoredLimits, lastCodexWindows, storedLimits |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
 | `backend/src/lib/codingComputerHistory.ts` | HISTORY_PROTOCOL, historyWait, historyAsksOpen, folderResult, beforeTurn, afterTurn |
@@ -958,7 +959,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReviewComments.ts` | readReviewComments |
 | `backend/src/lib/codingRewind.ts` | previewRewind, rewindToMessage, undoRewind, forkFromMessage |
 | `backend/src/lib/codingRouting.ts` | SEND_TO_AGENT_LABEL, mayRouteToCode, defaultDecide, forcedRouteOf, routeMessage, appendCompanionAnswer |
-| `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
+| `backend/src/lib/codingRuntime.ts` | acpLimitsSink, mintSessionKeyFor, startCodingRuntime |
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
 | `backend/src/lib/codingSandboxEnds.ts` | owe, owed, owedFor, settled, failed |
 | `backend/src/lib/codingSandboxListener.ts` | sandboxBridgeAddress, sandboxBridgePort, inBridgeNetwork, guardSandboxRequest, sandboxListenerFailure, configureSandboxListener |
@@ -1556,6 +1557,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, filterWebVideos, webVideoSearchMode, isWebVideoGuard, webVideoGuard, WEB_VIDEO_OPERATIONS |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |

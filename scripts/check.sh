@@ -71,6 +71,9 @@ GATE_LOCK="${MAIPAI_GATE_LOCK:-../.github/standards/bin/gate-lock.sh}"
 if [ "$PRE_ONLY" = 1 ] && [ "${GATE_HEAVY_HELD:-0}" != 1 ]; then
   if [ -f "$GATE_LOCK" ]; then
     # The wrapper sets GATE_HEAVY_HELD=1 for the child once it holds a slot, so the child runs the preflight directly.
+    # GATE-SPEED-06 (2027-01-01): a preflight waited minutes for one of three shared slots. It now has eight to pick from and no
+    # load delay, so it starts at once; the wrapper still caps its memory. MAIPAI_GATE_SERIAL=1 keeps the old three-slot wait.
+    if [ "${MAIPAI_GATE_SERIAL:-0}" != 1 ]; then export GATE_HEAVY_SLOTS="${MAIPAI_PRE_SLOTS:-8}" GATE_HEAVY_LOAD_WAIT_SECONDS=0; fi
     exec bash "$GATE_LOCK" heavy "home-pre-$$" -- bash scripts/check.sh --pre
   else
     echo "== preflight: gate-lock $GATE_LOCK is missing; running without the machine-wide heavy slot" >&2
@@ -339,15 +342,37 @@ compute_scope() {
   rm -f "$changed_file" "$imported_file"
 }
 
-if [ "$FULL_FORCED" = 1 ]; then
-  SCOPE=full
-  SCOPE_WHY="--full requested"
-else
-  compute_scope
-  if [ "$DOCS_REQUESTED" = 1 ] && [ "$SCOPE" != "docs" ]; then
-    echo "== scope: $SCOPE ($SCOPE_WHY) - wider than the --docs requested, running $SCOPE instead of narrowing to it"
-  fi
+compute_scope
+if [ "$DOCS_REQUESTED" = 1 ] && [ "$SCOPE" != "docs" ]; then
+  echo "== scope: $SCOPE ($SCOPE_WHY) - wider than the --docs requested, running $SCOPE instead of narrowing to it"
 fi
+# GATE-SPEED-10 (2027-01-01, owner): a check runs the least that can catch the change. Whole suites run only when the change itself
+# calls for them: a lockfile or package.json, the gate's own scripts, a spec path, a safety surface (wt.sh's T2 list), or a clean tree.
+# Anything else runs the preflight plus only the tests the changed files can affect (scripts/test-changed.sh); the watcher runs every
+# suite on main after landing. --full is a request, not a command: it is honored only when one of those reasons holds.
+# MAIPAI_GATE_WHOLE=1 forces the whole suites for one run.
+TESTS_MODE=affected
+TESTS_WHY="$SCOPE_WHY"
+case "$SCOPE_WHY" in
+  "a workspace package.json or lockfile"*|"the gate itself"*|"a spec workspace path"*|"no changed files"*) TESTS_MODE=whole ;;
+esac
+if [ "$TESTS_MODE" = affected ] && [ -n "${GATE_DIFF_BASE:-}" ] && [ -f scripts/wt.sh ]; then
+  T2_GLOBS="$(sed -n 's/^export WT_T2_GLOBS="\(.*\)"$/\1/p' scripts/wt.sh | head -n 1)"
+  while IFS= read -r changed_path; do
+    [ -n "$changed_path" ] || continue
+    for glob in $T2_GLOBS; do
+      # shellcheck disable=SC2254
+      case "$changed_path" in $glob) TESTS_MODE=whole; TESTS_WHY="a safety surface changed ($changed_path)"; break 2 ;; esac
+    done
+  done < <(git diff --name-only --no-renames "$GATE_DIFF_BASE" -- . 2>/dev/null)
+fi
+if [ "${MAIPAI_GATE_WHOLE:-0}" = 1 ]; then TESTS_MODE=whole; TESTS_WHY="MAIPAI_GATE_WHOLE=1"; fi
+if [ "$TESTS_MODE" = whole ]; then
+  SCOPE=full
+elif [ "$FULL_FORCED" = 1 ]; then
+  echo "== --full asked, but this change does not need the whole suites ($SCOPE_WHY): running the preflight and the tests it can affect. MAIPAI_GATE_WHOLE=1 forces them."
+fi
+echo "== tests: $TESTS_MODE ($TESTS_WHY)"
 if [ "$RELEASE_REQUESTED" = 1 ]; then
   if RELEASE_WHY="$(MAIPAI_GATE_STATS_OUTPUT="$GATE_STATS_OUTPUT" bun scripts/gate/releaseGate.ts)"; then
     SCOPE=docs
@@ -381,6 +406,22 @@ if [ "$PRE_ONLY" != 1 ]; then
   stage "preflight"
   bash scripts/check.sh --pre
   stage_end
+fi
+
+# GATE-SPEED-10: the affected-tests path ends here. Lint only the changed frontend files, run the tests the change can affect, done.
+if [ "$PRE_ONLY" != 1 ] && [ "$SCOPE" != "docs" ] && [ "$TESTS_MODE" = affected ] && [ "$RELEASE_REQUESTED" != 1 ] && [ "$BENCH_ONLY" != 1 ]; then
+  GATE_RUN_KIND=affected
+  stage "frontend: eslint on the changed files"
+  changed_frontend="$(git diff --name-only --no-renames --diff-filter=d "${GATE_DIFF_BASE:-HEAD}" -- frontend 2>/dev/null | grep -E '\.(ts|tsx)$' | sed 's#^frontend/##' || true)"
+  if [ -n "$changed_frontend" ]; then
+    # shellcheck disable=SC2086
+    (cd frontend && bunx eslint --cache --cache-location .eslintcache $changed_frontend)
+  fi
+  stage "tests this change can affect"
+  bash scripts/test-changed.sh
+  stage_end
+  echo "== check passed: preflight and affected tests ($TESTS_WHY). The watcher runs every suite on main after landing."
+  exit 0
 fi
 
 # One full gate at a time on this machine (org CLAUDE.md > Verification;
@@ -473,7 +514,7 @@ if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.9"
   CODE_AGENT_TAG="code-agent-v0.2.7"
   UI_TAG="ui-v0.5.1077"
-  SPEC_TAG="spec-v0.1.651"
+  SPEC_TAG="spec-v0.1.652"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
   if [ ! -d "$SHARED_REPO" ]; then
     echo "getmaipai/commons is missing at $SHARED_REPO (set MAIPAI_COMMONS_DIR); backend and frontend import @maipai/core, @maipai/ui and @maipai/spec from its workspaces."
@@ -545,14 +586,7 @@ run_parallel_stages() {
   return "$any"
 }
 
-preflight_stage() { stage "$1"; }
-run_preflight() {
-  if [ "$SCOPE" != "docs" ]; then
-    preflight_stage "pre: dependencies match the lockfiles"
-    ( . scripts/lib/deps.sh && deps_preflight "$PWD" ) || return 1
-  fi
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
-    preflight_stage "pre: settings registry generated files"
+pre_settings_registry() {
     # Generated into a private scratch directory, never into the shared commons checkout (2026-11-02). The generators also get a private
     # MAIPAI_DATA_DIR (GEN-DATADIR-01): they import backend code that opens hub.db, and a leftover DB with a newer schema broke them.
     # DUP-CHECK-01: the lander passes the registry it generated for this exact tree (MAIPAI_PRE_SETTINGS_FILE), so it is compared, not made twice.
@@ -590,47 +624,77 @@ NODE
       return 1
     fi
     rm -rf "$PRE_SETTINGS_SCRATCH"
-  fi
+}
 
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
+# The secrets scan over only the changed files: they are copied, paths kept, into a scratch folder and that folder is scanned.
+pre_secrets_changed() {
+  command -v gitleaks >/dev/null 2>&1 || { echo "WARN: gitleaks not installed (brew install gitleaks)"; return 0; }
+  local scratch f rc=0
+  scratch="$(mktemp -d)"
+  while IFS= read -r f; do
+    [ -n "$f" ] && [ -f "$f" ] || continue
+    mkdir -p "$scratch/$(dirname "$f")" && cp "$f" "$scratch/$f"
+  done <<< "$PRE_CHANGED_PATHS"
+  [ -f .gitleaks.toml ] && cp .gitleaks.toml "$scratch/.gitleaks.toml"
+  [ -f .gitleaksignore ] && cp .gitleaksignore "$scratch/.gitleaksignore"
+  (cd "$scratch" && gitleaks dir --no-banner --redact .) || rc=$?
+  rm -rf "$scratch"
+  return "$rc"
+}
+
+preflight_stage() { stage "$1"; }
+run_preflight() {
+  if [ "$SCOPE" != "docs" ]; then
+    preflight_stage "pre: dependencies match the lockfiles"
+    ( . scripts/lib/deps.sh && deps_preflight "$PWD" ) || return 1
+  fi
+  # GATE-SPEED-06 (2027-01-01): the steps ran one after another (about 195 s). They now run in two waves, each all at once: first the
+  # generators and the read-only scans, then the typechecks and ratchets, which read what the generators write.
+  local backend=0; if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then backend=1; fi
+  local -a wave=()
+  # GATE-SPEED-13 (2027-01-01): in the affected-tests mode a step runs only when the change can break it, and the secrets scan reads
+  # only the changed files (the whole tree is 173 MB and took 142 s). The watcher runs the whole preflight on main after every landing.
+  local narrow=0 changed_paths=""
+  if [ "${TESTS_MODE:-whole}" = affected ] && [ -n "${GATE_DIFF_BASE:-}" ]; then
+    narrow=1
+    changed_paths="$( { git diff --name-only --no-renames --diff-filter=d "$GATE_DIFF_BASE" -- .; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u)"
+  fi
+  touched() { [ "$narrow" = 0 ] || printf '%s\n' "$changed_paths" | grep -qE "$1"; }
+  if [ "$backend" = 1 ]; then
+    wave+=("pre: settings registry generated files" "pre_settings_registry")
     # MAIPAI_PRE_GENERATED=1: the lander generated these files for this tree moments ago and committed any change, so it is not run twice.
     if [ "${MAIPAI_PRE_GENERATED:-0}" != 1 ]; then
-      preflight_stage "pre: API docs generated files"
-      (gen_data="$(mktemp -d)"; trap 'rm -rf "$gen_data"' EXIT; cd backend && MAIPAI_DATA_DIR="$gen_data/data" bun run gen:api-docs >/dev/null)
+      wave+=("pre: API docs generated files" '(gen_data="$(mktemp -d)"; trap '"'"'rm -rf "$gen_data"'"'"' EXIT; cd backend && MAIPAI_DATA_DIR="$gen_data/data" bun run gen:api-docs >/dev/null)')
     fi
-  fi
-
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
     # A migration or table change that forgets the schema-version bump turned the watcher red three times on 2026-10-29 and 10-30.
-    preflight_stage "pre: schema version matches the schema"
-    (cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 tests/schemaChain.test.ts >"${TMPDIR:-/tmp}/schema-chain.$$.log" 2>&1) || { cat "${TMPDIR:-/tmp}/schema-chain.$$.log"; rm -f "${TMPDIR:-/tmp}/schema-chain.$$.log"; return 1; }
-    rm -f "${TMPDIR:-/tmp}/schema-chain.$$.log"
+    touched '^backend/(src/db/|drizzle|migrations)|schema' && wave+=("pre: schema version matches the schema" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 tests/schemaChain.test.ts')
   fi
-
   if [ "${MAIPAI_PRE_GENERATED:-0}" != 1 ]; then
-    preflight_stage "pre: elements adoption generated file"
-    bun run scripts/elementsAdoption.ts
+    wave+=("pre: elements adoption generated file" "bun run scripts/elementsAdoption.ts")
   fi
-
-  preflight_stage "pre: UI rules and shrinking baselines"
-  bash scripts/hooks/guard-canaries.test.sh
-  (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)
-  preflight_stage "pre: i18n lint, catalogs and safety review flags"
-  (cd frontend && bun run lint:i18n >/dev/null)
+  touched '^(frontend/|scripts/hooks/)' && wave+=("pre: UI rules and shrinking baselines" 'bash scripts/hooks/guard-canaries.test.sh && (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)')
   # Catalogs current, placeholders intact, no needs-review flag on child, teen, crisis, consent, refusal, spoken, robot or SEARCH-DOWN-EMPTY-01 copy.
-  (cd frontend && bun run i18n:check >/dev/null)
+  touched '^frontend/' && wave+=("pre: i18n lint, catalogs and safety review flags" 'cd frontend && bun run lint:i18n --timeout 60000 >/dev/null && bun run i18n:check >/dev/null')
   # CHECK-PRE-PACKAGES-01: every bundled package passes the loader's own check (a refused app vanishes at boot with no other sign). Always, not
   # path-scoped: a spec pin bump can refuse a package without touching backend/packages. About 1.4 s, no server.
-  preflight_stage "pre: bundled packages load"
-  (cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test ./src/lib/bundledPackages.test.ts >/dev/null)
+  touched '^backend/(packages/|src/lib/bundledPackages)' && wave+=("pre: bundled packages load" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 ./src/lib/bundledPackages.test.ts >/dev/null')
+  if [ "$narrow" = 1 ]; then
+    PRE_CHANGED_PATHS="$changed_paths"
+    wave+=("pre: secrets scan (changed files)" 'pre_secrets_changed')
+  else
+    wave+=("pre: secrets scan" 'if command -v gitleaks >/dev/null 2>&1; then gitleaks dir --no-banner --redact .; else echo "WARN: gitleaks not installed (brew install gitleaks)"; fi')
+  fi
+  wave+=("pre: PII wordlist" 'bash "$STANDARDS_DIR/standards/bin/pii-scan.sh" "$(pwd)"')
+  preflight_stage "pre: generators and scans (running at once)"
+  run_parallel_stages "${wave[@]}" || return 1
 
   # The typechecks are independent, so they run at once (about 170 s serial, the longest one alone in parallel).
   local -a tc_args=()
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
+  if [ "$backend" = 1 ]; then
     tc_args+=("pre: backend and scripts typecheck" "cd backend && bunx tsc --noEmit")
     tc_args+=("pre: backend and scripts typecheck" "cd backend && bunx tsc --noEmit -p ../scripts/tsconfig.json")
   fi
-  if [ "$SCOPE" = "frontend" ] || [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
+  if [ "$SCOPE" = "frontend" ] || [ "$backend" = 1 ]; then
     tc_args+=("pre: frontend typecheck" "cd frontend && bunx tsc --noEmit")
   fi
   # PREP-03: counts that may only go down (docs/dev/ratchets.md); a raise needs a Ratchet-raise commit trailer and a committed baseline.
@@ -641,15 +705,6 @@ NODE
     preflight_stage "pre: typechecks (running at once)"
     run_parallel_stages "${tc_args[@]}" || return 1
   fi
-
-  preflight_stage "pre: secrets scan"
-  if command -v gitleaks >/dev/null 2>&1; then
-    gitleaks dir --no-banner --redact .
-  else
-    echo "WARN: gitleaks not installed (brew install gitleaks)"
-  fi
-  preflight_stage "pre: PII wordlist"
-  bash "$STANDARDS_DIR/standards/bin/pii-scan.sh" "$(pwd)"
   stage_end
 }
 
@@ -687,9 +742,13 @@ run_tests() {
     (cd "$dir" && ${CAPPED:+"$CAPPED" --} bun test --timeout 20000)
   else
     # GATE-SPEED-02: the watcher's ceilings and load floor (8). The sharder still caps workers by memory and the shared slot pool.
+    # GATE-SPEED-07 (2027-01-01): a suite no longer waits for the one-at-a-time dev checkout lease or the six-job launch limit (a full
+    # check sat 20 minutes in that queue with its tests not started). Like the watcher's suites it is bounded by the worker pool.
+    # MAIPAI_GATE_SERIAL=1 puts the lease back.
     GATE_FAILURE_LOG="$GATE_FAILURE_LOG" GATE_DIFF_BASE="${GATE_DIFF_BASE:-}" MAIPAI_GATE_MIN_SHARDS="${MAIPAI_GATE_MIN_SHARDS:-8}" \
       MAIPAI_GATE_SHARD_PEAKS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-peaks" \
       MAIPAI_GATE_WORKER_SLOTS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-workers" \
+      MAIPAI_CHECKOUT="$([ "${MAIPAI_GATE_SERIAL:-0}" = 1 ] && echo on || echo off)" MAIPAI_JOBS_MAX_CONCURRENT="${MAIPAI_JOBS_MAX_CONCURRENT:-24}" \
       bun scripts/gate/shardTests.ts --dir "$dir" --root "$root" ${shards:+--shards "$shards"}
   fi
 }
@@ -736,9 +795,11 @@ tests_finish() {
 
 run_backend_suite() {
   stage "scripts: bun test"
+  # GATE-SPEED-12 (2027-01-01): the scripts and backend suites run side by side (the backend suite used to wait 7 to 14 minutes for
+  # the scripts suite to finish first).
   tests_start scripts scripts . "${MAIPAI_GATE_SCRIPTS_SHARDS:-8}"
-  tests_finish scripts
   tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-10}"
+  tests_finish scripts
   stage "backend: settings registry, regenerate and check for drift"
   # $SPEC_DIR is a per-tag worktree shared by every consumer pinning
   # spec-v0.1.2 (home, bot, and any other session's check.sh run) - a

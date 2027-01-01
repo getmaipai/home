@@ -31,6 +31,9 @@ export const codingAccountsApi = {
   cancelConnect: (agent: SignInAgent) => request<ConnectView>(`${base}/${agent}/connect/cancel`, { method: "POST" }),
   disconnect: (agent: SignInAgent) => request<unknown>(`${base}/${agent}/connect`, { method: "DELETE" }),
   status: () => request<AccountStatus>(base),
+  /** The key goes one way, to the hub, which stores it encrypted and shows back only a hint. */
+  saveKey: (provider: "anthropic", key: string) => request<AccountStatus>(`${base}/${provider}/key`, { method: "PUT", body: JSON.stringify({ key }) }),
+  removeKey: (provider: "anthropic") => request<AccountStatus>(`${base}/${provider}/key`, { method: "DELETE" }),
   usage: (from: Date, to: Date) => request<UsageSummary>(`${base}/usage?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`),
   limits: () => request<AccountLimits>(`${base}/limits`),
 };

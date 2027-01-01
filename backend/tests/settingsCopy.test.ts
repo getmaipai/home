@@ -132,6 +132,10 @@ describe("settings guard agreement metadata", () => {
         expectedDefaults.teen = coding!.teen as never;
         if ("adult" in coding!) expectedDefaults.adult = coding!.adult as never;
       }
+      // YT-GATE-01: the youtube.* band defaults of spec-v0.1.652, written out so a drift in the registry fails here.
+      if (key.key === "youtube.restriction") Object.assign(expectedDefaults, { child: "approved", teen: "strict", adult: "unfiltered" });
+      if (key.key === "youtube.allow_unrated") Object.assign(expectedDefaults, { child: false, teen: false, adult: true });
+      if (key.key.startsWith("youtube.person_")) Object.assign(expectedDefaults, { child: false, teen: true, adult: true });
       // MUSIC-DJ-01: the DJ is off for a child and a teen until a parent turns it on (spec band_default).
       if (key.key === "music.dj") { expectedDefaults.child = "off" as never; expectedDefaults.teen = "off" as never; }
       if (key.key === "ease.preset") expectedDefaults.child = "simple";
