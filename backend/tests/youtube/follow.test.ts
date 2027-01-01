@@ -38,7 +38,7 @@ async function household() {
 }
 
 /** A Stack that answers from memory: one small file per asked video, plus what it was asked. */
-function fakeStack(options: { wall?: boolean; feed?: boolean; quiet?: boolean; gone?: string } = {}) {
+function fakeStack(options: { wall?: boolean; feed?: boolean; feedCode?: string; quiet?: boolean; gone?: string } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "yt-fixture-"));
   const asked: Array<Record<string, unknown>> = [];
   const released: string[] = [];
@@ -50,9 +50,9 @@ function fakeStack(options: { wall?: boolean; feed?: boolean; quiet?: boolean; g
   };
   __setStackClientForTests({
     privacy: async () => ({ rows: options.wall === false ? [] : [{ id: "youtube-read" }] }),
-    youtubeFeed: async () => {
+    youtubeFeed: async (body: Record<string, unknown>) => {
       feeds++;
-      if (options.feed === false) throw new StackError("unknown", "no such route", { status: 404 });
+      if (options.feed === false) throw new StackError("unknown", "feed refused", { status: 404, body: JSON.stringify({ code: options.feedCode ?? "no_feed" }) });
       return { channel_id: CHANNEL_ID, channel_title: "Fixture channel", items: VIDEOS.map((id, i) => ({ id, title: `Garden tour ${id}`, published: `2026-12-${30 - i}` })) };
     },
     submitJob: async ({ input }: { input: Record<string, unknown> }) => {
@@ -125,7 +125,10 @@ describe("saving and following", () => {
         const source = sources().find((row) => row.ownerPersonId === id)!;
         expect(items().filter((row) => row.sourceId === source.id).map((row) => row.externalId).sort()).toEqual(VIDEOS.slice(0, 2));
       }
-      if (feed) expect(stack.asked.map((input) => input.person_initiated)).toEqual([true, true]);
+      if (feed) {
+        expect(stack.asked.map((input) => input.person_initiated)).toEqual([true, true]);
+        expect(stack.feeds()).toBe(2);
+      }
     });
   }
 
@@ -140,8 +143,45 @@ describe("saving and following", () => {
     runDueYouTubeChecks();
     await drain();
     expect(stack.feeds()).toBe(1);
+    expect(stack.asked.length).toBeGreaterThan(0);
     expect(stack.asked.map((input) => input.person_initiated)).toEqual([false, false]);
     expect(items()).toHaveLength(4);
+  });
+
+  test("a person feed read omits background while a scheduled feed read opts in", async () => {
+    const { owner, child } = await household();
+    const bodies: Array<Record<string, unknown>> = [];
+    const stack = fakeStack();
+    const client = {
+      privacy: async () => ({ rows: [{ id: "youtube-read" }] }),
+      youtubeFeed: async (body: Record<string, unknown>) => { bodies.push(body); return { channel_id: CHANNEL_ID, channel_title: "Fixture channel", items: VIDEOS.slice(0, 1).map((id) => ({ id, title: id, published: null })) }; },
+      submitJob: async ({ input }: { input: Record<string, unknown> }) => { stack.asked.push(input); return { id: "job-person", kind: "media.fetch", state: "done", result: { items: [] } }; },
+      releaseMediaOutput: async () => ({ released: true }),
+    };
+    __setStackClientForTests(client as never);
+    await follow(owner, { person_id: child.id });
+    await drain();
+    expect(bodies).toEqual([{ channel: CHANNEL }]);
+    db.update(mediaSources).set({ lastCheckedAt: null }).run();
+    runDueYouTubeChecks();
+    await drain();
+    expect(bodies.at(-1)).toEqual({ channel: CHANNEL, background: true });
+  });
+
+  test("only no_feed permits playlist fallback; service wall refusals do not", async () => {
+    const { owner } = await household();
+    for (const code of ["not_found", "service_stopped", "service_cap"]) {
+      const stack = fakeStack({ feed: false, feedCode: code });
+      await follow(owner, {});
+      await drain();
+      expect(stack.asked).toHaveLength(0);
+      expect(sources()[0]!.lastStatus).toBe(code === "no_feed" ? "ok" : ["service_stopped", "service_cap"].includes(code) ? "quiet" : "failed");
+      db.delete(mediaSources).run();
+    }
+    const fallback = fakeStack({ feed: false, feedCode: "no_feed" });
+    await follow(owner, {});
+    await drain();
+    expect(fallback.asked).toHaveLength(1);
   });
 
   test("a quiet answer stops the run, is not retried, and rests until the Stack's time", async () => {

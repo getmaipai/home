@@ -27,7 +27,7 @@ type Fail = { ok: false; status: 400 | 403 | 404; error: string };
 const HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const QUIET_CODES = new Set(["media_quiet_mode", "rate_limited", "login_wall"]);
+const QUIET_CODES = new Set(["media_quiet_mode", "rate_limited", "login_wall", "service_stopped", "service_cap"]);
 const DEFAULT_LABEL = { channel: "Followed channel", link: "Saved video" } as const;
 const POLL_MS = 500;
 const JOB_DEADLINE_MS = 3 * 60 * 60_000;
@@ -317,10 +317,17 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
     const until = restingUntil();
     if (until) throw new Quiet(until);
     try {
-      const feed = await client.youtubeFeed({ channel: address.url, background: true });
+      const feed = await client.youtubeFeed({ channel: address.url, ...(personInitiated ? {} : { background: true }) });
       listing = { ids: feed.items.map((item) => ({ id: item.id, published: item.published })), channelId: feed.channel_id, title: feed.channel_title };
     } catch (error) {
-      if (!(error instanceof StackError && error.status === 404)) throw error;
+      let code: string | undefined;
+      if (error instanceof StackError) {
+        try {
+          const body = JSON.parse(error.body ?? "{}") as { code?: unknown; error?: { code?: unknown } };
+          code = typeof body.code === "string" ? body.code : typeof body.error?.code === "string" ? body.error.code : undefined;
+        } catch { /* malformed error body is not a no_feed response */ }
+      }
+      if (code !== "no_feed") throw error;
     }
   }
   // A Stack with no feed read (404): one listing-and-save job. Its per-source archive keeps it from fetching a video twice.

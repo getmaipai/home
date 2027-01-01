@@ -155,7 +155,7 @@ export interface StackClient {
   /** Outbound destinations declared by the Stack. Home checks the service wall before a saved-video job. */
   privacy?(opts?: { signal?: AbortSignal }): Promise<{ rows?: Array<{ id?: string }> }>;
   /** Background channel metadata, through the Stack service wall. */
-  youtubeFeed?(body: { channel: string; background: true }, opts?: { signal?: AbortSignal }): Promise<{ channel_id: string; channel_title: string; items: Array<{ id: string; title: string; published: string | null }> }>;
+  youtubeFeed?(body: { channel: string; background?: boolean }, opts?: { signal?: AbortSignal }): Promise<{ channel_id: string; channel_title: string; items: Array<{ id: string; title: string; published: string | null }> }>;
   /** YT-ASK-01: interactive relay session and its on-demand transcript. */
   youtubeSession?(body: { video: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ session: string; expires_at: string; duration?: number; live: boolean; tracks: unknown[] }>;
   youtubeTranscript?(session: string, body?: { language?: string }, opts?: { signal?: AbortSignal }): Promise<{ language: string; source: string; translated_from?: string; cues: Array<{ start_s: number; end_s: number; text: string }> }>;
