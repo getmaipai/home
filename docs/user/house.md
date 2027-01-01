@@ -37,3 +37,5 @@ The page checks every few seconds. If a device does not answer, you see "The ...
 ## Ask in chat
 
 Say "Turn on the kitchen lights" or "Lock the front door." MaiPai only acts on devices you may control, and it tells you what it did. Turning lights on and off works for anyone who has **Control** on that light. Locking doors needs a teen or older with **Control** on the lock. Adults can also ask for a schedule, such as lights on at a set time. After an action, an **Undo** button appears.
+
+You can type the request or say it. A spoken request works in the Home app on your own phone or computer, where you are signed in, and it uses your own permissions. A shared speaker or TV does not take spoken house requests.
