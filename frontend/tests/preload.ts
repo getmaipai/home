@@ -72,6 +72,10 @@ plugin({
 // I18N-F1: components read strings through the global `i18n._`, so every test starts with en-US loaded and active, the same
 // state the app has once `@/i18n` is imported. (A test that switches language restores en-US afterwards.)
 await import("../src/i18n");
+// Testing Library's `waitFor` sees Bun's fake timers and then calls the global `jest`, which Bun gives a test file but not a library module, so
+// every `waitFor` under `jest.useFakeTimers()` threw "jest is not defined". (The afterEach below also reads it.)
+const { jest: bunJest } = await import("bun:test");
+(globalThis as Record<string, unknown>).jest = bunJest;
 
 // getmaipai/home#218: one bun process runs every test file of a shard, so a
 // component a test left mounted keeps polling and fetching, and those requests
