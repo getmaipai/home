@@ -1,4 +1,4 @@
-import { chatLevelOfPick, getPick } from "@/shell/composer/composerPick";
+import { chatLevelOfPick, getPick, startNewChatPick } from "@/shell/composer/composerPick";
 import { RouteFallback } from "@/shell/RouteFallback";
 import { useAssistantName } from "@/lib/useAssistantName";
 import { i18n } from "@lingui/core";
@@ -1672,6 +1672,7 @@ export function ChatPage({ person }: { person: Roster }) {
   const hasThreads = threadListState.threadIds.length > 0;
   const isLoadingThreads = threadListState.isLoading;
   const [newChatTick, setNewChatTick] = useState(0);
+  useEffect(() => { if (newChatTick > 0) startNewChatPick(); }, [newChatTick]);
   const onNewChatStarted = useCallback(() => { setSheetOpen(false); setNewChatTick((tick) => tick + 1); }, [setSheetOpen]);
   const { projects, settingsDialog } = useChatProjects({ person, temporary: temporaryNext, onNewChatStarted, runtime });
   // One plain list (decisions 19, 23 to 25): row details, the Needs you count and the filter icon's narrowing, for people with coding on.
