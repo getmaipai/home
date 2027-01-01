@@ -4,7 +4,7 @@
 import { turnTraceOn, writeDiagnosticsFile } from "@/lib/robotTurnTrace";
 
 export type HouseCallTrace = { surface: "bot" | "person"; action: string; steps: string[] };
-const CODE = /^[a-z0-9_.:=-]{1,48}$/;
+const CODE = /^[a-z0-9_.:=+-]{1,96}$/;
 const KEEP = 200;
 let lines: string[] = [];
 

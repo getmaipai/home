@@ -13,6 +13,11 @@ describe("SHB-20: the house call trace", () => {
     step(trace, "Upstairs Hallway"); step(trace, "turn off the light in the office"); step(trace, "http://192.0.2.10:8123"); step(trace, "plan_run");
     expect(houseCallLine(trace, new Date("2027-01-01T00:00:00Z"))).toBe("2027-01-01T00:00:00.000Z bot other plan_run");
   });
+  test("SHB-29: the longer detail codes are kept, and still no spaces, capitals or addresses", () => {
+    const trace = newHouseCallTrace("bot", "turn_on");
+    step(trace, "ha_match=no_targets=0_slots=area+name_unmatched=name"); step(trace, "bot_outside_content=yes_points_back=no_targets=1"); step(trace, "Hallway light"); step(trace, "http://192.0.2.10");
+    expect(houseCallLine(trace, new Date("2027-01-01T00:00:00Z"))).toBe("2027-01-01T00:00:00.000Z bot turn_on ha_match=no_targets=0_slots=area+name_unmatched=name bot_outside_content=yes_points_back=no_targets=1");
+  });
   test("it is written only while the turn trace setting is on, and keeps the newest 200 lines", () => {
     __resetHouseCallsForTests();
     const written: string[] = [];

@@ -473,6 +473,7 @@ async function runHouseToolInner({ actor, band: bandIn, args, callId, tainted = 
     const sentence = `${heard.trim().replace(/[.!?]+$/, "")}${!roomSaid && own ? ` in the ${own.name}` : ""}`;
     const parsed: ParseResult = await (deps.parseSentence ?? parseSentenceWithHomeAssistant)(sentence).catch(() => ({ ok: false as const, why: "threw" }));
     step(trace, parsed.ok ? `match_ok_intent=${parsed.intent ? "yes" : "no"}_matched=${parsed.matched.length}` : `match_failed_${parsed.why ?? "unknown"}`);
+    if (parsed.ok && parsed.detail) step(trace, parsed.detail);
     if (parsed.ok && parsed.intent && parsed.matched.length) {
       const wanted = new Set(parsed.matched);
       const hits = visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device }).filter((entity) => wanted.has(entity.id) && houseAccess({ actor: callActor, permissions, entity, level: "control", device }).allowed);
@@ -512,6 +513,8 @@ async function runHouseToolInner({ actor, band: bandIn, args, callId, tainted = 
   }
   let plan = planFor(args);
   step(trace, plan.kind === "refuse" ? `plan_refuse_${plan.reason}` : `plan_${plan.kind}`);
+  // SHB-29: which of the two reasons behind device_not_allowed it was, and whether the words pointed back.
+  if (device) step(trace, `bot_outside_content=${tainted ? "yes" : "no"}_points_back=${heard !== undefined && POINTS_BACK.test(heard) ? "yes" : "no"}_targets=${Array.isArray(args.targets) ? args.targets.length : 0}`);
   // SHB-27: "turn it off" right after "turn on the hallway light". The words name no device, so the lookup finds none or several.
   // The devices this bot (or this person) changed in the last ten minutes are what "it" means.
   if (plan.kind === "refuse" && (plan.reason === "ambiguous" || plan.reason === "missing") && LAST_CHANGED_ACTIONS.has(String(args.action)) && heard !== undefined && POINTS_BACK.test(heard)) {

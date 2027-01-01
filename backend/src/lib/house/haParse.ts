@@ -9,7 +9,8 @@ export type ParseSocket = {
 };
 
 /** `why` is a fixed code for the diagnostics trace (SHB-20); it never holds an address, a name or a word. */
-export type ParseResult = { ok: true; intent: string | null; matched: string[] } | { ok: false; why?: string };
+/** `detail` (SHB-29) is for the diagnostics trace only: fixed codes and counts from Home Assistant's answer, never a name or a word. */
+export type ParseResult = { ok: true; intent: string | null; matched: string[]; detail?: string } | { ok: false; why?: string };
 
 const DEFAULT_TIMEOUT_MS = 3000;
 
@@ -97,7 +98,11 @@ export function parseSentenceWithHomeAssistant(
         const intentName = (first.intent as { name?: unknown } | undefined)?.name;
         const targets = (first.targets ?? {}) as Record<string, { matched?: unknown }>;
         const matched = Object.entries(targets).filter(([, value]) => value?.matched === true).map(([id]) => id);
-        finish({ ok: true, intent: typeof intentName === "string" ? intentName : null, matched });
+        // SHB-29: why Home Assistant matched nothing. `match` false with an unmatched name or area means Home Assistant does not know
+        // that name (for example the device is not exposed to its voice assistant). Slot KEYS only, never their values.
+        const keys = (value: unknown): string => (value && typeof value === "object" ? Object.keys(value as object).filter((key) => /^[a-z_]{1,16}$/.test(key)).sort().slice(0, 6).join("+") : "") || "none";
+        const detail = `ha_match=${first.match === true ? "yes" : first.match === false ? "no" : "unset"}_targets=${Object.keys(targets).length}_slots=${keys(first.slots)}_unmatched=${keys(first.unmatched_slots)}`;
+        finish({ ok: true, intent: typeof intentName === "string" ? intentName : null, matched, detail });
       }
     });
   });
