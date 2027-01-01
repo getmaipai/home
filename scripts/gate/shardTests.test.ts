@@ -729,3 +729,17 @@ describe("slow lane", () => {
     for (const name of ["watcher.sh", "nightly-stable.sh"]) expect(fs.readFileSync(path.join(import.meta.dir, "..", name), "utf8")).toContain("MAIPAI_GATE_INCLUDE_SLOW=1");
   });
 });
+
+// GATE-SPEED-04 (2027-01-01): full checks no longer queue behind one machine-wide lock; the shared worker pool is the guard.
+describe("check.sh runs side by side", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("the one-at-a-time lock is taken only when MAIPAI_GATE_SERIAL=1", () => {
+    const serial = text.indexOf('if [ "${MAIPAI_GATE_SERIAL:-0}" != 1 ]; then');
+    const acquire = text.indexOf('bash "$GATE_LOCK" acquire');
+    expect(serial).toBeGreaterThan(0);
+    expect(acquire).toBeGreaterThan(serial);
+  });
+  test("every worker still reserves a slot from the shared pool", () => {
+    expect(text).toContain("MAIPAI_GATE_WORKER_SLOTS_DIR=");
+  });
+});
