@@ -773,7 +773,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/assistantName.ts` | ASSISTANT_NAME_MAX, assistantNameFor |
 | `backend/src/lib/assistantStreamWire.ts` | createAssistantStreamSink |
 | `backend/src/lib/attachments.ts` | checkAttachmentCapacity, attachmentFilePath, storedFileIntact, toRecord, createAttachment, storeFile |
-| `backend/src/lib/attentiveListening.ts` | NEAR_M, FAR_M, decideAttention, attentionFaceSeenAt, recentRobotTurnAt, noteRobotTurn |
+| `backend/src/lib/attentiveListening.ts` | NEAR_M, NEAR_LEAVE_M, FAR_M, FAR_LEAVE_M, decideAttention, attentionFaceSeenAt |
 | `backend/src/lib/attentiveRanking.ts` | rankHeard |
 | `backend/src/lib/audience.ts` | audienceBand, isAdultBand, stricterBand, isChildBand, isTeenBand, isMinorBand |
 | `backend/src/lib/backgroundPriority.ts` | atBackgroundPriority |
