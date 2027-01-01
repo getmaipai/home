@@ -5,6 +5,7 @@
 // production seam on top of `stackFetch` (Home's token on writes). Session ids are Home's to mint, never the model's.
 import { randomBytes } from "node:crypto";
 import { BROWSER_RELAY_TIMEOUT_MS } from "../timeouts";
+import { isLiveVideoHost } from "../liveVideoHosts";
 
 /** The injected transport seam: one request to the Stack, answer read as JSON. Tests pass a fake that records every request. */
 export type BrowserHttp = (req: { method: "GET" | "POST" | "DELETE"; path: string; body?: unknown }) => Promise<{ status: number; body: unknown }>;
@@ -77,26 +78,7 @@ export interface BrowserAgent {
   usage(): BrowserAgentUsage;
 }
 
-/** Hosts whose pages are live video streams rather than documents worth reading. Subdomains count too. */
-const LIVE_VIDEO_HOSTS = new Set([
-  "youtube.com", "youtu.be", "youtube-nocookie.com", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com",
-  "twitch.tv", "ttvnw.net", "jtvnw.net", "vimeo.com", "vimeocdn.com", "dailymotion.com", "dai.ly", "kick.com",
-  "rumble.com", "bilibili.com", "tiktok.com",
-]);
-/** Instance networks: any host whose first labels start with these words (invidious.snopyta.org, pipedapi.kavin.rocks). */
-const LIVE_VIDEO_LABEL = /^(invidious|piped)[a-z0-9-]*$/;
-
-/** True when the url or host serves live video, so the browser should not open it. Unparsable input returns true (refuse). */
-export function isLiveVideoHost(urlOrHost: string): boolean {
-  const trimmed = String(urlOrHost ?? "").trim().toLowerCase();
-  if (!trimmed) return true;
-  let host = trimmed.includes("://") ? trimmed.split("://")[1]!.split("/")[0] : trimmed.split("/")[0];
-  host = (host?.split("?")[0] ?? "").split(":")[0]!.replace(/\.$/, "");
-  if (!host || ! /^[a-z0-9.-]+$/.test(host)) return true;
-  const labels = host.split(".");
-  if (labels.some((label) => LIVE_VIDEO_LABEL.test(label))) return true;
-  return LIVE_VIDEO_HOSTS.has(host) || [...LIVE_VIDEO_HOSTS].some((h) => host.endsWith(`.${h}`));
-}
+export { isLiveVideoHost };
 
 const SESSION_ID_PATTERN = /^[a-z0-9][a-z0-9-]{5,39}$/;
 const DEFAULT_LIMITS: BrowserAgentLimits = { pages: 10, actions: 20, minutes: 5 };

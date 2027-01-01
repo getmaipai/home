@@ -15,6 +15,8 @@ import { checkStorageCap } from "@/lib/storage/usage";
 import type { PersonRow } from "@/types";
 import type { Result } from "@/lib/result";
 import { makeDir } from "@/lib/classFolders";
+import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
 
 export type FetchedFile = ReturnType<typeof toRecord>;
 export type FetchedFileResult = Result<FetchedFile, 400 | 403 | 500>;
@@ -70,9 +72,9 @@ export function createFetchedFile(owner: PersonRow, input: FetchedFileInput): Fe
 }
 
 /** Stream into a private temporary file in the destination directory, hash once, then atomically rename. */
-export async function createFetchedFileFromResponse(owner: PersonRow, input: Metadata, response: Response, limit: number): Promise<FetchedFileResult> {
+export async function createFetchedFileFromResponse(owner: PersonRow, input: Metadata, response: Response, limit: number, noun = "episode"): Promise<FetchedFileResult> {
   const reader = response.body?.getReader();
-  if (!reader) return { ok: false, status: 400, error: "The episode has no audio data. Try playing it from the show's website." };
+  if (!reader) return { ok: false, status: 400, error: `The ${noun} has no file data. Try opening its source again.` };
   const id = newFileId();
   const directory = resolve(attachmentsDir, owner.id, "attachments");
   const temporary = resolve(directory, `.${id}.download`);
@@ -84,7 +86,7 @@ export async function createFetchedFileFromResponse(owner: PersonRow, input: Met
     if (Number.isFinite(declared) && declared > 0) {
       const cap = checkStorageCap(owner.role, owner.id, declared);
       if (!cap.ok) return { ok: false, status: 403, error: cap.error! };
-      if (declared > limit) return { ok: false, status: 400, error: "The episode is larger than 400 MB. Play it from the show's website instead." };
+      if (declared > limit) return { ok: false, status: 400, error: `The ${noun} is larger than the allowed size. Try a shorter one.` };
     }
     makeDir(directory, { recursive: true, mode: 0o700 });
     fd = openSync(temporary, "wx", 0o600);
@@ -96,7 +98,7 @@ export async function createFetchedFileFromResponse(owner: PersonRow, input: Met
       size += value.byteLength;
       const cap = checkStorageCap(owner.role, owner.id, size);
       if (!cap.ok) return { ok: false, status: 403, error: cap.error! };
-      if (size > limit) return { ok: false, status: 400, error: "The episode is larger than 400 MB. Play it from the show's website instead." };
+      if (size > limit) return { ok: false, status: 400, error: `The ${noun} is larger than the allowed size. Try a shorter one.` };
       hash.update(value);
       let offset = 0;
       while (offset < value.byteLength) offset += writeSync(fd, value, offset, value.byteLength - offset);
@@ -104,7 +106,7 @@ export async function createFetchedFileFromResponse(owner: PersonRow, input: Met
     finished = true;
     closeSync(fd);
     fd = undefined;
-    if (size === 0) return { ok: false, status: 400, error: "The episode has no audio data. Try playing it from the show's website." };
+    if (size === 0) return { ok: false, status: 400, error: `The ${noun} has no file data. Try opening its source again.` };
     const sha256 = hash.digest("hex");
     const existing = existingCopy(owner, input, sha256);
     if (existing) return { ok: true, value: existing };
@@ -117,6 +119,16 @@ export async function createFetchedFileFromResponse(owner: PersonRow, input: Met
     reader.releaseLock();
     if (fd !== undefined) closeSync(fd);
     try { unlinkSync(temporary); } catch { /* renamed or never created */ }
+  }
+}
+
+/** Store a Stack-owned output path by streaming it through the same bounded, hashing path as a response. */
+export async function createFetchedFileFromPath(owner: PersonRow, input: Metadata, path: string, limit = 2 * 1024 * 1024 * 1024): Promise<FetchedFileResult> {
+  try {
+    const stream = Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>;
+    return await createFetchedFileFromResponse(owner, input, new Response(stream), limit, "video");
+  } catch {
+    return { ok: false, status: 400, error: "Home could not read the saved video file. Try saving it again." };
   }
 }
 

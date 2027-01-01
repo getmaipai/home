@@ -145,7 +145,7 @@ const GUARD = Symbol.for("maipai.webVideoGuard");
 export const isWebVideoGuard = (handler: unknown): boolean => typeof handler === "function" && GUARD in handler;
 
 /** A screen the whole room sees: its viewer is whoever is in front of it, not the person its session names. */
-function onSharedScreen(deviceId: string | undefined): boolean {
+export function onSharedScreen(deviceId: string | undefined): boolean {
   const kind = deviceId ? getDeviceById(deviceId)?.kind : undefined;
   return kind === "tv" || kind === "pod";
 }

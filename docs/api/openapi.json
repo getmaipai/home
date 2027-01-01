@@ -163570,6 +163570,621 @@
         }
       }
     },
+    "/api/media/fetch": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Save a video or follow a channel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "link",
+                      "channel"
+                    ],
+                    "default": "link"
+                  },
+                  "person_id": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "auto": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "nullable": true
+                    }
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The save or channel check has started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^msrc-[a-z0-9]{6,}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "root",
+                            "feed",
+                            "channel",
+                            "link",
+                            "station",
+                            "production"
+                          ]
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "household",
+                            "person"
+                          ]
+                        },
+                        "owner_person_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^person-[a-z0-9]{6,}$",
+                              "description": "Set when scope is person; the adult who created a household source otherwise (for saved copies' ownership)."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "Set when scope is person; the adult who created a household source otherwise (for saved copies' ownership)."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null,
+                          "description": "Set when scope is person; the adult who created a household source otherwise (for saved copies' ownership)."
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "root": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "mount_id": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "description": "A nas_mounts row when the folder is on a mounted share; null for a folder on the hub's own disk."
+                                    },
+                                    {
+                                      "nullable": true,
+                                      "description": "A nas_mounts row when the folder is on a mounted share; null for a folder on the hub's own disk."
+                                    },
+                                    {
+                                      "nullable": true
+                                    }
+                                  ],
+                                  "description": "A nas_mounts row when the folder is on a mounted share; null for a folder on the hub's own disk."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "kinds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "video",
+                                      "episode",
+                                      "film",
+                                      "track",
+                                      "book",
+                                      "audiobook"
+                                    ]
+                                  },
+                                  "minItems": 1
+                                }
+                              },
+                              "required": [
+                                "mount_id",
+                                "path",
+                                "kinds"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null
+                        },
+                        "feed_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "For kind feed: the feed record (purpose podcast)."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "For kind feed: the feed record (purpose podcast)."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null,
+                          "description": "For kind feed: the feed record (purpose podcast)."
+                        },
+                        "url": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "For a channel, a link or a station (the stream address). Never logged; excluded from an export when it carries a token."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "For a channel, a link or a station (the stream address). Never logged; excluded from an export when it carries a token."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null,
+                          "description": "For a channel, a link or a station (the stream address). Never logged; excluded from an export when it carries a token."
+                        },
+                        "station": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "live": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    true
+                                  ]
+                                },
+                                "favicon_url": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    {
+                                      "nullable": true
+                                    }
+                                  ]
+                                },
+                                "tags": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "country_code": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Z]{2}$"
+                                    },
+                                    {
+                                      "nullable": true
+                                    }
+                                  ]
+                                },
+                                "codec": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    {
+                                      "nullable": true
+                                    }
+                                  ]
+                                },
+                                "bitrate_kbps": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "nullable": true
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "live",
+                                "favicon_url",
+                                "tags",
+                                "country_code",
+                                "codec",
+                                "bitrate_kbps"
+                              ],
+                              "additionalProperties": false,
+                              "description": "For kind station: what the directory told us about the stream. live is always true; a station has no duration and no seek."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "For kind station: what the directory told us about the stream. live is always true; a station has no duration and no seek."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null,
+                          "description": "For kind station: what the directory told us about the stream. live is always true; a station has no duration and no seek."
+                        },
+                        "extractor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null
+                        },
+                        "auto": {
+                          "type": "object",
+                          "properties": {
+                            "save": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "audio",
+                                "video"
+                              ]
+                            },
+                            "keep_latest": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                {
+                                  "nullable": true
+                                }
+                              ],
+                              "default": null
+                            },
+                            "remove_watched": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "max_per_check": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10,
+                              "default": 2
+                            },
+                            "max_duration_s": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                {
+                                  "nullable": true
+                                }
+                              ],
+                              "default": null
+                            },
+                            "min_duration_s": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "nullable": true
+                                }
+                              ],
+                              "default": null
+                            },
+                            "skip_shorts": {
+                              "type": "boolean",
+                              "default": true
+                            },
+                            "cutoff_date": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                {
+                                  "nullable": true
+                                }
+                              ],
+                              "default": null
+                            },
+                            "quality_max_height": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 144
+                                },
+                                {
+                                  "nullable": true
+                                }
+                              ],
+                              "default": null
+                            }
+                          },
+                          "default": {
+                            "save": "none",
+                            "keep_latest": null,
+                            "remove_watched": false,
+                            "max_per_check": 2,
+                            "max_duration_s": null,
+                            "min_duration_s": null,
+                            "skip_shorts": true,
+                            "cutoff_date": null,
+                            "quality_max_height": null
+                          },
+                          "required": [
+                            "save"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "speed": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0.5,
+                              "maximum": 3,
+                              "description": "Per-source playback speed (podcasts). Null uses the person's audio.speed key."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "Per-source playback speed (podcasts). Null uses the person's audio.speed key."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null,
+                          "description": "Per-source playback speed (podcasts). Null uses the person's audio.speed key."
+                        },
+                        "skip_intro_s": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "default": 0
+                        },
+                        "skip_outro_s": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "default": 0
+                        },
+                        "poll_minutes": {
+                          "type": "integer",
+                          "minimum": 15,
+                          "default": 60
+                        },
+                        "paused": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "last_checked_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null
+                        },
+                        "last_status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ok"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "failed"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "quiet"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "root_missing"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "nullable": true,
+                              "enum": [
+                                null
+                              ]
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null
+                        },
+                        "failures": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "default": 0
+                        },
+                        "backoff_until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null
+                        },
+                        "visible_to": {},
+                        "archive": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "default": [],
+                          "description": "\"Deleted stays gone\": the external ids (or root paths) of items a person deleted, so a re-poll or a re-scan never brings them back."
+                        },
+                        "deleted_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "TRASH-01. Set when a person moves the record to the household trash; null while live. A trashed record is hidden everywhere and restorable until trash_until."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "TRASH-01. Set when a person moves the record to the household trash; null while live. A trashed record is hidden everywhere and restorable until trash_until."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null,
+                          "description": "TRASH-01. Set when a person moves the record to the household trash; null while live. A trashed record is hidden everywhere and restorable until trash_until."
+                        },
+                        "trash_until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "TRASH-01. When the trash purges the record for good; set together with deleted_at."
+                            },
+                            {
+                              "nullable": true,
+                              "description": "TRASH-01. When the trash purges the record for good; set together with deleted_at."
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null,
+                          "description": "TRASH-01. When the trash purges the record for good; set together with deleted_at."
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "hlc": {
+                          "type": "string",
+                          "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
+                          "description": "Hybrid logical clock: wall_ms:counter:node (7.3)."
+                        },
+                        "provenance": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "production_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^mprd-[a-z0-9]{6,}$"
+                            },
+                            {
+                              "nullable": true
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "scope",
+                        "label",
+                        "created_at",
+                        "hlc",
+                        "provenance"
+                      ],
+                      "additionalProperties": false,
+                      "description": "MEDIA-SPEC-01 (media design section 7). Where media items come from: a library root folder on the hub or a mounted share, a podcast feed, a web channel followed at a person's pace, or a pasted link. Roots of different kinds may not overlap (enforced at save). A child never adds a source. RADIO-01: a station is a live internet radio stream; its stream address is url, its name is label, and the station object holds the rest."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An adult adds saved videos, from their own screen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/media/sources": {
       "get": {
         "tags": [
