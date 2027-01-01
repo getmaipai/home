@@ -93,7 +93,8 @@ export interface Playback { first_play_ms: number | null; audio_ms: number; gaps
  * the first waiting block landed. A silence over GAP_MIN_MS between blocks is a gap. */
 export function playback(frames: readonly Frame[], holdMs: number): Playback {
   let audio = 0, gaps = 0, longest = 0, waiting = 0;
-  let firstWaitAt: number | null = null, playsUntil: number | null = null, firstPlay: number | null = null;
+  let firstWaitAt: number | null = null, firstPlay: number | null = null;
+  let playsUntil = null as number | null; // set inside start(), which the compiler does not follow
   const start = (at: number) => {
     if (playsUntil === null) firstPlay = at;
     else { const gap = at - playsUntil; if (gap > GAP_MIN_MS) gaps++; longest = Math.max(longest, Math.round(Math.max(0, gap))); }
