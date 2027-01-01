@@ -2225,7 +2225,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/store.ts` | installJournalRoot, recoverInterruptedPackageInstalls, fetchVerifiedIndex, install, rollback, uninstall |
 | `backend/src/lib/storeIndex.ts` | verifyEnvelopeSignature, fetchRawIndex, verifyIndex, verifyTargetHash |
 | `backend/src/lib/structuredPartIds.ts` | SPEC_SHEET_READY, SPEC_SHEET_BOUND |
-| `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeardDetail, languageHeard, transcribeUtterance, transcribeAudioClip |
+| `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeardDetail, languageHeard, UNSURE_BELOW, unsureHeardLine, transcribeUtterance |
 | `backend/src/lib/sttAssets.ts` | SILERO_VAD_ASSET, sileroVadPath, ensureSileroVadAsset |
 | `backend/src/lib/sttSession.ts` | EDGE_SILENCE_S, FIRST_PARTIAL_S, EARLY_PARTIALS, getEndpointer, endpointerNow, stackEndpointer |
 | `backend/src/lib/styleLock.ts` | pictureStyleAccess, styleOfComponent, styleAccessResolver, componentStyleAccess |
