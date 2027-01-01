@@ -84,7 +84,7 @@ function makeFakes(options: FakeOptions = {}) {
     reply,
     synthesize,
     now: () => clock,
-    sleepNames: () => ["Reachy"], // duplexDeps always says what the robot is called; no name is assumed (plan C5).
+    sleepNames: () => ["Reachy"], // duplexDeps always says what the robot is called; no name is assumed.
   } as import("@/lib/duplexSession").DuplexDeps;
 
   return {

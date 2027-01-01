@@ -21,7 +21,7 @@ describe("robot capability scope", () => {
   test("every StackChan route in the spec vocabulary (28 at first, more as the spec grows) is reachable with its migrated capabilities", () => {
     const capabilities = ["mic", "speaker", "screen", "camera"];
     expect(network.routes.length).toBeGreaterThanOrEqual(28);
-    // Pairing and enrollment routes are admitted by their own rules, never by a robot session (plan C6).
+    // Pairing and enrollment routes are admitted by their own rules, never by a robot session.
     for (const route of network.routes.filter((r) => r.pairingGroup !== "pairing" && r.pairingGroup !== "enrollment")) {
       const path = route.path.replace(/\/\?$/, "").replace(/\/$/, "").replace(/\(\?:\/app\.bin\)\?/, "").replace(/\[A-Za-z0-9_-\]\{1,64\}/, "survey-1").replace("(frame|finish)", "frame");
       expect(robotSessionMayReach(route.method, path, capabilities), `${route.method} ${route.path}`).toBe(true);
