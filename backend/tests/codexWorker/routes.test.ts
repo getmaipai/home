@@ -1,6 +1,6 @@
 // The Codex routes: what Codex offers comes from the adapter (replayed real recording `probe`), only an adult with their own Codex account gets it,
 // and a model or effort Codex does not offer is refused with what to do. A stored choice is what the next turn sends.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +11,7 @@ import { people, sessions } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newPersonId } from "@/lib/id";
 import { __resetCodexForTests, __resetCodexOffersForTests, codexChoiceOf } from "@/lib/codingAcpCodex";
-import { setOutsideCredentialCheck } from "@/lib/codingOutside";
+import { setOutsideCredentialCheck, setOutsidePolicyCheck } from "@/lib/codingOutside";
 import { createCodingSession } from "@/lib/codingSessions";
 import { __setCodexOfferSourceForTests, codingCodexRoutes } from "@/routes/codingCodex";
 import type { PersonRow } from "@/types";
@@ -33,6 +33,19 @@ describe("Codex routes", () => {
     setOutsideCredentialCheck(() => true);
     __setCodexOfferSourceForTests({ launch: () => replayLaunch("probe"), cwd: mkdtempSync(join(tmpdir(), "codex-offer-")) });
   });
+  afterEach(() => { setOutsidePolicyCheck(null); });
+  test("a person the admin has not turned Codex on for is refused on every Codex route, and no program starts", async () => {
+    const who = owner(); const as = signedIn(who);
+    const session = createCodingSession(who, input({ worker: "codex" }) as never);
+    let starts = 0;
+    __setCodexOfferSourceForTests({ launch: () => { starts += 1; return replayLaunch("probe"); }, cwd: mkdtempSync(join(tmpdir(), "codex-offer-")) });
+    setOutsidePolicyCheck(() => "Codex is not turned on for you.");
+    for (const res of [await as("/options"), await as(`/sessions/${session.id}/choice`), await as(`/sessions/${session.id}/choice`, { method: "PUT", body: JSON.stringify({ effort: "low" }) })]) {
+      expect(res.status).toBe(403); expect(((await res.json()) as any).error).toBe("Codex is not turned on for you.");
+    }
+    expect(starts).toBe(0);
+    expect(codexChoiceOf(who.id, session.id).effort ?? null).toBeNull();
+  }, 30_000);
   test("options are the adapter's own models, effort levels and limits", async () => {
     const res = await signedIn(owner())("/options"); expect(res.status).toBe(200);
     const body = (await res.json()) as any;
