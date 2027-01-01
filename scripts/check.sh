@@ -465,7 +465,7 @@ if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.9"
   CODE_AGENT_TAG="code-agent-v0.2.7"
   UI_TAG="ui-v0.5.1075"
-  SPEC_TAG="spec-v0.1.651"
+  SPEC_TAG="spec-v0.1.652"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
   if [ ! -d "$SHARED_REPO" ]; then
     echo "getmaipai/commons is missing at $SHARED_REPO (set MAIPAI_COMMONS_DIR); backend and frontend import @maipai/core, @maipai/ui and @maipai/spec from its workspaces."
@@ -539,6 +539,8 @@ run_parallel_stages() {
 
 preflight_stage() { stage "$1"; }
 run_preflight() {
+  preflight_stage "pre: no live video service calls"
+  bun run scripts/lint-no-live-hosts.ts || return 1
   if [ "$SCOPE" != "docs" ]; then
     preflight_stage "pre: dependencies match the lockfiles"
     ( . scripts/lib/deps.sh && deps_preflight "$PWD" ) || return 1

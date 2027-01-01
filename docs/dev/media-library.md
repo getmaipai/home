@@ -3,6 +3,19 @@
 Design: [media-apps-blend-2026-10-17.md](../design/media-apps-blend-2026-10-17.md) sections 7, 8, 10, 11 and 12. The
 app packages (Videos, Shows, Music, Podcasts, Books) build on the routes below. Storage includes the shared Trash page.
 
+## Saved video links and followed channels
+
+`lib/media/youtubeSaved.ts` owns link checks, the follow lifecycle and the checks. Each follower has their own `media_sources` row
+(scope `person`), owns the stored file and pays its storage cap; the adult who added it is in `provenance`. Two doors take the same
+body: `POST /api/media/fetch`, and the Video app's own `POST`, `PATCH` and `DELETE /api/plugins/video/follows` (a package page may
+only call its own app). The Video page reads `data/channels` with the scopes `youtube-targets` and `youtube-follows`.
+
+No request is sent unless the Stack's privacy list has `youtube-read` (the service wall, RULES.md V2). Jobs run one at a time.
+A video Home already holds is shared, not asked for again. A channel check reads `POST /stack/v1/youtube/feed`; a Stack without
+that route (404) gets one playlist `media.fetch` with a per-follow archive instead. A quiet answer rests every request until the
+Stack's time; checks and held pasted links resume after it. A video the site no longer has is archived and skipped. Removing a
+follow sends its items to Trash. A child's or teen's source keeps a neutral label, since source lists show it without item checks. Serving stays with `readableItem`, so a child needs a rating stamp.
+
 ## Tables (one migration, 0107, schema version 64)
 
 | Table | Spec record | Identity and indexes |

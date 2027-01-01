@@ -150,6 +150,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/voiceover.json` | video | Voiceover |
 | `backend/packages/video/pages/watch-later.json` | video | Watch later |
 | `backend/packages/video/pages/watch.json` | video | Watch |
+| `backend/packages/video/pages/youtube.json` | video | From YouTube |
 | `backend/packages/weather/pages/index.json` | weather | Weather |
 
 ## Frontend screens and components (frontend/src)
@@ -1425,6 +1426,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/listResolver.ts` | similarity, fuzzy, visibleListById, resolveList, resolveItems, isListPronoun |
 | `backend/src/lib/lists.ts` | canSeeList, listLists, getList, shareList, createList, findOrCreateStandingList |
 | `backend/src/lib/liveDataGuard.ts` | liveDataRefusal |
+| `backend/src/lib/liveVideoHosts.ts` | isLiveVideoHost |
 | `backend/src/lib/liveView.ts` | LIVE_VIEW_MAX_MS, LIVE_VIEW_ATTACH_GRACE_MS, LIVE_VIEW_MAX_FRAME_BYTES, liveViewAdmits, getLiveView, startLiveView |
 | `backend/src/lib/llm.ts` | PERSON_TURN_BUDGET, EPHEMERAL_TURN_BUDGET, personWithinTurnBudget, personWithinEphemeralBudget, toToolDefinition, toolDefinitionsFor |
 | `backend/src/lib/llmSampling.ts` | chatSamplingOf |
@@ -1492,7 +1494,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
 | `backend/src/lib/media/editToolTiles.ts` | EDIT_TOOL_ROWS |
 | `backend/src/lib/media/familyPicks.ts` | listPicks, addPick, togglePickVote |
-| `backend/src/lib/media/fetchedFiles.ts` | createFetchedFile, createFetchedFileFromResponse, removeFetchedFile |
+| `backend/src/lib/media/fetchedFiles.ts` | createFetchedFile, createFetchedFileFromResponse, createFetchedFileFromPath, removeFetchedFile |
 | `backend/src/lib/media/heal.ts` | healMadeSources |
 | `backend/src/lib/media/ingest.ts` | fingerprintOf, isSpokenGenre, bookPathHints, draftsForDirectory, folderFingerprint |
 | `backend/src/lib/media/items.ts` | KINDS, visibleSourceIds, listItems, linkedItems, itemDetail, listGroups |
@@ -1556,8 +1558,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, filterWebVideos, webVideoSearchMode, isWebVideoGuard, onSharedScreen, webVideoGuard |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
+| `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch |
+| `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |
 | `backend/src/lib/mediaOps/chatSchema.ts` | editPictureSpec, generateImageSchema |
 | `backend/src/lib/mediaOps/clearerLevels.ts` | CLEARER_LEVELS, CLEARER_VIDEO_LEVELS |
@@ -2169,7 +2174,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/spokenArg.ts` | wantsSpoken |
 | `backend/src/lib/spokenText.ts` | sayCode, toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
-| `backend/src/lib/stack/browserAgent.ts` | BrowserAgentError, isLiveVideoHost, createBrowserAgent, stackBrowserHttp |
+| `backend/src/lib/stack/browserAgent.ts` | BrowserAgentError, createBrowserAgent, stackBrowserHttp |
 | `backend/src/lib/stack/browserEvents.ts` | BrowserNeedsPersonSchema, browserEventFrom, rememberBrowserSessionPerson, browserSessionPerson, forgetBrowserSessionPerson, __resetBrowserOwnersForTests |
 | `backend/src/lib/stack/browserNeedsYou.ts` | BROWSER_SCREEN_ID, applyBrowserNeedsPerson, startBrowserNeedsYouSync |
 | `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, PAGE_IS_DATA, safeBrowserAction, browserToolSpec |

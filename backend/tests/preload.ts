@@ -178,6 +178,9 @@ process.env.MAIPAI_MUSICBRAINZ_BASE_URL = "http://127.0.0.1:1";
 process.env.MAIPAI_MUSICBRAINZ_NO_AUTOSTART = "1";
 process.env.MAIPAI_FINGERPRINT_NO_AUTOSTART = "1";
 
+// YT-GUARD-01: over the guard above, so no test reaches a video service by fetch, socket or child program.
+(await import("./liveGuard")).installLiveGuard();
+
 // Defer imports that reach the database until after MAIPAI_DATA_DIR is set.
 const [{ __setDefaultStackClientForTests }, { startDefaultScriptedStack, setDefaultScriptedStackFixture }] = await Promise.all([
   import("@/lib/stackEngine"), import("./stackFixture"),

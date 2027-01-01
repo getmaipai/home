@@ -407,6 +407,10 @@ export function platformConnections(): PrivacyConnection[] {
     }),
   ];
   const homeAssistantUrl = getHouseholdSettingValue("home.base_url");
+  if (isStackConfigured() && !isRemoteStackSelected()) {
+    rows.push({ id: "youtube:saved-copy", source: "MaiPai Home", sourceKind: "platform", destination: "YouTube through your local AI engine", when: "when an adult pastes a video link to save it", what: "The video link, a quality ceiling and whether a person asked just now. Nothing anyone in the house said, no names, settings or cookies.", who: "YouTube, through the AI engine on this device", optIn: true, retention: "Home keeps the video file for the follower and the source status until they remove it; the AI engine releases its temporary job folder after Home copies the file.", direction: "outbound" } as PrivacyConnection);
+    rows.push({ id: "youtube:follow-check", source: "MaiPai Home", sourceKind: "platform", destination: "YouTube through your local AI engine", when: "at the interval set on a followed channel, no sooner than once an hour", what: "The channel link, then the link of each new video to save. Nothing anyone in the house said, no names, settings or cookies.", who: "YouTube, through the AI engine on this device", optIn: true, retention: "Home keeps saved copies and source status for each follower; the AI engine releases temporary output folders after each check.", direction: "outbound" } as PrivacyConnection);
+  }
   const homeAssistantToken = getHouseholdSettingValue("home.access_token");
   if (typeof homeAssistantUrl === "string" && homeAssistantUrl && typeof homeAssistantToken === "string" && homeAssistantToken) {
     rows.push({
