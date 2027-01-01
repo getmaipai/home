@@ -564,7 +564,11 @@ case "${1:-}" in
       on) rm -f "$nightly_dir/OFF"; echo "nightly: on (it runs only when its LaunchAgent is loaded, or by hand)" ;;
       install-service)
         nplist="$agents_dir/com.maipai.nightly.plist"; mkdir -p "$agents_dir"
-        python3 - "$nplist" "$main" "$(launch_path):/usr/bin:/bin:/usr/sbin:/sbin" "$HOME" "$nightly_dir/nightly.log" <<'PY'
+        # NIGHTLY-02: the schedule runs a checkout of its own, so a main checkout on an old commit never decides what the night runs.
+        nown="${MAIPAI_NIGHTLY_WORKTREE:-$(cd "$main/.." && pwd -P)/home-nightly}"
+        if [[ ! -e "$nown/.git" ]]; then git -C "$main" worktree add -q --detach "$nown" origin/main || { error "could not create the nightly checkout at $nown; nothing was installed."; exit 1; }
+        else git -C "$nown" checkout -q --detach origin/main || { error "could not move $nown to origin/main; nothing was installed."; exit 1; }; fi
+        python3 - "$nplist" "$nown" "$(launch_path):/usr/bin:/bin:/usr/sbin:/sbin" "$HOME" "$nightly_dir/nightly.log" <<'PY'
 import plistlib, sys
 path, cwd, env_path, home, log = sys.argv[1:]
 plistlib.dump({"Label": "com.maipai.nightly", "ProgramArguments": ["/bin/bash", cwd + "/scripts/nightly.sh", "run"], "WorkingDirectory": cwd,
@@ -572,7 +576,7 @@ plistlib.dump({"Label": "com.maipai.nightly", "ProgramArguments": ["/bin/bash", 
   "StandardOutPath": log, "StandardErrorPath": log}, open(path, "wb"), sort_keys=True)
 PY
         echo "$nplist (not loaded)"
-        if [[ "${3:-}" == --load ]]; then "$launchctl_cmd" bootstrap "gui/$(id -u)" "$nplist" && echo "loaded"; fi ;;
+        if [[ "${3:-}" == --load ]]; then "$launchctl_cmd" bootout "gui/$(id -u)/com.maipai.nightly" >/dev/null 2>&1 || true; "$launchctl_cmd" bootstrap "gui/$(id -u)" "$nplist" && echo "loaded"; fi ;;
       *) error "usage: bash scripts/pipeline.sh nightly status | run | off | on | install-service [--load]"; exit 2 ;;
     esac
     ;;
