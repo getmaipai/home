@@ -1562,7 +1562,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch |
+| `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
 | `backend/src/lib/media/youtubeExtras.ts` | parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles, cleanDescription |
+| `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |
 | `backend/src/lib/mediaOps/chatSchema.ts` | editPictureSpec, generateImageSchema |

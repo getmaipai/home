@@ -8,11 +8,15 @@ import { readableItem } from "@/lib/media/access";
 import { itemFromRow } from "@/lib/media/model";
 import { getStamp } from "@/lib/filter/stamps";
 import { getProgress } from "@/lib/media/progress";
+import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { videoChapters, askAboutVideo, rewrittenVideoTitles } from "@/lib/media/youtubeExtras";
-import { requireAuth } from "@/middleware/auth";
+import { requireAuth, requireRole } from "@/middleware/auth";
 import { webVideoGuard, type WebVideo, type WebVideoEnv } from "@/lib/media/webWatch";
 
 export const youtubeExtrasRoutes = apiRouter();
+
+const exportRoute = createRoute({ method: "post", path: "/export", tags: ["YouTube"], summary: "Export followed YouTube videos", middleware: [requireRole("owner", "admin")], responses: { 200: { content: { "application/json": { schema: z.object({ exported: z.number(), files: z.number() }) } }, description: "Exported saved videos." }, ...errorResponses({ 401: "Not signed in", 403: "Admin only" }) } });
+youtubeExtrasRoutes.openapi(exportRoute, async (c) => c.json(await runYouTubeExport(c.get("person")), 200));
 
 function readableSavedItem(videoId: string, person: WebVideoEnv["Variables"]["person"]) {
   const rows = db.select().from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).all();

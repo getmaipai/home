@@ -173939,6 +173939,58 @@
         }
       }
     },
+    "/api/youtube/export": {
+      "post": {
+        "tags": [
+          "YouTube"
+        ],
+        "summary": "Export followed YouTube videos",
+        "responses": {
+          "200": {
+            "description": "Exported saved videos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exported": {
+                      "type": "number"
+                    },
+                    "files": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "exported",
+                    "files"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/youtube/{videoId}/chapters": {
       "get": {
         "tags": [

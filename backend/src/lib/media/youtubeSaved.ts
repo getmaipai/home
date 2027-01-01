@@ -418,8 +418,9 @@ async function runOne(sourceId: string, personInitiated: boolean, listings: Map<
 
 // One job at a time, for pasted links, new follows and scheduled checks alike.
 let queue: Promise<unknown> = Promise.resolve();
-function enqueue(work: () => Promise<unknown>): void {
+function enqueue(work: () => Promise<unknown>): Promise<unknown> {
   queue = trackBackgroundWork(queue.then(work).catch(() => undefined));
+  return queue;
 }
 
 /** A person just added this follow. */
@@ -430,10 +431,10 @@ export function startSave(sourceId: string): void {
 let checkQueued = false;
 
 /** The scheduler's tick: queue every channel (and every pasted link a quiet answer held up) whose interval passed, without holding the scheduler while they run. */
-export function runDueYouTubeChecks(): void {
-  if (checkQueued) return;
+export function runDueYouTubeChecks(): Promise<unknown> | void {
+  if (checkQueued) return queue;
   checkQueued = true;
-  enqueue(async () => {
+  return enqueue(async () => {
     try {
       const listings = new Map<string, Listing>();
       const due = liveFollowRows().filter((row) => (row.kind === "channel" || row.lastStatus === "quiet") && !row.paused && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000));
