@@ -221,9 +221,19 @@ const MUSIC_SHRINK_ORDER = `get_score writing_format show_images start_project m
 // switch a light (the model searched the web instead), so the studio and service tools give way before it.
 const STUDIO_SHRINK_ORDER = "get_score uptime browser writing_format make_song_style make_album make_sound edit_music show_images house".split(" ");
 
+let toolCapOverride: "record" | undefined;
+/** Production has no limit (TOOL-CAP-LIFT-01). `tests/preload.ts` passes "record" so the older tests of the shrink rules still run
+ * against the record's own limit; a test of the lifted limit passes undefined. */
+export function __setToolCapForTests(cap: "record" | undefined): void { toolCapOverride = cap; }
+export const toolCapLifted = (): boolean => toolCapOverride !== "record";
 export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, picturesOk = false, videosOk = false, musicOk = false, musicEditOk = false, itemRefOk = false, musicBandOk = false, videoEditOk = false, musicObject: MusicObjectGate = null, writingFormatOk = false, editPictureOk = false, voiceoverOk = false, filmOk = false, houseOk = false, uptimeOk = false, inspiredVoiceOk = false, referenceVideoOk = false, sceneOk = false, songNameOk = false, impressionOk = false, videoFrameToPictureOk = false, musicSongOk = false, musicMinorEditOk = false, mailOk = false, browserOk = false, calendarOk = false, householdIds: readonly string[] = [], codeOk = false, lookNowOk = false, assistantOk = false, lookCameraOk = false, whoIsThatOk = false, identifyThingOk = false, investigateOk = false, selfKnowledgeOk = false, services: { paperlessOk?: boolean; mealieOk?: boolean; notesOk?: boolean; guidedOk?: boolean } = {}, structural: { hasPicture?: boolean; songReference?: boolean; musicInConversation?: boolean } = {}): TurnBudget {
   const household = new Set(householdIds);
-  const cap = budget.max_tools ?? 0;
+  // TOOL-CAP-LIFT-01 (owner decision 2027-01-01): the record's 16-tool limit no longer drops a tool whose gate passed. A full owner chat
+  // (mail, calendar, pictures, music) went past 16 and lost the house tool, so "turn off the hallway light" had no tool to use. A record
+  // with max_tools 0 still means "offer nothing"; any other value offers every gate-approved tool. The shrink rules below stay for a
+  // test that turns the record limit back on (`__setToolCapForTests("record")`).
+  const recordCap = budget.max_tools ?? 0;
+  const cap = recordCap === 0 ? 0 : toolCapOverride === "record" ? recordCap : Number.POSITIVE_INFINITY;
   if (budget === NO_RECORD_BUDGET) return budget;
   if (cap === 0) return budget.tools_offered.length === 0 ? budget : { ...budget, tools_offered: [] };
 

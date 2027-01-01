@@ -83,11 +83,22 @@ describe("TOOL-OFFER-01 manifest-derived tool offers", () => {
     expect(toolOfferLabel(showImages!, "enabled")).toBe("not offered: answerImagesAllowed");
   });
 
-  // SHB-17: found on the live hub. An owner's chat with pictures, music, mail, the browser and the calendar ready had no house tool,
-  // so "turn off the upstairs hallway light" became a web search.
+  // TOOL-CAP-LIFT-01 (owner decision 2027-01-01): found on the live hub. An owner's chat with mail, the calendar, pictures and music
+  // ready went past the record's 16 tools and lost the house tool, so "turn off the upstairs hallway light" had no tool to use.
+  test("with no limit, a full owner chat is offered every gate-approved tool, house included, and never fails", async () => {
+    const { __setToolCapForTests } = await import("@/lib/turnMachine/budget");
+    __setToolCapForTests(undefined);
+    try {
+      const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
+      const full = withTurnToolGates(base, true, true, false, true, true, false, true, false, null, true, true, false, false, true, true, false, false, false, false, false, false, true, false, true, true, true);
+      for (const id of ["house", "mail", "calendar", "generate_music", "generate_image", "browser", "uptime"]) expect(full.tools_offered).toContain(id);
+      expect(full.tools_offered.length).toBeGreaterThan(16);
+    } finally { __setToolCapForTests("record"); }
+  });
+
+  // SHB-17: under a record limit, house gives way after the studio and service tools.
   test("house keeps its place in a full owner chat: the studio and service tools give way first", () => {
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
-    // Pictures and the music tools ready, plus house, uptime and the browser: two past the cap of 16.
     const busy = withTurnToolGates(base, true, true, false, true, true, false, true, false, null, true, true, false, false, true, true, false, false, false, false, false, false, false, false, false, true, false);
     expect(busy.tools_offered).toContain("house");
     expect(busy.tools_offered).toContain("generate_music");
