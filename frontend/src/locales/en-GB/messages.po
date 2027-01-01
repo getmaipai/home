@@ -33092,11 +33092,6 @@ msgid "Removed today"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3078
-msgid "setting.youtube.export.remove_watched.does"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:158
 msgid "Removing {title}…"
 msgstr ""
@@ -40720,6 +40715,11 @@ msgid "Takes and versions"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3078
+msgid "setting.youtube.export.remove_watched.does"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:100
 msgid "Takes of {title}"
 msgstr ""
@@ -45437,6 +45437,11 @@ msgid "setting.generation.kids.does"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3144
+msgid "setting.youtube.transcribe_saved.does"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1488
 msgid "setting.generation.video.enabled.help"
 msgstr ""
@@ -48913,11 +48918,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:44
 msgid "Write, search and keep your notes, privately on your hub."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3144
-msgid "setting.youtube.transcribe_saved.does"
 msgstr ""
 
 #. js-lingui-explicit-id

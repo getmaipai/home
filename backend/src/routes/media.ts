@@ -41,6 +41,7 @@ import { addItem, createCollection, deleteCollection, listCollections, MADE_KIND
 import { createFollow, startSave } from "@/lib/media/youtubeSaved";
 import { FollowBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
 import { onSharedScreen } from "@/lib/media/webWatch";
+import { webVideoOfItem } from "@/lib/media/webVideos";
 
 export const mediaRoutes = apiRouter();
 
@@ -312,6 +313,8 @@ mediaRoutes.openapi(contentRoute, async (c) => {
   if (!item) return c.json({ error: "That title is not in the library." }, 404);
   const timeUp = mediaTimeUpRefusal(actor);
   if (timeUp) return c.json(timeUp, 403);
+  // A screen the whole room sees gets no saved web video.
+  if (webVideoOfItem(item) && onSharedScreen(c.get("deviceId"))) return c.json({ error: "That title is not in the library." }, 404);
   const served = await serveItemBytes(actor, item, c.req.header("Range"), c.req.method);
   if (served instanceof Response) return served as never;
   return refuseWith(c, served);

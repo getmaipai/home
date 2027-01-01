@@ -15,14 +15,14 @@ const YOUTUBE_COPY: Record<string, { label: string; help: string; does: string; 
   suggestions: { label: "YouTube suggestions", help: "Show suggested videos alongside YouTube playback.", does: "Shows suggested videos.", does_child: "Shows suggestions from approved channels." },
 };
 export const MEDIA_SETTINGS_KEYS: SettingsKey[] = [
-  SettingsKey.parse({ key: YOUTUBE_TRANSCRIBE_KEY, scope: "household", selector: "boolean", default: false, label: "Transcribe saved videos", help: "Write a local transcript of each video Home saves from a follow.", copy: { does: "Writes a transcript of saved videos on this computer." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
-  SettingsKey.parse({ key: YOUTUBE_EXPORT_FOLDER_KEY, scope: "household", selector: "text", default: "", label: "YouTube export folder", help: "An existing folder for saved YouTube videos and TV metadata. Empty turns export off.", copy: { does: "Copies saved YouTube videos into a local TV library folder." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: YOUTUBE_TRANSCRIBE_KEY, scope: "household", selector: "boolean", default: false, label: "Transcribe saved videos", help: "Write a local transcript of each video Home saves from a follow.", copy: { does: "Turns the speech in kept clips into text on this computer." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: YOUTUBE_EXPORT_FOLDER_KEY, scope: "household", selector: "text", default: "", label: "YouTube export folder", help: "An existing folder for saved YouTube videos and TV metadata. Empty turns export off.", copy: { does: "Copies kept clips into a local TV library." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
   SettingsKey.parse({ key: YOUTUBE_EXPORT_KEEP_LATEST_KEY, scope: "household", selector: "number", default: 0, label: "Keep latest YouTube videos", help: "Keep only this many recent videos per followed show. Zero keeps all videos.", copy: { does: "Limits exported YouTube videos per followed show." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
-  SettingsKey.parse({ key: YOUTUBE_EXPORT_REMOVE_WATCHED_KEY, scope: "household", selector: "boolean", default: false, label: "Remove watched YouTube videos", help: "Remove videos from the export after the follow owner finishes them.", copy: { does: "Removes watched YouTube videos from the local TV library export." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: YOUTUBE_EXPORT_REMOVE_WATCHED_KEY, scope: "household", selector: "boolean", default: false, label: "Remove watched YouTube videos", help: "Remove videos from the export after the follow owner finishes them.", copy: { does: "Takes finished clips out of the TV library copy." }, level: "expert", lives_in: "media.youtube", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: YOUTUBE_TITLES_KEY, scope: "household", selector: "boolean", default: false,
     label: "Rewrite YouTube titles", help: "Use the local model to offer clearer video titles and remove link spam from descriptions.",
-    copy: { does: "Offers optional clearer YouTube titles and descriptions without link spam." },
+    copy: { does: "Offers clearer names and descriptions without link spam." },
     level: "expert", lives_in: "media.youtube", honoured_by: ["home"],
   }),
   SettingsKey.parse({
