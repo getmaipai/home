@@ -743,3 +743,30 @@ describe("check.sh runs side by side", () => {
     expect(text).toContain("MAIPAI_GATE_WORKER_SLOTS_DIR=");
   });
 });
+
+// GATE-SPEED-06 (2027-01-01): the preflight runs its steps at once and does not wait minutes for one of three shared slots.
+describe("check.sh preflight runs at once and does not queue", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  const body = text.slice(text.indexOf("run_preflight() {"), text.indexOf('if [ "$PRE_ONLY" = 1 ]; then\n  GATE_RUN_KIND=pre'));
+  test("every step after the dependency check is in a parallel wave", () => {
+    expect(body.length).toBeGreaterThan(500);
+    const sequential = [...body.matchAll(/^\s*preflight_stage "([^"]+)"/gm)].map((m) => m[1]);
+    expect(sequential).toEqual(["pre: dependencies match the lockfiles", "pre: generators and scans (running at once)", "pre: typechecks (running at once)"]);
+    for (const step of ["settings registry", "API docs", "schema version", "elements adoption", "UI rules", "i18n lint", "bundled packages", "secrets scan", "PII wordlist"]) {
+      expect(body).toContain(`wave+=("pre: ${step}`);
+    }
+    expect(body.match(/run_parallel_stages/g)?.length).toBe(2);
+  });
+  test("the preflight picks from eight slots with no load delay", () => {
+    expect(text).toContain('export GATE_HEAVY_SLOTS="${MAIPAI_PRE_SLOTS:-8}" GATE_HEAVY_LOAD_WAIT_SECONDS=0');
+  });
+});
+
+// GATE-SPEED-07 (2027-01-01): a check's suites do not wait for the one-at-a-time dev checkout lease or the six-job launch limit.
+describe("check.sh suites skip the dev checkout queue", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("run_tests turns the lease off unless MAIPAI_GATE_SERIAL=1 and raises the launch limit", () => {
+    expect(text).toContain('MAIPAI_CHECKOUT="$([ "${MAIPAI_GATE_SERIAL:-0}" = 1 ] && echo on || echo off)"');
+    expect(text).toContain('MAIPAI_JOBS_MAX_CONCURRENT="${MAIPAI_JOBS_MAX_CONCURRENT:-24}"');
+  });
+});
