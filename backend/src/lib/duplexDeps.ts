@@ -46,7 +46,7 @@ import sharp from "sharp";
 import { recognize, wasFindUnavailable, type RecognizeDeps } from "@/lib/perception/recognize";
 import { randomSuffix } from "@/lib/id";
 import { robotLookToWake } from "@/lib/robotLook";
-import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
+import { askForPicture, markRobotSeek, onPresence, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
@@ -882,6 +882,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   return {
     ...(robotDeviceId ? { trace: { begin: beginTurnTrace, note: noteTurnStage, keepWords, reply: (id: string, sentence: string) => { if (keepWords(id)) noteTurnWords(id, "reply", sentence); } } } : {}),
     unheardLine: () => unheardLineFor(actor, robotDeviceId ?? null),
+    ...(robotDeviceId ? { onPresence: (listener: (present: boolean) => void) => onPresence(robotDeviceId, listener), keepSaying: () => !!conversationId && conversationInCrisis(conversationId) } : {}),
     ...(ambient ? { ambient } : {}),
     ...(openingOffer ? { openingOffer } : {}),
     ...(openingNotice ? { openingNotice } : {}),

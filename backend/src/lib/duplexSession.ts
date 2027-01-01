@@ -292,6 +292,10 @@ export type DuplexDeps = {
     keepWords?(traceId: string): boolean;
     reply?(id: string, sentence: string): void;
   };
+  /** Hears whether a person is in each picture the robot sends. Returns the unsubscribe. */
+  onPresence?(listener: (present: boolean) => void): () => void;
+  /** True while a reply must be heard out whoever is in view (a crisis in this conversation). */
+  keepSaying?(): boolean;
   /** PERCEPT-60: listens to the same frames for sounds that are not speech; each one it reports may make the robot glance toward it. */
   ambient?: { push(pcm: Int16Array): void; onSound(callback: (event: { class: string }) => void): void; close(): void };
   transcribe: {
@@ -1598,6 +1602,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     closed = true;
     if (replyStamps && replyStamps.sent === undefined) finishTurn(replyStamps, "error", "closed_mid_turn"); // the hub restarted or the robot left before the answer played
     try { deps.ambient?.close(); } catch { /* nothing to do */ }
+    offPresence?.();
     void closeIterator(speechIterator).then(() => undefined);
     void closeIterator(replyIterator).then(() => undefined);
     if (speechCancel) void speechCancel().catch(() => undefined);
@@ -1606,6 +1611,28 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     speechCancel = null;
     if (replyTask) void replyTask.catch(() => undefined);
   }
+
+  // Stop talking when the listener leaves: the reply trails off (held, then handed to the next turn like any cut reply) and picks up if
+  // somebody is back in the picture. A goodbye before sleep and a crisis reply are said to the end.
+  let personSeen = false;
+  let trailedForLeaving = false;
+  const offPresence = deps.onPresence?.((present) => {
+    if (closed) return;
+    if (present) {
+      personSeen = true;
+      if (trailedForLeaving && paused) resumeReply();
+      trailedForLeaving = false;
+      return;
+    }
+    const wasSeen = personSeen;
+    personSeen = false;
+    if (!wasSeen || paused || !replyPlayingOrGenerating() || sleepGeneration === generation || deps.keepSaying?.() === true) return;
+    trailedForLeaving = true;
+    paused = true;
+    pausedAt = deps.now();
+    note(replyTrace, "cut", { reason: "listener_left" });
+    send({ type: "flush", generation: wire, fade_ms: 200 });
+  });
 
   deps.ambient?.onSound((event) => {
     if (closed) return;

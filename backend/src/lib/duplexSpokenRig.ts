@@ -40,6 +40,8 @@ function prepareRig(): string {
 }
 
 export interface Rig {
+  /** The robot device this rig speaks as. */
+  device: string;
   say(line: string, opts?: { events?: SttEvent[][]; gapS?: number }): Promise<TurnRecord | null>;
   sent: DuplexMessage[];
   records: TurnRecord[];
@@ -71,7 +73,7 @@ export function makeRig(opts: { synth?: () => AsyncIterable<Int16Array>; reply?:
   } as unknown as DuplexDeps;
   const session = createDuplexSession(deps, (m) => sent.push(m));
   return {
-    sent, records,
+    device, sent, records,
     close: () => {
       session.close();
       if (closed) return;

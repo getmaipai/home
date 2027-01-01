@@ -470,6 +470,13 @@ export function onSlowLook(deviceId: string, listener: (line: string) => void): 
   slowLookListeners.set(deviceId, listener);
   return () => { if (slowLookListeners.get(deviceId) === listener) slowLookListeners.delete(deviceId); };
 }
+const presenceListeners = new Map<string, (present: boolean) => void>();
+/** The spoken path hears whether a person is in each picture (rule R1: a yes or a no, nothing of the picture). Returns the unsubscribe. */
+export function onPresence(deviceId: string, listener: (present: boolean) => void): () => void {
+  presenceListeners.set(deviceId, listener);
+  return () => { if (presenceListeners.get(deviceId) === listener) presenceListeners.delete(deviceId); };
+}
+export function notePresence(deviceId: string, present: boolean): void { presenceListeners.get(deviceId)?.(present); }
 /** How long into a look_now wait the person hears one short line. */
 export const LOOK_NOW_FILLER_MS = 1_000;
 export const LOOK_NOW_FILLER_LINE = "Let me look.";
