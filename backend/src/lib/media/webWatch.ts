@@ -118,7 +118,7 @@ function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   const approved = approvedOnly ? approvedFor(person) : null;
   const hiddenChannels = textList(layered("youtube.hidden_channels", person, pass));
   const hiddenKeywords = [...textList(layered("youtube.hidden_keywords", person, pass))];
-  const shorts = layered("youtube.shorts", person, pass) !== false;
+  const shorts = layered("youtube.no_shorts", person, pass) !== true;
   return (video) => {
     // The stored rating applies to everyone: Prohibited is over every ceiling. At X this is the only question (C2).
     if (!stampAllowed(video.rating ?? null, ceiling, unratedAllowed)) return false;
@@ -143,8 +143,8 @@ export function watchFlags(viewer: WebViewer): { autoplay: boolean; shorts: bool
   const person = personFor(viewer);
   if (!person) return { autoplay: false, shorts: false, suggestions: false };
   const pass = passForPerson(person);
-  const read = (key: string) => layered(`youtube.${key}`, person, pass) === true;
-  return { autoplay: read("autoplay"), shorts: read("shorts"), suggestions: read("suggestions") };
+  const off = (key: string) => layered(`youtube.${key}`, person, pass) === true;
+  return { autoplay: !off("no_autoplay"), shorts: !off("no_shorts"), suggestions: !off("no_suggestions") };
 }
 
 /** The C5 list filter: every list of web videos leaves the server through this. A dropped row is not mentioned (C10). */

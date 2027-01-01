@@ -2698,7 +2698,9 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           const status = err instanceof HostError ? Number(err.message.match(/returned HTTP (\d+)/)?.[1]) : undefined;
           const failureMeta = err instanceof HostError ? packageResponseMeta.get(err) : undefined;
           const actualStatus = failureMeta?.status ?? status;
-          if (declaredServiceHost(manifest, reachedHost)) recordServiceWallOutcome(reachedHost, actualStatus);
+          // A 429 that says when to come back keeps that time (the quiet window below); one that does not raises the wall.
+          const saidWhen = actualStatus === 429 && parseRetryAfter(failureMeta?.retryAfter ?? null, Date.now()) !== null;
+          if (declaredServiceHost(manifest, reachedHost) && !saidWhen) recordServiceWallOutcome(reachedHost, actualStatus);
           const blockFloor = HOST_BLOCK_FLOOR_S[parsed.host];
           if (actualStatus === 429 || actualStatus === 503 || (actualStatus !== undefined && actualStatus >= 500 && (packageFailureCounts.get(parsed.host) ?? 0) >= 1) || (blockFloor !== undefined && actualStatus === 403)) {
             const count = (packageFailureCounts.get(parsed.host) ?? 0) + 1;

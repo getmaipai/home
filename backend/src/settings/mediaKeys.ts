@@ -9,19 +9,7 @@ const YOUTUBE_COPY: Record<string, { label: string; help: string; does: string; 
   shorts: { label: "Show YouTube Shorts", help: "Include short videos in YouTube lists and playback.", does: "Includes short videos in YouTube lists.", does_child: "Includes short videos from approved channels." },
   suggestions: { label: "YouTube suggestions", help: "Show suggested videos alongside YouTube playback.", does: "Shows suggested videos.", does_child: "Shows suggestions from approved channels." },
 };
-const youtubePerson = (key: string, selector: "boolean" | "text", value: boolean | string, child: boolean | string, teen: boolean | string, adult: boolean | string) => SettingsKey.parse({
-  key: `youtube.${key}`, scope: "person", selector, default: value,
-  label: YOUTUBE_COPY[key]!.label, help: YOUTUBE_COPY[key]!.help,
-  copy: { does: YOUTUBE_COPY[key]!.does, does_child: YOUTUBE_COPY[key]!.does_child },
-  control: { child: "guardian", teen: "guardian", adult: "self" }, band_default: { child, teen, adult }, merge: "override", layers: ["band", "person"],
-  level: "basic", lives_in: "media.budget", honoured_by: ["home"],
-});
 export const MEDIA_SETTINGS_KEYS: SettingsKey[] = [
-  youtubePerson("hidden_channels", "text", "", "", "", ""),
-  youtubePerson("hidden_keywords", "text", "", "", "", ""),
-  youtubePerson("autoplay", "boolean", false, false, true, true),
-  youtubePerson("shorts", "boolean", true, false, true, true),
-  youtubePerson("suggestions", "boolean", true, false, true, true),
   SettingsKey.parse({
     key: MEDIA_ALLOWLIST_KEY, scope: "person", selector: "boolean", default: false,
     label: "Approved media only", help: "Shows the home library and sources picked for you.",

@@ -13,7 +13,7 @@ const rating = { level: "G" as const, source: "worked_out" as const, rater: "fix
 
 test("children and teens cannot write YouTube filters; an admin can", async () => {
   const { owner, child, teen } = await household();
-  for (const minor of [child, teen]) for (const key of ["youtube.shorts", "youtube.hidden_keywords"]) expect((await minor.client.put("/api/settings", { scope: `person:${minor.id}`, key, value: key.endsWith("shorts") ? false : "blocked" })).status).toBe(403);
+  for (const minor of [child, teen]) for (const key of ["youtube.no_shorts", "youtube.hidden_keywords"]) expect((await minor.client.put("/api/settings", { scope: `person:${minor.id}`, key, value: key.endsWith("shorts") ? false : "blocked" })).status).toBe(403);
   expect((await owner.put("/api/settings", { scope: `person:${child.id}`, key: "youtube.hidden_keywords", value: "blocked" })).status).toBe(200);
 });
 
@@ -29,8 +29,8 @@ test("hidden channels, keywords and Shorts disappear; shared screen flags fail c
   await owner.put("/api/settings", { scope: `person:${child.id}`, key: "youtube.hidden_keywords", value: "Garden" });
   expect(filterWebVideos({ person: child.row() }, [video!])).toEqual([]);
   await owner.put("/api/settings", { scope: `person:${child.id}`, key: "youtube.hidden_keywords", value: "" });
-  expect(filterWebVideos({ person: child.row() }, [{ ...video!, durationS: 45 }])).toEqual([]); // child default hides a 45-second Short
-  await owner.put("/api/settings", { scope: `person:${child.id}`, key: "youtube.shorts", value: true });
   expect(filterWebVideos({ person: child.row() }, [{ ...video!, durationS: 45 }])).toHaveLength(1);
+  await owner.put("/api/settings", { scope: `person:${child.id}`, key: "youtube.no_shorts", value: true });
+  expect(filterWebVideos({ person: child.row() }, [{ ...video!, durationS: 45 }])).toEqual([]); // a 45-second Short
   expect(watchFlags({ person: adult.row(), shared: true })).toEqual({ autoplay: false, shorts: false, suggestions: false });
 });

@@ -1489,6 +1489,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/brief/schema.ts` | BRIEF_VERSION, BRIEF_SURFACES, FIELD_SOURCES, BriefLane, Pace, Field |
 | `backend/src/lib/media/brief/thinness.ts` | ASPECTS, scoreThinness |
 | `backend/src/lib/media/brief/verify.ts` | verifyBrief, retryNote, isIdempotent |
+| `backend/src/lib/media/byteMeter.ts` | meterYoutubeBody |
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
 | `backend/src/lib/media/detailAuto.ts` | MAX_AUTO_DETAILS, inferScene, autoDetails |
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
@@ -1558,10 +1559,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
-| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, filterWebVideos, webVideoSearchMode, isWebVideoGuard, onSharedScreen, webVideoGuard |
+| `backend/src/lib/media/webVideos.ts` | webVideoOf, webVideoOfItem, lookupWebVideo, lookupWebVideoItem, storedItemIsYoutube, storedWebVideo |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, watchFlags, filterWebVideos, webVideoSearchMode, isWebVideoGuard, onSharedScreen |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch |
+| `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |
 | `backend/src/lib/mediaOps/chatSchema.ts` | editPictureSpec, generateImageSchema |
@@ -2123,6 +2126,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/serverConfig.ts` | SERVER_IDLE_TIMEOUT_SECONDS |
 | `backend/src/lib/serverRebind.ts` | rebindWithRetry |
 | `backend/src/lib/serviceComponent.ts` | serviceId, serviceComponent |
+| `backend/src/lib/serviceGate.ts` | declaredServiceHost, checkServiceWall, recordServiceWallOutcome, __resetServiceGateForTests |
 | `backend/src/lib/serviceHealth.ts` | classifyServiceOutcome, recordServiceOutcome, serviceState, serviceDetail, serviceDiagnostics, reconcileServiceBlockIssues |
 | `backend/src/lib/session.ts` | generateSessionToken, hashSessionToken, sessionExpiresAt, sessionSignInSource, pruneExpiredSessions, issueSession |
 | `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, SHARE_FREE_BUSY_KEY, mayShareFreeBusy, sharesFreeBusy |
@@ -2414,7 +2418,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/firstPictureHarmony.ts` | HARMONY_PROMPT, ringMask, harmonize, realHarmonize |
 | `backend/src/lib/videos/frameCheck.ts` | CLIP_RULES, CLIP_FINDING_WORDS, clipFindingLine, evaluateClipSeries, clipWeight, keepBetter |
 | `backend/src/lib/videos/frameToPicture.ts` | FRAME_TO_PICTURE_TOOL_ID, frameToPictureArgs, frameToPictureToolSpec, frameToPictureFailed, runFrameToPicture |
-| `backend/src/lib/videos/history.ts` | removeFromHistory |
+| `backend/src/lib/videos/history.ts` | removeFromHistory, youtubeHistory, clearYoutubeHistory |
 | `backend/src/lib/videos/ingredientsAdapter.ts` | INGREDIENTS_NAME, INGREDIENTS_LIBRARY_NAME, INGREDIENTS_FILE, INGREDIENTS_BYTES, INGREDIENTS_REPO, INGREDIENTS_URL |
 | `backend/src/lib/videos/jobs.ts` | referencePercent, __setClipCheckForTests, VIDEO_FAILED_PREFIX, MEMORY_CANCELLED_CODE, plainVideoFailure, persistWorkflowVideoJob |
 | `backend/src/lib/videos/librarySort.ts` | LIBRARY_SORT_KEY, savedLibrarySort, librarySortFor |
