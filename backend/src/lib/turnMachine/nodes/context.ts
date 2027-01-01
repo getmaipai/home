@@ -69,6 +69,7 @@ import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { robotHealthLine } from "@/lib/robotHealth";
 import { robotStatusLines } from "@/lib/robotStatusHistory";
 import { buildTurnShape } from "@/lib/turnShape";
+import { unsureHeardLine } from "@/lib/stt";
 import { historyLine, noPictureLine, robotSceneBlock, robotSeekContextLine, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { sharedLookLineFor } from "@/lib/perception/sharedLook";
 import { justNowItems } from "@/lib/perception/justNow";
@@ -856,6 +857,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // BOT-HEALTH-ASK-01: this robot's own readings, so it can answer about itself. Guesses and unknowns are said as such.
     items.push({ id: "robot-health", text: robotHealthLine(state.deviceId, now.getTime()), source: "scene", subjects: [], disclosure: "child_ok" });
     if (scene) items.push({ id: "robot-scene", text: scene, source: "camera", subjects: [], disclosure: "child_ok" });
+    const misheard = unsureHeardLine(input.utterance);
+    if (misheard) items.push({ id: "robot-misheard", text: misheard, source: "scene", subjects: [], disclosure: "child_ok" });
     const sought = robotSeekContextLine(state.deviceId);
     if (sought) items.push({ id: "robot-seek", text: sought, source: "camera", subjects: [], disclosure: "child_ok" });
     // PLACE-04: where this robot stands, one line, the room name only (P5). While a question waits it says what was asked.
