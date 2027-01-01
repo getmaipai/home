@@ -17,6 +17,8 @@ SERVICE-WALL-01 ([packages-apps-and-integrations-2026-10-17.md](packages-apps-an
 
 ## 1. The decision in one paragraph
 
+> **Superseded in part (Jesse, 2027-01-01, [youtube-in-home-2027-01-01.md](youtube-in-home-2027-01-01.md)):** the Data API and the official player are replaced by ad-free playback through the Stack behind the household limiter; sections 3, 5, 8, 10 and 13 change with it, and the probe in section 6 is dropped for YouTube. That record's Supersedes section lists each change.
+
 Live browsing uses the two front doors YouTube itself publishes, and nothing else. **Lists and facts** (search, a channel's
 uploads, a video's title, length, rating and made-for-kids flag, the popular chart) come from the official **YouTube Data API
 v3** with the household's own API key, called only by the Stack `media` service through the one SERVICE-WALL limiter and a daily

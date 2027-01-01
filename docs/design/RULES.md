@@ -695,15 +695,16 @@ S6. **System status reaches the person through the existing mechanisms.**
 ## Live video services
 
 Record: [live web video for everyone](live-video-2026-10-17.md), with its
-history in [the Loki Doki lessons](live-video-lessons-2026-10-17.md).
+history in [the Loki Doki lessons](live-video-lessons-2026-10-17.md). V2's
+record is [YouTube in Home](youtube-in-home-2027-01-01.md).
 Owner-approved 2026-10-17: V1, authored by Jesse in chat; his reason is the
 record: otherwise the household IP gets blocked (YouTube walled the home
 address on 2026-08-28).
 
-Governs: backend/**, frontend/**, scripts/**, docs/design/live-video*.md
+Governs: backend/**, frontend/**, scripts/**, docs/design/live-video*.md, docs/design/youtube*.md
 
 V1. **No request to a live video service without Jesse's approval in the
-    moment.** No code, test, script, bench, agent or session sends a
+    moment, except as V2 allows.** No code, test, script, bench, agent or session sends a
     request of any kind (a page, an API call, a loaded embed or player, a
     thumbnail, a caption, a yt-dlp run, a search-engine pass-through, a
     probe) to YouTube or any other live video service (its hosts and
@@ -713,6 +714,29 @@ V1. **No request to a live video service without Jesse's approval in the
     approval covers only the requests it names; approving a design is not
     approving a request. Tests use hand-written fixtures, never a capture
     from the live service. Reason: the household's one IP gets blocked.
+
+V2. **Standing exception: YouTube through the one household limiter.**
+    Owner-approved: 2027-01-01 (Jesse, in the question wizard, choosing
+    "Standing exception"). A request to YouTube (its hosts and CDNs, and the Google hosts that
+    sign-in and token minting need) needs no approval in the
+    moment when, and only when, the Stack sends it through the one
+    household service limiter (SERVICE-WALL-01): daily caps, no
+    background fan-out, no retry or fallback chains, and on a block
+    nothing is sent through that exit for 24 hours. Until that limiter is built and sits
+    on the path of every such request, V1 applies in full. Everything
+    else stays under V1: Home code, tests, scripts, benches, agents and
+    the browsing agent never send such a request themselves, tests use
+    hand-written fixtures, and every other live video service still
+    needs approval in the moment. Owner-approved the same day, in the
+    wizard: the Stack may make its own bot check tokens and may try one
+    second method when the first fails, never to push through a block;
+    Home may ask SponsorBlock, DeArrow and Return YouTube Dislike
+    about a video; YouTube uses the home address unless an admin sets a
+    rule to a VPN route; and a block rests that exit only, nothing
+    switches exit by itself, and an admin may move YouTube to another
+    exit by hand. Reason: Jesse wants the household to watch, save and
+    follow YouTube from Home, and the limiter is what keeps the home
+    address from being blocked again.
 
 ## Robot vision
 

@@ -7,7 +7,6 @@ import { createHash } from "node:crypto";
 import { RecognitionResult, type RecognitionResult as Result } from "@maipai/spec/gen/ts/recognition-result.js";
 import type { RecognitionRequest } from "@maipai/spec/gen/ts/recognition-request.js";
 import { getStackClient } from "@/lib/stackEngine";
-import { recognizeFaces } from "@/lib/robotFaces";
 import { narrate } from "@/lib/perception/narrate";
 import { checkCarriers } from "@/lib/perception/carrier";
 import type { AskPicture } from "@/lib/perception/logoMark";
@@ -85,7 +84,10 @@ function withDefaults(overrides: Partial<RecognizeDeps>): RecognizeDeps {
     look: overrides.look ?? defaultLook,
     faces: overrides.faces ?? (async (jpeg, sourceId) => {
       const id = sourceId.startsWith("source-robot-") ? deviceIdOf(sourceId) : null;
-      return id ? (await recognizeFaces(jpeg, id)).names : [];
+      if (!id) return [];
+      // Loaded only when a face check runs: this module is also reached from chat's tool code for object looks (VISION-02c).
+      const { recognizeFaces } = await import("@/lib/robotFaces");
+      return (await recognizeFaces(jpeg, id)).names;
     }),
     deviceIdOf,
     mayName: overrides.mayName ?? ((r) => r.context.surface !== "agent"),
