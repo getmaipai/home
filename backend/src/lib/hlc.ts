@@ -105,6 +105,8 @@ export const HLC_BEARING_TABLES = [
   "picture_jobs",
   "video_jobs",
   "video_favorites",
+  "video_account_sync",
+  "service_walls",
   "podcast_show_rates",
   "creations",
   "adult_mark_log",

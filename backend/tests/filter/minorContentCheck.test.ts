@@ -343,6 +343,7 @@ describe("the check itself", () => {
 // A caller that reads an adult's text in reply mode through a SYNCHRONOUS function gets no decision on this line. Every file that does is
 // here with the reason; a new one must either await the check (evaluateReviewedReply, minorContentWithheld, the stream gate) or say why not.
 const SYNCHRONOUS: Record<string, string> = {
+  "lib/media/youtubeExtras.ts": "awaits minorContentWithheld beside it on every model-written answer, chapter list and title",
   "lib/safety.ts": "defines them; evaluateReviewedReply is the awaiting twin",
   "lib/filter/raters.ts": "the door's floor; its reply callers are the stream gate and the output node, and an adult's News text skips the door",
   "lib/turnMachine/nodes/outputGate.ts": "awaits the review (ReviewGate, reviewedReply)",

@@ -162,6 +162,7 @@ const FETCH_TIMEOUT_MS = TIMEOUTS.packageFetchMs;
 const FETCH_MAX_RESPONSE_BYTES = 2_000_000;
 import { HOME_USER_AGENT } from "@/lib/outbound";
 import { readBodyLimited } from "@/lib/net/readBody";
+import { checkServiceWall, declaredServiceHost, recordServiceWallOutcome } from "@/lib/serviceGate";
 export function resolveDataSourceProvenance(manifest: PackageManifest, requestUrl: string): { source: string | null; attribution: string | null } {
   let hostname: string;
   try {
@@ -2621,6 +2622,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
       // redirect landing on the household's LAN or the hub's own tailnet
       // address is refused the same way the original url would have
       // been.
+      let reachedHost = parsed.host;
       const validateHop = async (hopUrl: string): Promise<void> => {
         let hopParsed: URL;
         try {
@@ -2632,6 +2634,8 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           throw new HostError("invalid_input", `redirected to an unsupported url scheme: ${hopParsed.protocol}`);
         }
         requirePermission(`net:${hopParsed.host}`);
+        reachedHost = hopParsed.host;
+        if (declaredServiceHost(manifest, hopParsed.host)) checkServiceWall(hopParsed.host);
         try {
           await assertNotPrivateHost(hopParsed.hostname);
         } catch (err) {
@@ -2647,6 +2651,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
       // either. A package with no `cache` declared skips straight
       // through, unaffected.
       return cachedFetch(manifest.id, manifest.cache, url, opts, async (ctx) => {
+        if (declaredServiceHost(manifest, parsed.host)) checkServiceWall(parsed.host);
         const now = Date.now();
         const quietUntil = packageQuietUntil.get(parsed.host) ?? 0;
         if (now < quietUntil) {
@@ -2673,6 +2678,9 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
         let responseMeta: any;
         try {
           const value = await performHttpFetch(url, { ...opts, revalidate: ctx }, validateHop, (meta) => { responseMeta = meta; });
+          if (declaredServiceHost(manifest, parsed.host) && responseMeta) {
+            recordServiceWallOutcome(reachedHost, responseMeta.status, Boolean(HOST_BLOCK_FLOOR_S[parsed.host]) && responseMeta.status >= 200 && responseMeta.status < 300 && typeof value === "string");
+          }
           if (HOST_BLOCK_FLOOR_S[parsed.host] && responseMeta?.status >= 200 && responseMeta.status < 300 && typeof value === "string") {
             packageFailureCounts.set(parsed.host, 1);
             packageQuietUntil.set(parsed.host, Date.now() + HOST_BLOCK_FLOOR_S[parsed.host]! * 1000);
@@ -2690,6 +2698,9 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
           const status = err instanceof HostError ? Number(err.message.match(/returned HTTP (\d+)/)?.[1]) : undefined;
           const failureMeta = err instanceof HostError ? packageResponseMeta.get(err) : undefined;
           const actualStatus = failureMeta?.status ?? status;
+          // A 429 that says when to come back keeps that time (the quiet window below); one that does not raises the wall.
+          const saidWhen = actualStatus === 429 && parseRetryAfter(failureMeta?.retryAfter ?? null, Date.now()) !== null;
+          if (declaredServiceHost(manifest, reachedHost) && !saidWhen) recordServiceWallOutcome(reachedHost, actualStatus);
           const blockFloor = HOST_BLOCK_FLOOR_S[parsed.host];
           if (actualStatus === 429 || actualStatus === 503 || (actualStatus !== undefined && actualStatus >= 500 && (packageFailureCounts.get(parsed.host) ?? 0) >= 1) || (blockFloor !== undefined && actualStatus === 403)) {
             const count = (packageFailureCounts.get(parsed.host) ?? 0) + 1;

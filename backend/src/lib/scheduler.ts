@@ -354,6 +354,7 @@ export function isQuietCoreJob(job: string): boolean { return QUIET_CORE_JOBS.ha
 const PERSON_BUSY_WINDOW_MS = 90_000;
 
 const CORE_JOBS: Record<string, CoreJobHandler> = {
+  "media.youtube_follows": async () => { const { runDueYouTubeChecks } = await import("@/lib/media/youtubeSaved"); const { runYouTubeExport } = await import("@/lib/media/youtubeExport"); const { getHouseholdSettingValue } = await import("@/lib/settings"); await runDueYouTubeChecks(); if (String(getHouseholdSettingValue("youtube.export.folder") ?? "").trim()) { const { db } = await import("@/db"); const { people } = await import("@/db/schema"); const admin = db.select().from(people).all().find((person) => person.role === "owner" || person.role === "admin"); if (admin) await runYouTubeExport(admin as never); } return IDLE; },
   // RATE-INGEST-01 (RULES.md C9): stored content is rated here, in the background, never while a person waits for a list.
   "ratings.sweep": async () => {
     const { runRatingsSweep } = await import("@/lib/filter/ratingsSweep");

@@ -114,10 +114,16 @@
   "unattended.model_calls",
   "unattended.pages",
   "video.end_anchor",
+  "youtube.titles.enabled",
+  "youtube.transcribe_saved",
+  "youtube.export.folder",
+  "youtube.export.keep_latest",
+  "youtube.export.remove_watched",
   "voice.duplex",
   "voice.duplex_partner_gate",
   "voice.pronunciations",
   "voice.spoken_commitments",
   "voice.tone_hints",
-  "voice.wait_ms"
+  "voice.wait_ms",
+  "youtube.max_height"
 ]

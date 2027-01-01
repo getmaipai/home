@@ -4,6 +4,8 @@ All notable changes to the Video package, in [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+- A YouTube page with search, topics, continue watching, followed channels and suggestions; channel, playlist, video and Shorts pages; comments on request; per-person "Not interested" and follow levels; search, channel, playlist and Shorts lists load more as you scroll. Every row passes the web video gate. Unsaved videos do not play yet.
+
 - Removed the Quick and Better Make clearer buttons from the Studio page.
 - VF-UI-15 (first part): the Video settings area gains two links for admins, Video makers and quality (to AI and models, where makers are installed and chosen) and Family limits for making videos. The level help keeps the Standard and Boost wording. No new setting.
 - MAKE-CLEARER-01: Make clearer in the Studio, under Make more: Quick cleans up grain and sharpens at the same size in under a minute; Better doubles the size with AI. Best (the most careful repair) is in chat for now and says what it needs until the AI restore is installed. The first clip is kept.
@@ -45,3 +47,4 @@ All notable changes to the Video package, in [Keep a Changelog](https://keepacha
 ## [0.1.0] - 2026-10-17
 
 - First version: Home (billboard, Continue watching, new, recently added, more from your most watched, Watch again), Library by channel, Watch with Up next, Watch later and History. Plays and resumes saved videos; a child sees only child-cleared videos and no discovery rows.
+- YT-SEARCH-01, YT-DISCOVERY-01, YT-SHORTS-01, YT-BROWSE-01 and YT-COMMENTS-01: From YouTube now has packaged search, channel, playlist, video and Shorts pages; result pictures use same-origin guarded routes. Search and comments are opened by the person, Shorts follow the person's setting, and following records keep each channel's home level.

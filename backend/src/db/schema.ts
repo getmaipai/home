@@ -195,7 +195,7 @@ export const linkedAccounts = sqliteTable("linked_accounts", {
   account: text("account").notNull(),
   label: text("label"),
   auth: text("auth", { enum: ["password", "oauth"] }).notNull(),
-  verbs: text("verbs", { mode: "json" }).$type<("mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write")[]>().notNull(),
+  verbs: text("verbs", { mode: "json" }).$type<("mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write" | "video_read" | "video_write")[]>().notNull(),
   grantedScopes: text("granted_scopes", { mode: "json" }).$type<string[]>().notNull().default([]),
   status: text("status", { enum: ["active", "failing", "expired", "revoked"] }).notNull(),
   expiresAt: text("expires_at"),
@@ -3091,6 +3091,46 @@ export const mediaCollections = sqliteTable(
   ],
 );
 
+// YT-SYNC-01: provider-owned list membership and outbound account actions are
+// isolated by person. A snapshot row is retained as a tombstone after a
+// complete provider listing stops containing it.
+export const videoAccountSync = sqliteTable("video_account_sync", {
+  personId: text("person_id").notNull().references(() => people.id),
+  list: text("list").notNull(),
+  remoteId: text("remote_id").notNull(),
+  title: text("title").notNull(),
+  channelId: text("channel_id"),
+  channelTitle: text("channel_title"),
+  durationSeconds: real("duration_seconds"),
+  playlistId: text("playlist_id"),
+  mediaItemId: text("media_item_id"),
+  setVideoId: text("set_video_id"),
+  collectionId: text("collection_id"),
+  added: integer("added", { mode: "boolean" }).notNull().default(false),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  updatedAt: text("updated_at").notNull(),
+  hlc: text("hlc").notNull(),
+}, (t) => [primaryKey({ columns: [t.personId, t.list, t.remoteId] }), index("video_account_sync_person_list_idx").on(t.personId, t.list)]);
+
+export const videoAccountSyncState = sqliteTable("video_account_sync_state", {
+  personId: text("person_id").notNull().references(() => people.id),
+  list: text("list").notNull(),
+  complete: integer("complete", { mode: "boolean" }).notNull().default(false),
+  checkedAt: text("checked_at"),
+  error: text("error"),
+}, (t) => [primaryKey({ columns: [t.personId, t.list] })]);
+
+export const videoAccountOutbox = sqliteTable("video_account_outbox", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  action: text("action").notNull(),
+  remoteId: text("remote_id").notNull(),
+  status: text("status").notNull().default("pending"),
+  error: text("error"),
+  createdAt: text("created_at").notNull(),
+  finishedAt: text("finished_at"),
+}, (t) => [index("video_account_outbox_person_status_idx").on(t.personId, t.status)]);
+
 // NEWS-02 (docs/design/news-app-2026-10-17.md section 7): the three person-scope News records. Each row belongs to one
 // person, is shown to that person only (never to another person or an admin page, RULES 6a), carries the spec's id,
 // provenance and clock stamp, and goes with the person when they are forgotten (lib/personLifecycle.ts).
@@ -3989,4 +4029,17 @@ export const diaryEntries = sqliteTable("diary_entries", {
   lines: text("lines").notNull(), // JSON string[]
   createdAt: text("created_at").notNull(),
   hlc: text("hlc").notNull(),
+});
+
+// SERVICE-WALL-02: persisted service stop signal, stored with the exact ServiceWall fields.
+export const serviceWalls = sqliteTable("service_walls", {
+  id: text("id").primaryKey(),
+  serviceId: text("service_id").notNull().unique(),
+  exitId: text("exit_id").notNull(),
+  signal: text("signal").notNull(),
+  since: text("since").notNull(),
+  until: text("until").notNull(),
+  createdAt: text("created_at").notNull(),
+  hlc: text("hlc").notNull(),
+  provenance: text("provenance").notNull(),
 });

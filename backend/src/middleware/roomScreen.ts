@@ -1,0 +1,27 @@
+// YT-GATE-01: a screen the whole room sees names no saved web video in any library list. One place for every list, so a
+// new list route is covered by its path: each row (an array entry) that points at a saved video is dropped from the answer.
+import { createMiddleware } from "hono/factory";
+import { storedItemIsYoutube } from "@/lib/media/webVideos";
+import { onSharedScreen } from "@/lib/media/webWatch";
+import type { AppEnv } from "@/types";
+
+function pointsAtWebVideo(row: unknown): boolean {
+  if (!row || typeof row !== "object") return false;
+  const { id, media_id, item_id, item } = row as Record<string, unknown>;
+  return [id, media_id, item_id].some((value) => typeof value === "string" && storedItemIsYoutube(value)) || pointsAtWebVideo(item);
+}
+
+function without(value: unknown): unknown {
+  if (Array.isArray(value)) return value.filter((row) => !pointsAtWebVideo(row)).map(without);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, without(entry)]));
+  return value;
+}
+
+export const roomScreenLists = createMiddleware<AppEnv>(async (c, next) => {
+  await next();
+  // `deviceId` is set by the route's own auth, so it is read after the route ran.
+  if (!onSharedScreen(c.get("deviceId")) || !c.res.ok || !c.res.headers.get("content-type")?.includes("application/json")) return;
+  const headers = new Headers(c.res.headers);
+  headers.delete("content-length");
+  c.res = new Response(JSON.stringify(without(await c.res.json())), { status: c.res.status, headers });
+});

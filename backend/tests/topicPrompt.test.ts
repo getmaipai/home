@@ -162,6 +162,7 @@ describe("the token budget", () => {
 const GENERATORS = new Set(["complete", "completeBackground", "startCompleteStream", "startCompleteStreamPieces", "completeViaStackRequest"]);
 
 const CARRIES: Record<string, RegExp> = {
+  "lib/media/youtubeExtras.ts": /topicMessages\(/,
   "lib/turnMachine/nodes/model.ts": /state\.topicBlock/,
   "lib/packageHost.ts": /topicMessages\(actor,/,
   "routes/llm.ts": /topicMessages\(actor,/,

@@ -29,7 +29,8 @@ import { passForPerson } from "@/lib/filter/pass";
 import { audienceBand } from "@/lib/audience";
 import { getStamps, stampAllowed } from "@/lib/filter/stamps";
 import { mediaItemLocked } from "@/lib/adultLock";
-import { madeFileFor } from "@/lib/media/appHost";
+import { madeFileFor, mediaAppAllowed } from "@/lib/media/appHost";
+import { MEDIA_APP_REFUSAL } from "@/middleware/mediaAppGate";
 import { MediaProgress } from "@maipai/spec/gen/ts/media-progress.js";
 import { MediaCollection } from "@maipai/spec/gen/ts/media-collection.js";
 import { extendMediaBudget, mediaBudget, mediaTimeUpRefusal } from "@/lib/media/watchTime";
@@ -37,8 +38,48 @@ import { fileIsAdultOnly } from "@/lib/adultLock";
 import { correctedStamp, getProgress, getProgressMany, writeProgress, type ProgressWrite, type WriteRefusal } from "@/lib/media/progress";
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { addItem, createCollection, deleteCollection, listCollections, MADE_KINDS, removeItemFrom, renameCollection, reorderItems, resolveCollection, setPointer, setSharedTo, sharedVisibleTo } from "@/lib/media/collections";
+import { createFollow, startSave } from "@/lib/media/youtubeSaved";
+import { FollowBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
+import { onSharedScreen, webVideoGuard } from "@/lib/media/webWatch";
+import { webVideoOfItem } from "@/lib/media/webVideos";
+import { knownWebVideo, wasShownChannel, youtubeEnabled } from "@/lib/media/youtubeBrowse";
+import { getStackClient } from "@/lib/stackEngine";
 
 export const mediaRoutes = apiRouter();
+
+/** A screen the whole room sees gets no saved web video: no details, no artwork, no bytes. */
+const hiddenOnRoomScreen = (deviceId: string | undefined, item: Parameters<typeof webVideoOfItem>[0]) => onSharedScreen(deviceId) && webVideoOfItem(item) !== null;
+
+// YT-SEARCH-01: video thumbnails and channel art come from the Stack's picture cache, so the browser never asks YouTube.
+async function youtubePicture(kind: "video" | "channel", id: string): Promise<Response> {
+  // A Stack that is not set up, is older or refuses is the same as no picture.
+  const image = youtubeEnabled() ? await (async () => getStackClient().youtubeImage?.({ kind, id }))().catch(() => undefined) : undefined;
+  if (!image) return new Response(null, { status: 404 });
+  return new Response(image.bytes, { headers: { "content-type": image.contentType, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
+}
+mediaRoutes.get("/youtube/thumb/:videoId", requireAuth, webVideoGuard((id) => knownWebVideo(id)), (c) => youtubePicture("video", c.req.param("videoId")!));
+mediaRoutes.get("/channel-art/:channelId", requireAuth, async (c) => {
+  const id = c.req.param("channelId")!;
+  if (onSharedScreen(c.get("deviceId")) || !wasShownChannel(c.get("person").id, id)) return new Response(null, { status: 404 });
+  return youtubePicture("channel", id);
+});
+
+mediaRoutes.openapi(createRoute({
+  method: "post", path: "/fetch", tags: ["Media"], summary: "Save a video or follow a channel", middleware: [requireAuth] as const,
+  request: { body: { content: { "application/json": { schema: FollowBody } } } },
+  responses: {
+    202: { content: { "application/json": { schema: z.object({ source: MediaSource, state: z.literal("queued") }) } }, description: "The save or channel check has started." },
+    ...errorResponses,
+    403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "An adult adds saved videos, from their own screen." },
+  },
+}), (c) => {
+  if (!mediaAppAllowed(c.get("person"), "video")) return c.json({ error: MEDIA_APP_REFUSAL }, 403);
+  if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+  const result = createFollow(c.get("person"), c.req.valid("json"));
+  if (!result.ok) return refuseWith(c, result);
+  startSave(result.source.id);
+  return c.json({ source: result.source, state: "queued" as const }, 202);
+});
 
 const ItemKind = z.enum(["video", "episode", "film", "track", "podcast_episode", "book", "audiobook", "chapter", "sound"]);
 const PersonId = z.string().regex(/^person-[a-z0-9]{6,}$/);
@@ -232,6 +273,7 @@ mediaRoutes.openapi(getItemRoute, (c) => {
     if (!made) return c.json({ error: "That title is not in the library." }, 404);
     return c.json({ item: { id: made.id, kind: made.kind === "audio" ? "track" : "video", title: made.name }, parts: [], linked: [], page_count: null } as never, 200);
   }
+  if (hiddenOnRoomScreen(c.get("deviceId"), item)) return c.json({ error: "That title is not in the library." }, 404);
   return c.json(itemDetail(actor, item), 200);
 });
 
@@ -291,7 +333,8 @@ mediaRoutes.openapi(contentRoute, async (c) => {
   if (!item) return c.json({ error: "That title is not in the library." }, 404);
   const timeUp = mediaTimeUpRefusal(actor);
   if (timeUp) return c.json(timeUp, 403);
-  const served = await serveItemBytes(actor, item, c.req.header("Range"));
+  if (hiddenOnRoomScreen(c.get("deviceId"), item)) return c.json({ error: "That title is not in the library." }, 404);
+  const served = await serveItemBytes(actor, item, c.req.header("Range"), c.req.method);
   if (served instanceof Response) return served as never;
   return refuseWith(c, served);
 });
@@ -309,6 +352,7 @@ mediaRoutes.openapi(artworkRoute, async (c) => {
   const actor = c.get("person");
   const item = readableItem(actor, c.req.valid("param").id);
   if (!item) return c.json({ error: "That title is not in the library." }, 404);
+  if (hiddenOnRoomScreen(c.get("deviceId"), item)) return c.json({ error: "That title is not in the library." }, 404);
   const served = await serveItemArtwork(actor, item);
   if (served instanceof Response) return served as never;
   return refuseWith(c, served);

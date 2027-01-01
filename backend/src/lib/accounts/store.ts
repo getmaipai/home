@@ -12,6 +12,8 @@ import { getPersonSettingSource, setValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 
 export type LinkedAccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write";
+/** The video link keeps its own verbs and screen; it never appears in the mail and calendar list. */
+export type StoredAccountVerb = LinkedAccountVerb | "video_read" | "video_write";
 export type LinkedAccountAuth = "password" | "oauth";
 export type LinkedAccountStatus = "active" | "failing" | "expired" | "revoked";
 type Row = typeof linkedAccounts.$inferSelect;
@@ -42,7 +44,7 @@ function statusOf(row: Row): LinkedAccountStatus {
 
 function wire(row: Row): LinkedAccountWire {
   return { id: row.id, person_id: row.personId, provider: row.provider, account: row.account,
-    ...(row.label === null ? {} : { label: row.label }), auth: row.auth, verbs: row.verbs,
+    ...(row.label === null ? {} : { label: row.label }), auth: row.auth, verbs: row.verbs as LinkedAccountVerb[],
     granted_scopes: row.grantedScopes, status: statusOf(row), expires_at: row.expiresAt,
     last_checked_at: row.lastCheckedAt, provenance: row.provenance, hlc: row.hlc };
 }
@@ -138,7 +140,9 @@ export function markAccountFailing(personId: string, id: string): boolean {
 
 export function listAccounts(personId: string): LinkedAccountWire[] {
   // Newest first by created_at (the ids carry a random suffix, not a clock); id breaks same-millisecond ties stably.
+  // A YouTube link has no mail or calendar verb, so it is not a LinkedAccount record on the wire; lib/youtubeAccount owns it.
   return db.select().from(linkedAccounts).where(eq(linkedAccounts.personId, personId)).all()
+    .filter((row) => row.provider !== "youtube")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
     .map(wire);
 }

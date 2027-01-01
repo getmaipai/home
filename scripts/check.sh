@@ -513,8 +513,8 @@ export MAIPAI_STANDARDS_DIR="$STANDARDS_DIR"
 if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.9"
   CODE_AGENT_TAG="code-agent-v0.2.7"
-  UI_TAG="ui-v0.5.1077"
-  SPEC_TAG="spec-v0.1.652"
+  UI_TAG="ui-v0.5.1079"
+  SPEC_TAG="spec-v0.1.656"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
   if [ ! -d "$SHARED_REPO" ]; then
     echo "getmaipai/commons is missing at $SHARED_REPO (set MAIPAI_COMMONS_DIR); backend and frontend import @maipai/core, @maipai/ui and @maipai/spec from its workspaces."
@@ -660,6 +660,7 @@ run_preflight() {
     changed_paths="$( { git diff --name-only --no-renames --diff-filter=d "$GATE_DIFF_BASE" -- .; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u)"
   fi
   touched() { [ "$narrow" = 0 ] || printf '%s\n' "$changed_paths" | grep -qE "$1"; }
+  wave+=("pre: no live video service calls" "bun run scripts/lint-no-live-hosts.ts")
   if [ "$backend" = 1 ]; then
     wave+=("pre: settings registry generated files" "pre_settings_registry")
     # MAIPAI_PRE_GENERATED=1: the lander generated these files for this tree moments ago and committed any change, so it is not run twice.

@@ -257,6 +257,7 @@ ensureCoreJob("memory.follow_through", "every:1h");
 ensureCoreJob("talent.life.tick", "every:1d");
 ensureCoreJob("talent.history.refresh", "every:1d");
 ensureCoreJob("talent.shows.due", "every:15m");
+ensureCoreJob("media.youtube_follows", "every:1m");
 // AUDIT-PERF-01: finished one-shot jobs older than 30 days are deleted once a week.
 ensureCoreJob("scheduler.prune", "every:7d");
 ensureCoreJob("conversation.retention", "every:1d");

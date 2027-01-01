@@ -1,11 +1,11 @@
 {
   "counts": {
-    "routes": 1434,
-    "tables": 203,
-    "settings": 417,
+    "routes": 1477,
+    "tables": 207,
+    "settings": 423,
     "large_files_backend": 21,
     "large_files_frontend": 6,
-    "loop_backend": 142,
+    "loop_backend": 144,
     "loop_frontend": 3
   },
   "history": [
@@ -72,8 +72,140 @@
     {
       "count": "routes",
       "from": 1429,
+      "to": 1433,
+      "reason": "four per-person YouTube account link endpoints (status, start, poll, unlink)"
+    },
+    {
+      "count": "loop_backend",
+      "from": 142,
+      "to": 144,
+      "reason": "person deletion must wipe and revoke the YouTube grant, which joins the new module to the lifecycle import loop"
+    },
+    {
+      "count": "routes",
+      "from": 1429,
+      "to": 1433,
+      "reason": "POST /api/media/fetch and the Video app's add, change and remove follow routes are the feature"
+    },
+    {
+      "count": "routes",
+      "from": 1433,
+      "to": 1434,
+      "reason": "the saved video and follow routes"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1438,
+      "reason": "merge of the account link routes with the saved video and follow routes"
+    },
+    {
+      "count": "routes",
+      "from": 1438,
+      "to": 1441,
+      "reason": "sync, sync status and push for the linked account"
+    },
+    {
+      "count": "tables",
+      "from": 203,
+      "to": 206,
+      "reason": "three tables hold sync membership, completeness and the unsent change outbox"
+    },
+    {
+      "count": "routes",
+      "from": 1441,
+      "to": 1445,
+      "reason": "four Videos app buttons for the linked account"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1439,
+      "reason": "the playback, playlist, progress and HEVC routes of the video relay"
+    },
+    {
+      "count": "settings",
+      "from": 417,
+      "to": 418,
+      "reason": "youtube.max_height, the household picture quality limit"
+    },
+    {
+      "count": "routes",
+      "from": 1439,
+      "to": 1440,
+      "reason": "the playback, playlist, progress and HEVC routes of the video relay"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1437,
+      "reason": "three gated routes under /api/youtube for saved-video chapters, ask and titles"
+    },
+    {
+      "count": "settings",
+      "from": 417,
+      "to": 418,
+      "reason": "youtube.titles.enabled, the off-by-default switch for title rewriting"
+    },
+    {
+      "count": "routes",
+      "from": 1437,
+      "to": 1438,
+      "reason": "three gated routes under /api/youtube for saved-video chapters, ask and titles"
+    },
+    {
+      "count": "settings",
+      "from": 418,
+      "to": 421,
+      "reason": "youtube.titles.enabled"
+    },
+    {
+      "count": "routes",
+      "from": 1438,
+      "to": 1441,
+      "reason": "save now, catch up and pause on the video app's follow routes"
+    },
+    {
+      "count": "settings",
+      "from": 421,
+      "to": 422,
+      "reason": "youtube.transcribe_saved"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1437,
+      "reason": "one more guard route on the Video app"
+    },
+    {
+      "count": "routes",
+      "from": 1445,
+      "to": 1472,
+      "reason": "merged YouTube branches: relay, follows, account, extras, library and browse routes"
+    },
+    {
+      "count": "tables",
+      "from": 206,
+      "to": 207,
+      "reason": "service_walls, merged with the account sync tables"
+    },
+    {
+      "count": "settings",
+      "from": 422,
+      "to": 423,
+      "reason": "merged YouTube branches: the household and person YouTube keys"
+    },
+    {
+      "count": "routes",
+      "from": 1429,
       "to": 1434,
       "reason": "the Claude API worker needs its options and choice routes and the Anthropic door at /code/v1/anthropic (messages, count_tokens, and a 404 for the rest)."
+    },
+    {
+      "count": "routes",
+      "from": 1472,
+      "to": 1477,
+      "reason": "merged YouTube branches: relay, follows, account, extras, library and browse routes"
     }
   ]
 }

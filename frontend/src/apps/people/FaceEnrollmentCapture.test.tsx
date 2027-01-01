@@ -114,6 +114,8 @@ let failFollowingPost = false;
 let soundsSetting: boolean | undefined;
 
 beforeEach(() => {
+  // testing-library reads a global `jest` to drive fake timers; without it `waitFor` throws "jest is not defined".
+  (globalThis as unknown as { jest?: unknown }).jest = jest;
   jest.useFakeTimers();
   postedBodies = [];
   failFollowingPost = false;
@@ -175,6 +177,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   jest.useRealTimers();
+  delete (globalThis as unknown as { jest?: unknown }).jest;
   setSessionFactory(null);
   setSoundContextFactory(null);
   (HTMLCanvasElement.prototype as unknown as { getContext: unknown }).getContext = originals.getContext;

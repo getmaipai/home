@@ -1,0 +1,23 @@
+{
+  "type": "page",
+  "id": "youtube-watch",
+  "title": "Watch YouTube",
+  "body": [
+    {
+      "type": "split_view",
+      "aside_label": "Up next",
+      "main": [{
+      "type": "player",
+      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-watch", "id": "$state.id", "t": "$state.t", "height": "$state.height" } },
+      "kind": "video",
+      "details": true,
+      "fields": { "src": "src", "title": "title", "subtitle": "subtitle", "position": "position_s" },
+      "skip_ranges": { "source": "package", "path": "channels", "params": { "scope": "youtube-watch", "id": "$state.id", "t": "$state.t", "height": "$state.height" } },
+      "on_progress": { "call": { "target": "/api/plugins/video/progress", "args": { "media_id": "{media_id}", "position_s": "{position_s}", "duration_s": "{duration_s}", "reason": "{reason}" } } },
+      "empty_state": { "type": "empty_state", "icon": "film", "text": "This video is not available here. Go back to From YouTube and choose a saved video.", "action": { "navigate": { "to": "/apps/video/youtube" } }, "action_label": "Back to From YouTube" }
+    }],
+      "aside": [{ "type": "media_shelf", "heading": "Up next", "bind": { "source": "package", "path": "library", "params": { "scope": "youtube-next", "id": "$state.id" } }, "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{channel}", "item_media_field": "thumbnail", "on_select": { "navigate": { "to": "/apps/video/youtube-watch", "state": { "id": "{id}" } } }, "hide_when_empty": true }],
+      "aside_sheet": "phone"
+    }
+  ]
+}
