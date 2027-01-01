@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { alive, decideLaunch, memoryAction, orphanVerdict, parseDuration, readAudit, type JobRecord } from "./lib";
+import { alive, decideLaunch, poolBound, memoryAction, orphanVerdict, parseDuration, readAudit, type JobRecord } from "./lib";
 
 const JOB = join(import.meta.dir, "job.ts");
 const temps: string[] = [];
@@ -334,5 +334,27 @@ describe("stray scan lineage (GUARD-STRAY-01)", () => {
     ];
     const cwd = () => "/x/wt/home-a/backend";
     expect(findStrays(rows, new Set(), cwd, 60, 11).map((s) => s.pid)).toEqual([20]);
+  });
+});
+
+// GATE-SPEED-09 (2027-01-01): a check started through the launcher does not queue behind other sessions' suites.
+describe("checks and suites skip the launcher's queues", () => {
+  test("check.sh and shardTests.ts are bounded by the worker pool, other commands are not", () => {
+    expect(poolBound("bash scripts/check.sh", {})).toBe(true);
+    expect(poolBound("bun /x/scripts/gate/shardTests.ts --dir backend", {})).toBe(true);
+    expect(poolBound("bun test tests/a.test.ts", {})).toBe(false);
+    expect(poolBound("bash scripts/fresh-check.sh", {})).toBe(false);
+    expect(poolBound("bash scripts/check.sh", { MAIPAI_GATE_SERIAL: "1" })).toBe(false);
+  });
+  test("a pool-bound job starts on a saturated machine with stuck jobs, but still waits on memory pressure", () => {
+    const hot = { loadPerCore: 2.2, running: 2, progressing: 0, pressure: { level: 1, devShed: false }, freeDiskGb: 100, cap: 6, minDiskGb: 5 };
+    expect(decideLaunch(hot).go).toBe(false);
+    expect(decideLaunch({ ...hot, poolBound: true }).go).toBe(true);
+    expect(decideLaunch({ ...hot, poolBound: true, pressure: { level: 2, devShed: false } }).go).toBe(false);
+  });
+  test("job.ts passes it to the launch decision and to the checkout exemption", () => {
+    const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "job.ts"), "utf8") as string;
+    expect(text).toContain("poolBound: poolBound(command)");
+    expect(text).toContain("|| poolBound(command)");
   });
 });

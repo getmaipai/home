@@ -18,7 +18,7 @@ import { appendFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, 
 import { cpus, loadavg } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { acquire, beat, release } from "./lease";
-import { DEFAULT_TIMEOUT_S, alive, audit, decideLaunch, ensureDirs, etimeSeconds, jobTypeOf, jobsDir, memoryAction, findStrays, orphanVerdict, parseDuration, parsePs, readAudit, readJobs, readPressure, stateDir, writeJob, type JobRecord } from "./lib";
+import { DEFAULT_TIMEOUT_S, alive, audit, decideLaunch, poolBound, ensureDirs, etimeSeconds, jobTypeOf, jobsDir, memoryAction, findStrays, orphanVerdict, parseDuration, parsePs, readAudit, readJobs, readPressure, stateDir, writeJob, type JobRecord } from "./lib";
 
 const repoRoot = resolve(import.meta.dir, "..", "..");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -99,7 +99,7 @@ async function run(argv: string[]): Promise<number> {
   for (;;) {
     const running = readJobs().filter((j) => (j.state === "running" || j.state === "paused") && alive(j.pid));
     const progressing = running.filter((j) => j.state === "running" && ((j.cpu ?? 0) > 1 || Date.now() / 1000 - (statMtime(j.log) ?? 0) < 120)).length;
-    const d = decideLaunch({ loadPerCore: loadavg()[0]! / cpus().length, running: running.length, progressing, pressure: readPressure(repoRoot), freeDiskGb: freeDiskGb(worktree), cap, minDiskGb: num(process.env.MAIPAI_JOBS_MIN_DISK_GB, 5), type });
+    const d = decideLaunch({ loadPerCore: loadavg()[0]! / cpus().length, running: running.length, progressing, pressure: readPressure(repoRoot), freeDiskGb: freeDiskGb(worktree), cap, minDiskGb: num(process.env.MAIPAI_JOBS_MIN_DISK_GB, 5), type, poolBound: poolBound(command) });
     if (d.go) break;
     if (opts.includes("--no-wait")) { console.error(`job.sh: not started: ${d.why}`); audit({ ...base, trigger: d.why, action: "launch-refused" }); return 75; }
     if (d.why !== lastWhy) { console.error(`job.sh: waiting to start: ${d.why}`); audit({ ...base, trigger: d.why, action: "launch-deferred" }); lastWhy = d.why; }
@@ -108,7 +108,7 @@ async function run(argv: string[]): Promise<number> {
   }
 
   // DEV-CHECKOUT-01: the one dev checkout. A job started inside a checked-out job (MAIPAI_CHECKOUT_ID) shares its holder's.
-  const exempt = (process.env.MAIPAI_CHECKOUT_EXEMPT ?? "home-watcher,home-lander,home-nightly").split(",").includes(session);
+  const exempt = (process.env.MAIPAI_CHECKOUT_EXEMPT ?? "home-watcher,home-lander,home-nightly").split(",").includes(session) || poolBound(command);
   let checkoutId = process.env.MAIPAI_CHECKOUT_ID ?? ""; let tookCheckout = false;
   if (!checkoutId && !exempt && process.env.MAIPAI_JOBS_OFF !== "1" && process.env.MAIPAI_CHECKOUT !== "off") {
     // FAST-TIER-04: a job killed within 10 minutes, or the preview (--short), may use the extra slot. A full suite never may.

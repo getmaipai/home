@@ -57,7 +57,14 @@ export function readPressure(repoRoot: string): Pressure {
   return { level: Number(out[0]) || 0, devShed: out[1] === "shed" };
 }
 
-export type LaunchInputs = { loadPerCore: number; running: number; progressing: number; pressure: Pressure; freeDiskGb: number; cap: number; minDiskGb: number; type?: JobType; devUsedGb?: number; devBudgetGb?: number };
+/** GATE-SPEED-09 (2027-01-01): a check or a test suite started through the launcher is bounded by the machine-wide worker pool
+ * (scripts/gate/shardTests.ts), so it waits for neither the job limit nor the one dev checkout. On that day sessions queued 27 minutes
+ * behind a suite sitting at 0.1 percent CPU. Memory pressure and a full disk still hold it. MAIPAI_GATE_SERIAL=1 restores the queue. */
+export function poolBound(command: string, env: Record<string, string | undefined> = process.env): boolean {
+  return env.MAIPAI_GATE_SERIAL !== "1" && /(^|[\s/])check\.sh\b|shardTests\.ts/.test(command);
+}
+
+export type LaunchInputs = { loadPerCore: number; running: number; progressing: number; pressure: Pressure; freeDiskGb: number; cap: number; minDiskGb: number; type?: JobType; devUsedGb?: number; devBudgetGb?: number; poolBound?: boolean };
 export type LaunchDecision = { go: boolean; why: string; limit: number };
 /**
  * Progress-aware saturation. A load average alone cannot tell a busy but healthy Mac from a hung one (2026-11-12: load 25 to 37 while
@@ -67,7 +74,7 @@ export type LaunchDecision = { go: boolean; why: string; limit: number };
 export function decideLaunch(i: LaunchInputs): LaunchDecision {
   if (i.pressure.devShed || i.pressure.level >= 2) return { go: false, why: "memory pressure: new launches wait for it to clear", limit: 0 };
   if (i.freeDiskGb < i.minDiskGb) return { go: false, why: `disk almost full (${i.freeDiskGb.toFixed(1)} GB free): new launches wait`, limit: 0 };
-  if (i.type === "server") return { go: true, why: "", limit: i.cap };
+  if (i.type === "server" || i.poolBound) return { go: true, why: "", limit: i.cap };
   if (i.loadPerCore >= 1.5) {
     if (i.running > i.progressing) return { go: false, why: `CPU saturated (load ${i.loadPerCore.toFixed(1)} per core) and ${i.running - i.progressing} running job(s) are not progressing: new launches wait`, limit: 0 };
     const limit = Math.max(1, Math.floor(i.cap / 2));
