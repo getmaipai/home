@@ -1,11 +1,11 @@
 {
   "counts": {
-    "routes": 1429,
+    "routes": 1433,
     "tables": 203,
     "settings": 417,
     "large_files_backend": 21,
     "large_files_frontend": 6,
-    "loop_backend": 142,
+    "loop_backend": 144,
     "loop_frontend": 3
   },
   "history": [
@@ -68,6 +68,18 @@
       "from": 1428,
       "to": 1429,
       "reason": "the route that takes the pasted Claude sign-in code"
+    },
+    {
+      "count": "routes",
+      "from": 1429,
+      "to": 1433,
+      "reason": "four per-person YouTube account link endpoints (status, start, poll, unlink)"
+    },
+    {
+      "count": "loop_backend",
+      "from": 142,
+      "to": 144,
+      "reason": "person deletion must wipe and revoke the YouTube grant, which joins the new module to the lifecycle import loop"
     }
   ]
 }
