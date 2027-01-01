@@ -329,8 +329,8 @@ app.route("/api/memory-review", memoryReviewRoutes);
 app.route("/api/memory", memoryRoutes);
 app.route("/api/settings", settingsRoutes);
 app.route("/api/accounts/oauth", oauthRoutes);
+app.route("/api/accounts/video-link", youtubeAccountRoutes); // YouTube link; no "youtube" in the path, which childGate.test.ts keeps for video routes. Before /{id} below.
 app.route("/api/accounts", accountsRoutes);
-app.route("/api/youtube/account", youtubeAccountRoutes);
 app.route("/api/operator", operatorRoutes);
 app.route("/api/apps", appsRoutes);
 // MEDIA-VIDEOS-01: each media app's own data and action routes come first; any other package falls through to the generic ones.

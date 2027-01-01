@@ -39,13 +39,13 @@ beforeEach(() => {
 describe("YouTube account linking", () => {
   test("links per person and keeps both tokens encrypted and off the wire", async () => {
     const client = await ownerClient();
-    const start = await client.post("/api/youtube/account/link");
+    const start = await client.post("/api/accounts/video-link/link");
     const startBody = await start.json();
     expect(start.status).toBe(200);
     expect(startBody).toMatchObject({ user_code: "ABCD-EFGH", verification_url: "https://example.test/activate", interval: 3 });
     expect(JSON.stringify(startBody)).not.toContain("device_code");
     await new Promise((resolve) => setTimeout(resolve, 3_010));
-    const poll = await client.post("/api/youtube/account/link/poll");
+    const poll = await client.post("/api/accounts/video-link/link/poll");
     const pollBody = await poll.json();
     expect(poll.status).toBe(200);
     expect(JSON.stringify(pollBody)).not.toMatch(/access-secret|refresh-secret|device-secret/);
@@ -59,14 +59,14 @@ describe("YouTube account linking", () => {
     // An hour later the access token is stale but the link is not; the mail and calendar list never carries it.
     expect(row.expiresAt).toBeNull();
     expect((await (await client.get("/api/accounts")).json() as { accounts: unknown[] }).accounts).toEqual([]);
-    expect((await client.post("/api/youtube/account/link/poll")).status).toBe(400);
+    expect((await client.post("/api/accounts/video-link/link/poll")).status).toBe(400);
   });
 
   test("dead grants raise one Repairs issue across repeated reads", async () => {
     const client = await ownerClient();
-    await client.post("/api/youtube/account/link");
+    await client.post("/api/accounts/video-link/link");
     await new Promise((resolve) => setTimeout(resolve, 3_010));
-    await client.post("/api/youtube/account/link/poll");
+    await client.post("/api/accounts/video-link/link/poll");
     refreshAnswer = { error: "expired", code: "expired" };
     const personId = db.select().from(linkedAccounts).where(eq(linkedAccounts.provider, "youtube")).get()!.personId;
     const real = Date.now; Date.now = () => real() + 3_590_000;
@@ -80,7 +80,7 @@ describe("YouTube account linking", () => {
 
   test("unlink calls Stack revoke and wipes the row; another person cannot see or unlink it", async () => {
     const first = await ownerClient();
-    await first.post("/api/youtube/account/link"); await new Promise((resolve) => setTimeout(resolve, 3_010)); await first.post("/api/youtube/account/link/poll");
+    await first.post("/api/accounts/video-link/link"); await new Promise((resolve) => setTimeout(resolve, 3_010)); await first.post("/api/accounts/video-link/link/poll");
     // Own-only endpoints never accept a person id and report no linked account to another signed-in profile.
     const ownerRow = db.select().from(linkedAccounts).where(eq(linkedAccounts.provider, "youtube")).get()!;
     const created = await first.post("/api/people", { displayName: "Morgan", role: "adult", secret: "anothersecret" });
@@ -88,10 +88,10 @@ describe("YouTube account linking", () => {
     const otherId = (await created.json() as { id: string }).id;
     const other = new TestClient();
     expect((await other.post("/api/auth/verify-secret", { personId: otherId, secret: "anothersecret" })).status).toBe(200);
-    expect(await (await other.get("/api/youtube/account")).json()).toMatchObject({ linked: false });
-    expect((await other.delete("/api/youtube/account")).status).toBe(200);
+    expect(await (await other.get("/api/accounts/video-link")).json()).toMatchObject({ linked: false });
+    expect((await other.delete("/api/accounts/video-link")).status).toBe(200);
     expect(db.select().from(linkedAccounts).where(eq(linkedAccounts.id, ownerRow.id)).get()!.secretEncrypted).not.toBe("");
-    expect((await first.delete("/api/youtube/account")).status).toBe(200);
+    expect((await first.delete("/api/accounts/video-link")).status).toBe(200);
     expect(db.select().from(linkedAccounts).where(eq(linkedAccounts.id, ownerRow.id)).get()!.secretEncrypted).toBe("");
     expect(calls.at(-1)).toMatchObject({ path: "/stack/v1/youtube/account/revoke", body: { token: "refresh-secret" } });
   });
@@ -102,7 +102,7 @@ describe("YouTube account linking", () => {
     const otherId = (await created.json() as { id: string }).id;
     const other = new TestClient();
     await other.post("/api/auth/verify-secret", { personId: otherId, secret: "anothersecret" });
-    await other.post("/api/youtube/account/link"); await new Promise((resolve) => setTimeout(resolve, 3_010)); await other.post("/api/youtube/account/link/poll");
+    await other.post("/api/accounts/video-link/link"); await new Promise((resolve) => setTimeout(resolve, 3_010)); await other.post("/api/accounts/video-link/link/poll");
     expect((await owner.delete(`/api/people/${otherId}`)).status).toBe(200);
     const rows = db.select().from(linkedAccounts).where(eq(linkedAccounts.provider, "youtube")).all();
     expect(rows.every((row) => row.secretEncrypted === "")).toBe(true);
@@ -114,7 +114,7 @@ describe("YouTube account linking", () => {
     const res = await owner.post("/api/people", { displayName: "Visitor", role: "guest" });
     const guestId = (await res.json() as { id: string }).id;
     const guest = new TestClient(); await guest.post("/api/auth/select", { personId: guestId });
-    const denied = await guest.post("/api/youtube/account/link");
+    const denied = await guest.post("/api/accounts/video-link/link");
     expect(denied.status).toBe(403);
     expect((await denied.json() as { error: string }).error).toMatch(/adult|manager|Home/i);
   });
