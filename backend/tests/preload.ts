@@ -281,3 +281,9 @@ afterEach(__resetLearnedCeilingsForTests);
 // The per-media fakes register their styles in the fake Stack's library (tests/helpers/fakeLoraStack.ts). A file that never restores them leaked a style into the
 // next file in the same shard (lorasStack04 saw lora-1111111111111111). The helper hangs its reset on globalThis when a file loads it; every file ends by calling it.
 afterAll(() => { (globalThis as { __maipaiResetLegacyLoras?: () => void }).__maipaiResetLegacyLoras?.(); });
+
+// THINK-TOOLS-01: a Thinking turn's one-look tool pick is one more engine request. Scripted engines answer request by request, so it
+// is off by default here; tests/turnMachine/thinkTools.test.ts and any test about the pick set their own.
+const { __setToolPickerForTests } = await import("@/lib/turnMachine/research");
+__setToolPickerForTests(async () => null);
+afterEach(() => __setToolPickerForTests(async () => null));

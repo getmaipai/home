@@ -159,6 +159,15 @@ describe("research rounds follow the answer style", () => {
     expect(result.value.reply.text.length).toBeGreaterThan(0);
   });
 
+  // THINK-TOOLS-01: found on the live hub. In Thinking, "turn off the hallway light" was researched on the web.
+  test("Thinking: when the model picks a tool that is not a search, that call runs and nothing is searched", async () => {
+    const { __setToolPickerForTests } = await import("@/lib/turnMachine/research");
+    __setToolPickerForTests(async () => [{ tool: "timer", args: { action: "start", seconds: 60 } }]);
+    const { requests } = await turn("owner", 9, { thinking: true });
+    expect(searxQueries.length).toBe(0);
+    expect(requests.some((r) => r.messages.some((m) => String(m.content ?? "").includes("Searched so far")))).toBe(false);
+  });
+
   test("Thinking takes up to four rounds, and each later round is told what was searched and which sites were read", async () => {
     const { requests } = await turn("owner", 9, { thinking: true });
     expect(searxQueries.length).toBe(4);

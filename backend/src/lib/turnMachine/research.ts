@@ -135,6 +135,25 @@ let textSink: ResearchTextSink | undefined;
 export function __setResearchTextSinkForTests(sink: ResearchTextSink | undefined): void { textSink = sink; }
 export function noteResearchText(state: { turnId: string }, label: string, text: string): void { textSink?.(state.turnId, label, text); }
 
+/** THINK-TOOLS-01 (owner, 2027-01-01): tools work in every answer style. Before a Thinking or Max turn plans its searches, the model
+ * gets one short look at the turn's tools (tool_choice auto, RULES.md rule 1: the model decides, never the wording). When it picks
+ * only tools that are not the web search (a light, a timer, a reminder), those calls run and the research stages are skipped.
+ * A web search pick, plain text, or a failed call all mean: research as before. */
+export type ToolPick = { tool: string; args: unknown };
+export type ToolPicker = (signal?: AbortSignal) => Promise<readonly ToolPick[] | null>;
+let toolPickerOverride: ToolPicker | undefined;
+/** Tests replace the one-look pick. `tests/preload.ts` turns it off by default, because a scripted engine answers request by request
+ * and the pick is one more request; a test that is about the pick sets its own. */
+export function __setToolPickerForTests(picker: ToolPicker | undefined): void { toolPickerOverride = picker; }
+export const toolPickerForTests = (): ToolPicker | undefined => toolPickerOverride;
+export async function actionToolsChosen<T extends ToolPick>(pick: (signal?: AbortSignal) => Promise<readonly T[] | null>, offered: readonly string[], signal?: AbortSignal): Promise<T[] | null> {
+  if (!offered.some((id) => id !== "websearch")) return null;
+  const calls = await pick(signal).catch(() => null);
+  if (!calls || calls.length === 0) return null;
+  const known = new Set(offered);
+  return calls.every((call) => call.tool !== "websearch" && known.has(call.tool)) ? [...calls] : null;
+}
+
 /** Whether this turn may take more than one tool round (the first-round note and the later nudges apply). */
 export const isResearchStyle = (style: AnswerStyle | undefined, budget: TurnBudget): boolean => style !== undefined && style !== "instant" && budget.rounds > 1;
 
