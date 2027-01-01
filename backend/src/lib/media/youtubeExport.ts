@@ -16,7 +16,8 @@ import type { PersonRow } from "@/types";
 
 export type YouTubeExportVideo = { id: string; title: string; publishedAt: string | null; extension: string; sourcePath: string; thumbnail?: Uint8Array | null; subtitles?: Array<{ language: string; text: string }> };
 export type YouTubeExportChannel = { name: string; videos: YouTubeExportVideo[] };
-export type ExportManifest = { version: 1; files: string[] };
+/** `sources` holds the size and change time each copied video was made from, so an unchanged one is not copied again. */
+export type ExportManifest = { version: 1; files: string[]; sources?: Record<string, string> };
 const xml = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 const safe = (s: string) => s.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim().replace(/[. ]+$/g, "") || "YouTube";
 function inside(root: string, target: string): boolean { const r = relative(root, target); return r === "" || (r !== ".." && !r.startsWith(`..${sep}`) && !isAbsolute(r)); }
@@ -84,9 +85,13 @@ export function writeYouTubeExport(folder: string, channels: YouTubeExportChanne
   const realRoot = realpathSync(root);
   const prior = join(realRoot, ".maipai-youtube-manifest.json");
   let previous: string[] = [];
+  let stamps: Record<string, string> = {};
+  const nextStamps: Record<string, string> = {};
   if (existsSync(prior)) {
     if (lstatSync(prior).isSymbolicLink() || !lstatSync(prior).isFile()) throw new Error("YouTube export manifest is unsafe.");
-    previous = readManifest(prior).files;
+    const manifest = readManifest(prior);
+    previous = manifest.files;
+    stamps = manifest.sources ?? {};
     for (const rel of previous) safeManifestPath(realRoot, rel);
   }
   const plan = youtubeExportPlan(channels);
@@ -102,12 +107,20 @@ export function writeYouTubeExport(folder: string, channels: YouTubeExportChanne
       if (lstatSync(target).isSymbolicLink()) throw new Error("Export target is a symlink.");
       if (!previous.includes(entry.path)) throw new Error("Refusing to overwrite a file the exporter does not own.");
     }
-    const temp = `${target}.maipai-tmp`;
-    if (existsSync(temp)) throw new Error("Export temporary path already exists.");
+    let stamp: string | null = null;
     if (entry.sourcePath) {
       if (!existsSync(entry.sourcePath) || lstatSync(entry.sourcePath).isSymbolicLink() || !lstatSync(entry.sourcePath).isFile()) throw new Error("Export source file is unsafe.");
-      copyFileSync(entry.sourcePath, temp, 0);
+      const source = lstatSync(entry.sourcePath);
+      stamp = `${source.size}:${source.mtimeMs}`;
+      nextStamps[entry.path] = stamp;
     }
+    // The export runs every minute: a file that would come out the same is left as it is.
+    if (existsSync(target) && (entry.sourcePath
+      ? stamps[entry.path] === stamp && lstatSync(target).size === lstatSync(entry.sourcePath).size
+      : readFileSync(target).equals(entry.bytes ?? new Uint8Array()))) { written.push(entry.path); continue; }
+    const temp = `${target}.maipai-tmp`;
+    if (existsSync(temp)) throw new Error("Export temporary path already exists.");
+    if (entry.sourcePath) copyFileSync(entry.sourcePath, temp, 0);
     else writeFileSync(temp, entry.bytes ?? new Uint8Array(), { flag: "wx", mode: 0o600 });
     renameSync(temp, target);
     written.push(entry.path);
@@ -116,9 +129,12 @@ export function writeYouTubeExport(folder: string, channels: YouTubeExportChanne
     const target = safeManifestPath(realRoot, rel);
     if (!crossesSymlink(realRoot, target) && existsSync(target) && lstatSync(target).isFile()) rmSync(target);
   }
-  const next = `${prior}.tmp`;
-  writeFileSync(next, JSON.stringify({ version: 1, files: written } satisfies ExportManifest, null, 2), { flag: "wx", mode: 0o600 });
-  renameSync(next, prior);
+  const manifest = JSON.stringify({ version: 1, files: written, sources: nextStamps } satisfies ExportManifest, null, 2);
+  if (!existsSync(prior) || readFileSync(prior, "utf8") !== manifest) {
+    const next = `${prior}.tmp`;
+    writeFileSync(next, manifest, { flag: "wx", mode: 0o600 });
+    renameSync(next, prior);
+  }
   return written;
 }
 

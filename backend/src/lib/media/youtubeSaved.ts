@@ -311,7 +311,7 @@ export async function mediaFetchResponse(input: Record<string, unknown>, makeRes
   return new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
-interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; path?: string; ext?: string }
+interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; duration_s?: number | null; path?: string; ext?: string }
 
 // ---- what Home already holds ----
 
@@ -348,7 +348,7 @@ async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntr
   const title = entry.title?.trim() || "Saved video";
   const item = MediaItem.parse({
     id: newMediaItemId(), kind: "video", title, subtitle: entry.channel ?? null, source_id: source.id, location: { file_id: file.value.id },
-    media_type: file.value.media_type, size: file.value.size, playable: "original", locator_kind: "none",
+    media_type: file.value.media_type, size: file.value.size, duration_s: entry.duration_s && entry.duration_s > 0 ? entry.duration_s : null, playable: "original", locator_kind: "none",
     external: { extractor: "youtube", id: entry.id, url: videoUrl(entry.id), channel_id: entry.channel_id ?? null, channel_name: entry.channel ?? null, published_at: isoDate(entry.upload_date) },
     advisory: { explicit: false, source: "platform" }, band_ok: bandOkAtIngest({ explicit: false, title, also: [entry.channel ?? ""] }).band,
     added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance,

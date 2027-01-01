@@ -35,7 +35,7 @@ export function fakeStack() {
   __setStackClientForTests({
     privacy: async () => ({ rows: [{ id: "youtube-read" }] }),
     submitJob: async ({ input }: { input: Record<string, unknown> }) => { asked.push(input); return ({ id: "fixture-job", kind: "media.fetch", reason: null, state: "done", result: { items: [{
-      id: VIDEO, title: "Garden tour", channel: "Fixture channel", channel_id: "UCabcdefghijabcdefghij12", upload_date: "20261230", duration: 45, path, ext: "mp4",
+      id: VIDEO, title: "Garden tour", channel: "Fixture channel", channel_id: "UCabcdefghijabcdefghij12", upload_date: "2026-12-30", duration_s: 45, path, ext: "mp4",
     }] } }); },
     releaseMediaOutput: async () => ({ released: true }),
   } as never);

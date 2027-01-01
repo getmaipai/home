@@ -1,8 +1,16 @@
 // The one list of live video services: the browsing agent refuses them, and the test guard and lint (YT-GUARD-01) block them.
 // No imports, so scripts can read it.
+const YOUTUBE_HOSTS = ["youtube.com", "youtu.be", "youtube-nocookie.com", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com"];
+
+/** YouTube's own hosts and CDNs, subdomains included: the only ones the 24 hour block applies to (RULES.md V2). */
+export function isYouTubeHost(host: string): boolean {
+  const name = host.toLowerCase().split(":")[0]!.replace(/\.$/, "");
+  return YOUTUBE_HOSTS.some((known) => name === known || name.endsWith(`.${known}`));
+}
+
 /** Hosts whose pages are live video streams rather than documents worth reading. Subdomains count too. */
 const LIVE_VIDEO_HOSTS = new Set([
-  "youtube.com", "youtu.be", "youtube-nocookie.com", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com",
+  ...YOUTUBE_HOSTS,
   "twitch.tv", "ttvnw.net", "jtvnw.net", "vimeo.com", "vimeocdn.com", "dailymotion.com", "dai.ly", "kick.com",
   "rumble.com", "bilibili.com", "tiktok.com",
 ]);
