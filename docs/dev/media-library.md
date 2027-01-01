@@ -3,6 +3,10 @@
 Design: [media-apps-blend-2026-10-17.md](../design/media-apps-blend-2026-10-17.md) sections 7, 8, 10, 11 and 12. The
 app packages (Videos, Shows, Music, Podcasts, Books) build on the routes below. Storage includes the shared Trash page.
 
+## Saved video links and followed channels
+
+`lib/media/youtubeSaved.ts` owns link validation and the source lifecycle. Source rows use `media_sources` with a personal row per follower. Saves are submitted as `media.fetch` jobs only after `/stack/v1/privacy` declares `youtube-read`; fetched output is streamed into the shared content-addressed file store. Reads remain subject to `readableItem` and the stored rating gates.
+
 ## Tables (one migration, 0107, schema version 64)
 
 | Table | Spec record | Identity and indexes |

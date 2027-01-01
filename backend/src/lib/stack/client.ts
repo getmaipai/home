@@ -152,6 +152,10 @@ export type StackReducedResult =
   | { state: "refused"; reason: string };
 
 export interface StackClient {
+  /** Outbound destinations declared by the Stack. Home checks the service wall before a saved-video job. */
+  privacy?(opts?: { signal?: AbortSignal }): Promise<{ rows?: Array<{ id?: string }> }>;
+  /** Background channel metadata, through the Stack service wall. */
+  youtubeFeed?(body: { channel: string; background: true }, opts?: { signal?: AbortSignal }): Promise<{ channel_id: string; channel_title: string; items: Array<{ id: string; title: string; published: string | null }> }>;
   /** POST /v1/audio/events: bounded raw mono PCM classification; the Stack drops the audio after the call. */
   audioEvents?(pcm16: Uint8Array, sampleRate: number, opts?: { signal?: AbortSignal }): Promise<{ data: { events: Array<{ class: string; score: number }> }; identity: EngineIdentity }>;
   /** POST /v1/audio/voice-tone: bounded raw mono PCM in, how it sounded out; the Stack drops the audio after the call. */
@@ -497,6 +501,8 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
   }
 
   return {
+    privacy: (opts) => call("/stack/v1/privacy", { method: "GET" }, json<{ rows?: Array<{ id?: string }> }>, opts),
+    youtubeFeed: (body, opts) => call("/stack/v1/youtube/feed", jsonInit(body), json<{ channel_id: string; channel_title: string; items: Array<{ id: string; title: string; published: string | null }> }>, opts),
     audioEvents: (pcm16, sampleRate, opts) => call(`/v1/audio/events?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: pcm16 }, rawJson<{ events: Array<{ class: string; score: number }> }>, opts),
     voiceTone: (pcm, sampleRate, opts) => call(`/v1/audio/voice-tone?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength) }, rawJson<VoiceTone>, opts),
     disk: (opts) => call("/stack/v1/disk", { method: "GET" }, json<StackDiskReading>, opts),
