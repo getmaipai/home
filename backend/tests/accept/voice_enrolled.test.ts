@@ -61,7 +61,7 @@ async function say(text: string, hz: number): Promise<string> {
   return asked.length ? JSON.stringify(asked.at(-1)!.content) : ""; // the last: an early speculative request, built before the voice was matched, can come first and is discarded
 }
 
-test("an enrolled, opted-in voice is named by the robot's hub, and another voice is not", async () => {
+test("an enrolled, opted-in voice is named by the robot's hub, and another voice is not (plan P45)", async () => {
   const mine = await say("Hey Reachy, what should I cook tonight", 500);
   expect(mine.length, "the model never got the line").toBeGreaterThan(0);
   expect(mine, "the model was not told Marlow was speaking: " + mine.slice(0, 600)).toMatch(/Marlow/);
