@@ -7,6 +7,7 @@ import { createChatModelAdapter } from "@/apps/chat/chatModelAdapter";
 import { useAgentHandoffConfirm } from "@/shell/useAgentHandoffConfirm";
 import { HANDOFF_LIMIT, takeBackUnsent, withHandoff } from "@/shell/agentHandoff";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
+import { attachingConversation } from "@/shell/attachingConversation";
 import { setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { resetPickStore, setPick } from "@/shell/composer/composerPick";
 
@@ -109,4 +110,35 @@ test("after cancel the message leaves the thread and its words go back in the bo
   await act(async () => { runtime.thread.append("fix the test"); await new Promise((r) => setTimeout(r, 30)); });
   expect(runtime.thread.getState().messages).toHaveLength(0);
   expect(runtime.thread.composer.getState().text).toBe("fix the test");
+});
+
+// The first prompt to an agent flashed the chat blank: the page swapped to the session view before that view had anything to draw.
+describe("attaching a chat to a new agent session", () => {
+  test("the page keeps the chat thread until the session and its transcript are loaded", async () => {
+    const client = new QueryClient();
+    const answers = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.includes("/messages/page")) return Promise.resolve(Response.json({ messages: [], has_earlier: false }));
+      if (path.endsWith("/api/code/sessions/csess-new123")) return Promise.resolve(Response.json({ session: { id: "csess-new123" } }));
+      if (path.endsWith("/workspace/create")) during.push(attachingConversation());
+      return answers(input, init);
+    }) as unknown as typeof fetch;
+    let seen: { attaching: string | null; loaded: boolean } | null = null;
+    const invalidate = client.invalidateQueries.bind(client);
+    client.invalidateQueries = ((filters: { queryKey?: readonly unknown[] }) => {
+      if (filters.queryKey?.[0] === "conversation") seen = { attaching: attachingConversation(), loaded: Boolean(client.getQueryData(["code-session", "csess-new123"]) && client.getQueryData(["code-messages", "csess-new123"])) };
+      return invalidate(filters);
+    }) as typeof client.invalidateQueries;
+    const during: (string | null)[] = [];
+    await createWorkspaceSend(client)("fix the test", async () => "conv-a");
+    expect(during).toEqual(["conv-a"]);
+    expect(seen!).toEqual({ attaching: "conv-a", loaded: true });
+    expect(attachingConversation()).toBeNull();
+  });
+  test("a refused start lets the page go on", async () => {
+    globalThis.fetch = mock(() => Promise.resolve(Response.json({ error: "no" }, { status: 403 }))) as unknown as typeof fetch;
+    await expect(createWorkspaceSend(new QueryClient())("fix the test", async () => "conv-a")).rejects.toThrow();
+    expect(attachingConversation()).toBeNull();
+  });
 });

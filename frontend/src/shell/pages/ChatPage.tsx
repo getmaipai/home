@@ -35,6 +35,7 @@ import { CodeNotReadyNote } from "@/apps/code/CodeNotReadyNote";
 import { publishChatWorkspaceForAudience, setChatWorkspace } from "@/shell/chatWorkspacePane";
 import { useChatSeenMark } from "@/shell/useChatSeenMark";
 import { createWorkspaceSend } from "@/shell/chatWorkspaceSend";
+import { useAttachingConversation } from "@/shell/attachingConversation";
 import { takeBackUnsent } from "@/shell/agentHandoff";
 import { useAgentHandoffConfirm } from "@/shell/useAgentHandoffConfirm";
 // APPROVE-CARD-02: the confirm ask uses the kit ApprovalCard renderer
@@ -1854,7 +1855,8 @@ export function ChatPage({ person }: { person: Roster }) {
   const listedSessionId = (mainItem?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id;
   const embeddedConversation = useQuery({ queryKey: ["conversation", shownConversationId], queryFn: () => api.conversation(shownConversationId!), enabled: Boolean(shownConversationId) });
   const shownSessionId = embeddedConversation.data ? embeddedConversation.data.coding_session_id ?? null : listedSessionId ?? null;
-  const embeddedSessionId = isAdultBand(person.age_band) && embeddedAccess.data?.allowed === true && shownConversationId ? shownSessionId : null;
+  const attaching = useAttachingConversation();
+  const embeddedSessionId = isAdultBand(person.age_band) && embeddedAccess.data?.allowed === true && shownConversationId && attaching !== shownConversationId ? shownSessionId : null;
   useChatSeenMark(embeddedSessionId);
   const leadTurns = useQuery({ queryKey: ["chat-lead-turns", shownConversationId], queryFn: () => api.conversationTurns(shownConversationId!), enabled: embeddedSessionId !== null, retry: false });
   const lead = useMemo(() => leadingMessages(leadTurns.data ?? [], "companion"), [leadTurns.data]);
