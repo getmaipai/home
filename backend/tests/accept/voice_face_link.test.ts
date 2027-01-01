@@ -7,7 +7,7 @@ import { HomeProcess, zoneInDaytime } from "./homeProcess";
 beforeAll(async () => boot(await HomeProcess.boot({ TZ: zoneInDaytime() })), 300_000);
 afterAll(shutDown);
 
-test("a still mouth and two faces name nobody; a face seen speaking twice is named, also after a restart", async () => {
+test("a still mouth and two faces name nobody; a face seen speaking twice is named, also after a restart (plan P16)", async () => {
   await talk([await shut()]);
   expect(await whoIsThat(), "a still face was named from a voice").not.toMatch(/Recognized from enrolled faces: Oliver/);
   await talk([await two(await shut()), await two(await open())]);

@@ -76,7 +76,7 @@ test("a learned voice is attributed to its name for addressing and memory, and a
   expect(kept.some((m) => m.person === novaId), "what Nova said about herself was not kept as hers: " + JSON.stringify(kept)).toBe(true);
 }, 300_000);
 
-test("PERCEPT-L5: a voice linked to a name is still linked after the hub restarts, and another voice is still not", async () => {
+test("PERCEPT-L5: a voice linked to a name is still linked after the hub restarts, and another voice is still not (plan P16)", async () => {
   await say("My name is Juniper", 300);
   expect(await say("Hey Reachy, what should I read tonight", 300), "Juniper's voice was not linked").toMatch(/speaking right now is Juniper/);
   robot.close();

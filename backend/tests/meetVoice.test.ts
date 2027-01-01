@@ -1,12 +1,14 @@
 // PERCEPT-29 (rule I12): people met at home on the robot's voice path. One household switch, no consent step, one guest profile and one
 // encrypted voice print per name, and "forget me" takes it back out. Synthetic vectors only; no recording of a real person.
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { biometricPrints, people } from "@/db/schema";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { hearForMeeting } from "@/lib/perception/meetVoice";
+import { metSpeakerFor } from "@/lib/perception/speakerNow";
+import { namedMetFaces, nameUnnamedFace, seenBefore } from "@/lib/perception/seenBefore";
 import { setHouseholdSettingValue, setValue, __resetSettingsCacheForTests } from "@/lib/settings";
 import { encryptSecret } from "@/lib/secrets";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
@@ -114,5 +116,26 @@ describe("one person, one record", () => {
     expect(guests().map((g) => g.displayName)).toEqual(["Nova"]);
     expect(hearForMeeting({ text: "My name is Sage.", embedding: vec(5), actor: owner, companion: null })).toBeNull();
     expect(guests().length).toBe(1);
+  });
+});
+
+describe("the face and voice of one person stay linked on later days", () => {
+  afterEach(() => { setSystemTime(); });
+
+  test("45 days on, past the unnamed face limit, the voice and the face still give the one person (plan P16)", () => {
+    expect(setHouseholdSettingValue("people.learn_at_home", true).ok).toBe(true);
+    __resetSettingsCacheForTests();
+    const first = Date.parse("2027-01-01T12:00:00Z");
+    setSystemTime(new Date(first));
+    const face = Float32Array.from({ length: 128 }, (_, i) => (i === 2 ? 1 : 0));
+    const met = seenBefore(null, face);
+    hearForMeeting({ text: "My name is Nova.", embedding: vec(6), actor: owner, companion: null });
+    const nova = guests()[0]!;
+    expect(nameUnnamedFace(met.id, nova.id)).toBe(true);
+
+    setSystemTime(new Date(first + 45 * 24 * 60 * 60 * 1000));
+    seenBefore(null, Float32Array.from({ length: 128 }, (_, i) => (i === 9 ? 1 : 0))); // the pass that drops expired unnamed faces
+    expect(metSpeakerFor(vec(6), owner, null)).toEqual({ id: nova.id, name: "Nova" });
+    expect(namedMetFaces(null).map((row) => row.personId)).toEqual([nova.id]);
   });
 });
