@@ -15,20 +15,18 @@ export function declaredServiceHost(manifest: { permissions?: string[] }, host: 
 }
 
 export function checkServiceWall(host: string): void {
-  if (!isYouTubeHost(host)) return;
   const row = db.select().from(serviceWalls).where(eq(serviceWalls.serviceId, host)).get();
   if (!row || Date.parse(row.until) <= Date.now()) return;
   const minutes = Math.max(1, Math.ceil((Date.parse(row.until) - Date.now()) / 60_000));
   throw new HostError("rate_limited", `${host} is paused until ${row.until}. Home will try again in about ${minutes} minute${minutes === 1 ? "" : "s"}.`);
 }
 
-/** One response from a host. Only a YouTube host is ever walled; every other package host keeps the shorter backoff in packageHost. Only the answer's status, or the caller's own captcha finding, raises a wall: page text and error
+/** One response from a host. Only the answer's status, or the caller's own captcha finding, raises a wall: page text and error
  * wording are never read, and a refusal Home itself made (no status) counts for nothing. */
 export function recordServiceWallOutcome(host: string, status: number | undefined, captcha = false): void {
-  if (!isYouTubeHost(host)) return;
   const prior = failures.get(host) ?? 0;
   const serverError = status !== undefined && status >= 500;
-  const signal = captcha ? "captcha" : status === 429 ? "http_429" : status === 403 ? "http_403_fresh_address" : serverError && prior + 1 >= 3 ? "three_failures_in_a_row" : null;
+  const signal = captcha ? "captcha" : status === 429 ? "http_429" : status === 403 && isYouTubeHost(host) ? "http_403_fresh_address" : serverError && prior + 1 >= 3 ? "three_failures_in_a_row" : null;
   if (!signal) {
     if (serverError) failures.set(host, prior + 1);
     else if (status !== undefined) failures.delete(host);
