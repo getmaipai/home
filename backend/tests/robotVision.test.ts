@@ -3,6 +3,9 @@ import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { db } from "@/db";
+import * as llm from "@/lib/llm";
+import { SCENE_SYSTEM } from "@/lib/sceneWords";
+import { __setChatPictureCapabilityForTests } from "@/lib/chatPictures";
 import { people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
@@ -426,6 +429,26 @@ describe("the description comes from the Stack's vision role", () => {
     expect(seen).toEqual(["vision", "vision"]);
     expect(sceneFor(deviceId, 1_000_000 + CAPTION_STALE_MS + 1_000)?.caption).toBe("Indoors, a living room with one couch.");
   });
+  for (const reads of [false, true]) {
+    test(`a failed description is retried on the chat role ${reads ? "that reads pictures" : "only if it reads pictures"} (plan AUD5)`, async () => {
+      const { deviceId } = await household();
+      __setCaptionForTests(null);
+      __setLookForTests(async () => null);
+      __setChatPictureCapabilityForTests({ imageParts: reads, pictureTokensMax: reads ? 1500 : null });
+      const roles: string[] = [];
+      const spy = spyOn(llm, "complete").mockImplementation(async (role, messages) => {
+        // Only the description call; the picture check for faces asks the vision role too.
+        if (messages[0]?.content === SCENE_SYSTEM) roles.push(role);
+        return { ok: false, code: "failed", error: "no" } as never; });
+      try {
+        await frame(deviceId, "ask", 1_000_000);
+      } finally {
+        spy.mockRestore();
+        __setChatPictureCapabilityForTests(null);
+      }
+      expect(roles).toEqual(reads ? ["vision", "chat"] : ["vision"]);
+    });
+  }
 });
 
 describe("LOOK-01: Home calls the Stack's Look route", () => {

@@ -16,6 +16,7 @@ import { MORE_VISIBLE_LINE } from "@/lib/answerScope";
 const BRIEF_SEEN_LINE = "For a yes-or-no about being seen, answer briefly; at most one detail.";
 import { attributesFor, forgetAttributes } from "@/lib/perception/personAttributes";
 import { complete, type LlmImagePart, type LlmMessage } from "@/lib/llm";
+import { chatModelReadsPictures } from "@/lib/chatPictures";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
@@ -650,8 +651,8 @@ const DESCRIPTION_ROLE = "vision";
 
 const DESCRIBE_OPTIONS = { max_tokens: 160, temperature: 0.2, thinking: false, dropReasoning: true } as const;
 
-/** The Stack's vision role writes the description. When that call fails, the same messages go to the chat role once; the failure is
- * logged naming the role and its error code only, never the picture. If both fail the answer is a plain null: the robot keeps the
+/** The Stack's vision role writes the description. When that call fails, the same messages go to the chat role once, only if its
+ * running model reads pictures; the failure is logged naming the role and its error code only, never the picture. If both fail the answer is a plain null: the robot keeps the
  * description it already had. */
 async function describeWithVisionRole(bytes: Uint8Array): Promise<SceneWords | null> {
   const said = await askForDescription(bytes);
@@ -673,8 +674,9 @@ async function askForDescription(bytes: Uint8Array): Promise<string | null> {
   ];
   let result = await complete(DESCRIPTION_ROLE, messages, DESCRIBE_OPTIONS);
   if (!result.ok) {
-    console.warn(`robot scene description: the ${DESCRIPTION_ROLE} role failed (${result.code}); retrying on the chat role`);
-    result = await complete("chat", messages, DESCRIBE_OPTIONS);
+    const retry = (await chatModelReadsPictures()).imageParts;
+    console.warn(`robot scene description: the ${DESCRIPTION_ROLE} role failed (${result.code}); ${retry ? "retrying on the chat role" : "the chat role reads no pictures, so no retry"}`);
+    if (retry) result = await complete("chat", messages, DESCRIBE_OPTIONS);
   }
   return result.ok ? result.value.text : null;
 }
