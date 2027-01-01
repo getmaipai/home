@@ -71,6 +71,9 @@ GATE_LOCK="${MAIPAI_GATE_LOCK:-../.github/standards/bin/gate-lock.sh}"
 if [ "$PRE_ONLY" = 1 ] && [ "${GATE_HEAVY_HELD:-0}" != 1 ]; then
   if [ -f "$GATE_LOCK" ]; then
     # The wrapper sets GATE_HEAVY_HELD=1 for the child once it holds a slot, so the child runs the preflight directly.
+    # GATE-SPEED-06 (2027-01-01): a preflight waited minutes for one of three shared slots. It now has eight to pick from and no
+    # load delay, so it starts at once; the wrapper still caps its memory. MAIPAI_GATE_SERIAL=1 keeps the old three-slot wait.
+    if [ "${MAIPAI_GATE_SERIAL:-0}" != 1 ]; then export GATE_HEAVY_SLOTS="${MAIPAI_PRE_SLOTS:-8}" GATE_HEAVY_LOAD_WAIT_SECONDS=0; fi
     exec bash "$GATE_LOCK" heavy "home-pre-$$" -- bash scripts/check.sh --pre
   else
     echo "== preflight: gate-lock $GATE_LOCK is missing; running without the machine-wide heavy slot" >&2
@@ -545,14 +548,7 @@ run_parallel_stages() {
   return "$any"
 }
 
-preflight_stage() { stage "$1"; }
-run_preflight() {
-  if [ "$SCOPE" != "docs" ]; then
-    preflight_stage "pre: dependencies match the lockfiles"
-    ( . scripts/lib/deps.sh && deps_preflight "$PWD" ) || return 1
-  fi
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
-    preflight_stage "pre: settings registry generated files"
+pre_settings_registry() {
     # Generated into a private scratch directory, never into the shared commons checkout (2026-11-02). The generators also get a private
     # MAIPAI_DATA_DIR (GEN-DATADIR-01): they import backend code that opens hub.db, and a leftover DB with a newer schema broke them.
     # DUP-CHECK-01: the lander passes the registry it generated for this exact tree (MAIPAI_PRE_SETTINGS_FILE), so it is compared, not made twice.
@@ -590,47 +586,48 @@ NODE
       return 1
     fi
     rm -rf "$PRE_SETTINGS_SCRATCH"
-  fi
+}
 
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
+preflight_stage() { stage "$1"; }
+run_preflight() {
+  if [ "$SCOPE" != "docs" ]; then
+    preflight_stage "pre: dependencies match the lockfiles"
+    ( . scripts/lib/deps.sh && deps_preflight "$PWD" ) || return 1
+  fi
+  # GATE-SPEED-06 (2027-01-01): the steps ran one after another (about 195 s). They now run in two waves, each all at once: first the
+  # generators and the read-only scans, then the typechecks and ratchets, which read what the generators write.
+  local backend=0; if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then backend=1; fi
+  local -a wave=()
+  if [ "$backend" = 1 ]; then
+    wave+=("pre: settings registry generated files" "pre_settings_registry")
     # MAIPAI_PRE_GENERATED=1: the lander generated these files for this tree moments ago and committed any change, so it is not run twice.
     if [ "${MAIPAI_PRE_GENERATED:-0}" != 1 ]; then
-      preflight_stage "pre: API docs generated files"
-      (gen_data="$(mktemp -d)"; trap 'rm -rf "$gen_data"' EXIT; cd backend && MAIPAI_DATA_DIR="$gen_data/data" bun run gen:api-docs >/dev/null)
+      wave+=("pre: API docs generated files" '(gen_data="$(mktemp -d)"; trap '"'"'rm -rf "$gen_data"'"'"' EXIT; cd backend && MAIPAI_DATA_DIR="$gen_data/data" bun run gen:api-docs >/dev/null)')
     fi
-  fi
-
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
     # A migration or table change that forgets the schema-version bump turned the watcher red three times on 2026-10-29 and 10-30.
-    preflight_stage "pre: schema version matches the schema"
-    (cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 tests/schemaChain.test.ts >"${TMPDIR:-/tmp}/schema-chain.$$.log" 2>&1) || { cat "${TMPDIR:-/tmp}/schema-chain.$$.log"; rm -f "${TMPDIR:-/tmp}/schema-chain.$$.log"; return 1; }
-    rm -f "${TMPDIR:-/tmp}/schema-chain.$$.log"
+    wave+=("pre: schema version matches the schema" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 tests/schemaChain.test.ts')
   fi
-
   if [ "${MAIPAI_PRE_GENERATED:-0}" != 1 ]; then
-    preflight_stage "pre: elements adoption generated file"
-    bun run scripts/elementsAdoption.ts
+    wave+=("pre: elements adoption generated file" "bun run scripts/elementsAdoption.ts")
   fi
-
-  preflight_stage "pre: UI rules and shrinking baselines"
-  bash scripts/hooks/guard-canaries.test.sh
-  (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)
-  preflight_stage "pre: i18n lint, catalogs and safety review flags"
-  (cd frontend && bun run lint:i18n >/dev/null)
+  wave+=("pre: UI rules and shrinking baselines" 'bash scripts/hooks/guard-canaries.test.sh && (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)')
   # Catalogs current, placeholders intact, no needs-review flag on child, teen, crisis, consent, refusal, spoken, robot or SEARCH-DOWN-EMPTY-01 copy.
-  (cd frontend && bun run i18n:check >/dev/null)
+  wave+=("pre: i18n lint, catalogs and safety review flags" 'cd frontend && bun run lint:i18n >/dev/null && bun run i18n:check >/dev/null')
   # CHECK-PRE-PACKAGES-01: every bundled package passes the loader's own check (a refused app vanishes at boot with no other sign). Always, not
   # path-scoped: a spec pin bump can refuse a package without touching backend/packages. About 1.4 s, no server.
-  preflight_stage "pre: bundled packages load"
-  (cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test ./src/lib/bundledPackages.test.ts >/dev/null)
+  wave+=("pre: bundled packages load" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test ./src/lib/bundledPackages.test.ts >/dev/null')
+  wave+=("pre: secrets scan" 'if command -v gitleaks >/dev/null 2>&1; then gitleaks dir --no-banner --redact .; else echo "WARN: gitleaks not installed (brew install gitleaks)"; fi')
+  wave+=("pre: PII wordlist" 'bash "$STANDARDS_DIR/standards/bin/pii-scan.sh" "$(pwd)"')
+  preflight_stage "pre: generators and scans (running at once)"
+  run_parallel_stages "${wave[@]}" || return 1
 
   # The typechecks are independent, so they run at once (about 170 s serial, the longest one alone in parallel).
   local -a tc_args=()
-  if [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
+  if [ "$backend" = 1 ]; then
     tc_args+=("pre: backend and scripts typecheck" "cd backend && bunx tsc --noEmit")
     tc_args+=("pre: backend and scripts typecheck" "cd backend && bunx tsc --noEmit -p ../scripts/tsconfig.json")
   fi
-  if [ "$SCOPE" = "frontend" ] || [ "$SCOPE" = "backend" ] || [ "$SCOPE" = "full" ]; then
+  if [ "$SCOPE" = "frontend" ] || [ "$backend" = 1 ]; then
     tc_args+=("pre: frontend typecheck" "cd frontend && bunx tsc --noEmit")
   fi
   # PREP-03: counts that may only go down (docs/dev/ratchets.md); a raise needs a Ratchet-raise commit trailer and a committed baseline.
@@ -641,15 +638,6 @@ NODE
     preflight_stage "pre: typechecks (running at once)"
     run_parallel_stages "${tc_args[@]}" || return 1
   fi
-
-  preflight_stage "pre: secrets scan"
-  if command -v gitleaks >/dev/null 2>&1; then
-    gitleaks dir --no-banner --redact .
-  else
-    echo "WARN: gitleaks not installed (brew install gitleaks)"
-  fi
-  preflight_stage "pre: PII wordlist"
-  bash "$STANDARDS_DIR/standards/bin/pii-scan.sh" "$(pwd)"
   stage_end
 }
 
@@ -687,9 +675,13 @@ run_tests() {
     (cd "$dir" && ${CAPPED:+"$CAPPED" --} bun test --timeout 20000)
   else
     # GATE-SPEED-02: the watcher's ceilings and load floor (8). The sharder still caps workers by memory and the shared slot pool.
+    # GATE-SPEED-07 (2027-01-01): a suite no longer waits for the one-at-a-time dev checkout lease or the six-job launch limit (a full
+    # check sat 20 minutes in that queue with its tests not started). Like the watcher's suites it is bounded by the worker pool.
+    # MAIPAI_GATE_SERIAL=1 puts the lease back.
     GATE_FAILURE_LOG="$GATE_FAILURE_LOG" GATE_DIFF_BASE="${GATE_DIFF_BASE:-}" MAIPAI_GATE_MIN_SHARDS="${MAIPAI_GATE_MIN_SHARDS:-8}" \
       MAIPAI_GATE_SHARD_PEAKS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-peaks" \
       MAIPAI_GATE_WORKER_SLOTS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-workers" \
+      MAIPAI_CHECKOUT="$([ "${MAIPAI_GATE_SERIAL:-0}" = 1 ] && echo on || echo off)" MAIPAI_JOBS_MAX_CONCURRENT="${MAIPAI_JOBS_MAX_CONCURRENT:-24}" \
       bun scripts/gate/shardTests.ts --dir "$dir" --root "$root" ${shards:+--shards "$shards"}
   fi
 }
