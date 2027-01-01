@@ -11,15 +11,16 @@ import { isOutsideAgentAudience } from "@/lib/audience";
 import { replayAgentServing } from "@/lib/codingReplay";
 import { replayWorkerOffer } from "@/lib/codingReplayFixtures";
 import { codexChoiceOf, codexChoiceSteps, codexContextLine, codexLimitsFor, readCodexOffer, setCodexChoice } from "@/lib/codingAcpCodex";
-import { contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
+import { contextMeterOf, outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow } from "@/lib/codingSessions";
 import type { PersonRow } from "@/types";
 import { makeDir } from "@/lib/classFolders";
 
 export const codingCodexRoutes = apiRouter();
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found" };
-/** The two standing checks for an outside agent, said plainly. Null when the person may use Codex. */
+/** The three standing checks for an outside agent (age, the admin's per-person switch, their own account), said plainly. Null when the person may use Codex. */
 const refusal = (person: PersonRow): string | null => !isOutsideAgentAudience(person) ? "Only adults can use an outside coding agent. Ask an adult in your home."
+  : outsidePolicyRefusal(person.id, "codex") ? outsidePolicyRefusal(person.id, "codex")
   : !outsideCredentialReady(person.id, "codex") ? outsideSetupLine("codex") : null;
 let offerSource: Parameters<typeof readCodexOffer>[1] | null = null;
 /** Tests point the offer at a stand-in adapter. */
@@ -44,7 +45,10 @@ const optionsR = createRoute({
 codingCodexRoutes.openapi(optionsR, async (c) => {
   const person = c.get("person");
   if (replayAgentServing() && isOutsideAgentAudience(person)) return c.json(replayWorkerOffer("codex"), 200);
-  // PREP-47: a provider the person set up always answers with a state and a reason; only the age gate and "not set up" are refusals.
+  // PREP-47: a provider the person set up always answers with a state and a reason; only the age gate, the admin's switch and "not set up" are refusals.
+  // A person the admin has not turned Codex on for is not offered it, so the picker never shows a choice the send would refuse.
+  const off = outsidePolicyRefusal(person.id, "codex");
+  if (off) { logOfferState("codex", "refused", off); return c.json({ error: off }, 403); }
   const setup = isOutsideAgentAudience(person) ? await outsideSetupState(person, "codex") : null;
   if (!setup?.setUp) { const no = refusal(person) ?? outsideSetupLine("codex"); logOfferState("codex", "refused", no); return c.json({ error: no }, 403); }
   if (setup.blocked) { logOfferState("codex", "not_installed", setup.blocked); return c.json({ state: "not_installed" as const, line: setup.blocked, models: [], efforts: [], current: { model: null, effort: null }, limits: null }, 200); }
