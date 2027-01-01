@@ -109,6 +109,11 @@ describe("the tool runner on a bot turn", () => {
     expect(spokenRequestNames("turn on the ceiling light", "turn_on", [light, lock], registry.areas)).toBe(false);
     expect(spokenRequestNames("turn on the ceiling light", "turn_on", [], registry.areas)).toBe(false);
   });
+  test("SHB-27: on a bot, \"it\" for the device just changed passes the outside content gate, and never for a lock", () => {
+    const again = (args: Record<string, unknown>, device: HouseDevice) => planHouseCall({ actor: nobody, band: "child", args, tainted: true, registry, permissions: [], mode: "do", device, heard: "turn it off", sameAsLast: true });
+    expect(again({ action: "turn_off", targets: [{ name: "Ceiling" }] }, bot())).toMatchObject({ kind: "run" });
+    expect(again({ action: "lock", targets: [{ name: "Front door" }] }, bot({ control: "entity:lock.front_door" })).kind).not.toBe("run");
+  });
   test("a run that read outside content does not act on a bot", () => {
     expect(planHouseCall({ actor: nobody, band: "child", args: { action: "turn_on", targets: [{ name: "Ceiling" }] }, tainted: true, registry, permissions: [], mode: "do", device: bot() })).toMatchObject({ kind: "refuse", reason: "device_not_allowed" });
   });

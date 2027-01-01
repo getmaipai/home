@@ -216,7 +216,7 @@ function canonicalActor(actor: PersonRow | HouseActor, bandIn: HouseBand): House
 }
 
 /** Pure call-time access and brake decision shared by policy and execution. */
-export function planHouseCall({ actor, band, args, tainted = false, approved = false, registry, permissions, mode, zone, now, device, voiceOk = false, heard }: { /** SHB-26: the words this turn heard, for the one check of whether the speaker named the action and the device. */ heard?: string; /** SHB-03: the spoken yes or the spoken code for this exact call was already taken. */ voiceOk?: boolean; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; tainted?: boolean; approved?: boolean; registry: { ok: true; areas: HouseArea[]; entities: HouseEntity[] }; permissions: EffectivePermission[]; mode: BrakeMode; zone?: string; now?: Date; device?: HouseDevice | null }): HouseCallPlan {
+export function planHouseCall({ actor, band, args, tainted = false, approved = false, registry, permissions, mode, zone, now, device, voiceOk = false, heard, sameAsLast = false }: { /** SHB-27: the targets are the devices this speaker surface changed a moment ago and the words said "it". */ sameAsLast?: boolean; /** SHB-26: the words this turn heard, for the one check of whether the speaker named the action and the device. */ heard?: string; /** SHB-03: the spoken yes or the spoken code for this exact call was already taken. */ voiceOk?: boolean; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; tainted?: boolean; approved?: boolean; registry: { ok: true; areas: HouseArea[]; entities: HouseEntity[] }; permissions: EffectivePermission[]; mode: BrakeMode; zone?: string; now?: Date; device?: HouseDevice | null }): HouseCallPlan {
   const parsed = argsSchema.safeParse(args);
   if (!parsed.success) return { kind: "refuse", reason: "invalid", text: "That home request was invalid. Name an area or device and try again.", count: 0 };
   const houseActor = canonicalActor(actor, band);
@@ -275,7 +275,7 @@ export function planHouseCall({ actor, band, args, tainted = false, approved = f
   // SHB-26 (owner decision 2027-01-01, "Yes, allow spoken requests"): a run that read outside content still does not act on a bot
   // when the model chose the device or the action. It does act when the speaker's own words this turn name both, because then
   // nothing the run read decided what happens. Locks, garages and alarms are never lifted here.
-  if (device && tainted && !approved && !spokenRequestNames(heard, input.action, control.map(({ entity }) => entity), registry.areas)) return { kind: "refuse", reason: "device_not_allowed", text: "I cannot do that right now. Say the device and what to do with it, or use the MaiPai app.", count: control.length };
+  if (device && tainted && !approved && !(sameAsLast && control.every(({ entity }) => !entity.sensitive)) && !spokenRequestNames(heard, input.action, control.map(({ entity }) => entity), registry.areas)) return { kind: "refuse", reason: "device_not_allowed", text: "I cannot do that right now. Say the device and what to do with it, or use the MaiPai app.", count: control.length };
   const brake = approved || (device && voiceOk) ? { decision: "do" as const, reason: undefined } : /* SHB-02: a bot has no card to show. What an admin put on its list runs at once; a run that read outside content does not act. */ device ? { decision: "do" as const, reason: undefined } : brakeFor({ tool: "house", action: input.action, confirm: mustAsk, targets: control.length, tainted, mode, actor: { id: houseActor.id!, role: houseActor.role, band: houseActor.band }, args });
   if (brake.decision === "never") return { kind: "refuse", reason: brake.reason ?? "never", text: "Home controls are turned off for this household.", count: control.length };
   const kinds = [...new Set(control.map(({ entity }) => entity.kind))];
@@ -310,6 +310,22 @@ const failureCopy: Record<string, string> = {
   unreachable: "Home Assistant did not answer. Check that it is on and try again.", timeout: "Home Assistant took too long to answer. Try again.",
   refused: "Home Assistant could not complete that request. Check the device and try again.", not_confirmed: "The device did not confirm the change. Check its state and try again.",
 };
+
+/** SHB-27: what each bot or person changed last, kept in memory for ten minutes, so "it" and "that" mean the device just changed.
+ * Ids only; nothing is written to disk. */
+const LAST_CHANGED_MS = 10 * 60_000;
+const LAST_CHANGED_ACTIONS = new Set(["turn_on", "turn_off", "toggle", "set_brightness", "set_color"]);
+const POINTS_BACK = /\b(it|that|them|those|this|these|back)\b/i;
+const lastChangedStore = new Map<string, { ids: string[]; at: number }>();
+const lastChangedKey = (device: HouseDevice | null | undefined, personId: string): string => (device ? `bot:${device.id ?? "unknown"}` : `person:${personId}`);
+function noteLastChanged(key: string, entities: HouseEntity[], now: Date): void {
+  if (entities.length >= 1 && entities.length <= 12 && entities.every((entity) => !entity.sensitive)) lastChangedStore.set(key, { ids: entities.map((entity) => `${entity.instance ?? "default"}:${entity.id}`), at: now.getTime() });
+}
+function lastChanged(key: string, now: Date): string[] | null {
+  const row = lastChangedStore.get(key);
+  return row && now.getTime() - row.at <= LAST_CHANGED_MS ? row.ids : null;
+}
+export function __resetLastChangedForTests(): void { lastChangedStore.clear(); }
 
 /** SHB-26: the words a person says for each action a bot may run on their spoken word alone. An action not listed is never lifted. */
 const SPOKEN_ACTION_WORDS: Record<string, string[]> = {
@@ -437,7 +453,7 @@ async function runHouseToolInner({ actor, band: bandIn, args, callId, tainted = 
   if (serverKind === "restart_addon" && !(await availableAddons(deps)).some((addon) => addon.id === args.addon)) return fail(callId, recorded, "Choose a Home Assistant add-on from the available list.", "failed", false, "bad_arguments");
   const permissions = (deps.permissionsOf ?? effectivePermissions)(personId);
   const mode = brakeModeOf((deps.brakeMode ?? (() => getHouseholdSettingValue("tools.house.mode")))());
-  const planFor = (callArgs: Record<string, unknown>, voiceOk = false) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, voiceOk, ...(heard ? { heard } : {}), registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
+  const planFor = (callArgs: Record<string, unknown>, voiceOk = false, sameAsLast = false) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, voiceOk, sameAsLast, ...(heard ? { heard } : {}), registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
   // SHB-15 (owner, 2027-01-01): on a bot the words heard go to Home Assistant's own matcher first, so it decides which devices
   // the sentence means. Home only keeps the ones this bot may control, adds the bot's room when no room was said, and acts.
   // The words go only to the household's Home Assistant and are never stored or logged. No match falls through to the path below.
@@ -490,6 +506,18 @@ async function runHouseToolInner({ actor, band: bandIn, args, callId, tainted = 
   }
   let plan = planFor(args);
   step(trace, plan.kind === "refuse" ? `plan_refuse_${plan.reason}` : `plan_${plan.kind}`);
+  // SHB-27: "turn it off" right after "turn on the hallway light". The words name no device, so the lookup finds none or several.
+  // The devices this bot (or this person) changed in the last ten minutes are what "it" means.
+  if (plan.kind === "refuse" && (plan.reason === "ambiguous" || plan.reason === "missing") && LAST_CHANGED_ACTIONS.has(String(args.action)) && heard !== undefined && POINTS_BACK.test(heard)) {
+    const last = lastChanged(lastChangedKey(device, personId), (deps.now ?? (() => new Date()))());
+    const again = last ? visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device }).filter((entity) => last.includes(`${entity.instance ?? "default"}:${entity.id}`)) : [];
+    if (again.length >= 1) {
+      const roomOf = (entity: HouseEntity) => registry.areas.find((area) => area.id === entity.area && (area.instance ?? "default") === (entity.instance ?? "default"))?.name;
+      const sameArgs = { ...args, targets: again.map((entity) => ({ name: entity.name, kind: entity.kind, ...(roomOf(entity) ? { area: roomOf(entity) } : {}) })) };
+      const samePlan = planFor(sameArgs, false, true);
+      if (samePlan.kind !== "refuse" || (samePlan.reason !== "ambiguous" && samePlan.reason !== "missing")) { args = sameArgs; plan = samePlan; step(trace, `used_last_changed=${again.length}`); step(trace, plan.kind === "refuse" ? `plan_refuse_${plan.reason}` : `plan_${plan.kind}`); }
+    }
+  }
   if (device) {
     // SHB-08 (docs/design/smart-home-bots-and-cameras-2026-12-31.md, "Loose names"). The sentence is built from the tool's own arguments,
     // goes only to the household's Home Assistant, and is never logged or recorded.
@@ -644,6 +672,7 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
     if (result.ok) performed.push({ entity, result }); else failedKinds.push(entity.kind);
   }
   const now = (deps.now ?? (() => new Date()))();
+  if (LAST_CHANGED_ACTIONS.has(input.action)) noteLastChanged(lastChangedKey(device, personId), performed.map(({ entity }) => entity), now);
   (deps.audit ?? recordToolAudit)({ personId, tool: HOUSE_TOOL_ID, action: input.action, decision: performed.length ? "do" : "never", band, count: control.length });
   // An Undo skips the confirm step, so it never opens or unlocks a sensitive item: only a safer inverse (lock, close) is kept.
   const inverseCalls = performed.flatMap(({ entity, result }) => result.undo && (!entity.sensitive || result.undo.name === "lock" || result.undo.name === "close") ? [houseServiceCall(entity, result.undo)] : []);
