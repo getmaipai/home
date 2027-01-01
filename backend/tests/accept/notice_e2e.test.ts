@@ -59,5 +59,7 @@ test("an alarm that rings is said aloud by the robot to the adult who chose the 
   const said = stack.spoken.slice(mark).map((s) => s.text).join(" | ");
   expect(said, "the robot never said the alarm.\nAgent log:\n" + robot.agentLog().split("\n").filter((l) => !/volume set to|link /.test(l)).slice(-14).join("\n")).toMatch(/alarm: tea/i);
   expect(robot.agentLog()).toMatch(/Home notify: waking a conversation/);
+  const heardBy = Date.now() + 60_000;  // the hub asks for the speech before the audio reaches the robot, which buffers it before playing
+  while (robot.speakerBytes() <= 1000 && Date.now() < heardBy) await Bun.sleep(500);
   expect(robot.speakerBytes(), "the robot's speaker got no sound").toBeGreaterThan(1000);
 }, 600_000);
