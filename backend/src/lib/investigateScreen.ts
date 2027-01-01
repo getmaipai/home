@@ -3,7 +3,7 @@
 // task runs, and names, titles and clues from it join the search. Only words leave the home (rule I5), built by
 // buildOutboundQuery. A private or unsure screen records nothing and searches nothing. Picture and transcript live in
 // memory for this call and are never stored or logged.
-import { mediaHeardRecently } from "@/lib/perception/mediaDialogue";
+import { dropMediaTitle, holdMediaTitle, mediaHeardRecently } from "@/lib/perception/mediaDialogue";
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
 import type { AgeBand } from "@/lib/ageBand";
@@ -22,6 +22,7 @@ import { latestPictureId } from "@/lib/pictures/editTool";
 import { lookAtScreen, screenEvidence, type ScreenVerdict } from "@/lib/perception/privateScreen";
 import { buildOutboundQuery, type Evidence } from "@/lib/perception/outboundWords";
 import { whatIsPlaying } from "@/lib/perception/whatIsPlaying";
+import { identifySong } from "@/lib/music/identify";
 import { listCameras, pictureFrom } from "@/lib/perception/cameraSource";
 import { isAdultBand } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
@@ -43,6 +44,7 @@ export interface InvestigateDeps {
   describe(jpeg: Uint8Array): Promise<string | null>;
   playingTitle(deviceId: string): Promise<string | null>;
   clip(deviceId: string): Promise<DialogueClip | null>;
+  identify?(clip: DialogueClip): Promise<string | null>;
   transcribe(clip: DialogueClip): Promise<string>;
   cues(heard: string): Promise<Cues>;
   /** Titles of pictures found by these words that match the still, compared on this machine. */
@@ -61,20 +63,32 @@ export function withoutHousehold(words: string[], household: string[]): string[]
   return words.filter((word) => !named.test(word));
 }
 
-export async function investigate(input: { title: string; picture: Uint8Array; deviceId: string | null }, deps: InvestigateDeps): Promise<Investigation> {
+export async function investigate(input: { title: string; picture: Uint8Array; deviceId: string | null; sourceId?: string }, deps: InvestigateDeps): Promise<Investigation> {
   const look = await lookAtScreen(input.picture, { classify: deps.classify, readText: deps.readText });
-  if (look.screen !== "media") return { screen: look.screen, synopsis: null, queries: [], results: [] };
+  if (look.screen !== "media") {
+    if (input.deviceId) dropMediaTitle(input.deviceId);
+    return { screen: look.screen, synopsis: null, queries: [], results: [] };
+  }
 
   const household = deps.householdNames();
   const media = (kind: Evidence["kind"], texts: string[]): Evidence[] => withoutHousehold(texts, household).map((text) => ({ kind, text, screen: "media" as const }));
   const title = input.title || (input.deviceId ? (await deps.playingTitle(input.deviceId)) ?? "" : "");
+  if (input.deviceId && title) holdMediaTitle(input.deviceId, title, "title", deps.now(), input.sourceId ?? input.deviceId);
+  let firstClip: DialogueClip | null = null;
+  let songTitle: string | null = null;
+  if (!title && input.deviceId) {
+    firstClip = await deps.clip(input.deviceId).catch(() => null);
+    if (firstClip && deps.identify) songTitle = await deps.identify(firstClip).catch(() => null);
+    if (songTitle) holdMediaTitle(input.deviceId, songTitle, "title", deps.now(), input.sourceId ?? input.deviceId);
+  }
   const scene = await deps.describe(input.picture).catch(() => null);
-  const evidence: Evidence[] = [...(title ? media("title", [title]) : []), ...screenEvidence(look).filter((entry) => withoutHousehold([entry.text], household).length > 0)];
+  const evidence: Evidence[] = [...(title ? media("title", [title]) : []), ...(songTitle ? media("title", [songTitle]) : []), ...screenEvidence(look).filter((entry) => withoutHousehold([entry.text], household).length > 0)];
 
   const queries: string[] = [];
   let results: SearchRow[] = [];
   const searchNow = async (): Promise<void> => {
-    if (queries.length >= MAX_SEARCHES) return;
+    // Home and Home Assistant now-playing metadata is already a local answer; web search is only a fallback.
+    if (title || songTitle || queries.length >= MAX_SEARCHES) return;
     const query = buildOutboundQuery(evidence);
     if (!query || queries.includes(query)) return;
     queries.push(query);
@@ -89,7 +103,7 @@ export async function investigate(input: { title: string; picture: Uint8Array; d
     const seen = new Set<string>();
     let quiet = 0;
     for (let i = 0; i < MAX_CLIPS && quiet < 2 && deps.now() - started < LISTEN_MS; i += 1) {
-      const clip = await deps.clip(input.deviceId).catch(() => null);
+      const clip = i === 0 && firstClip ? firstClip : await deps.clip(input.deviceId).catch(() => null);
       if (!clip) break;
       const heard = await deps.transcribe(clip).catch(() => "");
       const cues = heard ? await deps.cues(heard).catch(() => null) : null;
@@ -161,6 +175,16 @@ export function defaultDeps(actor: PersonRow, band: AgeBand): InvestigateDeps {
       const playing = await whatIsPlaying(deviceId);
       return playing ? [playing.series, playing.title].filter(Boolean).join(" ") : null;
     },
+    identify: async (clip) => {
+      // Song identification reads a container file; a raw clip from a robot is wrapped as WAV first, as transcribe does below.
+      let bytes = clip.bytes;
+      if (clip.pcmRate !== null) {
+        const view = new DataView(clip.bytes.buffer, clip.bytes.byteOffset, clip.bytes.byteLength);
+        bytes = encodeWav(Float32Array.from({ length: Math.floor(clip.bytes.byteLength / 2) }, (_, i) => view.getInt16(i * 2, true) / 32768), clip.pcmRate);
+      }
+      const outcome = await identifySong({ bytes, kind: { kind: "container" } });
+      return outcome.status === "matched" ? `${outcome.result.title}${outcome.result.artist ? ` by ${outcome.result.artist}` : ""}` : null;
+    },
     // PERCEPT-23 (rules I1, I3): room speech is asked for only while a television or music is on.
     clip: async (deviceId) => (mediaHeardRecently(deviceId) ? requestDialogueClip(deviceId) : null),
     transcribe: async (clip) => {
@@ -231,7 +255,8 @@ export async function investigateInChat(
   }
   if (!picture) return "Send a picture of the screen, or tell me which camera can see it, then ask again.";
   const jpeg = new Uint8Array(await sharp(picture).resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer());
-  const found = await investigate({ title: input.title, picture: jpeg, deviceId: input.deviceId }, deps ?? defaultDeps(input.actor, input.band));
+  const sourceId = input.camera || (input.deviceId ? `robot:${input.deviceId}` : input.conversationId);
+  const found = await investigate({ title: input.title, picture: jpeg, deviceId: input.deviceId, sourceId }, deps ?? defaultDeps(input.actor, input.band));
   if (found.screen !== "media") return "I did not look into that: I could not tell it is a film, show or published video, so nothing was recorded or searched.";
   const links = found.results.slice(0, 3).map((row) => `- ${row.title} (${row.url})`);
   return [found.synopsis ?? "I could not work out what this is.", ...links].join("\n");
