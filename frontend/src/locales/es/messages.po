@@ -11027,7 +11027,7 @@ msgid "Could not add the budget."
 msgstr "No se pudo añadir el presupuesto."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:58
+#: src/lib/hubMutationVerbs.ts:59
 msgid "Could not add the row."
 msgstr ""
 
@@ -11101,12 +11101,12 @@ msgid "Could not be made"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:64
+#: src/lib/hubMutationVerbs.ts:65
 msgid "Could not bring the goal back."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:61
+#: src/lib/hubMutationVerbs.ts:62
 msgid "Could not bring the row back."
 msgstr ""
 
@@ -11184,7 +11184,7 @@ msgid "Could not change the companion. Check your connection and try again."
 msgstr "No se pudo cambiar la compañía. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:68
+#: src/lib/hubMutationVerbs.ts:69
 msgid "Could not change the goal."
 msgstr ""
 
@@ -11210,7 +11210,7 @@ msgid "Could not change the pause setting."
 msgstr "No se pudo cambiar la configuración de pausa."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:75
+#: src/lib/hubMutationVerbs.ts:76
 msgid "Could not change the price watch."
 msgstr ""
 
@@ -11220,7 +11220,7 @@ msgid "Could not change the robot's Wi-Fi. Try again."
 msgstr "No se pudo cambiar el Wi-Fi del robot. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:74
+#: src/lib/hubMutationVerbs.ts:75
 msgid "Could not change the schedule."
 msgstr ""
 
@@ -11248,7 +11248,7 @@ msgid "Could not change this synth's status. Check your connection and try again
 msgstr "No se pudo cambiar el estado de este synth. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:80
+#: src/lib/hubMutationVerbs.ts:81
 msgid "Could not change when the boxes start again."
 msgstr ""
 
@@ -11292,7 +11292,7 @@ msgid "Could not check the newer version of this note."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:79
+#: src/lib/hubMutationVerbs.ts:80
 msgid "Could not check the price watch."
 msgstr ""
 
@@ -11376,12 +11376,12 @@ msgid "Could not delete the card. Check the connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:63
+#: src/lib/hubMutationVerbs.ts:64
 msgid "Could not delete the goal."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:76
+#: src/lib/hubMutationVerbs.ts:77
 msgid "Could not delete the price watch."
 msgstr ""
 
@@ -11392,7 +11392,7 @@ msgid "Could not delete the quick timer."
 msgstr "No se pudo eliminar el temporizador rápido."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:77
+#: src/lib/hubMutationVerbs.ts:78
 msgid "Could not delete the reminder."
 msgstr ""
 
@@ -11402,17 +11402,17 @@ msgid "Could not delete the routine."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:60
+#: src/lib/hubMutationVerbs.ts:61
 msgid "Could not delete the row."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:73
+#: src/lib/hubMutationVerbs.ts:74
 msgid "Could not delete the schedule."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:57
+#: src/lib/hubMutationVerbs.ts:58
 msgid "Could not delete the tracker."
 msgstr ""
 
@@ -12124,7 +12124,7 @@ msgid "Could not make that project. Try again."
 msgstr "No se pudo crear ese proyecto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:55
+#: src/lib/hubMutationVerbs.ts:56
 msgid "Could not make the tracker."
 msgstr ""
 
@@ -12153,7 +12153,7 @@ msgid "Could not make this your companion. Try again from the Synths list."
 msgstr "No se pudo convertir esto en tu compañía. Inténtalo de nuevo desde la lista de Synths."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:65
+#: src/lib/hubMutationVerbs.ts:66
 msgid "Could not mark today done."
 msgstr ""
 
@@ -12222,7 +12222,7 @@ msgid "Could not open your library. Check that Home is running, then try again."
 msgstr "No se pudo abrir tu Biblioteca. Comprueba que Home está en marcha e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:54
+#: src/lib/hubMutationVerbs.ts:55
 msgid "Could not pause or resume the watch."
 msgstr ""
 
@@ -12347,7 +12347,7 @@ msgid "Could not remove the voice model. Try again."
 msgstr "No se pudo quitar el modelo de voz. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:69
+#: src/lib/hubMutationVerbs.ts:70
 msgid "Could not remove the watch."
 msgstr ""
 
@@ -12385,7 +12385,7 @@ msgid "Could not rename that place."
 msgstr "No se pudo cambiar el nombre de ese lugar. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:56
+#: src/lib/hubMutationVerbs.ts:57
 msgid "Could not rename the tracker."
 msgstr ""
 
@@ -12495,7 +12495,7 @@ msgid "Could not run a backup."
 msgstr "No se pudo ejecutar una copia de seguridad."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:78
+#: src/lib/hubMutationVerbs.ts:79
 msgid "Could not run the schedule."
 msgstr ""
 
@@ -12534,7 +12534,7 @@ msgid "Could not save that answer. Try again."
 msgstr "No se pudo guardar esa respuesta. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:59
+#: src/lib/hubMutationVerbs.ts:60
 msgid "Could not save that cell."
 msgstr ""
 
@@ -12614,7 +12614,7 @@ msgid "Could not save the enrollment."
 msgstr "No se pudo guardar el registro."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:62
+#: src/lib/hubMutationVerbs.ts:63
 msgid "Could not save the goal."
 msgstr ""
 
@@ -12651,7 +12651,7 @@ msgid "Could not save the voice matching setting. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:53
+#: src/lib/hubMutationVerbs.ts:54
 msgid "Could not save the watch."
 msgstr ""
 
@@ -12714,6 +12714,11 @@ msgstr "No se pudo guardar esto. Revisa tu conexión e inténtalo de nuevo."
 #, needs-review
 msgid "Could not save those changes. Check your connection and try again."
 msgstr "No se pudieron guardar esos cambios. Revisa tu conexión e inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:53
+msgid "Could not save what this robot may use."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:38
@@ -12864,7 +12869,7 @@ msgid "Could not start the fix. Wait a moment, then tap Fix it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:67
+#: src/lib/hubMutationVerbs.ts:68
 msgid "Could not start the review."
 msgstr ""
 
@@ -12922,7 +12927,7 @@ msgid "Could not take back the permission."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:66
+#: src/lib/hubMutationVerbs.ts:67
 msgid "Could not take back today's mark."
 msgstr ""
 
@@ -12958,7 +12963,7 @@ msgid "Could not unlink Telegram."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:70
+#: src/lib/hubMutationVerbs.ts:71
 #, needs-review
 msgid "Could not update reminders."
 msgstr "No se pudieron actualizar los recordatorios."
@@ -12973,13 +12978,13 @@ msgid "Could not update that project. Try again."
 msgstr "No se pudo actualizar ese proyecto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:71
+#: src/lib/hubMutationVerbs.ts:72
 #, needs-review
 msgid "Could not update the alarm."
 msgstr "No se pudo actualizar la alarma."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:72
+#: src/lib/hubMutationVerbs.ts:73
 #, needs-review
 msgid "Could not update the reminder."
 msgstr "No se pudo actualizar el recordatorio."

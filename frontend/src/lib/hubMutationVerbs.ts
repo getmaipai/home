@@ -50,6 +50,7 @@ const COULD_NOT: Record<string, () => string> = {
   "watch that price": () => i18n._({ id: "Could not watch that price.", message: "Could not watch that price." }),
   "start watching": () => i18n._({ id: "Could not start watching.", message: "Could not start watching." }),
   "read that watch": () => i18n._({ id: "Could not read that watch.", message: "Could not read that watch." }),
+  "save what this robot may use": () => i18n._({ id: "Could not save what this robot may use.", message: "Could not save what this robot may use." }),
   "save the watch": () => i18n._({ id: "Could not save the watch.", message: "Could not save the watch." }),
   "pause or resume the watch": () => i18n._({ id: "Could not pause or resume the watch.", message: "Could not pause or resume the watch." }),
   "make the tracker": () => i18n._({ id: "Could not make the tracker.", message: "Could not make the tracker." }),

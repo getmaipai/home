@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { toastError, spyOnToast } from "../../../tests/toastSpy";
 import { afterEach, describe, expect, test, mock } from "bun:test";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
@@ -253,7 +254,8 @@ describe("RemindersPage", () => {
       expect(buttons.map((button) => button.textContent?.replace(/\s+/g, " ").trim())).toEqual(["", "Today", "Scheduled", "Shopping1", "To-do", "Personal"]);
       expect(await view.findByText("YOUR LIST")).toBeInTheDocument();
       expect(view.getByText("A few things to pick up")).toBeInTheDocument();
-      expect(view.getByText(/\d{1,2}\/\d{1,2}\/\d{4}|October|November|December/)).toBeInTheDocument();
+      // The header shows today's date; a fixed month list failed once the test's UTC day rolled into January.
+      expect(view.getByText(formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" }))).toBeInTheDocument();
       fireEvent.click(view.getByRole("button", { name: /Personal/ }));
       expect(await view.findByRole("heading", { name: "Personal" })).toBeInTheDocument();
       expect(view.getByText("Your own list")).toBeInTheDocument();
