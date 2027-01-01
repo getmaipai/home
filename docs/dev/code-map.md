@@ -959,7 +959,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReviewComments.ts` | readReviewComments |
 | `backend/src/lib/codingRewind.ts` | previewRewind, rewindToMessage, undoRewind, forkFromMessage |
 | `backend/src/lib/codingRouting.ts` | SEND_TO_AGENT_LABEL, mayRouteToCode, defaultDecide, forcedRouteOf, routeMessage, appendCompanionAnswer |
-| `backend/src/lib/codingRuntime.ts` | mintSessionKeyFor, startCodingRuntime |
+| `backend/src/lib/codingRuntime.ts` | acpLimitsSink, mintSessionKeyFor, startCodingRuntime |
 | `backend/src/lib/codingSandbox.ts` | SandboxClientError, gatewayPortBody, sandboxNetworkReply, __resetNetworkRepliesForTests, sandboxIdOf, createStackSandbox |
 | `backend/src/lib/codingSandboxEnds.ts` | owe, owed, owedFor, settled, failed |
 | `backend/src/lib/codingSandboxListener.ts` | sandboxBridgeAddress, sandboxBridgePort, inBridgeNetwork, guardSandboxRequest, sandboxListenerFailure, configureSandboxListener |
