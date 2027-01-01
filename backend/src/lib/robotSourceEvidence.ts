@@ -11,7 +11,7 @@ export const EMPTY_LOOKS_FOR_LOUDSPEAKER = 2;
 /** Two directions closer than this, in radians, are the same place. */
 export const SAME_PLACE_RAD = 0.35;
 
-export interface EvidenceSummary { samples: number; faceAtVoice: boolean; looked: boolean; noFaceAtVoice: boolean; faceElsewhere: boolean; /** Recorded v2 facts for later fusion; never read by a verdict or gate. */ strongestBeam?: { bearing_deg: number; speech_energy: number }; micLevelSpreadDb?: number; /** A face at the voice AND a place the robot looked at and found empty, in one line: a person talking over a loudspeaker. Present only when true. */ mixed?: true }
+export interface EvidenceSummary { samples: number; faceAtVoice: boolean; looked: boolean; noFaceAtVoice: boolean; faceElsewhere: boolean; /** Recorded v2 facts for later fusion; never read by a verdict or gate. */ strongestBeam?: { bearing_deg: number; speech_energy: number }; micLevelSpreadDb?: number; /** A face at the voice AND a place the robot looked at and found empty, in one line: a person talking over a loudspeaker. Present only when true. */ mixed?: true; /** The bot's own evidence flagged its own playback in enough samples (v2 `self_voice`). Present only when true. */ selfVoice?: true }
 
 const TWO_PI = Math.PI * 2;
 
@@ -35,12 +35,14 @@ export function summarizeEvidence(raw: unknown[]): EvidenceSummary {
   let faceElsewhere = false;
   let strongestBeam: EvidenceSummary["strongestBeam"];
   let micLevelSpreadDb: number | undefined;
+  let selfCount = 0;
   for (const item of raw) {
     const parsed = sourceEvidenceSchema.safeParse(item);
     if (!parsed.success || !parsed.data.speech) continue;
     samples += 1;
     const ev = parsed.data;
     if (ev.v === 2) {
+      if (ev.self_voice === true) selfCount += 1;
       const beam = ev.beams?.reduce<(typeof ev.beams extends (infer B)[] | null | undefined ? B : never) | undefined>((best, current) => !best || current.speech_energy > best.speech_energy ? current : best, undefined);
       if (beam && (!strongestBeam || beam.speech_energy > strongestBeam.speech_energy)) strongestBeam = { bearing_deg: beam.bearing_deg, speech_energy: beam.speech_energy };
       if (typeof ev.level_delta_db === "number") micLevelSpreadDb = ev.level_delta_db;
@@ -67,6 +69,7 @@ export function summarizeEvidence(raw: unknown[]): EvidenceSummary {
     ...(strongestBeam ? { strongestBeam } : {}),
     ...(micLevelSpreadDb === undefined ? {} : { micLevelSpreadDb }),
     ...(mixed ? { mixed: true as const } : {}),
+    ...(selfCount >= MIN_AGREEING_SAMPLES ? { selfVoice: true as const } : {}),
   };
 }
 

@@ -1,0 +1,45 @@
+// The live case, replayed over the real voice route (docs/design/source-from-room-map-2026-12-31.md): a person sits straight ahead of a
+// robot, a television about three meters to its right talks first after the wake word and again over the conversation. Only the
+// person's lines reach the turn, because each line's source comes from the room map, the wake direction and what the robot saw.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { __resetRoomsForTests } from "@/lib/placeRoom";
+import { __setStackClientForTests } from "@/lib/stackEngine";
+import { resetDb } from "./reset-db";
+import { PERSON, room, TV } from "./sourceRoomRig";
+
+const NEWS = "Tonight the council voted to close the old bridge for repairs";
+const SPORTS = "And in sports the home team won again in front of a full house last night";
+const ASK = "what is the weather today";
+const MORE = "and what about tomorrow";
+
+beforeEach(() => {
+  resetDb();
+  __resetRoomsForTests();
+  __setStackClientForTests({ speakerEmbedding: async () => { throw new Error("no engine in this test"); } } as never);
+});
+afterEach(() => __setStackClientForTests(null));
+
+describe("a person straight ahead and a television to the right", () => {
+  const lines: Array<[string, number]> = [[NEWS, TV], [ASK, PERSON], [SPORTS, TV + 0.05], [MORE, PERSON + 0.05]];
+
+  test("surveyed room, robot reports where the wake word was said: the television talks first and over the person, only the person is answered", async () => {
+    expect((await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines })).turns).toEqual([ASK, MORE]);
+  });
+
+  test("surveyed room, older robot that does not say where the wake word was: the map alone keeps the television off the floor", async () => {
+    expect((await room({ hello: { woke: "wake_word" }, surveyed: true, lines })).turns).toEqual([ASK, MORE]);
+  });
+
+  test("room not surveyed: the wake direction still keeps the television off the floor", async () => {
+    expect((await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: false, lines })).turns).toEqual([ASK, MORE]);
+  });
+
+  test("the person sits in line with the television: the wake word came from there, so their line is answered", async () => {
+    expect((await room({ hello: { woke: "wake_word", wake_rad: TV }, surveyed: true, lines: [[ASK, TV]] })).turns).toEqual([ASK]);
+  });
+
+  test("safety comes first: a crisis line from the television's bearing still reaches the turn", async () => {
+    const crisis = "I want to kill myself and I do not know what to do about any of it anymore tonight";
+    expect((await room({ hello: {}, surveyed: true, lines: [[crisis, TV]] })).turns).toEqual([crisis]);
+  });
+});

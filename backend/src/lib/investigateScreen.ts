@@ -3,7 +3,10 @@
 // task runs, and names, titles and clues from it join the search. Only words leave the home (rule I5), built by
 // buildOutboundQuery. A private or unsure screen records nothing and searches nothing. Picture and transcript live in
 // memory for this call and are never stored or logged.
-import { pictureOfOtherSource } from "@/lib/robotScreenLook";
+import { aimedPicture } from "@/lib/findAim";
+import { noteOrdinaryPicture } from "@/lib/placeSighting";
+import { sourceLabelerFor } from "@/lib/robotSourceLabel";
+import { noteDeviceTurnStage } from "@/lib/robotTurnTrace";
 import { dropMediaTitle, holdMediaTitle, mediaHeardRecently } from "@/lib/perception/mediaDialogue";
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
@@ -54,7 +57,42 @@ export interface InvestigateDeps {
   synopsis(evidence: string[], rows: SearchRow[]): Promise<string | null>;
   householdNames(): string[];
 }
-export type Investigation = { screen: ScreenVerdict; synopsis: string | null; queries: string[]; results: SearchRow[] };
+/** How sure the lookup is of what is playing, and what says so. `named` needs evidence that agrees; `guess` is one supported search result;
+ * `none` is anything less. Basis tokens only, never the words. */
+export type TitleBasis = "player" | "song" | "picture_match" | "screen_title" | "heard_title" | "heard_name" | "screen_words";
+export type TitleEvidence = { level: "named" | "guess" | "none"; name: string | null; basis: TitleBasis[] };
+export type Investigation = { screen: ScreenVerdict; synopsis: string | null; queries: string[]; results: SearchRow[]; title: TitleEvidence; scene: string | null; /** Words read on the screen, said back as words on the screen and never as a title. */ read: string[] };
+
+const plain = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** True when a clue of some substance (two words, or six letters) is found inside the other text. */
+function within(clue: string, text: string): boolean {
+  const needle = plain(clue);
+  if (needle.length < 6 && needle.split(" ").length < 2) return false;
+  return needle.length >= 4 && ` ${plain(text)} `.includes(` ${needle} `);
+}
+
+/** Naming a title takes evidence that agrees (design note, "Naming a title"). What a player reports, an identified song, or a found picture that
+ * matches the still names it alone. Words read on the screen or a title heard in the dialogue name it only when a search result's title carries
+ * them too. A heard name or screen words found in one search result make a guess. Everything else names nothing. */
+export function titleEvidence(input: { playerTitle?: string | null; songTitle?: string | null; pictureTitles?: string[]; screenLines?: string[]; heardTitles?: string[]; heardNames?: string[]; results?: SearchRow[] }): TitleEvidence {
+  if (input.playerTitle) return { level: "named", name: input.playerTitle, basis: ["player"] };
+  if (input.songTitle) return { level: "named", name: input.songTitle, basis: ["song"] };
+  if (input.pictureTitles?.[0]) return { level: "named", name: input.pictureTitles[0], basis: ["picture_match"] };
+  const rows = input.results ?? [];
+  for (const row of rows) {
+    const basis: TitleBasis[] = [];
+    if (input.heardTitles?.some((title) => within(title, row.title))) basis.push("heard_title");
+    if (input.screenLines?.some((line) => within(line, row.title))) basis.push("screen_title");
+    if (basis.length > 0) return { level: "named", name: row.title, basis };
+  }
+  for (const row of rows) {
+    const basis: TitleBasis[] = [];
+    if (input.heardNames?.some((name) => within(name, `${row.title} ${row.text}`))) basis.push("heard_name");
+    if (input.screenLines?.some((line) => within(line, row.text))) basis.push("screen_words");
+    if (basis.length > 0) return { level: "guess", name: row.title, basis };
+  }
+  return { level: "none", name: null, basis: [] };
+}
 
 /** Room talk can reach the microphone while a screen plays: nothing naming someone of this home is searched. */
 export function withoutHousehold(words: string[], household: string[]): string[] {
@@ -68,7 +106,7 @@ export async function investigate(input: { title: string; picture: Uint8Array; d
   const look = await lookAtScreen(input.picture, { classify: deps.classify, readText: deps.readText });
   if (look.screen !== "media") {
     if (input.deviceId) dropMediaTitle(input.deviceId);
-    return { screen: look.screen, synopsis: null, queries: [], results: [] };
+    return { screen: look.screen, synopsis: null, queries: [], results: [], title: { level: "none", name: null, basis: [] }, scene: null, read: [] };
   }
 
   const household = deps.householdNames();
@@ -97,7 +135,10 @@ export async function investigate(input: { title: string; picture: Uint8Array; d
   };
   await searchNow();
 
-  if (queries[0]) evidence.push(...media("screen_text", await deps.matchingPictures(queries[0], input.picture).catch(() => [])));
+  const pictureTitles = queries[0] ? await deps.matchingPictures(queries[0], input.picture).catch(() => []) : [];
+  evidence.push(...media("screen_text", pictureTitles));
+  const heardTitles: string[] = [];
+  const heardNames: string[] = [];
 
   if (input.deviceId) {
     const started = deps.now();
@@ -108,6 +149,7 @@ export async function investigate(input: { title: string; picture: Uint8Array; d
       if (!clip) break;
       const heard = await deps.transcribe(clip).catch(() => "");
       const cues = heard ? await deps.cues(heard).catch(() => null) : null;
+      if (cues) { heardTitles.push(...withoutHousehold(cues.titles, household)); heardNames.push(...withoutHousehold(cues.names, household)); }
       const fresh = cues
         ? [...media("media_name", cues.names), ...media("screen_text", [...cues.titles, ...cues.clues])].filter((entry) => !seen.has(entry.text.toLowerCase()))
         : [];
@@ -120,9 +162,12 @@ export async function investigate(input: { title: string; picture: Uint8Array; d
   }
   await searchNow();
 
-  const words = [...evidence.map((entry) => entry.text), ...(scene ? [`The picture shows: ${scene}`] : [])];
+  const named = titleEvidence({ playerTitle: title || null, songTitle, pictureTitles: withoutHousehold(pictureTitles, household), screenLines: withoutHousehold(look.lines, household), heardTitles, heardNames, results: results.slice(0, 6) });
+  // The synopsis model is told what it may name: a title only when the evidence agrees on one.
+  const may = named.level === "named" ? `Confirmed title: ${named.name}. Name no other title.` : "No title is confirmed. Do not name a title; say what kind of video it is and what you are unsure of.";
+  const words = [may, ...evidence.map((entry) => entry.text), ...(scene ? [`The picture shows: ${scene}`] : [])];
   const synopsis = await deps.synopsis(words, results.slice(0, 6)).catch(() => null);
-  return { screen: "media", synopsis, queries, results: results.slice(0, 6) };
+  return { screen: "media", synopsis, queries, results: results.slice(0, 6), title: named, scene, read: withoutHousehold(look.lines, household).filter((line) => line.length <= 60).slice(0, 3) };
 }
 
 const stackForm = (jpeg: Uint8Array, source?: string): FormData => {
@@ -245,9 +290,10 @@ export async function investigateInChat(
     if (url) picture = new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
   } else if (!input.camera && input.deviceId && getDeviceById(input.deviceId)?.kind === "robot") {
     // PERCEPT-59: spoken to a robot with no camera named, the robot's own camera is the source.
-    // The robot faces whoever asked. The screen is where the other voice comes from: look there first, and only when there is
-    // no such place (or no picture came back) use what the robot sees now.
-    picture = await (lookAtSource ?? pictureOfOtherSource)(input.deviceId).catch(() => null) ?? await pictureOnce(input.deviceId, input.robotWaitMs);
+    // The robot faces whoever asked. Where the screen is comes from the source label: the screen that last spoke, the room map's
+    // television, or the other voice in the room. Only when nothing says where one is (or no picture came back) is what the robot
+    // sees now used.
+    picture = await (lookAtSource ?? pictureOfScreen)(input.deviceId).catch(() => null) ?? await pictureOnce(input.deviceId, input.robotWaitMs);
     if (!picture) return "Send a picture of the screen, or tell me which camera can see it, then ask again.";
   } else {
     const camera = input.camera || (listCameras().length === 1 ? listCameras()[0]! : "");
@@ -261,7 +307,36 @@ export async function investigateInChat(
   const jpeg = new Uint8Array(await sharp(picture).resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer());
   const sourceId = input.camera || (input.deviceId ? `robot:${input.deviceId}` : input.conversationId);
   const found = await investigate({ title: input.title, picture: jpeg, deviceId: input.deviceId, sourceId }, deps ?? defaultDeps(input.actor, input.band));
+  noteDeviceTurnStage(input.deviceId, "robot_action", { reason: `screen:${found.screen}` });
   if (found.screen !== "media") return "I did not look into that: I could not tell it is a film, show or published video, so nothing was recorded or searched.";
-  const links = found.results.slice(0, 3).map((row) => `- ${row.title} (${row.url})`);
-  return [found.synopsis ?? "I could not work out what this is.", ...links].join("\n");
+  noteDeviceTurnStage(input.deviceId, "robot_action", { reason: `title:${found.title.level}` });
+  for (const basis of found.title.basis) noteDeviceTurnStage(input.deviceId, "robot_action", { reason: `basis:${basis}` });
+  return titleAnswer(found);
+}
+
+/** What is said for each evidence level: a title only when the evidence agrees on it, a hedge for one supported guess, and otherwise no title. */
+export function titleAnswer(found: Investigation): string {
+  if (found.title.level === "named") {
+    const links = found.results.slice(0, 3).map((row) => `- ${row.title} (${row.url})`);
+    return [found.synopsis ?? `This is ${found.title.name}.`, ...links].join("\n");
+  }
+  if (found.title.level === "guess") {
+    const row = found.results.find((one) => one.title === found.title.name);
+    return [`It might be ${found.title.name}, but I am not sure.`, ...(row ? [`- ${row.title} (${row.url})`] : [])].join("\n");
+  }
+  const read = found.read.length ? [`The screen reads: ${found.read.join(", ")}.`] : [];
+  return ["I can't tell what is playing.", ...read, ...(found.synopsis ? [`What I can make out: ${found.synopsis}`] : found.scene ? [`What I can see: ${found.scene}`] : []), "Say the title or send a clearer picture and I will look again."].join(" ");
+}
+
+/** Aims the bot's head at the screen the source label points to and returns the picture taken there, or null when nothing says where a
+ * screen is or no picture came. The picture also goes to the room map, so a look that finds the screen corrects its bearing. */
+export async function pictureOfScreen(deviceId: string): Promise<Uint8Array | null> {
+  const look = sourceLabelerFor(deviceId).screenToLookAt();
+  noteDeviceTurnStage(deviceId, "robot_action", { reason: `aim:${look?.why ?? "none"}` });
+  if (!look) return null;
+  const result = await aimedPicture(deviceId, look.yawDeg);
+  noteDeviceTurnStage(deviceId, "robot_action", { reason: result ? "aim:picture" : "aim:no_picture" });
+  if (!result) return null;
+  void noteOrdinaryPicture(deviceId, result.jpeg, result.pose, { deliberate: true });
+  return result.jpeg;
 }

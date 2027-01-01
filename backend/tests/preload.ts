@@ -211,6 +211,11 @@ installTestIsolationGuard();
   // model and fail it for the wrong reason) leaves nothing behind. tests/ageCheckStateReset.test.ts proves it.
   afterEach(restoreAgeCheckDefaults);
 }
+// What a bot remembers about the room's voices (lib/robotSourceLabel.ts) is per bot for the life of the process; a test starts with none of it.
+{
+  const labels = await import("@/lib/robotSourceLabel");
+  beforeEach(labels.__resetSourceLabelsForTests);
+}
 // FLAKE-LOAD-01 (cause a, real I/O): a search test whose rows point at https://example.com/... made searxngSearch read those
 // pages from the real internet (6 s alone for SEARCH-ROWS-01, over bun's 5 s default, and a fetch to a third party from a
 // unit test). A page read now fails as "unreachable" unless a test installs its own fetch (__setPageFetchForTests or

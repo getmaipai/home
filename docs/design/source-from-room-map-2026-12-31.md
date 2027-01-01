@@ -89,6 +89,8 @@ One reader, `rememberedScreens(placeId)`, returns every landmark whose canonical
 
 `backend/src/lib/robotSourceLabel.ts` owns the label and all the state behind it, per bot, in memory: the wake direction, the answered direction, the empty-place tally (moved from the gate) and the last 60 seconds of labeled bearings. No other module decides what a sound came from.
 
+What follows a settled label without deciding anything (marking media heard, the fresh look and its limits) is in `backend/src/lib/robotSourceFollow.ts`, called once per line from the voice route. A line the television drop takes on its words rather than its place carries the verdict `tv_content`.
+
 | Consumer | Reads | Change |
 |---|---|---|
 | Floor after a wake (`robotAddressedGate.ts`) | `source`, `away_from_wake` | A `screen` or `own_voice` line, or an `unknown` line away from the wake, is passed over with reason `source_screen`, `source_own_voice` or `source_unknown`, and the wake stays open. A `person` line away from the wake is judged as usual and does not spend the wake. `woke_other_direction` and `WAKE_DIRECTION_RAD` are removed from the gate. |
@@ -127,7 +129,7 @@ The trace holds no bearing, yaw, confidence number or screen kind: a bearing is 
 |---|---|---|
 | `named` | The player's own now-playing title, or an identified song, or a found picture that matches the still, or a title read on the screen or heard in the dialogue that also appears in a search result title | The title and the short synopsis |
 | `guess` | Exactly one search result title supported by one heard or read clue | "It might be X, but I am not sure." |
-| `none` | Anything less, including a picture with no screen in it | "I can't tell what is playing." with what it can see, and no title |
+| `none` | Anything less, including a picture with no screen in it | "I can't tell what is playing." with what it can see, and any words it read said as "The screen reads: ...", never as a title |
 
 The synopsis model is told the level and may name a title only at `named` or `guess`. Ratings and search gates apply to what is fetched and said, as for any lookup (rule I6).
 

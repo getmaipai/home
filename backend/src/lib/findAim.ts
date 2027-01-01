@@ -30,3 +30,29 @@ export function deliver(deviceId: string, aimId: string, result: AimResult): voi
   pending.delete(deviceId);
   current.resolve(result);
 }
+
+/** The `aim` command of a bot, as it goes over its voice socket. Bot-neutral: any body that can turn a camera answers it with one picture. */
+export type AimCommand = { type: "command"; name: "aim"; command_id: "aim"; aim_id: string; yaw_deg?: number; max_deg_per_s: number; hold_s: number };
+const aimers = new Map<string, (message: AimCommand) => void>();
+const AIM_WAIT_MS = 12_000;
+
+/** The voice connection of a bot registers how to send it a command; the returned function forgets it. */
+export function registerRobotAimer(deviceId: string, send: (message: AimCommand) => void): () => void {
+  aimers.set(deviceId, send);
+  return () => { if (aimers.get(deviceId) === send) aimers.delete(deviceId); };
+}
+
+/** Turns the bot's head to a yaw (degrees, left positive) for one picture, then lets go of the head. Null when the bot is not connected or no picture came. */
+export async function aimedPicture(deviceId: string, yawDeg: number, now = Date.now()): Promise<Extract<AimResult, { jpeg: Uint8Array }> | null> {
+  const send = aimers.get(deviceId);
+  if (!send || !Number.isFinite(yawDeg)) return null;
+  const aimId = `aim-look-${now.toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
+  const waiting = waitForFindPicture(deviceId, aimId, AIM_WAIT_MS);
+  send({ type: "command", name: "aim", command_id: "aim", aim_id: aimId, yaw_deg: yawDeg, max_deg_per_s: 30, hold_s: 8 });
+  const result = await waiting;
+  // The look is over either way: let go of the head, as a finished search does.
+  send({ type: "command", name: "aim", command_id: "aim", aim_id: `${aimId}-done`, max_deg_per_s: 30, hold_s: 0 });
+  return "jpeg" in result ? result : null;
+}
+
+export function __resetAimersForTests(): void { aimers.clear(); }

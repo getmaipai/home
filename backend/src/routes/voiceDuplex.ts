@@ -14,7 +14,8 @@ import type { PersonRow } from "@/types";
 import { registerClipLink } from "@/lib/music/dialogueClips";
 import { noteDuplexConnection, registerDuplexSocket } from "@/lib/duplexUsage";
 import { OVERHEARD_MAX_CLIP_MS } from "@/settings/robotOverheardKeys";
-import { noteSoundDirection, registerRobotAimer } from "@/lib/robotScreenLook";
+import { registerRobotAimer } from "@/lib/findAim";
+import { sourceLabelerFor } from "@/lib/robotSourceLabel";
 import { PerceptionSource } from "@maipai/spec/gen/ts/perception-source.js";
 
 export const voiceDuplexRoutes = apiRouter();
@@ -227,8 +228,8 @@ voiceDuplexRoutes.get(
       onOpen(_e, ws) {
         try {
           if (deviceId) { forgetScene(deviceId); noteDuplexConnection(deviceId); }   // a new conversation never sees an earlier one's pictures; FIX-01 counts who still rides this wire
-          handle = createDuplexSocket(deps, ws, deviceId ? (rad) => noteSoundDirection(deviceId, rad) : undefined);
-          // What is playing: Home can turn this robot's head to the other voice in the room for one picture.
+          handle = createDuplexSocket(deps, ws, deviceId ? (rad) => sourceLabelerFor(deviceId).noteDirection(rad) : undefined);
+          // Home can turn this bot's head for one picture: at a screen a person asked about, or at a voice the room map cannot explain.
           if (deviceId) forgetAimer = registerRobotAimer(deviceId, (message) => ws.send(JSON.stringify(message)));
           // The handle closes first: frames already in flight from a deleted device are not heard.
           if (deviceId) unregister = registerDuplexSocket(deviceId, () => { handle?.close(); ws.close(4003, "device session revoked"); });

@@ -1,0 +1,41 @@
+// The turn record says where each heard line came from (docs/design/source-from-room-map-2026-12-31.md, "The turn record"): the label
+// and its cues as tokens on the turn's own trace, read from the diagnostics file. Tokens only: no bearing, no screen kind, and no heard
+// words for a line the robot did not answer.
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { __resetRoomsForTests } from "@/lib/placeRoom";
+import { __resetTurnTraceForTests, turnTraces } from "@/lib/robotTurnTrace";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { __setStackClientForTests } from "@/lib/stackEngine";
+import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
+import { resetDb } from "./reset-db";
+import { PERSON, room, TV } from "./sourceRoomRig";
+
+const NEWS = "Tonight the council voted to close the old bridge for repairs";
+const ASK = "what is the weather today";
+
+beforeEach(() => {
+  resetDb();
+  __resetRoomsForTests();
+  __resetTurnTraceForTests();
+  setHouseholdSettingValue(TURN_TRACE_KEY, true);
+  __setStackClientForTests({ speakerEmbedding: async () => { throw new Error("no engine in this test"); } } as never);
+});
+afterEach(() => { __setStackClientForTests(null); setHouseholdSettingValue(TURN_TRACE_KEY, false); __resetTurnTraceForTests(); });
+
+test("a television line and a person's line each leave their source, cues and verdict on the turn record, and no bearing", async () => {
+  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [[NEWS, TV], [ASK, PERSON]] });
+  expect(turns).toEqual([ASK]);
+
+  const rows = turnTraces();
+  const reasons = (row: (typeof rows)[number], stage: string) => row.stages.filter((s) => s.stage === stage).map((s) => s.reason);
+  const tv = rows.find((row) => reasons(row, "not_addressed").includes("src:screen"));
+  expect(tv).toBeDefined();
+  expect(reasons(tv!, "not_addressed")).toEqual(expect.arrayContaining(["source_screen", "src:screen", "cue:map_screen"]));
+  const person = rows.find((row) => reasons(row, "addressed").includes("src:person"));
+  expect(person).toBeDefined();
+  expect(reasons(person!, "addressed").some((r) => r?.startsWith("cue:"))).toBe(true);
+  // Tokens only: nothing on the record says where the screen is or what kind it is, and the television's words are not kept.
+  const written = JSON.stringify(rows);
+  expect(written).not.toMatch(/bearing|yaw|-60|"tv"|television/i);
+  expect(written).not.toContain("council");
+}, 30_000);

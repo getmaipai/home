@@ -72,6 +72,7 @@ describe("a person talking over a video", () => {
   test("a face at the voice stops the direction drop on the fast path, as it does on the safety path", () => {
     const source = readFileSync(join(import.meta.dir, "..", "src", "lib", "duplexDeps.ts"), "utf8");
     const sync = source.slice(source.indexOf("function utteranceGate"), source.indexOf("async function safetyFirstGate"));
-    expect(sync).toContain("faceAtVoice");
+    // The fast path asks the source label with what the robot saw; a face at the voice makes the line a person's, so it is not dropped.
+    expect(sync).toContain("sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {})");
   });
 });

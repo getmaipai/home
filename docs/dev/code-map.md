@@ -1223,7 +1223,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/filter/stamps.ts` | __setStoredRaterVersionForTests, putStamp, getStamp, getStamps, levelFor, allowedIds |
 | `backend/src/lib/filter/surfaceActor.ts` | surfaceActor |
 | `backend/src/lib/filter/textGate.ts` | checkText, checkReply |
-| `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver |
+| `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver, registerRobotAimer, aimedPicture |
 | `backend/src/lib/findCapture.ts` | armFindCapture, disarmFindCapture, findCaptureArmed, captureFindFrame |
 | `backend/src/lib/findThing.ts` | DETECTABLE, parseFindTarget, directionOf, findThing, parsePersonSearch |
 | `backend/src/lib/fitWording.ts` | fitWording, fitUnavailableWording, fitNoStackWording, fitNotFoundWording, waitedForRoomLine |
@@ -1361,7 +1361,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/internetProbe.ts` | classifyInternetFailures, probeInternet, runConfiguredInternetProbe, __resetInternetProbeForTests |
 | `backend/src/lib/interruptScore.ts` | interruptScore |
 | `backend/src/lib/interruptedReply.ts` | CUT_IN_STREAK, SHORT_TURNS_AFTER_CUT_INS, shorterAfterCutIns, noteInterruptedReply, takeInterruptedReply, heardInterruptedReply |
-| `backend/src/lib/investigateScreen.ts` | withoutHousehold, investigate, defaultDeps, investigateInChat |
+| `backend/src/lib/investigateScreen.ts` | titleEvidence, withoutHousehold, investigate, defaultDeps, investigateInChat, titleAnswer |
 | `backend/src/lib/investigateScreenGate.ts` | investigateScreenAllowed |
 | `backend/src/lib/isReadOnlyTool.ts` | isReadOnlyTool |
 | `backend/src/lib/issueStillTrue.ts` | issueStillTrue |
@@ -1999,7 +1999,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
 | `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, FOLLOW_UP_MAX_WORDS, nameVariants, looseNameHeard, nameUse |
 | `backend/src/lib/robotAddressedCue.ts` | ROBOT_CUES, REPLY_MOODS, REPLY_MOOD_CAPABILITY, replyMoodFor, robotMoodCue, GO_ON_CUE_CAPABILITY |
-| `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, WOKE_WINDOW_MS, WAKE_DIRECTION_RAD, CLIP_OFFER_HOLD_MS, makeAddressedGate |
+| `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, WOKE_WINDOW_MS, CLIP_OFFER_HOLD_MS, makeAddressedGate, gateOutcome |
 | `backend/src/lib/robotAddressedJudge.ts` | ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, judgeAddressed |
 | `backend/src/lib/robotAddressedLabels.ts` | LABEL_WINDOW_MS, overlap, labelFromNextLine |
 | `backend/src/lib/robotAddressedLog.ts` | DECISION_LOG_RETENTION_MS, recordDecision, labelRecordedDecision, tunedOffsetMs, resetTuning, countsPerDay |
@@ -2036,12 +2036,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotPeopleTalking.ts` | TALK_WINDOW_MS, TALK_PAUSE_MS, noteRoomLine, peopleTalking, clearPeopleTalking |
 | `backend/src/lib/robotQuiet.ts` | robotQuiet, robotMuted |
 | `backend/src/lib/robotReplyExpected.ts` | REPLY_WINDOW_S, REPLY_WINDOW_MS, replyExpected, maySayUnheard, listenMessage |
-| `backend/src/lib/robotScreenLook.ts` | noteSoundDirection, noteAskerDirection, otherSourceYawDeg, registerRobotAimer, pictureOfOtherSource, __resetRobotScreenLookForTests |
 | `backend/src/lib/robotSelfTest.ts` | ROBOT_SELF_TEST_PARTS, robotSelfTestPartsFor |
 | `backend/src/lib/robotSelfTestRuns.ts` | ROBOT_SELF_TEST_TIMEOUT_MS, ROBOT_SELF_TEST_RESULT_TTL_MS, startRobotSelfTest, acceptRobotSelfTestResult, pruneRobotSelfTests, __resetRobotSelfTestsForTests |
 | `backend/src/lib/robotSoftWord.ts` | SOFT_WORD_KEY, SOFT_WORD_SENSITIVITY_KEY, SOFT_WORD_WOKE, softWordOn, softWordLevel, decideSoftWord |
 | `backend/src/lib/robotSoftware.ts` | compareSemver, robotSoftwareStatus, getRobotSoftware |
 | `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
+| `backend/src/lib/robotSourceFollow.ts` | freshLookAllowed, afterSourceLine |
+| `backend/src/lib/robotSourceLabel.ts` | WAKE_DIRECTION_RAD, ANSWERED_DIRECTION_RAD, MAP_SCREEN_DEG, yawDegOf, sourceLabelerFor, __resetSourceLabelsForTests |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotStatusHistory.ts` | ROBOT_HISTORY_KEEP_DAYS, ROBOT_HISTORY_SAMPLE_MS, ROBOT_HISTORY_ONLINE_MS, ROBOT_HISTORY_MAX_ROWS, PULSE_KEEPALIVE_MS, PULSE_OFFLINE_MS |
 | `backend/src/lib/robotTraceStages.ts` | ROBOT_STAGES |

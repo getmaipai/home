@@ -284,7 +284,7 @@ describe("the robot asked a question", () => {
     const tv = front + 0.6;   // a television about 35 degrees to the side
     g.woke(front);
     const fromTv = await g.decide({ text: "Tonight the council voted to close the old bridge for repairs", directionRad: tv });
-    expect(fromTv).toMatchObject({ verdict: "ignore", reason: "woke_other_direction" });
+    expect(fromTv).toMatchObject({ verdict: "ignore", reason: "source_unknown" });
     expect(judged).toEqual([]); // the television's words are never sent to the judge while the floor is held
     expect(await g.decide({ text: "what time is it", directionRad: front + 0.1 })).toMatchObject({ verdict: "answer", reason: "woke" });
   });

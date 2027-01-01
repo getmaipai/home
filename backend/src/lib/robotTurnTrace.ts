@@ -214,4 +214,16 @@ export function formatTimeline(rows: readonly TurnTrace[]): string {
   }).join("\n\n")}\n`;
 }
 
-export function __resetTurnTraceForTests(): void { clearTurnTraces(); traces = null; }
+const current = new Map<string, string>();
+/** The trace of the turn a bot is in now, so work done for that turn elsewhere (a tool call) can add its stages. */
+export function setDeviceTurnTrace(deviceId: string, id: string | null | undefined): void {
+  if (!id) return;
+  if (current.size >= 200 && !current.has(deviceId)) current.delete(current.keys().next().value!);
+  current.set(deviceId, id);
+}
+/** Adds a stage to the turn this bot is in. Nothing when tracing is off or the bot has no turn under way. */
+export function noteDeviceTurnStage(deviceId: string | null | undefined, stage: TraceStage, extra: StageExtra = {}): void {
+  if (deviceId) noteTurnStage(current.get(deviceId), stage, extra);
+}
+
+export function __resetTurnTraceForTests(): void { clearTurnTraces(); traces = null; current.clear(); }
