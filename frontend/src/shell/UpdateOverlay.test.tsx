@@ -23,6 +23,22 @@ test("blurs the window, blocks the app and shows progress while the placeholder 
   } finally { globalThis.fetch = original; }
 });
 
+test("shows the step and the percent, and says the page reloads only once", async () => {
+  const original = globalThis.fetch;
+  let message = "Building the AI engine. This is the longest step.";
+  globalThis.fetch = mock(async () => new Response(JSON.stringify({ installProgress: true, state: "running", percent: 55, message }))) as unknown as typeof fetch;
+  try {
+    const view = render(<UpdateOverlay />);
+    await waitFor(() => expect(document.body.textContent).toContain("55%"));
+    expect(document.body.textContent).toContain("This window reloads by itself");
+    view.unmount();
+    message = "Starting Home. This page reloads by itself when it is ready.";
+    render(<UpdateOverlay />);
+    await waitFor(() => expect(document.body.textContent).toContain("Starting Home."));
+    expect(document.body.textContent).not.toContain("This window reloads by itself");
+  } finally { globalThis.fetch = original; }
+});
+
 test("draws nothing when the real hub answers", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = mock(async () => new Response("<html></html>")) as unknown as typeof fetch;
