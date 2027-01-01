@@ -1,13 +1,13 @@
 import { ensureEffortLevels } from "@/lib/effortLevels";
 import { spokenLineFor } from "@/lib/codingSpokenApproval";
 import { workStatus } from "@/lib/workStatus";
-import { FULL_ACCESS_WARNING, fullAccessOffered } from "@/lib/codingFullAccess";
+import { FULL_ACCESS_WARNING, fullAccessOffered, fullAccessSwitchedOn } from "@/lib/codingFullAccess";
 import { allowedHostsForPerson, codeModeWarning, DEFAULT_MODE_WARNING, sessionNetworkReading } from "@/lib/codingNetworkAllowlist";
 import { sandboxNetworkReply } from "@/lib/codingSandbox";
 import { sandboxRuntimeCached } from "@/lib/codeReady";
 import { driverOf } from "@/lib/codingAgentWindow";
 import { guardianTerminalOn } from "@/lib/settings";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isOutsideAgentAudience } from "@/lib/audience";
 // CODE-AGENT-01 (slice two): the Code app's session routes, /api/code/sessions. Thin: every rule (access, admission copy, tier clamp, queue, brake, redaction)
 // lives in lib/codingSessions.ts, lib/codingTurns.ts, lib/codingBridge.ts and lib/codingShare.ts. Every route needs a signed-in person and reads only that
 // person's own sessions; a refusal says what went wrong and what to do (the household's admission copy). No route returns a token or another person's record.
@@ -196,7 +196,8 @@ codingSessionsRoutes.openapi(modesR, async (c) => {
     { id: "unattended", description: "Works through small steps alone and stops when tests keep failing.", needs_second_yes: true, warning },
     { id: "measure_first", description: "Measures the problem first, fixes it, then checks each fix with proof.", needs_second_yes: false },
     // Hidden, not greyed, until an admin allows it and the folder fence is passing on this computer; only for the adult's own Claude Code or Codex sessions.
-    ...(fullAccessOffered(person) ? [{ id: "full_access", description: "Claude Code or Codex works in this session's folder without asking each time. It cannot leave the folder.", needs_second_yes: true, warning: FULL_ACCESS_WARNING }] : []),
+    // The demo workbench lists it so its menu can be looked at; choosing it still goes through fullAccessRefusal.
+    ...(fullAccessOffered(person) || (replayAgentServing() && isOutsideAgentAudience(person) && fullAccessSwitchedOn()) ? [{ id: "full_access", description: "Claude Code or Codex works in this session's folder without asking each time. It cannot leave the folder.", needs_second_yes: true, warning: FULL_ACCESS_WARNING }] : []),
   ] }, 200);
 });
 
