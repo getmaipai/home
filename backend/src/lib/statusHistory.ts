@@ -199,8 +199,21 @@ function lastState(component: StatusComponent): StatusState | undefined {
     .orderBy(desc(statusEvents.at)).limit(1).get()?.state;
 }
 
+const pendingSamples = new Set<Promise<void>>();
+/** Callers fire samples and move on, so a test that compares whole tables waits for the ones still running first. */
+export async function __settleStatusSamplesForTests(): Promise<void> {
+  while (pendingSamples.size) await Promise.all([...pendingSamples]);
+}
+
 /** Store only state transitions and keep the heartbeat fresh. Sampling must never interrupt startup or the interval caller. */
-export async function recordStatusSample(now: Date = new Date(), internet?: InternetState | null): Promise<void> {
+export function recordStatusSample(now: Date = new Date(), internet?: InternetState | null): Promise<void> {
+  const sample = takeStatusSample(now, internet);
+  pendingSamples.add(sample);
+  void sample.finally(() => pendingSamples.delete(sample));
+  return sample;
+}
+
+async function takeStatusSample(now: Date, internet?: InternetState | null): Promise<void> {
   try {
     const health = healthForTests ?? await collectHealth();
     const maintenance = activeMaintenanceComponents(now);

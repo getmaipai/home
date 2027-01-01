@@ -160,7 +160,7 @@ export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[];
   const instances = visibleInstances(ctx.visible);
   return {
     id: HOUSE_TOOL_ID,
-    description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. Use action find with an area to see what is there, and action history with a device name to ask when it was last opened, on or unlocked."
+    description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. To change a device call the action itself (turn_on, turn_off and so on) with the name the person used: Home matches their words to the device, so do not call find first. Use action find with an area to see what is there, and action history with a device name to ask when it was last opened, on or unlocked."
       + (ctx.bot ? " For a lock or a garage door the call first comes back with a yes or no question: ask it, and after the person says yes call again with the same arguments and confirm true. Never ask anyone to repeat a code and never say one." : "")
       + (ctx.bot ? " Give a room only when the person said that room. With no room said, leave area out: the robot acts in its own room. Never pick a room yourself." : "")
       + (ctx.bot ? (ctx.room ? ` This robot is in the ${ctx.room}; say so when asked which room you are in.` : " This robot has not been told which room it is in. When asked, say you do not know yet and ask which room it is.") : "")
@@ -371,16 +371,20 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
   // the sentence means. Home only keeps the ones this bot may control, adds the bot's room when no room was said, and acts.
   // The words go only to the household's Home Assistant and are never stored or logged. No match falls through to the path below.
   let matchedByHome = false;
-  if (device && heard?.trim() && args.confirm !== true && BOT_ROOM_ACTIONS.has(String(args.action))) {
-    const own = matchRoom((deps.botRoom ?? botRoomFor(device.id)).get() ?? "", registry.areas);
+  // SHB-18 (owner, 2027-01-01): the same in written chat, with the person's own permissions and no room added. "Turn off the upstairs
+  // hallway light" found nothing by Home's own lookup on the live hub while Home Assistant knew the device. A `find` the model makes
+  // first to locate the device is answered the same way.
+  if (heard?.trim() && args.confirm !== true && (BOT_ROOM_ACTIONS.has(String(args.action)) || args.action === "find")) {
+    const own = device ? matchRoom((deps.botRoom ?? botRoomFor(device.id)).get() ?? "", registry.areas) : null;
     const roomSaid = registry.areas.some((area) => matchRoom(heard, [area]) !== null);
     const sentence = `${heard.trim().replace(/[.!?]+$/, "")}${!roomSaid && own ? ` in the ${own.name}` : ""}`;
     const parsed: ParseResult = await (deps.parseSentence ?? parseSentenceWithHomeAssistant)(sentence).catch(() => ({ ok: false as const }));
     if (parsed.ok && parsed.intent && parsed.matched.length) {
       const wanted = new Set(parsed.matched);
       const hits = visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device }).filter((entity) => wanted.has(entity.id) && houseAccess({ actor: callActor, permissions, entity, level: "control", device }).allowed);
-      if (hits.length > 1 && !roomSaid && !own && new Set(hits.map((entity) => entity.area)).size > 1) return fail(callId, recorded, roomQuestion(), "failed", false, "found_nothing");
-      if (hits.length >= 1 && hits.length <= 12) {
+      const severalRooms = hits.length > 1 && !roomSaid && !own && new Set(hits.map((entity) => entity.area)).size > 1;
+      if (severalRooms && device && args.action !== "find") return fail(callId, recorded, roomQuestion(), "failed", false, "found_nothing");
+      if (hits.length >= 1 && hits.length <= 12 && !severalRooms) {
         const roomOf = (entity: HouseEntity) => registry.areas.find((area) => area.id === entity.area && (area.instance ?? "default") === (entity.instance ?? "default"))?.name;
         args = { ...args, targets: hits.map((entity) => ({ name: entity.name, kind: entity.kind, ...(roomOf(entity) ? { area: roomOf(entity) } : {}) })) };
         matchedByHome = true;

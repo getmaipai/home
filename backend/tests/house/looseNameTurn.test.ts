@@ -260,3 +260,37 @@ describe("SHB-15: Home Assistant decides what the sentence means", () => {
     expect(x.performed).toEqual([]);
   });
 });
+
+// SHB-18: found on the live hub. In written chat "turn off the upstairs hallway light" found nothing, while Home Assistant knew it.
+describe("SHB-18: Home Assistant's matcher also serves a person in chat", () => {
+  const hall = { ...light("switch.upstairs_hall", "upstairs", "Hall Sconces"), kind: "switch" } as HouseEntity;
+  const den = light("light.den", "den", "Den Lamp");
+  const rooms = [{ id: "upstairs", name: "Upstairs" }, { id: "den", name: "Den" }];
+  const owner = { id: "person-oliver", role: "owner" } as never;
+  function chatSetup(matched: string[]) {
+    const performed: string[] = []; const sentences: string[] = [];
+    const deps: HouseToolDeps = {
+      loadRegistry: async () => ({ ok: true, areas: rooms, entities: [hall, den] }), permissionsOf: () => [], brakeMode: () => "do",
+      perform: async (entity) => { performed.push(entity.id); return { ok: true, before: { state: "on", brightness: null, rgb: null, percentage: null, temperature: null }, after: { state: "off", brightness: null, rgb: null, percentage: null, temperature: null }, undo: { name: "turn_on" } }; },
+      audit: () => undefined, undo: () => ({ id: "undo-1", expiresAt: new Date().toISOString() }),
+      parseSentence: async (sentence) => { sentences.push(sentence); return { ok: true, intent: "HassTurnOff", matched }; },
+    };
+    const say = (heard: string, args: Record<string, unknown>) => runHouseTool({ actor: owner, band: "adult", args, callId: "call-chat", deps, heard });
+    return { say, performed, sentences };
+  }
+  test("a name Home cannot place is switched when Home Assistant matches it; the words go through untouched", async () => {
+    const x = chatSetup(["switch.upstairs_hall"]);
+    await x.say("turn off the upstairs hallway light", { action: "turn_off", targets: [{ name: "upstairs hallway light" }] });
+    expect(x.sentences).toEqual(["turn off the upstairs hallway light"]);
+    expect(x.performed).toEqual(["switch.upstairs_hall"]);
+  });
+  test("a find the model makes first comes back with the matched device", async () => {
+    const x = chatSetup(["switch.upstairs_hall"]);
+    const out = await x.say("turn off the upstairs hallway light", { action: "find", targets: [{ name: "upstairs hallway" }] });
+    expect(text(out)).toContain("Hall Sconces");
+    expect(x.performed).toEqual([]);
+  });
+  test("the tool description tells the model to act directly", () => {
+    expect(houseToolSpec({ visible: [hall], areas: rooms }).description).toContain("do not call find first");
+  });
+});

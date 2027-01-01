@@ -2213,7 +2213,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/statusApps.ts` | componentForNeed, deriveAppState, needStates, unionRequiredDowntime, buildAppHistory, currentNeedStates |
 | `backend/src/lib/statusBoard.ts` | StatusBoardError, postNote, clearNote, getActiveNote, createMaintenance, cancelMaintenance |
 | `backend/src/lib/statusChannel.ts` | StatusChannel |
-| `backend/src/lib/statusHistory.ts` | buildStatusHistory, componentStatesFrom, chatPauseSummary, __setStatusHistoryHealthForTests, recordStatusSample, recordBootGap |
+| `backend/src/lib/statusHistory.ts` | buildStatusHistory, componentStatesFrom, chatPauseSummary, __setStatusHistoryHealthForTests, __settleStatusSamplesForTests, recordStatusSample |
 | `backend/src/lib/statusPhrases.ts` | pickStatusPhrase |
 | `backend/src/lib/storage.ts` | walkFiles, diskUsage, storageSummary, storageImpact, checkPersonQuota, levelOfDisk |
 | `backend/src/lib/storage/adapter.ts` | isStorageProblem |
