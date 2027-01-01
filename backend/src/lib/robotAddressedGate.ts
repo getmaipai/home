@@ -3,6 +3,7 @@
 // has, bounds the judge call, and logs one line per decision with no words in it. Step 2 adds what the robot saw while the line was
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 // Step 3 runs each decision through the offer state and returns the body cues.
+import { noteAskerDirection } from "@/lib/robotScreenLook";
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
 import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
@@ -277,6 +278,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     pushRecent(heard);
     if (addressedInput.noFaceAtVoice !== true) noteRoomLine(options.deviceId, { atMs: addressedInput.nowMs, toRobot: final.verdict === "answer", ...(typeof input.directionRad === "number" ? { directionRad: input.directionRad } : {}) });
     if (final.verdict === "answer") answeredDirectionRad = input.directionRad;
+    if (final.verdict === "answer" && input.directionRad !== undefined) noteAskerDirection(options.deviceId, input.directionRad, now());
     if (final.closeWindow) closeFollowUp(options.deviceId);
     const fired = cuesFor(addressedInput);
     try {

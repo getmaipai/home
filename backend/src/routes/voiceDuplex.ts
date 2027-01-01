@@ -14,6 +14,7 @@ import type { PersonRow } from "@/types";
 import { registerClipLink } from "@/lib/music/dialogueClips";
 import { noteDuplexConnection, registerDuplexSocket } from "@/lib/duplexUsage";
 import { OVERHEARD_MAX_CLIP_MS } from "@/settings/robotOverheardKeys";
+import { noteSoundDirection, registerRobotAimer } from "@/lib/robotScreenLook";
 import { PerceptionSource } from "@maipai/spec/gen/ts/perception-source.js";
 
 export const voiceDuplexRoutes = apiRouter();
@@ -45,6 +46,8 @@ function describeError(error: unknown): string {
 export function createDuplexSocket(
   deps: DuplexDeps,
   ws: { send(data: string | ArrayBuffer): void; close?(code?: number, reason?: string): void },
+  /** Each direction reading the robot sends, for a caller that keeps where the room's voices are. */
+  onDirection?: (rad: number) => void,
 ): { message(data: string | ArrayBuffer): void; tick(): void; close(): void } {
   let session: DuplexSession | null = null;
   let closed = false;
@@ -171,7 +174,7 @@ export function createDuplexSocket(
         }
         if (record.type === "direction") {
           const rad = record.rad;
-          if (typeof rad === "number" && Number.isFinite(rad) && rad >= 0 && rad <= 2 * Math.PI) ensureSession().direction(rad);
+          if (typeof rad === "number" && Number.isFinite(rad) && rad >= 0 && rad <= 2 * Math.PI) { ensureSession().direction(rad); onDirection?.(rad); }
           return;
         }
         if (record.type === "evidence") {
@@ -218,12 +221,15 @@ voiceDuplexRoutes.get(
     let handle: ReturnType<typeof createDuplexSocket> | null = null;
     let unlinkClips: (() => void) | null = null;
     let unregister: (() => void) | null = null;
+    let forgetAimer: (() => void) | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     return {
       onOpen(_e, ws) {
         try {
           if (deviceId) { forgetScene(deviceId); noteDuplexConnection(deviceId); }   // a new conversation never sees an earlier one's pictures; FIX-01 counts who still rides this wire
-          handle = createDuplexSocket(deps, ws);
+          handle = createDuplexSocket(deps, ws, deviceId ? (rad) => noteSoundDirection(deviceId, rad) : undefined);
+          // What is playing: Home can turn this robot's head to the other voice in the room for one picture.
+          if (deviceId) forgetAimer = registerRobotAimer(deviceId, (message) => ws.send(JSON.stringify(message)));
           // The handle closes first: frames already in flight from a deleted device are not heard.
           if (deviceId) unregister = registerDuplexSocket(deviceId, () => { handle?.close(); ws.close(4003, "device session revoked"); });
           if (deviceId) unlinkClips = registerClipLink(deviceId, (message) => ws.send(JSON.stringify(message)));
@@ -260,6 +266,7 @@ voiceDuplexRoutes.get(
         timer = null;
         unlinkClips?.();
         unregister?.();
+        forgetAimer?.();
         handle?.close();
         handle = null;
       },

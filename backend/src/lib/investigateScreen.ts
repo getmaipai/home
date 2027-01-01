@@ -3,6 +3,7 @@
 // task runs, and names, titles and clues from it join the search. Only words leave the home (rule I5), built by
 // buildOutboundQuery. A private or unsure screen records nothing and searches nothing. Picture and transcript live in
 // memory for this call and are never stored or logged.
+import { pictureOfOtherSource } from "@/lib/robotScreenLook";
 import { dropMediaTitle, holdMediaTitle, mediaHeardRecently } from "@/lib/perception/mediaDialogue";
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
@@ -233,6 +234,7 @@ export function defaultDeps(actor: PersonRow, band: AgeBand): InvestigateDeps {
 export async function investigateInChat(
   input: { actor: PersonRow; band: AgeBand; title: string; camera: string; deviceId: string | null; conversationId: string; temporary: boolean; robotWaitMs?: number },
   deps?: InvestigateDeps,
+  lookAtSource?: (deviceId: string) => Promise<Uint8Array | null>,
 ): Promise<string> {
   if (!isAdultBand(input.band)) return "Only an adult can ask me to look into what is on a screen.";
   let picture: Uint8Array | null = null;
@@ -243,7 +245,9 @@ export async function investigateInChat(
     if (url) picture = new Uint8Array(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
   } else if (!input.camera && input.deviceId && getDeviceById(input.deviceId)?.kind === "robot") {
     // PERCEPT-59: spoken to a robot with no camera named, the robot's own camera is the source.
-    picture = await pictureOnce(input.deviceId, input.robotWaitMs);
+    // The robot faces whoever asked. The screen is where the other voice comes from: look there first, and only when there is
+    // no such place (or no picture came back) use what the robot sees now.
+    picture = await (lookAtSource ?? pictureOfOtherSource)(input.deviceId).catch(() => null) ?? await pictureOnce(input.deviceId, input.robotWaitMs);
     if (!picture) return "Send a picture of the screen, or tell me which camera can see it, then ask again.";
   } else {
     const camera = input.camera || (listCameras().length === 1 ? listCameras()[0]! : "");

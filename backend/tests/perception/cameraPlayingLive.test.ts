@@ -77,3 +77,14 @@ test("a child gets no investigation and the tool is offered on a robot turn with
   expect(investigateScreenAllowed(actor, "adult", false, true)).toBe(true);
   expect(investigateScreenAllowed(actor, "adult", false, false)).toBe(false);
 });
+
+test("the robot faces the asker: the picture taken toward the other voice is the one looked into", async () => {
+  const { actor, deviceId } = await household();
+  const seen: Uint8Array[] = [];
+  const atTv = new Uint8Array(await sharp({ create: { width: 64, height: 48, channels: 3, background: { r: 10, g: 40, b: 90 } } }).jpeg().toBuffer());
+  let asked = 0;
+  await investigateInChat({ actor, band: "adult", title: "", camera: "", deviceId, conversationId: "c", temporary: false, robotWaitMs: 200 } as never, deps(seen),
+    async () => { asked += 1; return atTv; });
+  expect(asked).toBe(1);
+  expect(seen).toHaveLength(1); // looked into once, with the picture from the other voice, and no picture of the asker was waited for
+});
