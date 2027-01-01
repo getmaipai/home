@@ -87,6 +87,7 @@
         "@assistant-ui/react": "0.15.21",
         "@assistant-ui/react-markdown": "^0.14.14",
         "@lingui/core": "6.6.0",
+        "@lingui/message-utils": "6.6.0",
         "@lingui/react": "6.6.0",
         "@maipai/home-backend": "workspace:*",
         "@maipai/spec": "file:../../commons-tags/spec-spec-v0.1.652/spec",

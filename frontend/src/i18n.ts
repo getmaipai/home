@@ -1,8 +1,12 @@
 import { i18n, type I18n } from "@lingui/core";
+import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { loadKitCatalog } from "@maipai/ui/src/i18n";
 import { messages as messagesEnUS } from "@/locales/en-US/messages.po";
 import { fallbackChain, SUPPORTED_LOCALES, type SupportedLocale } from "@/supportedLocales";
 
+// A message whose id is only known at run time (the `t(message, values)` wrappers) is in no compiled catalog. Lingui fills its braces only in
+// development unless it is given the compiler, so the built app showed "Saved key: {hint}".
+i18n.setMessagesCompiler(compileMessage);
 i18n.load("en-US", { ...messagesEnUS });
 i18n.activate("en-US");
 
