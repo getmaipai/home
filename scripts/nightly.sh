@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# NIGHTLY-01 (2026-11-12): the nightly job. It wraps scripts/nightly-stable.sh (one fixed commit, the full suite in ../home-watcher under the
-# watcher's checkout lock, `stable` moved only on a full pass) with what the owner asked for:
+# NIGHTLY-01 (2026-11-12): the nightly job. It wraps scripts/nightly-stable.sh (one fixed commit, the full suite in ../home-nightly under its
+# own lock, `stable` moved only on a full pass) with what the owner asked for:
 #   bash scripts/nightly.sh run-now          one run now, for testing (ignores the OFF switch; the schedule is a separate thing)
 #   bash scripts/nightly.sh run              what the LaunchAgent calls at 04:00 (honours data-scratch/nightly/OFF)
 #   bash scripts/nightly.sh status           stable, the last result, the schedule state

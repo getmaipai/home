@@ -80,16 +80,28 @@ describe("nightly stable", () => {
     expect(untested.find((u) => u.sha === skipped2)).toMatchObject({ label: "untested (superseded)", superseded_by: newest });
   }, 60_000);
 
-  test("it never shares the watcher's checkout: with the lock held it tests nothing and stable stays", () => {
+  test("two nightly runs never share a checkout: with the lock held it tests nothing and stable stays", () => {
     const before = stable();
     integrate("while the watcher runs");
-    const lock = join(env.MAIPAI_WATCH_DATA!, "checkout.lock.d");
+    const lock = join(nightlyData(), "checkout.lock.d");
     mkdirSync(lock, { recursive: true });
     writeFileSync(join(lock, "pid"), `${process.pid}\n`);
     const r = nightly("true", { MAIPAI_NIGHTLY_LOCK_WAIT: "0" });
     expect(r.status).not.toBe(0);
     expect(r.out).toContain("still holds");
     expect(stable()).toBe(before);
+    rmSync(lock, { recursive: true, force: true });
+  }, 60_000);
+
+  test("NIGHTLY-LOCK-01: the watcher's checkout lock does not stop a nightly run, and the run leaves that lock alone", () => {
+    integrate("while the watcher holds its own checkout");
+    const lock = join(env.MAIPAI_WATCH_DATA!, "checkout.lock.d");
+    mkdirSync(lock, { recursive: true });
+    writeFileSync(join(lock, "pid"), `${process.pid}\n`);
+    const r = nightly(`test -d ${lock}`, { MAIPAI_NIGHTLY_LOCK_WAIT: "0" });
+    expect(r.status).toBe(0);
+    expect(readFileSync(join(lock, "pid"), "utf8")).toBe(`${process.pid}\n`);
+    expect(existsSync(join(nightlyData(), "checkout.lock.d"))).toBe(false);
     rmSync(lock, { recursive: true, force: true });
   }, 60_000);
 

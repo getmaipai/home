@@ -162,6 +162,9 @@ if [[ "$ship_mode" == direct && "$before_green" == 0 ]] && (( ! dry )); then
   while :; do
     if [[ -f "$watch/green/$sha" ]]; then verdict=green; else verdict="$(cat "$watch/quick/$sha" 2>/dev/null || true)"; fi
     [[ -z "$verdict" ]] || break
+    # The watcher says when it cannot answer (memory, slot, checkout). Only a fresh note counts: an old one may be over.
+    cannot="$(python3 -c 'import os,sys,time; p=sys.argv[1]; print(open(p).read().strip() if time.time()-os.path.getmtime(p)<120 else "")' "$watch/cannot-answer" 2>/dev/null || true)"
+    [[ -z "$cannot" ]] || { echo "ship.sh: the watcher cannot answer now ($cannot); not waiting"; break; }
     [[ "$watcher_pid" =~ ^[0-9]+$ ]] && kill -0 "$watcher_pid" 2>/dev/null || break
     (( waited < quick_wait )) || break
     (( waited )) || echo "ship.sh: waiting up to ${quick_wait}s for the watcher's quick verdict on ${sha:0:7} (--before-green skips the wait)"

@@ -108,7 +108,7 @@ async function run(argv: string[]): Promise<number> {
   }
 
   // DEV-CHECKOUT-01: the one dev checkout. A job started inside a checked-out job (MAIPAI_CHECKOUT_ID) shares its holder's.
-  const exempt = (process.env.MAIPAI_CHECKOUT_EXEMPT ?? "home-watcher,home-lander").split(",").includes(session);
+  const exempt = (process.env.MAIPAI_CHECKOUT_EXEMPT ?? "home-watcher,home-lander,home-nightly").split(",").includes(session);
   let checkoutId = process.env.MAIPAI_CHECKOUT_ID ?? ""; let tookCheckout = false;
   if (!checkoutId && !exempt && process.env.MAIPAI_JOBS_OFF !== "1" && process.env.MAIPAI_CHECKOUT !== "off") {
     // FAST-TIER-04: a job killed within 10 minutes, or the preview (--short), may use the extra slot. A full suite never may.

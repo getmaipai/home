@@ -5,7 +5,7 @@
 #   bash scripts/nightly-stable.sh status   stable, the last result, the superseded commits it skipped
 # A run picks ONE fixed commit at its start: the newest integrated commit (the pipeline's main). Landings go on during the run and are not
 # included; the commits between the last tested one and this one are recorded as "untested (superseded)". It tests that commit in the
-# watcher's warm checkout (../home-watcher), holding the watcher's checkout lock so the two never share the tree, under a wall clock.
+# nightly's own checkout (../home-nightly) under its own lock, never the watcher's, so quick verdicts go on during the run; under a wall clock.
 # Only a full pass fast-forwards `stable` (local ref, then GitHub's `stable` branch, never forced; main is never touched). A failure or an
 # "unfinished" run (the wall clock ran out) leaves `stable` where it was and writes the report. Off switch: data-scratch/nightly/OFF.
 # Gated promotion later ships `stable`, or an explicit owner override that is recorded with its own status, never as a pass.
@@ -17,10 +17,10 @@ common="$(git rev-parse --git-common-dir 2>/dev/null)" || { error "run this insi
 main="$(cd "$(dirname "$common")" && pwd -P)"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 data="${MAIPAI_NIGHTLY_DATA:-$main/data-scratch/nightly}"
-watch="${MAIPAI_WATCH_DATA:-$main/data-scratch/watch}"
-checkout="${MAIPAI_NIGHTLY_CHECKOUT:-${MAIPAI_WATCH_CHECKOUT:-$(cd "$main/.." && pwd -P)/home-watcher}}"
-lock="$watch/checkout.lock.d"
-mkdir -p "$data" "$watch"
+# NIGHTLY-LOCK-01 (PREP-58): a checkout and a lock of its own. Sharing the watcher's meant no quick verdict for as long as the full suite ran.
+checkout="${MAIPAI_NIGHTLY_CHECKOUT:-$(cd "$main/.." && pwd -P)/home-nightly}"
+lock="$data/checkout.lock.d"
+mkdir -p "$data"
 if [[ -f "$here/lib/gitnet.sh" ]]; then source "$here/lib/gitnet.sh"; gitnet_env "$main"
 else gitnet() { git "$@"; }; bounded_run() { shift 2; "$@"; }; pipeline_main_sha() { git -C "${1:-.}" rev-parse --verify -q 'origin/main^{commit}'; }; fi
 [[ ! -f "$here/lib/deps.sh" ]] || source "$here/lib/deps.sh"
@@ -36,7 +36,7 @@ take_lock() {
   until mkdir "$lock" 2>/dev/null; do
     holder="$(cat "$lock/pid" 2>/dev/null || true)"
     if [[ ! "$holder" =~ ^[0-9]+$ ]] || ! kill -0 "$holder" 2>/dev/null; then rm -rf "$lock"; continue; fi
-    (( waited < max )) || { error "the watcher still holds $checkout after ${max}s; nothing was tested, stable is unchanged."; return 1; }
+    (( waited < max )) || { error "another nightly run still holds $checkout after ${max}s; nothing was tested, stable is unchanged."; return 1; }
     sleep 5; waited=$(( waited + 5 ))
   done
   echo "$$" >"$lock/pid"; echo nightly >"$lock/who"

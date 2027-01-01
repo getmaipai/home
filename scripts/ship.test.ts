@@ -145,6 +145,18 @@ describe("ship pipeline", () => {
       expect(dry.status).toBe(0);
     } finally { rmSync(quick, { recursive: true, force: true }); }
   });
+  test("NIGHTLY-LOCK-01: a ship does not wait for a watcher that says it cannot answer", () => {
+    mkdirSync(join(main, "scripts", "lib"), { recursive: true }); copyFileSync(join(import.meta.dir, "lib", "mode.sh"), join(main, "scripts", "lib", "mode.sh"));
+    rmSync(join(watch, "green", sha), { force: true });
+    writeFileSync(join(watch, "watcher.pid"), `${process.pid}\n`);
+    writeFileSync(join(watch, "cannot-answer"), "memory pressure\n");
+    try {
+      const out = run([sha, "--reinstall"], { MAIPAI_MODE: "direct", MAIPAI_SHIP_VERDICT_SECONDS: "20" });
+      expect(out.stdout).toContain("the watcher cannot answer now (memory pressure); not waiting");
+      expect(out.stdout).not.toContain("waiting up to");
+      expect(out.status).toBe(0);
+    } finally { rmSync(join(watch, "cannot-answer"), { force: true }); rmSync(join(watch, "watcher.pid"), { force: true }); }
+  }, 60_000);
   test("requires a green marker or records the before-green override", () => {
     const missing = run([sha]); expect(missing.status).toBe(1); expect(missing.stderr).toContain("--before-green");
     mkdirSync(join(watch, "green"), { recursive: true }); writeFileSync(join(watch, "green", sha), "green\n"); const green = run([sha]); if (green.status !== 0) throw new Error(green.stderr + green.stdout); expect(green.status).toBe(0); expect(green.stdout).toContain("shipped:");

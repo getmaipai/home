@@ -741,6 +741,8 @@ print(next((str(r["number"]) for r in rows if r.get("title")==t),""))' "$title" 
   fi
 }
 
+# A ship waits for a quick verdict; this says why none is coming, so it does not wait out the five minutes for nothing.
+cannot_answer() { atomic_value "$data/cannot-answer" "$1"; }
 checkout_lock="$data/checkout.lock.d"
 checkout_lock_take() {
   local holder
@@ -825,7 +827,7 @@ run_once_body() {
     source "$hostmem_lib"
     if ! gate_line="$(hostmem_gate "Watcher run" 2>&1)"; then
       echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (memory) at ${head:0:7}: $gate_line" >> "$data/watcher.log"
-      echo "deferred (memory) at ${head:0:7}"; return 0
+      cannot_answer "memory pressure"; echo "deferred (memory) at ${head:0:7}"; return 0
     fi
   fi
   # A quick run is a few files at low priority, so it waits seconds for a quiet machine, not minutes.
@@ -849,18 +851,18 @@ run_once_body() {
   # (data/checkout-failed holds the last sha that failed) and retried on the next tick, since an index.lock is often transient.
   checkout_failed() {
     local why="$1"
+    cannot_answer "it could not check out the commit"
     if [[ "$(cat "$data/checkout-failed" 2>/dev/null || true)" != "$head" ]]; then
       echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) watcher: could not check out $head: $why; not marking green" >> "$data/watcher.log"
       printf '%s\n' "$head" > "$data/checkout-failed"
     fi
     return 0
   }
-  # STABLE-01: the nightly stable run uses this same checkout; whoever holds the lock has the tree, the other waits for its next tick.
-  checkout_lock_take || { echo "checkout busy (nightly run)"; return 0; }
+  checkout_lock_take || { cannot_answer "its checkout is busy"; echo "checkout busy"; return 0; }
   checkout_error="$(git -C "$checkout" checkout --detach "$head" 2>&1)" || { checkout_failed "$checkout_error"; return 0; }
   checkout_head="$(git -C "$checkout" rev-parse HEAD 2>&1)" || checkout_head=""
   [[ "$checkout_head" == "$head" ]] || { checkout_failed "${checkout_error:-HEAD is $checkout_head}"; return 0; }
-  rm -f "$data/checkout-failed"
+  rm -f "$data/checkout-failed" "$data/cannot-answer"
   install_if_needed
   started="$(date +%s)"; output="$(mktemp "$data/.suite.XXXXXX")"
   if watcher_direct; then
@@ -871,6 +873,7 @@ run_once_body() {
       echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (no heavy-run slot) at $head: the post-landing check did not start; $(tail -n 1 "$output" | cut -c1-200)" >> "$data/watcher.log"
       append_run "$head" unverified "$(( $(date +%s) - started ))" "deferred:no-slot" ""   # no last-run: the next tick tests this head again
       watch_unverified_alert
+      cannot_answer "no heavy-run slot"
       rm -f "$output"
       echo "deferred (no slot) at ${head:0:7}"
       return 0
@@ -912,6 +915,7 @@ run_once_body() {
   if grep -qE '^== leg: [a-z]+ \(exit 75,' "$output"; then
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (memory) at $head: $(grep -E '^shard: deferred' "$output" | tail -n 1 | sed 's/^shard: deferred (memory): //')" >> "$data/watcher.log"
     rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts"
+    cannot_answer "memory pressure"
     echo "deferred (memory) at ${head:0:7}"
     return 0
   fi
