@@ -66,6 +66,23 @@ export function actionFailedInstruction(surfaceClass: SurfaceClass): string {
   );
 }
 
+/** SHB-23: a smart home call that failed. It is not a lookup the model can answer from memory: nothing in the house was read or
+ * changed, and the reply must say so. Seen on the live hub: the call failed (found_nothing) and the reply said the light was off,
+ * because the failure was dropped and the model was told to answer from what it knows. */
+export function houseCallFailed(outcome: ToolExecutionOutcome): boolean {
+  return outcome.status === "failed" && outcome.packageId === "house";
+}
+
+/** The answering round's instruction when the smart home call failed. `reason` is the tool's own line for the person. */
+export function houseFailedInstruction(surfaceClass: SurfaceClass, reason: string | undefined): string {
+  const lengthClause = surfaceClass === "written" ? "briefly" : "in one sentence";
+  const why = reason?.trim() ? ` The reason given: "${reason.trim()}"` : "";
+  return (
+    `The smart home request did not work: nothing in the house was read or changed.${why} Tell me that ${lengthClause}, in your own words and in your usual voice, ` +
+    "and say what I can try, such as the exact name or the room. Never say or imply that anything was turned on, turned off, opened, closed, locked or changed, and do not guess the state of any device."
+  );
+}
+
 /** The kind the model is told: `lookupFailureKind`, except a search the filter emptied reads `nothing_suitable`. */
 export function lookupMissKind(outcome: ToolExecutionOutcome): LookupFailureKind {
   const data = outcome.result?.data as { floor_dropped?: unknown; filtered_empty?: unknown } | undefined;

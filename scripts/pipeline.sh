@@ -311,6 +311,8 @@ status() {
   outbox_status
   express_status
   stable_status
+  # GATE-SPEED-05: one line on whether the checks are still fast; over budget is said here the day it happens.
+  bun "$main/scripts/gate/speedBudget.ts" "$main/data-scratch/gate-stats/runs.jsonl" "$main/data-scratch/gate-stats/main-gate.jsonl" 2>/dev/null || true
   local f branch sha requested age now queue_count vals deferred_note deferred_until
   queue_count="$(find "$data/queue" -maxdepth 1 -type f -name '*.json' -print | wc -l | tr -d ' ')"
   echo "queue: $queue_count"
