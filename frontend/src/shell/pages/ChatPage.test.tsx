@@ -597,6 +597,8 @@ describe("ChatPage (SHELL-02's slice 2: the thread list)", () => {
       fireEvent.click(view.getByRole("button", { name: "Show threads" }));
       const dialog = (await view.findByRole("heading", { name: "Conversations" })).closest('[role="dialog"]') as HTMLElement;
       await within(dialog).findByText("Garden pinned");
+      // At least the viewport high, the list pushed its usage footer below the sheet.
+      expect(dialog.querySelector('[data-slot="sidebar-wrapper"]')!.className.split(" ")).toContain("h-full");
       fireEvent.click(within(dialog).getByRole("button", { name: "Search chats" }));
       const input = within(dialog).getByRole("searchbox", { name: "Search chats" });
       fireEvent.change(input, { target: { value: "garden" } });

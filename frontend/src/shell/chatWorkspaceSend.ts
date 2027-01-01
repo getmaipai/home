@@ -6,6 +6,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
 import { api } from "@/lib/api";
 import { codeApi } from "@/apps/code/codeApi";
+import { loadCodingChat } from "@/apps/code/usePrefetchCodingChats";
+import { setAttachingConversation } from "./attachingConversation";
 import { CODE_READINESS_KEY } from "@/apps/code/useCodeReadiness";
 import { getPick, pickToCreateFields, providerName } from "@/shell/composer/composerPick";
 import { askHandoff, withHandoff, type HandoffTurn } from "./agentHandoff";
@@ -55,10 +57,14 @@ async function startPickedAgent(client: QueryClient, text: string, conversation:
   if (history.length && !(await askHandoff(providerName(fields.worker), signal))) return "cancelled";
   const conversationId = await conversation();
   const message = withHandoff(history, text);
-  const made = await codeApi.createForConversation(conversationId, { title: text.split("\n")[0]!.slice(0, 100), tier: "standard", mode: fields.mode, allowed: fields.mode === "auto_edit", ...(attachments.length ? {} : { firstTask: message }), worker: fields.worker, ...(fields.model_id ? { modelId: fields.model_id } : {}), ...(fields.effort ? { effort: fields.effort } : {}) });
-  if (attachments.length) await sendWithAttachments(made.coding_session_id, message, attachments);
-  await Promise.all([client.invalidateQueries({ queryKey: ["conversation", conversationId] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]);
-  return true;
+  setAttachingConversation(conversationId);
+  try {
+    const made = await codeApi.createForConversation(conversationId, { title: text.split("\n")[0]!.slice(0, 100), tier: "standard", mode: fields.mode, allowed: fields.mode === "auto_edit", ...(attachments.length ? {} : { firstTask: message }), worker: fields.worker, ...(fields.model_id ? { modelId: fields.model_id } : {}), ...(fields.effort ? { effort: fields.effort } : {}) });
+    if (attachments.length) await sendWithAttachments(made.coding_session_id, message, attachments);
+    await loadCodingChat(client, made.coding_session_id);
+    await Promise.all([client.invalidateQueries({ queryKey: ["conversation", conversationId] }), client.invalidateQueries({ queryKey: ["code-sessions"] })]);
+    return true;
+  } finally { setAttachingConversation(null); }
 }
 
 /** The Code screen's own two steps: each file is uploaded into the session's folder, then the message names them. */

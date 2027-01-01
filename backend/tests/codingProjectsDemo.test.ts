@@ -31,6 +31,13 @@ describe("the demo projects", () => {
     expect(JSON.parse(row.repo)).toMatchObject({ kind: "hub_folder", path: "projects/clover-site" });
     expect(JSON.parse(row.ledger).parent_session_id).toBeNull();
   });
+  test("a demo answer has inline code, so a thread shows how a code chip reads", () => {
+    rig = startRig(); const sage = owner();
+    process.env.MAIPAI_DEV_SEED = "1";
+    seedCodeDemoSessions(sqlite, sage.id);
+    const rows = sqlite.query("SELECT parts FROM coding_messages WHERE session_id = 'csess-demopara3' AND role = 'agent'").all() as { parts: string }[];
+    expect(rows.map((r) => r.parts).join()).toMatch(/`[^`]+`/);
+  });
   test("nothing is seeded without the dev flag", async () => {
     rig = startRig(); const sage = owner();
     seedCodeDemoSessions(sqlite, sage.id);

@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isOutsideAgentAudience } from "@/lib/audience";
+import { replayAgentServing } from "@/lib/codingReplay";
+import { replayWorkerOffer } from "@/lib/codingReplayFixtures";
 import { acpChoicesOf, contextMeterOf, outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow, setWorkerChoice, workerChoiceOf } from "@/lib/codingSessions";
 import { limitsFor } from "@/lib/codingAccounts";
@@ -49,6 +51,7 @@ const optionsR = createRoute({
 });
 codingClaudeCodeRoutes.openapi(optionsR, async (c) => {
   const person = c.get("person");
+  if (replayAgentServing() && isOutsideAgentAudience(person)) return c.json(replayWorkerOffer("claude-code"), 200);
   // PREP-47: a provider the person set up always answers with a state and a reason; only the age gate and "not set up" are refusals.
   // A person the admin has not turned Claude Code on for is not offered it, so the picker never shows a choice the send would refuse.
   const off = outsidePolicyRefusal(person.id, "claude-code");

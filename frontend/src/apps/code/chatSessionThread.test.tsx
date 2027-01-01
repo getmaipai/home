@@ -7,6 +7,8 @@ import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 import { SessionView, leadingMessages } from "./SessionView";
 
 const realFetch = globalThis.fetch;
+/** Set to a `cenv-pc` id to stand for a session on a paired computer; unset is a session on the hub. */
+let environmentId: string | undefined;
 const session = { id: "csess-t1", title: "Fix the footer", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, mode: "ask", state: "idle", tier: "standard", changes: { files: 1, additions: 1, deletions: 1 }, last_activity_at: "2026-12-25T10:00:00.000Z" };
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 25, 10, minutes)).toISOString();
 const DIFF = "@@ -1 +1 @@\n-a\n+b";
@@ -26,13 +28,14 @@ beforeEach(() => {
     const path = String(input);
     if (path.includes("/messages/page")) return Promise.resolve(Response.json({ messages, has_earlier: false }));
     if (path.endsWith("/messages")) return Promise.resolve(Response.json(messages));
-    if (path.endsWith("/api/code/sessions/csess-t1")) return Promise.resolve(Response.json({ session, waiting: null, requests: [], queued_messages: [], queued: [], runs_on: { computer: "Studio", branch: "code/x" } }));
+    if (path.endsWith("/api/code/sessions/csess-t1")) return Promise.resolve(Response.json({ session: environmentId ? { ...session, environment_id: environmentId } : session, waiting: null, requests: [], queued_messages: [], queued: [], runs_on: { computer: "Studio", branch: "code/x" } }));
     if (path.endsWith("/api/code/sessions")) return Promise.resolve(Response.json([session]));
+    if (path.includes("/environments")) return Promise.resolve(Response.json({ environments: [] }));
     if (path.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers: ["standard"], last: "standard" }));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
 });
-afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
+afterEach(() => { cleanup(); environmentId = undefined; globalThis.fetch = realFetch; });
 
 const lead = leadingMessages([{ id: "t1", userText: "Why do links break?", replyText: "Old page names, usually.", createdAt: at(1) }, { id: "t2", userText: "copy of the work", replyText: "Ran: x", createdAt: at(30) }], "companion");
 const open = () => renderWithQueryClient(<WakeWordPersonContext.Provider value={{ id: "person-a" } as never}><MemoryRouter><SessionView id="csess-t1" embedded lead={lead} /></MemoryRouter></WakeWordPersonContext.Provider>);
@@ -64,7 +67,14 @@ describe("the chat view of a coding conversation", () => {
     await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
     for (const word of ["Running elsewhere", "Stop all", "session running"]) expect(document.body.textContent).not.toContain(word);
   });
+  test("a session on the hub says nothing about admins: only a paired computer writes the command audit", async () => {
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
+    expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeNull();
+    expect(document.body.textContent).not.toContain("Admins can see");
+  });
   test("the admin-visibility notice shows once, as one quiet line, never a centered paragraph", async () => {
+    environmentId = "cenv-pcdemo01";
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
     const notice = document.querySelectorAll('[data-slot="code-computer-notice"]');
@@ -73,6 +83,7 @@ describe("the chat view of a coding conversation", () => {
     expect(notice[0]!.className).not.toContain("text-center");
   });
   test("R3 (inline note): the admin note lives inside the scrolling thread content, never pinned, so it scrolls away and never clips a message", async () => {
+    environmentId = "cenv-pcdemo01";
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());
     const note = document.querySelector('[data-slot="code-computer-notice"]')!;
@@ -83,6 +94,7 @@ describe("the chat view of a coding conversation", () => {
     expect(note.className).not.toMatch(/sticky|z-10|bg-background|\bh-\d/);
   });
   test("dismissing the admin note is remembered", async () => {
+    environmentId = "cenv-pcdemo01";
     window.localStorage.removeItem("maipai.code.admin-note-dismissed");
     const first = open();
     await waitFor(() => expect(document.querySelector('[data-slot="code-computer-notice"]')).toBeTruthy());

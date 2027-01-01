@@ -257,7 +257,8 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
         {confirmMode.dialog}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : (embedded ? "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" : "flex min-h-0 flex-1 flex-col pb-[max(var(--phone-nav-offset),env(safe-area-inset-bottom,0px))]")} data-slot="code-thread" ref={threadBox}>
-          {onComputer || embedded ? <InThreadTop box={threadBox}><ComputerNotice quiet={embedded} level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /></InThreadTop> : null}
+          {/* The command audit is written only for a paired computer (RULES 6a), so only there do admins see commands. */}
+          {onComputer ? <InThreadTop box={threadBox}><ComputerNotice quiet={embedded} level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /></InThreadTop> : null}
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
