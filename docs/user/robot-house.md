@@ -15,14 +15,14 @@ A robot can turn on lights, look through cameras and lock doors for anyone who t
 
 ## Choose what a robot may use
 
-1. Open **Settings**, **Apps and devices**, **Devices**, and choose the robot.
-2. Show the advanced settings.
-3. In **Smart home items this device may read**, list what the robot may tell people about. Cameras go here.
-4. In **Smart home items this device may change**, list what the robot may turn on, turn off or lock.
+1. Open **Settings**, **Devices**, **Robots**, and choose the robot.
+2. Open **Access** and find **Smart home**.
+3. Open a room. For the whole room or for one device, choose **Can see** or **Can see and change**.
+4. Cameras are listed in their room, and Frigate cameras under **Frigate cameras**. A camera can only be seen.
 
-Each list is typed for now, with commas between items. Write `area:` and a room's Home Assistant ID for a whole room, or `entity:` and a device's ID for one device. For example: `area:kitchen, entity:light.porch`. A Frigate camera is `entity:frigate.` and the camera's name.
+A lock, garage door or alarm never comes with its room. Choose it by name.
 
-An empty list means the robot can do nothing in the house. Anyone who speaks to the robot can use what is on its lists, so list only what you would let a guest use.
+Until you choose something, the robot can do nothing in the house. Anyone who speaks to the robot can use what you choose, so pick only what you would let a guest use.
 
 ## Ask the robot
 
