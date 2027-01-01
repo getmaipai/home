@@ -108,6 +108,11 @@ export function discoverTests(dir: string, root = "."): string[] {
 
 /** One test process runs at most about this many files. Bun keeps file descriptors open across test files, and past about 10,240 open
  * macOS refuses every posix_spawn with EBADF (2026-12-29: 108 false failures in a 1,100-file shard). */
+/** GATE-SPEED-11 (2027-01-01): the most test workers all checks on this Mac may run at once. It was 6, so with checks running side by
+ * side every session's workers logged "waiting for a shared worker slot" on an 18-core, 137 GB machine. Cores and free memory still
+ * lower it (chooseShardCount). */
+export const GLOBAL_WORKER_CAP = 16;
+
 export const MAX_FILES_PER_PROCESS = 60;
 // GATE-SPEED-08 (2027-01-01): 300 became 60. A frontend worker that ran 154 files in one process peaked at 10.7 GB, and the memory
 // budget then allowed only 6 workers on an 18-core Mac. Shorter processes peak lower, so more of them run at once.
@@ -776,7 +781,7 @@ export async function run(opts: RunOptions): Promise<number> {
         }
       }
       const reservedGb = workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0;
-      const capacity = chooseShardCount({ cores: cpus().length, load: loadavg()[0], freeGb: resources.reclaimableGb + reservedGb, totalGb: resources.totalGb, engineGb, osReserveGb: 3, files: 6, gbPerShard: shardPeakGb });
+      const capacity = chooseShardCount({ cores: cpus().length, load: loadavg()[0], freeGb: resources.reclaimableGb + reservedGb, totalGb: resources.totalGb, engineGb, osReserveGb: 3, files: GLOBAL_WORKER_CAP, gbPerShard: shardPeakGb });
       const slot = reserveSharedSlot(capacity);
       if (slot !== null) return slot;
       console.log("shard: waiting for a shared worker slot");
@@ -811,7 +816,7 @@ export async function run(opts: RunOptions): Promise<number> {
       totalGb: resources.totalGb,
       engineGb,
       osReserveGb: 3,
-      files: 6,
+      files: GLOBAL_WORKER_CAP,
       gbPerShard: shardPeakGb,
     });
     const underPressure = tight(resources);

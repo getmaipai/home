@@ -342,15 +342,37 @@ compute_scope() {
   rm -f "$changed_file" "$imported_file"
 }
 
-if [ "$FULL_FORCED" = 1 ]; then
-  SCOPE=full
-  SCOPE_WHY="--full requested"
-else
-  compute_scope
-  if [ "$DOCS_REQUESTED" = 1 ] && [ "$SCOPE" != "docs" ]; then
-    echo "== scope: $SCOPE ($SCOPE_WHY) - wider than the --docs requested, running $SCOPE instead of narrowing to it"
-  fi
+compute_scope
+if [ "$DOCS_REQUESTED" = 1 ] && [ "$SCOPE" != "docs" ]; then
+  echo "== scope: $SCOPE ($SCOPE_WHY) - wider than the --docs requested, running $SCOPE instead of narrowing to it"
 fi
+# GATE-SPEED-10 (2027-01-01, owner): a check runs the least that can catch the change. Whole suites run only when the change itself
+# calls for them: a lockfile or package.json, the gate's own scripts, a spec path, a safety surface (wt.sh's T2 list), or a clean tree.
+# Anything else runs the preflight plus only the tests the changed files can affect (scripts/test-changed.sh); the watcher runs every
+# suite on main after landing. --full is a request, not a command: it is honored only when one of those reasons holds.
+# MAIPAI_GATE_WHOLE=1 forces the whole suites for one run.
+TESTS_MODE=affected
+TESTS_WHY="$SCOPE_WHY"
+case "$SCOPE_WHY" in
+  "a workspace package.json or lockfile"*|"the gate itself"*|"a spec workspace path"*|"no changed files"*) TESTS_MODE=whole ;;
+esac
+if [ "$TESTS_MODE" = affected ] && [ -n "${GATE_DIFF_BASE:-}" ] && [ -f scripts/wt.sh ]; then
+  T2_GLOBS="$(sed -n 's/^export WT_T2_GLOBS="\(.*\)"$/\1/p' scripts/wt.sh | head -n 1)"
+  while IFS= read -r changed_path; do
+    [ -n "$changed_path" ] || continue
+    for glob in $T2_GLOBS; do
+      # shellcheck disable=SC2254
+      case "$changed_path" in $glob) TESTS_MODE=whole; TESTS_WHY="a safety surface changed ($changed_path)"; break 2 ;; esac
+    done
+  done < <(git diff --name-only --no-renames "$GATE_DIFF_BASE" -- . 2>/dev/null)
+fi
+if [ "${MAIPAI_GATE_WHOLE:-0}" = 1 ]; then TESTS_MODE=whole; TESTS_WHY="MAIPAI_GATE_WHOLE=1"; fi
+if [ "$TESTS_MODE" = whole ]; then
+  SCOPE=full
+elif [ "$FULL_FORCED" = 1 ]; then
+  echo "== --full asked, but this change does not need the whole suites ($SCOPE_WHY): running the preflight and the tests it can affect. MAIPAI_GATE_WHOLE=1 forces them."
+fi
+echo "== tests: $TESTS_MODE ($TESTS_WHY)"
 if [ "$RELEASE_REQUESTED" = 1 ]; then
   if RELEASE_WHY="$(MAIPAI_GATE_STATS_OUTPUT="$GATE_STATS_OUTPUT" bun scripts/gate/releaseGate.ts)"; then
     SCOPE=docs
@@ -384,6 +406,22 @@ if [ "$PRE_ONLY" != 1 ]; then
   stage "preflight"
   bash scripts/check.sh --pre
   stage_end
+fi
+
+# GATE-SPEED-10: the affected-tests path ends here. Lint only the changed frontend files, run the tests the change can affect, done.
+if [ "$PRE_ONLY" != 1 ] && [ "$SCOPE" != "docs" ] && [ "$TESTS_MODE" = affected ] && [ "$RELEASE_REQUESTED" != 1 ] && [ "$BENCH_ONLY" != 1 ]; then
+  GATE_RUN_KIND=affected
+  stage "frontend: eslint on the changed files"
+  changed_frontend="$(git diff --name-only --no-renames --diff-filter=d "${GATE_DIFF_BASE:-HEAD}" -- frontend 2>/dev/null | grep -E '\.(ts|tsx)$' | sed 's#^frontend/##' || true)"
+  if [ -n "$changed_frontend" ]; then
+    # shellcheck disable=SC2086
+    (cd frontend && bunx eslint --cache --cache-location .eslintcache $changed_frontend)
+  fi
+  stage "tests this change can affect"
+  bash scripts/test-changed.sh
+  stage_end
+  echo "== check passed: preflight and affected tests ($TESTS_WHY). The watcher runs every suite on main after landing."
+  exit 0
 fi
 
 # One full gate at a time on this machine (org CLAUDE.md > Verification;

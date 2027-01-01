@@ -785,3 +785,32 @@ describe("a check keeps moving", () => {
     expect(MAX_FILES_PER_PROCESS).toBeLessThanOrEqual(60);
   });
 });
+
+// GATE-SPEED-10 (2027-01-01): a check runs the least that can catch the change; --full is a request.
+describe("check.sh runs the minimal tests", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("--full no longer forces the whole suites by itself", () => {
+    expect(text).not.toContain('SCOPE_WHY="--full requested"');
+    expect(text).toContain("--full asked, but this change does not need the whole suites");
+  });
+  test("whole suites are kept for lockfiles, the gate, spec paths, a clean tree, safety surfaces and the override", () => {
+    expect(text).toContain('"a workspace package.json or lockfile"*|"the gate itself"*|"a spec workspace path"*|"no changed files"*) TESTS_MODE=whole');
+    expect(text).toContain("WT_T2_GLOBS");
+    expect(text).toContain('if [ "${MAIPAI_GATE_WHOLE:-0}" = 1 ]; then TESTS_MODE=whole');
+  });
+  test("the affected path runs test-changed.sh and ends before any suite or lock", () => {
+    const affected = text.indexOf("bash scripts/test-changed.sh");
+    expect(affected).toBeGreaterThan(0);
+    expect(affected).toBeLessThan(text.indexOf("# One full gate at a time on this machine"));
+  });
+});
+
+// GATE-SPEED-11 (2027-01-01): the machine-wide worker pool is sized for the machine, not fixed at six.
+test("the shared worker pool allows up to 16 workers", () => {
+  const mod = require("./shardTests") as typeof import("./shardTests");
+  expect(mod.GLOBAL_WORKER_CAP).toBe(16);
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "shardTests.ts"), "utf8") as string;
+  expect(text).not.toContain("files: 6");
+  expect(mod.chooseShardCount({ cores: 18, freeGb: 60, files: mod.GLOBAL_WORKER_CAP, gbPerShard: 2, load: 40, minShards: 8 })).toBe(8);
+  expect(mod.chooseShardCount({ cores: 18, freeGb: 60, files: mod.GLOBAL_WORKER_CAP, gbPerShard: 2, load: 4 })).toBe(14);
+});
