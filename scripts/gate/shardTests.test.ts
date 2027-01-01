@@ -690,3 +690,56 @@ test("a worker names its slow files and their minutes, so a long quiet stretch i
     .toBe("slow, quiet files (expected minutes): tests/accept/posture_care.test.ts 10, tests/accept/b.test.ts 3");
   expect(slowFilesLine(["tests/a.test.ts", "tests/new.test.ts"], timings)).toBeNull();
 });
+
+// GATE-SPEED-02 (2027-01-01): the full check ran the backend suite on 2 workers and the scripts suite on 1, so a session's own
+// `check.sh` took 45 to 80 minutes for tests the watcher finishes in about 12. Both now share the watcher's ceilings and floor.
+describe("check.sh worker counts match the watcher", () => {
+  const read = (name: string) => require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", name), "utf8") as string;
+  test("the full check uses the watcher's ceilings and never the old 1 and 2", () => {
+    const check = read("check.sh");
+    const watcher = read("watcher.sh");
+    for (const [leg, n] of [["BACKEND", 10], ["FRONTEND", 12], ["SCRIPTS", 8]] as const) {
+      expect(watcher).toContain(`MAIPAI_WATCH_${leg}_SHARDS:-${n}`);
+      expect(check).toContain(`MAIPAI_GATE_${leg}_SHARDS:-${n}`);
+      expect(check).not.toContain(`MAIPAI_GATE_${leg}_SHARDS:-2`);
+    }
+    expect(check).not.toContain("tests_start scripts scripts . 1");
+  });
+  test("the full check raises the load floor to 8, so a busy host cannot starve it down to two workers", () => {
+    expect(read("check.sh")).toContain('MAIPAI_GATE_MIN_SHARDS="${MAIPAI_GATE_MIN_SHARDS:-8}"');
+  });
+});
+
+// GATE-SPEED-03 (2027-01-01): no test file a session waits on takes over a minute; a slower one is named in the slow lane with a reason.
+describe("slow lane", () => {
+  const fs = require("node:fs") as typeof import("node:fs");
+  const path = require("node:path") as typeof import("node:path");
+  const ledger = JSON.parse(fs.readFileSync(path.join(import.meta.dir, "flakes.json"), "utf8"));
+  const timings = JSON.parse(fs.readFileSync(path.join(import.meta.dir, "test-timings.json"), "utf8"));
+  test("every recorded file over the cap is in the slow lane", () => {
+    const { overCapFiles, MAX_FILE_SECONDS } = require("./shardTests") as typeof import("./shardTests");
+    expect(MAX_FILE_SECONDS).toBe(60);
+    expect(overCapFiles(timings, ledger)).toEqual([]);
+  });
+  test("a file over the cap that is not listed is reported by name", () => {
+    const { overCapFiles } = require("./shardTests") as typeof import("./shardTests");
+    expect(overCapFiles({ backend: { "tests/a.test.ts": 61, "tests/b.test.ts": 600, "tests/c.test.ts": 59 } }, { slow: { backend: [{ file: "tests/b.test.ts" }] } })).toEqual(["backend/tests/a.test.ts 61 s"]);
+  });
+  test("the watcher and the nightly run still run the slow lane", () => {
+    for (const name of ["watcher.sh", "nightly-stable.sh"]) expect(fs.readFileSync(path.join(import.meta.dir, "..", name), "utf8")).toContain("MAIPAI_GATE_INCLUDE_SLOW=1");
+  });
+});
+
+// GATE-SPEED-04 (2027-01-01): full checks no longer queue behind one machine-wide lock; the shared worker pool is the guard.
+describe("check.sh runs side by side", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("the one-at-a-time lock is taken only when MAIPAI_GATE_SERIAL=1", () => {
+    const serial = text.indexOf('if [ "${MAIPAI_GATE_SERIAL:-0}" != 1 ]; then');
+    const acquire = text.indexOf('bash "$GATE_LOCK" acquire');
+    expect(serial).toBeGreaterThan(0);
+    expect(acquire).toBeGreaterThan(serial);
+  });
+  test("every worker still reserves a slot from the shared pool", () => {
+    expect(text).toContain("MAIPAI_GATE_WORKER_SLOTS_DIR=");
+  });
+});
