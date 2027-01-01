@@ -2523,4 +2523,5 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/writingFormats.ts` | WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, writingFormatsFor, writingFormatsAvailable, writingFormatToolSpec |
 | `backend/src/lib/wyoming.ts` | encodeWyomingMessage, WyomingFramer, readWavPcm |
 | `backend/src/lib/wyomingServer.ts` | startWyomingServer |
+| `backend/src/lib/youtubeAccount.ts` | NoLinkInProgress, youtubeAccountStatus, startYouTubeLink, pollYouTubeLink, forgetYouTubeAccount, getYouTubeAccessToken |
 | `backend/src/lib/zip.ts` | zipStore |
