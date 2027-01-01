@@ -1420,7 +1420,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/libraryAudience.ts` | recheckFileAudience |
 | `backend/src/lib/libraryEdit.ts` | cleanFileName, updateLibraryFile |
 | `backend/src/lib/libraryMultipart.ts` | libraryMultipart |
-| `backend/src/lib/libraryProvenance.ts` | libraryProvenance, libraryProvenanceSql |
+| `backend/src/lib/libraryProvenance.ts` | libraryProvenance, libraryProvenanceSql, isWebFileProvenance |
 | `backend/src/lib/libraryRetention.ts` | expiringLibraryFiles, previewLibraryRetention, runLibraryRetention |
 | `backend/src/lib/libraryTrash.ts` | trashDays, companionsOf, parentOf, canDeleteInherited, trashFile, listTrashedFiles |
 | `backend/src/lib/libraryUpload.ts` | MAX_LIBRARY_UPLOAD_BYTES |
@@ -1567,7 +1567,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
-| `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, isWebFileProvenance, webFileAllowed, webVideoOfItem |
+| `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
 | `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, layeredWebSetting, watchFlags, webVideoJudge, filterWebVideos, webCollectionAllowed |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
