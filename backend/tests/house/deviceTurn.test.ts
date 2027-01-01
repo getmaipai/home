@@ -172,9 +172,17 @@ describe("when the house tool is offered", () => {
   test("a written person turn, as before", () => {
     expect(houseOfferFor(base)).toBe("person");
     expect(houseOfferFor({ ...base, role: "guest" })).toBe("none");
-    expect(houseOfferFor({ ...base, spoken: true })).toBe("none");
     expect(houseOfferFor({ ...base, houseMode: "never" })).toBe("none");
     expect(houseOfferFor({ ...base, bare: true })).toBe("none");
+  });
+  test("SHB-25: a spoken turn on the person's own signed-in surface counts as theirs; a shared pod or TV does not", () => {
+    const voice = { ...base, spoken: true, surfaceClass: "spoken" };
+    for (const surface of ["chat", "overlay", "phone"]) expect(houseOfferFor({ ...voice, surface })).toBe("person");
+    for (const surface of ["pod", "tv"]) expect(houseOfferFor({ ...voice, surface })).toBe("none");
+    expect(houseOfferFor({ ...voice, role: "guest" })).toBe("none");
+    expect(houseOfferFor({ ...voice, houseMode: "never" })).toBe("none");
+    expect(houseOfferFor({ ...voice, bare: true })).toBe("none");
+    expect(houseOfferFor({ ...base, surface: "tv" })).toBe("person");
   });
   test("a robot turn only through a bot that holds a list", () => {
     const robot = { ...base, spoken: true, surfaceClass: "spoken", surface: "robot", role: "guest" };
