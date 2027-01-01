@@ -8,10 +8,23 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 ## [Unreleased]
 
 ### Added
+- Robots: a grown-up the robot knows by voice can say "open to everyone" to let it chat with anyone for three hours. Guests get chat and general facts only.
+- Robots: anyone can ask for a household member's birthday (month and day only) or ask the robot to find a household member by face.
+- Robots: a robot has its own smart home lists. It locks after a spoken yes and unlocks only with its own spoken code, which an admin sets.
+- Robots: a silent nod at an unfinished pause, a longer wait for a person it has been cutting off, and one reply when two robots hear the same line.
+- Robots: reply audio is sent further ahead to a robot that buffers it, so a short stall is not heard as a chop.
+- Cameras: one question looks through every camera in an area, and an adult can ask in chat to be told when a car arrives or a person is somewhere.
+- Notifications: **Pause everything** holds routines, morning notes and unasked notices. **Starts soon alerts** gives one alert 15 minutes before a timed calendar event, off by default.
+- Memory: the Memory page lists what Home learned about you, with accept, edit and forget.
+- Privacy: a seven-day admin diary of notable moments Home already records, with no names, words, audio or pictures.
 - Shopping list: open items are grouped by store section. Your AI names the section; you can change it, and your choice is kept.
 - Voice: a made voice can keep an optional model file and index beside its recording. Home sends their signed addresses with speech when present and includes them in backups.
 - Voice: recording voices are offered beside any Stack voice engine whose built-in voice says it can speak a clip (`clips`), so a new engine needs no change in Home. Older Stacks keep working through the previous engine list.
 - Hosted browser: the page sends numbers about its picture (rate, gaps, drops, decoder queue, sizes; never an address or page content) every 5 s, and the relay adds its own counts per open session. Home keeps the last 200 in `data/logs/browser-telemetry.jsonl`, to trace a choppy picture.
+
+### Changed
+- Robots: asked what it sees, a robot says who is there and what they are doing in one short sentence, and keeps the room, things and counts for when someone asks. A camera description never names anyone.
+- Robots: an unsure line from a person looking at the robot in an open conversation is answered, and replies start sooner.
 
 ### Fixed
 - Morning note: it now arrives. A full tool offer that also matched the note words stopped the turn before the model, and a person with mail but no calendar had the note replaced by a calendar line.

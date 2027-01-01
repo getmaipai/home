@@ -44,6 +44,8 @@ Coding keys are stored on this computer. A coding tool sends its request to the 
 
 The **Privacy** page lists face prints, voice prints, recordings, places, plates and watches, with why each is kept. An owner or admin sees the household's. Everyone else sees their own.
 
+Home also keeps a diary of notable moments it already records, such as an urgent alert or a service that stopped. Each one is a single plain line with no names, words, audio or pictures. Lines are deleted after seven days. Only an owner or admin can read the diary, from the API (`GET /api/diary`).
+
 ## Pictures and videos of a person
 
 A picture, video or style that looks like someone in your home is made on your own computer, only when that adult has said yes in their own settings. Home keeps a dated note each time they change their answer, and a list of each time something was made that looks like them. Only they can read it. No photo or prompt is kept in that list. Nothing about it leaves your house.

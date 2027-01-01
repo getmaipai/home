@@ -19,6 +19,10 @@ A note you ask it to keep is always saved. Say "make a note that..." or "remembe
 
 Open **Settings**, then **Your data and apps**. The **Data and privacy** tab lists what MaiPai remembered from your conversations. Each entry is one thing MaiPai learned. A memory a robot keeps about you is listed under the robot's name.
 
+## See what Home learned about you
+
+The Memory page also lists what Home learned about you. Some are facts and some are guesses. You can say yes to a guess, change its words, or forget it. When you change one, Home keeps your words and drops the old ones.
+
 ## Forget one memory
 
 Find the memory you want gone. Tap the small archive icon next to it. MaiPai won't use it again.

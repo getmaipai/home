@@ -5,7 +5,7 @@ description: Add a StackChan and connect it to Home.
 
 # Add a StackChan
 
-Ask an adult's robot "Where is the TV?" to hear where a supported thing was seen recently, where Home remembers it in a room, or to let the robot look through its camera. An adult can also ask Home to check cameras an admin added. Home keeps no camera pictures; an admin can name each camera's room in Settings.
+Ask an adult's robot "Where is the TV?" to hear where a supported thing was seen recently, where Home remembers it in a room, or to let the robot look through its camera. An adult can also ask Home to check cameras an admin added. Ask about a whole area, such as the backyard, and Home checks up to eight of its cameras at once and tells you which ones did not answer. Home keeps no camera pictures; an admin can name each camera's room in Settings.
 
 An owner or admin can add a StackChan from **Settings**, then **Apps and devices**, then the **Devices** tab.
 
@@ -42,12 +42,14 @@ Open the robot from **Settings**, **Apps and devices**, **Devices**. The **This 
 
 ### What the robot's camera remembers
 
-A robot with its camera on can tell you what it sees, such as "a person, three chairs and a tv, and it is bright in here." It keeps only a short list of the kinds of things it saw, with counts, colors and the light. It forgets each kind 90 seconds after it last saw it. A question gets an answer right away: Home does not stop to take a picture first. The robot carries the description it has, with how old it is, and says when that description came before your question. When the answer depends on what the camera sees now, such as whether it can see you or what color your shirt is, the robot calls **Look now** itself. That takes one fresh picture and waits up to 8 seconds for it; while it waits you hear a short line, and if no picture arrives the robot says it is still looking. Each new conversation starts with no picture: what the robot saw before it is thrown away. Home also keeps a short history of what the robot saw, for up to one hour, so you can ask what happened earlier. Anyone talking to that robot can ask. The history is held in memory only: a restart or turning the camera off erases it. It never keeps the picture and never writes any of this to disk. When you ask it about something, such as a car, it can say the color or a guess at the make. It does not describe people beyond how many there are, and it does not say who anyone is. To let it name things, install the **Look** part. It is under **Settings**, **Stack**, on the **Models** tab, and it is about 4 MB. Without it, the robot describes the room in one sentence. To change how much it watches, open the robot in **Settings**, **Apps and devices**, **Devices** and change **Robot camera watch level**. It can be off, presence only, or identify.
+A robot with its camera on can tell you what it sees, such as "a person, three chairs and a tv, and it is bright in here." It keeps only a short list of the kinds of things it saw, with counts, colors and the light. It forgets each kind 90 seconds after it last saw it. A question gets an answer right away: Home does not stop to take a picture first. The robot carries the description it has, with how old it is, and says when that description came before your question. When the answer depends on what the camera sees now, such as whether it can see you or what color your shirt is, the robot calls **Look now** itself. That takes one fresh picture and waits up to 8 seconds for it; while it waits you hear a short line, and if no picture arrives the robot says it is still looking. Each new conversation starts with no picture: what the robot saw before it is thrown away. Home also keeps a short history of what the robot saw, for up to one hour, so you can ask what happened earlier. Anyone talking to that robot can ask. The history is held in memory only: a restart or turning the camera off erases it. It never keeps the picture and never writes any of this to disk. When you ask it about something, such as a car, it can say the color or a guess at the make. Asked what it sees, it answers in one short sentence: who is there and what they are doing, or the one thing that stands out. It calls each one a person. Ask about the room, a thing, clothes or a color and it answers that instead. A description never names anyone, and never guesses a person's age or gender. To let it name things, install the **Look** part. It is under **Settings**, **Stack**, on the **Models** tab, and it is about 4 MB. Without it, the robot describes the room in one sentence. To change how much it watches, open the robot in **Settings**, **Apps and devices**, **Devices** and change **Robot camera watch level**. It can be off, presence only, or identify.
 ### When someone walks in
 
 An owner or admin can say "tell me when someone walks in". Home asks you to confirm, then sends you a notice when a camera an admin added, or an adult's or shared robot, sees someone arrive. The notice has no names, and you get at most one every 10 minutes. Someone seen in the last few minutes coming back does not count. To stop it, ask Home to stop that watch.
 
 You can also say "tell me when a visitor is here" or "tell me when someone dozes off". These use a robot's camera only. Home looks twice, a few minutes apart, before it tells you. A visitor is a face Home does not recognize. The dozing notice shows in the app and is not said out loud. Neither is on until you ask.
+
+An adult can also ask in chat to be told when a car arrives, or when a person is in a place a camera covers. That alert goes only to the adult who asked, in the app. It can also be said once on their own robots if they ask for that. You cannot set one up by talking to a robot.
 
 A robot may also ask a face it does not know "What's your name?" after 10 seconds. It only does this when Home is set to learn people, and it asks once.
 
@@ -90,6 +92,20 @@ Always listening turns on only for an adult's robot that is set to adult control
 
 Right after the robot speaks, look at it and keep talking. If it is not sure a line was for it, and it sees your face where your voice comes from, it answers. It also knows its name when the words come through a little wrong, such as "Ritchie" for "Reachy".
 
+The robot waits for you to finish. If you stop in the middle of a thought, it nods without a sound and keeps listening. If it has been cutting you off, it waits a little longer before it answers. It starts over after Home restarts.
+
+When two robots hear the same sentence, only one of them answers.
+
+A robot does not speak first while your linked calendar shows you in a meeting. It still answers when you talk to it.
+
+### Open a robot to everyone
+
+When guests are over, a grown-up whose voice the robot knows can say its name and then "open to everyone". The robot answers "Okay. For the next three hours I'll chat with anyone." Until then it answers voices it cannot see. Someone it does not recognize gets chat and general facts only, and cannot work its controls or hear household details. It ends by itself after three hours, or when Home restarts. A child's robot keeps its child rules.
+
+### Ask about your family
+
+Anyone can ask a robot for a household member's birthday. It gives the month and day, never the year or an age. Anyone can also say "find" or "where is" with the name of a household member whose face Home knows. The robot looks around for that person and keeps no picture.
+
 ### Let the robot learn when to answer
 
 With **Answer only when spoken to** on, Home keeps a small count for each robot: how often it answered when it should not have (you said "not you", "never mind", or talked over it) and how often it stayed quiet when you meant it (you said its name, repeated yourself, or said "I was talking to you"). The count holds numbers and reason codes only, never audio or words, and rows are deleted after 30 days. An owner or admin reads the counts per day from the robot's talk timing page in the API (`GET /api/devices/robots/{id}/talk-timing`).
@@ -109,6 +125,15 @@ A room is the **Area** you gave a robot, on its **Access** page.
 3. Type what to say, then press **Announce**. Every robot in that room that is answering reads it out.
 
 Turn on **Urgent** to have it said even when the robot would hold a normal one back. You cannot announce by asking in chat.
+
+## Control your house from a robot
+
+A robot has its own smart home permissions, whoever is talking to it. An owner or admin sets two lists for each robot: **Smart home items this device may read** and **Smart home items this device may change**. A robot with empty lists does nothing in the house. A robot does not set schedules.
+
+- **Locking and closing:** the robot asks first, and acts after you say yes.
+- **Unlocking, opening and disarming:** these stay off until an admin turns on **Unlock by voice** for that robot and sets a **Spoken unlock code** of four to eight digits. Say the code when the robot asks. After three wrong tries the code stops working for five minutes. A robot assigned to a child or a guest can never unlock anything.
+
+If you name a device loosely, the robot looks for it in its own room first, and asks one question when it is unsure. For the House page and chat, see [Control your house from Home](house.md).
 
 ## Tell a robot what to do with your voice
 
