@@ -244,7 +244,7 @@ async function stackRefusal(): Promise<string | null> {
 }
 
 /** One media.fetch job, its result handed to `use`, and its output folder released whatever happens. */
-async function mediaFetch(input: Record<string, unknown>, use: (entries: FetchedEntry[]) => Promise<void>): Promise<void> {
+export async function mediaFetch(input: Record<string, unknown>, use: (entries: FetchedEntry[]) => Promise<void>): Promise<void> {
   const until = restingUntil();
   if (until) throw new Quiet(until);
   const client = getStackClient();
@@ -265,6 +265,44 @@ async function mediaFetch(input: Record<string, unknown>, use: (entries: Fetched
   } finally {
     await client.releaseMediaOutput?.(job.id).catch(() => undefined);
   }
+}
+
+/** Keep the Stack output lease until the response body is consumed or cancelled. */
+export async function mediaFetchResponse(input: Record<string, unknown>, makeResponse: (entries: FetchedEntry[]) => Promise<Response>): Promise<Response> {
+  const refusal = await stackRefusal();
+  if (refusal) throw new Error(refusal);
+  const until = restingUntil();
+  if (until) throw new Quiet(until);
+  const client = getStackClient();
+  let job: StackJob = await client.submitJob({ kind: "media.fetch", input });
+  const deadline = Date.now() + JOB_DEADLINE_MS;
+  while (["queued", "running", "paused", "stalled"].includes(job.state)) {
+    if (Date.now() > deadline) { await client.releaseMediaOutput?.(job.id).catch(() => undefined); throw new Error("The save took too long. Try again later."); }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    job = await client.job(job.id);
+  }
+  const result = (job.result ?? {}) as { code?: string; quiet_until?: string; items?: FetchedEntry[] };
+  if (job.state !== "done") {
+    await client.releaseMediaOutput?.(job.id).catch(() => undefined);
+    if (result.code && QUIET_CODES.has(result.code)) throw new Quiet(result.quiet_until ?? null);
+    throw new FetchFailed(job.reason ?? "The save did not finish. Try again later.", result.code ?? null);
+  }
+  let response: Response;
+  try { response = await makeResponse(result.items ?? []); }
+  catch (error) { await client.releaseMediaOutput?.(job.id).catch(() => undefined); throw error; }
+  if (!response.body) { await client.releaseMediaOutput?.(job.id).catch(() => undefined); return response; }
+  const reader = response.body.getReader();
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const next = await reader.read();
+        if (next.done) { controller.close(); await client.releaseMediaOutput?.(job.id).catch(() => undefined); }
+        else controller.enqueue(next.value);
+      } catch (error) { controller.error(error); await client.releaseMediaOutput?.(job.id).catch(() => undefined); }
+    },
+    async cancel(reason) { await reader.cancel(reason).catch(() => undefined); await client.releaseMediaOutput?.(job.id).catch(() => undefined); },
+  });
+  return new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
 interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; path?: string; ext?: string }
@@ -335,7 +373,7 @@ function restingUntil(): string | null {
 // ---- checks ----
 
 type Listing = { ids: Array<{ id: string; published: string | null }>; channelId: string | null; title: string | null };
-type Rules = { max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
+type Rules = { save: "none" | "video"; max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
 
 const rulesOf = (source: SourceRow): Rules => MediaSourceSchema.shape.auto.parse({ ...autoDefaults, ...(JSON.parse(source.auto) as object) }) as unknown as Rules;
 const qualityOf = (rules: Rules): string => String([1080, 720, 480, 360].find((step) => step <= (rules.quality_max_height ?? 1080)) ?? 360);
@@ -448,6 +486,8 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
       if (code !== "no_feed") throw error;
     }
   }
+  // Imported no-save follows may read the public listing, but never fall back to a playlist media.fetch job.
+  if (!listing && rules.save === "none") return;
   // A Stack with no feed read (404): one listing-and-save job. Its per-source archive keeps it from fetching a video twice.
   if (!listing) {
     // Not shared between followers: what it returns depends on this follow's own archive and rules.
@@ -470,6 +510,7 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
   listings.set(address.url, listing);
   nameSource(source, undefined, listing.channelId);
   nameFor(source, follower, listing.title);
+  if (rules.save === "none") return;
   const wanted = listing.ids.filter((item) => VIDEO_ID.test(item.id) && (!rules.cutoff_date || !item.published || item.published.slice(0, 10) >= rules.cutoff_date)).slice(0, rules.max_per_check);
   // The feed does not say which videos are Shorts, so skipping them is a floor of a minute.
   const minimum = Math.max(rules.min_duration_s ?? 0, rules.skip_shorts ? 61 : 0);

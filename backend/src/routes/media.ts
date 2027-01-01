@@ -312,7 +312,7 @@ mediaRoutes.openapi(contentRoute, async (c) => {
   if (!item) return c.json({ error: "That title is not in the library." }, 404);
   const timeUp = mediaTimeUpRefusal(actor);
   if (timeUp) return c.json(timeUp, 403);
-  const served = await serveItemBytes(actor, item, c.req.header("Range"));
+  const served = await serveItemBytes(actor, item, c.req.header("Range"), c.req.method);
   if (served instanceof Response) return served as never;
   return refuseWith(c, served);
 });

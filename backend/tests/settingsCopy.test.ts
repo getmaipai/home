@@ -136,6 +136,7 @@ describe("settings guard agreement metadata", () => {
       if (key.key === "youtube.restriction") Object.assign(expectedDefaults, { child: "approved", teen: "strict", adult: "unfiltered" });
       if (key.key === "youtube.allow_unrated") Object.assign(expectedDefaults, { child: false, teen: false, adult: true });
       if (key.key.startsWith("youtube.person_")) Object.assign(expectedDefaults, { child: false, teen: true, adult: true });
+      if (key.key === "youtube.no_autoplay" || key.key === "youtube.no_suggestions") Object.assign(expectedDefaults, { child: true });
       // MUSIC-DJ-01: the DJ is off for a child and a teen until a parent turns it on (spec band_default).
       if (key.key === "music.dj") { expectedDefaults.child = "off" as never; expectedDefaults.teen = "off" as never; }
       if (key.key === "ease.preset") expectedDefaults.child = "simple";

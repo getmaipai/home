@@ -97,6 +97,7 @@ import {
   adultMarkLog,
   loraPeople,
   mediaCollections,
+  serviceWalls,
   mediaSubjects,
   activityDismissals,
   mediaProductions,
@@ -410,6 +411,7 @@ export function resetDb(): void {
   // installed set (boot); a fresh database is a fresh boot.
   __resetOutputNotificationsForTests(); // CHAT-02: once-per-turn notification keys
   db.delete(idSequences).run();
+  db.delete(serviceWalls).run();
   db.delete(alarms).run();
   db.delete(worldPlaces).run();
   db.delete(quickTimers).run();

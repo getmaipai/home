@@ -49329,3 +49329,63 @@ msgstr "Writes a transcript of saved videos on this computer."
 #: src/lib/settingCopy.generated.ts:3067
 msgid "setting.youtube.export.folder.label"
 msgstr "YouTube export folder"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3080
+msgid "setting.youtube.hidden_channels.help"
+msgstr "Channel names or ids to keep out of view, one per line."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3086
+msgid "setting.youtube.no_autoplay.help"
+msgstr "Do not start the next video on its own."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3079
+msgid "setting.youtube.hidden_channels.label"
+msgstr "Hidden channels"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3082
+msgid "setting.youtube.hidden_keywords.label"
+msgstr "Hidden words"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3092
+msgid "setting.youtube.no_suggestions.help"
+msgstr "Hide suggested videos."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3091
+msgid "setting.youtube.no_suggestions.label"
+msgstr "Hide suggestions"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3093
+msgid "setting.youtube.no_suggestions.does"
+msgstr "Keeps suggested videos out of view."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3081
+msgid "setting.youtube.hidden_channels.does"
+msgstr "Keeps these channels out of view."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3084
+msgid "setting.youtube.hidden_keywords.does"
+msgstr "Keeps videos with these words out of view."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3085
+msgid "setting.youtube.no_autoplay.label"
+msgstr "Stop autoplay"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3087
+msgid "setting.youtube.no_autoplay.does"
+msgstr "Waits for a tap before the next video."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3083
+msgid "setting.youtube.hidden_keywords.help"
+msgstr "Words or phrases to keep out of view, one per line."

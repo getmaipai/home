@@ -61,7 +61,7 @@ import type { Database } from "bun:sqlite";
 // Plan F6: device_commands expiry
 // Plan P58: diary_entries
 // CODE-PR-04: coding_pull_requests table (the one stored pull request, copied from coding_sessions.pull_request; the column stays, unwritten)
-export const CURRENT_SCHEMA_VERSION = 258;
+export const CURRENT_SCHEMA_VERSION = 259;
 
 export class SchemaTooNewError extends Error {
   constructor(

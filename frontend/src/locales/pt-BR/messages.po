@@ -49312,3 +49312,63 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:3067
 msgid "setting.youtube.export.folder.label"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3080
+msgid "setting.youtube.hidden_channels.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3086
+msgid "setting.youtube.no_autoplay.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3079
+msgid "setting.youtube.hidden_channels.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3082
+msgid "setting.youtube.hidden_keywords.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3092
+msgid "setting.youtube.no_suggestions.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3091
+msgid "setting.youtube.no_suggestions.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3093
+msgid "setting.youtube.no_suggestions.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3081
+msgid "setting.youtube.hidden_channels.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3084
+msgid "setting.youtube.hidden_keywords.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3085
+msgid "setting.youtube.no_autoplay.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3087
+msgid "setting.youtube.no_autoplay.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3083
+msgid "setting.youtube.hidden_keywords.help"
+msgstr ""
