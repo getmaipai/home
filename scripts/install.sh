@@ -2820,6 +2820,7 @@ commons_archive_sha256() {
     ui-v0.5.1074) printf '%s\n' "4a0aa9abe77ca9fd6d4d95f45b5eff1bdcbdcebfa1f79122ddc7236d92f67ded" ;;
     ui-v0.5.1075) printf '%s\n' "600605ebb45c2492ccde42b6b5290eb9e9a040b049410782d7f8bb0267b6dd2d" ;;
     spec-v0.1.649) printf '%s\n' "1cdd1200dddae62edfe5dbaf35f22a6fb9dda3eaea66b3321d56ed8335dcf635" ;;
+    spec-v0.1.651) printf '%s\n' "33bdb5f11ec83b291b477b25e5a3a40ed1070c4a831af951d8692505e151c484" ;;
     *) return 1 ;;
   esac
 }
