@@ -174,6 +174,7 @@ export function pausePersonFollows(actor: PersonRow, personId: string, paused: b
 
 /** YouTube turned off stops every download: the scheduled checks, queued saves and a run already under way. */
 const turnedOff = (): boolean => getHouseholdSettingValue("youtube.enabled") !== true;
+const TURNED_OFF = "YouTube is turned off. Turn it on in Settings, then try again.";
 
 function currentFollow(id: string): SourceRow | null {
   return liveFollowRows().find((row) => row.id === id) ?? null;
@@ -185,6 +186,7 @@ function runFollowAction(actor: PersonRow, id: string, count: number, mode: "sav
   const row = managedRow(actor, id);
   if ("ok" in row) return row;
   if (row.paused) return { ok: false, status: 400, error: "This follow is paused. Resume it before saving videos." };
+  if (turnedOff()) return { ok: false, status: 400, error: TURNED_OFF };
   const amount = countArg(count);
   if (amount === null) return { ok: false, status: 400, error: "Choose between 1 and 10 videos." };
   enqueue(async () => {
@@ -338,7 +340,7 @@ function isoDate(value: string | undefined | null): string | null {
 
 async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntry, personInitiated: boolean): Promise<void> {
   const current = currentFollow(source.id);
-  if (!current || current.paused || turnedOff()) return;
+  if (!current || current.paused) return;
   if (!entry.id || !VIDEO_ID.test(entry.id) || archived(source.id, entry.id) || takeHeld(source, entry.id)) return;
   if (!entry.path) throw new Error("Home could not find the saved video file. Try saving it again.");
   const file = await createFetchedFileFromPath(follower, { mediaType: entry.ext === "webm" ? "video/webm" : "video/mp4", mediaSourceId: source.id, note: personInitiated ? "youtube:manual" : "youtube:auto" }, entry.path);
@@ -559,17 +561,19 @@ export function tidyFollow(source: SourceRow, follower: PersonRow): void {
 async function runOne(sourceId: string, personInitiated: boolean, listings: Map<string, Listing>): Promise<boolean> {
   const source = liveFollowRows().find((row) => row.id === sourceId);
   const follower = personById(source?.ownerPersonId ?? null);
-  if (!source || !follower || turnedOff()) return true;
+  if (!source || !follower) return true;
   const mark = (lastStatus: "ok" | "failed" | "quiet", backoffUntil: string | null, sentence?: string) => {
     if (sentence) errors.set(source.id, sentence); else errors.delete(source.id);
     db.update(mediaSources).set({ lastStatus, backoffUntil, lastCheckedAt: now(), failures: lastStatus === "ok" ? 0 : source.failures + 1, hlc: nextHlc() }).where(eq(mediaSources.id, source.id)).run();
   };
+  // Held up by the switch: "quiet" is what the scheduled run retries once YouTube is back on.
+  if (turnedOff()) { mark("quiet", null); return true; }
   running.add(source.id);
   try {
     if (source.kind === "channel") await checkChannel(source, follower, personInitiated, listings);
     else await saveLink(source, follower);
     tidyFollow(source, follower);
-    mark("ok", null);
+    mark(turnedOff() ? "quiet" : "ok", null);
     return true;
   } catch (error) {
     const quiet = error instanceof Quiet ? error : quietFrom(error);

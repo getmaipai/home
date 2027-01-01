@@ -652,6 +652,13 @@ youtubeRelayRoutes.get(
             }`,
         );
       }
+      // Without a length the byte meter cannot turn this segment's seconds into a count, so read it to learn one.
+      let bytes = Number(res.headers.get("content-length")) || null;
+      if (!bytes && file.endsWith(".m4s")) {
+        const whole = await res.arrayBuffer();
+        bytes = whole.byteLength;
+        body = new Response(whole).body;
+      }
       const answer = new Response(body, {
         status: res.status,
         headers: {
@@ -663,7 +670,7 @@ youtubeRelayRoutes.get(
         },
       });
       return file.endsWith(".m4s")
-        ? meterStream(answer, person, s, "video", Number(res.headers.get("content-length")) || null, owner.seconds.get(file) ?? null)
+        ? meterStream(answer, person, s, "video", bytes, owner.seconds.get(file) ?? null)
         : answer;
     }
     if (raw === "master" || raw === "media") {

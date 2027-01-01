@@ -4,7 +4,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { app } from "@/app";
 import { db } from "@/db";
-import { linkedAccounts, mediaCollections, mediaItems, mediaSources, people } from "@/db/schema";
+import { linkedAccounts, mediaCollections, mediaItems, mediaSources } from "@/db/schema";
 import { __drainBackgroundWorkForTests as drain } from "@/lib/backgroundWork";
 import { collectionFromRow, itemFromRow, sourceFromRow } from "@/lib/media/model";
 import { mediaBudget } from "@/lib/media/watchTime";
@@ -52,7 +52,7 @@ function relayStack() {
     }
     if (url.endsWith("/hevc")) return Response.json({ id: "rendition1", height: 1440, duration: 600 });
     if (url.endsWith("/index.m3u8")) return new Response("#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6.0,\n0.m4s\n#EXT-X-ENDLIST\n");
-    if (url.endsWith("/0.m4s")) return new Response("12345678", { headers: { "content-length": "8" } });
+    if (url.endsWith("/0.m4s")) return new Response("12345678");
     const size = url.endsWith("/audio") ? 3 : 9;
     return new Response("x".repeat(size), { headers: { "content-length": String(size) } });
   }) as typeof fetch);
@@ -138,8 +138,13 @@ test("turning YouTube off stops scheduled and queued downloads", async () => {
   expect(setHouseholdSettingValue("youtube.enabled", false).ok).toBe(true);
   await runDueYouTubeChecks();
   await owner.post("/api/media/fetch", { url: `https://youtu.be/${VIDEO}` });
-  await owner.post("/api/plugins/video/follows/msrc-offchannel01/save-now", { count: 1 });
+  expect((await owner.post("/api/plugins/video/follows/msrc-offchannel01/save-now", { count: 1 })).status).toBe(400);
   await drain();
   expect(asked).toBe(0);
-  expect(db.select().from(people).where(eq(people.id, ownerId)).get()).toBeDefined();
+  // The pasted link is not lost: the next scheduled run after YouTube is back on asks for it.
+  expect(setHouseholdSettingValue("youtube.enabled", true).ok).toBe(true);
+  db.delete(mediaSources).where(eq(mediaSources.id, "msrc-offchannel01")).run();
+  await runDueYouTubeChecks();
+  await drain();
+  expect(asked).toBeGreaterThan(0);
 });
