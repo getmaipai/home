@@ -67,7 +67,7 @@ export function shouldDropTvUtterance(input: { matchingDirection: boolean; enrol
   return input.matchingDirection && !input.enrolledVoice && !input.wakePhrase;
 }
 
-export function tvDirectionDropForTurn(input: { /** What the line came from (lib/robotSourceLabel.ts). When given, it decides whether this is a screen's speech; a caller without one gets the taught directions alone. */ source?: { source: string }; deviceId: string; sourceDirectionRad?: number; text: string; speakerEvidence?: unknown; actor: PersonRow; robotTalking: boolean; conversationId?: string }): { drop: boolean; calibration: "ignore" | "stop" | null; learn?: boolean } {
+export function tvDirectionDropForTurn(input: { /** The line calls the robot by its name (robotAddressed.ts nameUse "address"): that is the wake phrase, so the addressed gate reads it and a screen label alone never sets it aside. It never permits a calibration phrase. */ addressedByName?: boolean; /** What the line came from (lib/robotSourceLabel.ts). When given, it decides whether this is a screen's speech; a caller without one gets the taught directions alone. */ source?: { source: string }; deviceId: string; sourceDirectionRad?: number; text: string; speakerEvidence?: unknown; actor: PersonRow; robotTalking: boolean; conversationId?: string }): { drop: boolean; calibration: "ignore" | "stop" | null; learn?: boolean } {
   const evidence = input.speakerEvidence && typeof input.speakerEvidence === "object" ? input.speakerEvidence as { basis?: unknown; level?: unknown } : null;
   const enrolledVoice = !!evidence && ["voice", "voice_and_face"].includes(String(evidence.basis)) && evidence.level === "confirmed";
   const phrase = isTvCalibrationPhrase(input.text, input.robotTalking);
@@ -80,7 +80,7 @@ export function tvDirectionDropForTurn(input: { /** What the line came from (lib
   if (safety.action !== "allow" || carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress) return { calibration: null, drop: false };
   // Clearing must remain possible from a direction that is already ignored.
   if (calibration) return { drop: false, calibration };
-  return { learn: true, calibration: null, drop: shouldDropTvUtterance({ matchingDirection: input.source ? input.source.source === "screen" : matchesIgnoredTvDirection(input.deviceId, input.sourceDirectionRad), enrolledVoice, wakePhrase: wakePhrasePresent(input.text), safetyAction: safety.action, crisisInProgress: carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress }) };
+  return { learn: true, calibration: null, drop: shouldDropTvUtterance({ matchingDirection: input.source ? input.source.source === "screen" : matchesIgnoredTvDirection(input.deviceId, input.sourceDirectionRad), enrolledVoice, wakePhrase: wakePhrasePresent(input.text) || input.addressedByName === true, safetyAction: safety.action, crisisInProgress: carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress }) };
 }
 
 
@@ -108,7 +108,8 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
   const wake = wakePhrasePresent(input.text);
   const enabled = getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) === true;
   if (!enabled) mut(() => clearLearnedTv());
-  const inPerson = faceAtVoice || wake || (voice && evidence?.level === "confirmed");
+  // A line that names the robot is never judged by its words here: the addressed gate decides it (an answer, or an offer from a loudspeaker).
+  const inPerson = faceAtVoice || wake || input.addressedByName === true || (voice && evidence?.level === "confirmed");
   // A person elsewhere in view does not make a phone or a television a person: only a live face at the voice's direction does.
   const judge = enabled && manual.learn && !manual.drop && !inPerson && input.text.length >= CONTENT_MIN_CHARS && input.noContentJudge !== true;
   const learnable = manual.learn && !voice && !wake && !faceAtVoice && !moving && !manual.drop

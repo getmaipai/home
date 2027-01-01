@@ -31,6 +31,8 @@ test("a television line and a person's line each leave their source, cues and ve
   const tv = rows.find((row) => reasons(row, "not_addressed").includes("src:screen"));
   expect(tv).toBeDefined();
   expect(reasons(tv!, "not_addressed")).toEqual(expect.arrayContaining(["source_screen", "src:screen", "cue:map_screen"]));
+  // How the name was read is one token beside the reason: this line had no name in it.
+  expect(reasons(tv!, "not_addressed")).toContain("name:none");
   const person = rows.find((row) => reasons(row, "addressed").includes("src:person"));
   expect(person).toBeDefined();
   expect(reasons(person!, "addressed").some((r) => r?.startsWith("cue:"))).toBe(true);
@@ -38,4 +40,13 @@ test("a television line and a person's line each leave their source, cues and ve
   const written = JSON.stringify(rows);
   expect(written).not.toMatch(/bearing|yaw|-60|"tv"|television/i);
   expect(written).not.toContain("council");
+}, 30_000);
+
+test("a line from the screen's direction that calls the robot by name is offered, not set aside unread", async () => {
+  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Hey Rivet, turn on the light", TV]] });
+  expect(turns).toEqual([]);
+  const reasons = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "not_addressed").map((s) => s.reason));
+  expect(reasons).toContain("name_no_face");
+  expect(reasons).toContain("name:address");
+  expect(reasons).not.toContain("source_screen");
 }, 30_000);

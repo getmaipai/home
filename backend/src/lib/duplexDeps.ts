@@ -414,10 +414,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   }
 
   /** ROBOT-TRACE-01: why the line was or was not taken as meant for this robot, as the gate's own reason word. */
-  function noteDecision(traceId: string | null | undefined, verdict: { verdict: string; reason: string; source?: SourceLabel } | null): void {
+  function noteDecision(traceId: string | null | undefined, verdict: { verdict: string; reason: string; source?: SourceLabel } | null, text?: string): void {
     if (!verdict) return;
     const stage = verdict.verdict === "answer" ? "addressed" as const : "not_addressed" as const;
     noteTurnStage(traceId, stage, { reason: verdict.reason });
+    // How the robot's name was read in a line it did not answer (address, about, unsure or none): one fixed token, never a word. It tells a
+    // wake phrase the transcriber spelled in a way the name check does not know from a line with no name at all.
+    if (stage === "not_addressed" && text !== undefined) noteTurnStage(traceId, stage, { reason: `name:${nameUse(text, robotNames())}` });
     if (verdict.source) noteSource(traceId, verdict.source, stage);
     if (verdict.source && robotDeviceId) afterSourceLine(robotDeviceId, verdict.source, verdict.verdict === "answer");
   }
@@ -439,13 +442,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
-    const decision = tvDirectionDropForTurn({ source, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
+    const decision = tvDirectionDropForTurn({ source, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: nameUse(input.text, robotNames()) === "address" });
     if (decision.calibration) {
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
     const seen = addressed?.on() ? faces : undefined;
-    if (decision.drop) { source.apply?.(); noteDecision(input.traceId, { verdict: "ignore", reason: "source_screen", source }); return { action: "drop", reason: "source_screen" }; }
+    if (decision.drop) { source.apply?.(); noteDecision(input.traceId, { verdict: "ignore", reason: "source_screen", source }, input.text); return { action: "drop", reason: "source_screen" }; }
     if (!decision.learn || !addressed) source.apply?.();
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (input.overheard && (!decision.learn || !addressed)) return "drop"; // a kept clip is answered only after the addressed judgement
@@ -453,7 +456,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (!input.overheard && demoLine(input.text)) return "allow";
     if (sleepAsked(input, source)) return "allow";
     const verdict = addressed.decideSync({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, null) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
-    noteDecision(input.traceId, verdict);
+    noteDecision(input.traceId, verdict, input.text);
     return gateOutcome(verdict);
   }
 
@@ -507,7 +510,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
     const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
-    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
+    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: !input.overheard && nameUse(input.text, robotNames()) === "address", ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
     // The addressed judge (its own engine slot) starts now, beside the TV judge and the speaker embedding, on a live line the checks above have
     // not dropped. It only reads: nothing is decided, recorded or stored until the decision below, and a TV drop cancels the call.
     let cancelJudge: (() => void) | undefined;
@@ -522,7 +525,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
-    if (decision.drop) { cancelJudge?.(); if (!input.overheard) { source.apply?.(); noteDecision(input.traceId, { verdict: "ignore", reason: "reason" in decision && decision.reason === "content" ? "tv_content" : "source_screen", source }); } return "reason" in decision && decision.reason === "content" ? "drop" : { action: "drop", reason: "source_screen" }; }
+    if (decision.drop) { cancelJudge?.(); if (!input.overheard) { source.apply?.(); noteDecision(input.traceId, { verdict: "ignore", reason: "reason" in decision && decision.reason === "content" ? "tv_content" : "source_screen", source }, input.text); } return "reason" in decision && decision.reason === "content" ? "drop" : { action: "drop", reason: "source_screen" }; }
     if (!input.overheard && (!decision.learn || !addressed)) source.apply?.();
     // Everything the line may change (a started task, voice and speaker learning, memory, heard facts) is in `effects`. A live line runs it here.
     // A kept clip (OVERHEARD-01, soft wake word) runs it only after the addressed decision answers it (rule: overheard speech not addressed to
@@ -627,7 +630,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       }
       const final = verdict.commit ? verdict.commit() : verdict;
       if (final.verdict !== "ignore") learnLater?.();
-      noteDecision(input.traceId, final);
+      noteDecision(input.traceId, final, input.text);
       if (final.verdict === "answer") {
         // Answered, so now it is a line like any other: its words (adults only), the spoken language and what it teaches are kept as before.
         noteLanguage();
@@ -642,7 +645,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       const joined = tvDirectionDropForTurn({ ...tvArgs, text: verdict.answerText });
       if (voice !== "agree" || joined.drop || joined.learn !== true) return "drop";
     }
-    noteDecision(input.traceId, verdict);
+    noteDecision(input.traceId, verdict, input.text);
     return gateOutcome(verdict);
   }
 
