@@ -3,7 +3,7 @@ import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { handle, pageHtml, readStatus, STATUS_ROUTE } from "./lib/install-progress/server";
+import { COPY, handle, pageHtml, readStatus, STATUS_ROUTE } from "./lib/install-progress/server";
 
 const repo = resolve(import.meta.dir, "..");
 const lib = join(repo, "scripts/lib/install-progress/progress.sh");
@@ -49,6 +49,14 @@ test("the page is self-contained, themed by kit tokens, and escapes the title", 
   expect(html).toContain("maipai.stack.admin.theme");
   expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=|https?:\/\//);
   expect(html).toContain("location.reload()");
+});
+
+test("the page carries the mark, and the app's update card uses the same words", () => {
+  const html = pageHtml("MaiPai Home");
+  expect(html).toContain('class="mark light-only"');
+  expect(html).toContain('class="mark dark-only"');
+  const card = readFileSync(join(repo, "frontend/src/shell/UpdateOverlay.tsx"), "utf8");
+  for (const words of Object.values(COPY)) expect(card).toContain(words);
 });
 
 test("progress.sh writes valid status JSON for steps, done and failed", () => {

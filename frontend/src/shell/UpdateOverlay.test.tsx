@@ -39,6 +39,17 @@ test("shows the step and the percent, and says the page reloads only once", asyn
   } finally { globalThis.fetch = original; }
 });
 
+test("shows the installer's checklist with the current step marked", async () => {
+  const original = globalThis.fetch;
+  const steps = [{ id: "fetch", label: "Fetching the new version" }, { id: "build", label: "Building the app" }];
+  globalThis.fetch = mock(async () => new Response(JSON.stringify({ installProgress: true, state: "running", percent: 30, step: "build", steps }))) as unknown as typeof fetch;
+  try {
+    render(<UpdateOverlay />);
+    await waitFor(() => expect(document.querySelector('[aria-current="step"]')?.textContent).toContain("Building the app"));
+    expect(document.querySelector('[data-state="done"]')?.textContent).toContain("Fetching the new version");
+  } finally { globalThis.fetch = original; }
+});
+
 test("draws nothing when the real hub answers", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = mock(async () => new Response("<html></html>")) as unknown as typeof fetch;

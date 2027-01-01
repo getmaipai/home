@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { i18n } from "@/i18n";
 import { Card, CardContent } from "@maipai/ui/src/ui/card";
 import { Progress } from "@maipai/ui/src/ui/progress";
+import { StepList, type StepListState } from "@maipai/ui/src/elements/step-list";
 import { useIsDark } from "@/shell/ThemeToggle";
 
 // While Home updates, the installer serves a placeholder on Home's own port. A window that was already open keeps its old
@@ -12,7 +13,8 @@ import { useIsDark } from "@/shell/ThemeToggle";
 const ROUTE = "/__install-progress.json";
 const POLL_MS = 3000;
 
-export type UpdateStatus = { state?: string; percent?: number; message?: string; title?: string };
+// The installer names the steps once (scripts/install.sh) and this card and the placeholder page both draw them.
+export type UpdateStatus = { state?: string; percent?: number; message?: string; title?: string; hint?: string; step?: string; steps?: { id: string; label: string }[] };
 
 /** The placeholder's status when `text` is the placeholder's JSON, otherwise null (the real hub, or any other answer). */
 export function parseUpdateStatus(text: string): UpdateStatus | null {
@@ -87,6 +89,10 @@ export function UpdateOverlay() {
   const step = status.message?.trim() ?? "";
   // The installer's last step line already says the page reloads; say it once.
   const showReloads = !failed && !/reloads by itself/i.test(step);
+  const steps = status.steps ?? [];
+  const current = steps.findIndex((s) => s.id === status.step);
+  const rows = steps.map((s, i) => ({ ...s, state: (status.state === "done" || i < current ? "done" : i === current ? "active" : "pending") as StepListState }));
+  const note = failed ? status.hint?.trim() : showReloads ? reloads : "";
   return createPortal(
     <div role="alertdialog" aria-modal="true" aria-labelledby="update-overlay-title" className="fixed inset-0 z-[2147483000] grid place-items-center bg-background/60 p-4 backdrop-blur-md">
       <div className="w-full max-w-md">
@@ -104,7 +110,8 @@ export function UpdateOverlay() {
               </div>
               <Progress value={percent} aria-labelledby="update-overlay-title" />
             </div>
-            {showReloads && <p className="text-pretty text-center text-supporting text-muted-foreground">{reloads}</p>}
+            {rows.length > 0 && <StepList steps={rows} />}
+            {note && <p className="text-pretty text-center text-supporting text-muted-foreground">{note}</p>}
             </div>
           </CardContent>
         </Card>
