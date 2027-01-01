@@ -27,6 +27,9 @@ export const SPEECH_MS_PER_CHAR = 65;
 const MAX_RECENT_LINES = 40;
 /** How long after a wake the first line still counts as said to the robot. */
 export const WOKE_WINDOW_MS = 30_000;
+/** After a wake word, a line this far (about 23 degrees) from where the wake word was said is another source, such as a television. */
+export const WAKE_DIRECTION_RAD = 0.4;
+const wakeGap = (a: number, b: number): number => { const d = Math.abs(a - b) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); };
 /** Words that, around the name, are the wake phrase itself and not yet a remark. */
 const WAKE_PHRASE_WORDS = new Set(["hey", "hi", "hello", "ok", "okay"]);
 
@@ -68,7 +71,8 @@ export interface AddressedGate {
   /** Duplex speed: the words at the edge of a pause. Starts the judge call early; decide() uses its answer only for the same context. Nothing is decided, recorded or stored here. Returns a cancel for that call, for a line dropped before decide(). */
   prefetch(text: string, directionRad?: number): (() => void) | undefined;
   /** A person just woke the robot (wake word or antenna): the next line is for it, name or no name. */
-  woke(): void;
+  /** A wake word or antenna press; `directionRad` is where the wake word was said, in the same frame as a line's direction. */
+  woke(directionRad?: number): void;
   /** True until that first line is decided or the window runs out. */
   wokePending(): boolean;
   robotReplying(): void;
@@ -89,6 +93,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   let answeredDirectionRad: number | undefined;
   let replyStartedAt: number | null = null;
   let wokeAt: number | null = null;
+  let wokeDirectionRad: number | undefined; // where the wake word was said, when the robot could tell
   // Step 4: the last decision, held in memory only (its words included) until the next line labels it. The words are never stored.
   let pending: (PendingDecision & { id: string | null }) | null = null;
   let lastReading: JudgeReading | null = null;
@@ -140,6 +145,11 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   /** The wake hands the floor to the first line. A dismissal still ends it, and a place already marked as a loudspeaker keeps the usual rules. */
   const decideWoke = (input: AddressedInput): AddressedDecision | null => {
     if (!wokePending() || input.loudspeakerSuspected === true || isDismissal(input.text, input.names)) return null;
+    // The floor belongs to whoever said the wake word. Speech from another place (a television that talks first) is passed over,
+    // unjudged, and the floor stays open for the person. With no direction on either side the first line gets it, as before.
+    if (wokeDirectionRad !== undefined && input.directionRad !== undefined && wakeGap(wokeDirectionRad, input.directionRad) > WAKE_DIRECTION_RAD) {
+      return { verdict: "ignore", reason: "woke_other_direction" };
+    }
     const words = input.text.toLowerCase().split(/[^a-z']+/).filter(Boolean);
     // "Hey Reachy" caught on its own is the wake itself: leave the wake for the remark that follows.
     const rest = words.filter((word) => !WAKE_PHRASE_WORDS.has(word));
@@ -356,7 +366,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       } catch { dropPrefetch(); return undefined; }
     },
     snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: empty.entries(), wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
-    woke(): void { wokeAt = now(); },
+    woke(directionRad?: number): void { wokeAt = now(); wokeDirectionRad = directionRad; },
     wokePending,
     robotReplying(): void {
       if (!on()) return;

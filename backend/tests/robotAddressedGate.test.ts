@@ -277,4 +277,24 @@ describe("the robot asked a question", () => {
     now += 2_000;
     expect((await again.decide({ text: "and then the green one could go by the window over there maybe", directionRad: A }))?.reason).not.toBe("reply_expected");
   });
+  test("after a wake, speech from another direction does not take the floor, and the waker's line still gets it", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate();
+    const front = Math.PI / 2; // where the wake word was said
+    const tv = front + 0.6;   // a television about 35 degrees to the side
+    g.woke(front);
+    const fromTv = await g.decide({ text: "Tonight the council voted to close the old bridge for repairs", directionRad: tv });
+    expect(fromTv).toMatchObject({ verdict: "ignore", reason: "woke_other_direction" });
+    expect(judged).toEqual([]); // the television's words are never sent to the judge while the floor is held
+    expect(await g.decide({ text: "what time is it", directionRad: front + 0.1 })).toMatchObject({ verdict: "answer", reason: "woke" });
+  });
+
+  test("a wake with no direction, or a line with none, keeps the old rule: the first line gets the floor", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate();
+    g.woke();
+    expect(await g.decide({ text: "what time is it", directionRad: 2.4 })).toMatchObject({ verdict: "answer", reason: "woke" });
+    g.woke(Math.PI / 2);
+    expect(await g.decide({ text: "what time is it" })).toMatchObject({ verdict: "answer", reason: "woke" });
+  });
 });

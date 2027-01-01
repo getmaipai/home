@@ -126,7 +126,9 @@ export function createDuplexSocket(
           // REPLY-EXPECTED-01: a line the robot said by itself just before this session (an announce). The gate then knows what the
           // person may be answering; a question gets the reply window like any other spoken question.
           if (typeof record.said === "string" && record.said.trim()) robotSaid(record.said);
-          if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
+          // `wake_rad`: where the wake word was said, in the frame of a `direction` message. Optional; an older robot sends none.
+          const wakeRad = typeof record.wake_rad === "number" && Number.isFinite(record.wake_rad) && record.wake_rad >= 0 && record.wake_rad <= 2 * Math.PI ? record.wake_rad : undefined;
+          if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.(record.woke === "wake_word" ? wakeRad : undefined);
           else if (record.woke === "stare") deps.stareWoke?.(); // the setting decides
           return;
         }

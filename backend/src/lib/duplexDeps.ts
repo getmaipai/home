@@ -895,7 +895,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     safetyFirstGate,
     snapshot: () => ({ gate: addressed?.snapshot() ?? null, spoken, floor: JSON.stringify(languageFloor) }),
     onSpeech: noteVoiceActivity,
-    ...(addressed ? { woke: () => addressed.woke() } : {}),
+    ...(addressed ? { woke: (directionRad?: number) => addressed.woke(directionRad) } : {}),
     // OVERHEARD-01: a clip the robot kept before a look starts a turn only with the switch on, inside the window, and an addressed judgement to read it.
     ...(robotDeviceId && addressed ? { overheard: { accept: (clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word") => {
       // SOFT-WORD-01: a clip that woke the robot for its name needs robot.wake.soft_word on, not the look-wake switch.

@@ -299,7 +299,7 @@ export type DuplexDeps = {
   };
   reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: DuplexReplyOptions): AsyncIterable<string>;
   /** The robot says a person just woke it: the first line after that needs no name. */
-  woke?(): void;
+  woke?(directionRad?: number): void;
   /** Look to wake: the robot saw somebody hold a look at it. Counts as `woke` when the robot's settings allow it. */
   stareWoke?(): void;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
