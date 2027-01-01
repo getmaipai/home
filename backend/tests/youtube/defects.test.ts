@@ -96,6 +96,9 @@ test("a person refused the Video app is refused by /api/youtube, signed addresse
   expect((await owner.post("/api/grants", { person: adultId, action: "use:video", effect: "deny" })).status).toBe(201);
   expect((await adult.post(`/api/youtube/video/${VIDEO}/play`, {})).status).toBe(404);
   expect(await pull(track!)).toBe(404);
+  expect((await adult.post(`/api/youtube/video/${VIDEO}/progress`, { position_s: 1 })).status).toBe(404);
+  expect((await adult.post(`/api/youtube/video/${VIDEO}/hevc`, {})).status).toBe(404);
+  expect((await adult.delete(`/api/youtube/video/${VIDEO}/hevc/rendition1`)).status).toBe(404);
 });
 
 test("account sync writes records that every reader can parse", async () => {

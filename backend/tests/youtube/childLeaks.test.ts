@@ -9,9 +9,10 @@ import { putStamp } from "@/lib/filter/stamps";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { household, savedVideo, VIDEO } from "./fixture";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); setHouseholdSettingValue("youtube.enabled", true); });
 
 const CHANNEL = "UCabcdefghijabcdefghij12";
 const G = { level: "G" as const, source: "worked_out" as const, rater: "fixture", rater_version: 1, rated_at: "2027-01-01T00:00:00.000Z" };

@@ -6,7 +6,7 @@ import { libraryProvenance, libraryProvenanceSql } from "@/lib/libraryProvenance
 // of anything is wrong even when it is faster") and the lesson from a
 // code review that same day (memory.ts's own isOwnerOrAdmin() duplicated
 // an equivalent inline check elsewhere).
-import { isWebFileProvenance, webFileAllowed } from "@/lib/media/webVideos";
+import { isWebFileProvenance } from "@/lib/libraryProvenance";
 import { speakerAgeBand } from "./ageBand";
 import { eq, isNull } from "drizzle-orm";
 import { db, sqlite } from "@/db";
@@ -160,11 +160,19 @@ export function fileAudience(provenance: string): "all-ages" | "adult-only" | nu
   return meta.audience === "all-ages" || meta.audience === "adult-only" ? meta.audience : null;
 }
 
+/** YT-GATE-01: the video feature's own judgement of a saved copy, registered by lib/media/webVideos.ts so the auth core imports no
+ * feature code (tests/coreBoundary.test.ts). With nothing registered, a saved web video's file is refused. */
+type WebFileGate = (actor: PersonRow, fileId: string | null) => boolean;
+let webFileGate: WebFileGate = () => false;
+export function registerWebFileGate(gate: WebFileGate): void {
+  webFileGate = gate;
+}
+
 /** Audience ceiling shared by Library, content, shares and derived conversation reads.
  * Ownership always wins; every other minor reader needs an explicit all-ages class. */
 export function canReadFileAudience(actor: PersonRow, file: { id?: string; ownerPersonId: string; provenance: string }): boolean {
   // YT-GATE-01: a saved web video's file answers only when the video gate would, its owner included.
-  if (isWebFileProvenance(file.provenance) && !(file.id ? webFileAllowed(actor, file.id) : speakerAgeBand(actor, new Date()) === "adult")) return false;
+  if (isWebFileProvenance(file.provenance) && !webFileGate(actor, file.id ?? null)) return false;
   return actor.id === file.ownerPersonId || speakerAgeBand(actor, new Date()) === "adult" || fileAudience(file.provenance) === "all-ages";
 }
 

@@ -16,3 +16,6 @@ export function libraryProvenanceSql(column: string): string {
     return `WHEN substr(${column},1,${writer.length + 1}) = '${writer}:' AND json_valid(${payload}) THEN json_set(CASE WHEN json_type(${payload}) = 'object' THEN ${payload} ELSE '{}' END,'$.writer','${writer}')`;
   }).join(" ")} ELSE '{}' END)`;
 }
+
+/** A saved web video's own file (provenance `youtube:*`), which outlives its item. */
+export const isWebFileProvenance = (provenance: string): boolean => provenance.startsWith("youtube:");

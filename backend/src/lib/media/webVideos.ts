@@ -6,6 +6,9 @@ import { webVideoJudge, type WebVideo } from "./webWatch";
 import { audienceBand, isAdultBand } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 import { getStamp } from "@/lib/filter/stamps";
+import { registerWebFileGate } from "@/lib/access";
+import { speakerAgeBand } from "@/lib/ageBand";
+import { isWebFileProvenance } from "@/lib/libraryProvenance";
 
 function externalOf(row: MediaItemRow): Record<string, unknown> | null {
   try { return row.external ? JSON.parse(row.external) as Record<string, unknown> : null; } catch { return null; }
@@ -39,8 +42,7 @@ export function webItemGate(person: PersonRow): (item: Parameters<typeof webVide
   };
 }
 
-/** A saved copy's own file (provenance `youtube:*`), which outlives its item. */
-export const isWebFileProvenance = (provenance: string): boolean => provenance.startsWith("youtube:");
+export { isWebFileProvenance };
 
 /** The gate for a saved copy's bytes and record. A copy no item describes any more is an adult's only. */
 export function webFileAllowed(actor: PersonRow, fileId: string): boolean {
@@ -50,6 +52,8 @@ export function webFileAllowed(actor: PersonRow, fileId: string): boolean {
   const rated = videos.filter((video) => video.rating);
   return (rated.length ? rated : videos).every(webVideoJudge({ person: actor }));
 }
+
+registerWebFileGate((actor, fileId) => (fileId ? webFileAllowed(actor, fileId) : speakerAgeBand(actor, new Date()) === "adult"));
 
 export function webVideoOfItem(item: { id: string; title: string; subtitle?: string | null; description?: string | null; duration_s?: number | null; external?: Record<string, unknown> | null }): WebVideo | null {
   const external = item.external;
