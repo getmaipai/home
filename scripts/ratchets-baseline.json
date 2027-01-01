@@ -1,8 +1,8 @@
 {
   "counts": {
-    "routes": 1434,
+    "routes": 1437,
     "tables": 203,
-    "settings": 417,
+    "settings": 418,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 142,
@@ -80,6 +80,18 @@
       "from": 1433,
       "to": 1434,
       "reason": "the saved video and follow routes"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1437,
+      "reason": "three gated routes under /api/youtube for saved-video chapters, ask and titles"
+    },
+    {
+      "count": "settings",
+      "from": 417,
+      "to": 418,
+      "reason": "youtube.titles.enabled, the off-by-default switch for title rewriting"
     }
   ]
 }
