@@ -333,8 +333,10 @@ except OSError: pass
 if last.get("result") == "red": print(" ".join(f for f in last.get("failing", []) if "/" in f))
 PY
 )"
+  # 5400 s, not the per-landing budget: after a stall the range holds every commit since the last verdict (214 files for 69 commits on
+  # 2026-12-31), and a cap smaller than that never lets the range be tested, so it only grows. Each file has its own 1200 s cap.
   # The hard cap stops the whole process group, so no test child outlives it; exit 142 says the cap was hit.
-  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'my $max = shift; my $pid = fork // die; if (!$pid) { setpgrp(0, 0); exec @ARGV; die } $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid $pid, 0; exit 142 }; $SIG{TERM} = $SIG{INT} = sub { kill "KILL", -$pid; exit 143 }; alarm $max; waitpid $pid, 0; exit($? >> 8 || ($? & 127 ? 128 + ($? & 127) : 0))' "${MAIPAI_QUICK_MAX_SECONDS:-1500}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
+  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'my $max = shift; my $pid = fork // die; if (!$pid) { setpgrp(0, 0); exec @ARGV; die } $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid $pid, 0; exit 142 }; $SIG{TERM} = $SIG{INT} = sub { kill "KILL", -$pid; exit 143 }; alarm $max; waitpid $pid, 0; exit($? >> 8 || ($? & 127 ? 128 + ($? & 127) : 0))' "${MAIPAI_QUICK_MAX_SECONDS:-5400}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
 }
 
 run_suite() {
@@ -344,7 +346,7 @@ run_suite() {
     local rc=0
     run_quick_suite "$output" || rc=$?
     # 142 is the alarm: the run hit its hard cap, which the caller records as stalled.
-    (( rc != 142 )) || printf '== leg: quick (exit 124, timed out after %s s)\n' "${MAIPAI_QUICK_MAX_SECONDS:-1500}" >> "$output"
+    (( rc != 142 )) || printf '== leg: quick (exit 124, timed out after %s s)\n' "${MAIPAI_QUICK_MAX_SECONDS:-5400}" >> "$output"
     return "$rc"
   fi
   if [[ -n "$command" ]]; then
