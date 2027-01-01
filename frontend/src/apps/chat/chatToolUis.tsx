@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAui, useAuiState, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { TierSegment } from "@maipai/ui/src/elements/tier-segment";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
+import { messageText } from "./chatMessageText";
 import { QuickConfirm } from "@maipai/ui/src/elements/quick-confirm";
 import { ElicitationForm } from "@maipai/ui/src/elements/elicitation-form";
 import { SpecSheet } from "@maipai/ui/src/elements/spec-sheet";
@@ -178,12 +179,20 @@ export const ConfirmToolRender: ToolCallMessagePartComponent<Record<string, neve
   );
 };
 
+/** SHB-22: true when the reply text already contains the question the card would show. Case and spacing do not matter. */
+export function sameQuestionSaid(replyText: string, prompt: string): boolean {
+  const flat = (text: string): string => text.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+  return flat(prompt) !== "" && flat(replyText).includes(flat(prompt));
+}
+
 /** A compact Yes/Cancel affordance for the latest still-pending ask. Both actions use the ordinary chat turn path. */
 export const QuickConfirmToolRender: ToolCallMessagePartComponent<Record<string, never>, { package_id: string; open: boolean; prompt?: string; turn_id: string }> = ({ result }) => {
   const respond = useContext(ConfirmAskAnswerContext);
   const isLast = useAuiState((state) => state.message.isLast);
+  // SHB-22: the reply above already says the question, so the card does not print it a second time (it stays as the buttons' description).
+  const said = useAuiState((state) => result?.prompt ? sameQuestionSaid(messageText(state.message), result.prompt) : false);
   if (!result?.open || !isLast || !result.turn_id || !result.prompt) return null;
-  return <QuickConfirm message={result.prompt} onConfirm={() => respond(result.turn_id, true)} onCancel={() => respond(result.turn_id, false)} />;
+  return <QuickConfirm message={result.prompt} hideMessage={said} onConfirm={() => respond(result.turn_id, true)} onCancel={() => respond(result.turn_id, false)} />;
 };
 
 // FORM-CHAT-WEB-01: the typed package ask, drawn by the kit ElicitationForm (a registered render: it
