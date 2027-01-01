@@ -1760,7 +1760,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/alertRepeat.ts` | createRepeatGuard |
 | `backend/src/lib/perception/alertRules.ts` | evaluate |
 | `backend/src/lib/perception/arrivals.ts` | noteFaces, markGreeted, __resetArrivalsForTests |
-| `backend/src/lib/perception/askWhoIsHere.ts` | whoIsHereLine, __resetWhoIsHereForTests |
 | `backend/src/lib/perception/cameraAlertStore.ts` | listCameraAlertRules, getCameraAlertRule, saveCameraAlertRule, deleteCameraAlertRule |
 | `backend/src/lib/perception/cameraSource.ts` | __setCameraFetchForTests, cameraFetch, CAMERA_TIMEOUT_MS, requireAdultActor, lookCameraAllowed, requireCameraAdded |
 | `backend/src/lib/perception/careSensors.ts` | initialCareState, careRecipients, careNoticeText, observeSensor, careTick |
