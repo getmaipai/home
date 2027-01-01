@@ -116,6 +116,16 @@ describe("POST /api/devices/me/attention", () => {
     expect(await at(2.8)).toBe(false); // and they must come back inside the entering distance
   });
 
+  test("one glance toward it among frames looking away does not count as engaging (plan P18)", async () => {
+    setValue(ownerRow, `device:${deviceId}`, "robot.attentive.enabled", true);
+    await ask({ facing: "away" });
+    await ask({ facing: "away" });
+    expect(await (await ask()).json()).toEqual({ speak: false, reason: "not_addressed" });
+    await ask();
+    await ask();
+    expect(await (await ask()).json()).toEqual({ speak: true, reason: "addressed" }); // they kept facing it
+  });
+
   test("rejects a malformed frame", async () => {
     expect((await robot.post("/api/devices/me/attention", { facing: "sideways" })).status).toBe(400);
   });

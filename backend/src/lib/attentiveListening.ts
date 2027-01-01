@@ -17,6 +17,7 @@ import { ATTENTIVE_COOLDOWN_KEY, ATTENTIVE_ENABLED_KEY, ATTENTIVE_WHO_KEY } from
 import { noteUnprompted, unpromptedSpent } from "@/lib/unpromptedBudget";
 import { peopleTalking } from "@/lib/robotPeopleTalking";
 import { robotQuiet } from "@/lib/robotQuiet";
+import { clearEngagement, ENGAGED_SCORE, noteEngagement } from "@/lib/engagementScore";
 export type WhoCounts = "facing_me" | "facing_or_close" | "anyone_near";
 export type AttentionFrame = {
   /** Is the nearest face turned toward the robot's camera? "unknown" means no face or no reading. */
@@ -105,7 +106,7 @@ export function closeFollowUp(deviceId: string): void {
   if (state) states.set(deviceId, { ...state, lastSpokeAt: null });
 }
 
-export function clearAttentionStates(): void { states.clear(); faceSeen.clear(); turnSeen.clear(); ranges.clear(); }
+export function clearAttentionStates(): void { states.clear(); faceSeen.clear(); turnSeen.clear(); ranges.clear(); clearEngagement(); }
 
 export function attentionSettings(deviceId: string): AttentionSettings {
   const who = getDeviceSettingValue(deviceId, ATTENTIVE_WHO_KEY);
@@ -151,6 +152,8 @@ export function attentionFor(deviceId: string, frame: AttentionFrame, now = Date
     if (ranges.size >= MAX_ROBOTS && !ranges.has(key)) ranges.delete(ranges.keys().next().value!);
     ranges.set(key, { near: distance <= (was?.near ? NEAR_LEAVE_M : NEAR_M), inRange: distance <= (was?.inRange ? FAR_LEAVE_M : FAR_M), at: now });
   }
+  const score = noteEngagement(deviceId, frame.speaker_person_id ?? null, frame.facing, now);
+  if (decision.reason === "addressed" && frame.facing === "toward" && score !== null && score < ENGAGED_SCORE) decision = { speak: false, reason: "not_addressed" };
   // A facing person in the middle of talking with someone else is not asking the robot to speak first.
   if (decision.reason === "addressed" && peopleTalking(deviceId, now)) decision = { speak: false, reason: "side_talk" };
   if (decision.speak && decision.reason === "addressed" && quietPerson) noteUnprompted(quietPerson.id, now);
