@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
-import { NoLinkInProgress, pollYouTubeLink, startYouTubeLink, unlinkYouTubeAccount, youtubeAccountStatus } from "@/lib/youtubeAccount";
+import { NoLinkInProgress, pollYouTubeLink, startYouTubeLink, forgetYouTubeAccount, youtubeAccountStatus } from "@/lib/youtubeAccount";
 
 export const youtubeAccountRoutes = apiRouter();
 const State = z.object({ linked: z.boolean(), status: z.enum(["active", "expired", "not_linked"]) });
@@ -39,11 +39,11 @@ youtubeAccountRoutes.openapi(pollRoute, async (c) => {
   catch (error) { return c.json({ error: error instanceof Error ? error.message : "The Stack could not check linking. Try again." }, error instanceof NoLinkInProgress ? 400 : 503) as never; }
 });
 
-const unlinkRoute = createRoute({ method: "delete", path: "/", tags: ["YouTube"], summary: "Unlink my YouTube account and ask the Stack to revoke it", middleware: [requireAuth] as const, responses: { ...ok(z.object({ linked: z.literal(false), status: z.literal("not_linked") }), "The local credential has been wiped."), ...errorResponses({ 401: "Not signed in", 403: "Adult profile required" }) } });
+const unlinkRoute = createRoute({ method: "delete", path: "/", tags: ["YouTube"], summary: "Unlink my YouTube account and ask the Stack to revoke it", middleware: [requireAuth] as const, responses: { ...ok(z.object({ linked: z.literal(false), status: z.literal("not_linked"), note: z.string().optional() }), "The local credential has been wiped; a note says when the revoke did not go through."), ...errorResponses({ 401: "Not signed in" }) } });
 youtubeAccountRoutes.openapi(unlinkRoute, async (c) => {
   const person = c.get("person");
-  if (!mayHaveExternalCredential(person)) return refuse(c) as never;
-  await unlinkYouTubeAccount(person.id);
+  // No age gate here: anyone may remove their own stored link, including someone who is no longer allowed to make one.
+  const revoked = await forgetYouTubeAccount(person.id);
   c.header("cache-control", "no-store");
-  return c.json({ linked: false, status: "not_linked" }, 200);
+  return c.json({ linked: false as const, status: "not_linked" as const, ...(revoked ? {} : { note: "Home removed the link, but could not revoke it with Google. Remove MaiPai's access from your Google account's security page." }) }, 200);
 });

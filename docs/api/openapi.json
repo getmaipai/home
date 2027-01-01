@@ -13817,7 +13817,7 @@
         "summary": "Unlink my YouTube account and ask the Stack to revoke it",
         "responses": {
           "200": {
-            "description": "The local credential has been wiped.",
+            "description": "The local credential has been wiped; a note says when the revoke did not go through.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13834,6 +13834,9 @@
                       "enum": [
                         "not_linked"
                       ]
+                    },
+                    "note": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -13846,16 +13849,6 @@
           },
           "401": {
             "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Adult profile required",
             "content": {
               "application/json": {
                 "schema": {

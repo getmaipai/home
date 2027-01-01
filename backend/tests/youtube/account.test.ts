@@ -88,12 +88,25 @@ describe("YouTube account linking", () => {
     const otherId = (await created.json() as { id: string }).id;
     const other = new TestClient();
     expect((await other.post("/api/auth/verify-secret", { personId: otherId, secret: "anothersecret" })).status).toBe(200);
-    expect((await other.get("/api/youtube/account")).json()).resolves.toMatchObject({ linked: false });
+    expect(await (await other.get("/api/youtube/account")).json()).toMatchObject({ linked: false });
     expect((await other.delete("/api/youtube/account")).status).toBe(200);
     expect(db.select().from(linkedAccounts).where(eq(linkedAccounts.id, ownerRow.id)).get()!.secretEncrypted).not.toBe("");
     expect((await first.delete("/api/youtube/account")).status).toBe(200);
     expect(db.select().from(linkedAccounts).where(eq(linkedAccounts.id, ownerRow.id)).get()!.secretEncrypted).toBe("");
     expect(calls.at(-1)).toMatchObject({ path: "/stack/v1/youtube/account/revoke", body: { token: "refresh-secret" } });
+  });
+
+  test("deleting a person wipes their link and revokes it", async () => {
+    const owner = await ownerClient();
+    const created = await owner.post("/api/people", { displayName: "Morgan", role: "adult", secret: "anothersecret" });
+    const otherId = (await created.json() as { id: string }).id;
+    const other = new TestClient();
+    await other.post("/api/auth/verify-secret", { personId: otherId, secret: "anothersecret" });
+    await other.post("/api/youtube/account/link"); await new Promise((resolve) => setTimeout(resolve, 3_010)); await other.post("/api/youtube/account/link/poll");
+    expect((await owner.delete(`/api/people/${otherId}`)).status).toBe(200);
+    const rows = db.select().from(linkedAccounts).where(eq(linkedAccounts.provider, "youtube")).all();
+    expect(rows.every((row) => row.secretEncrypted === "")).toBe(true);
+    expect(calls.at(-1)).toMatchObject({ path: "/stack/v1/youtube/account/revoke" });
   });
 
   test("a guest is refused with a clear next step", async () => {

@@ -1,7 +1,7 @@
 // YT-ACCOUNT-01: Home owns the encrypted credential record and delegates every
 // provider operation to the Stack. This credential is deliberately never a
 // media/playback input.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { linkedAccounts, people } from "@/db/schema";
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
@@ -11,6 +11,7 @@ import { nextHlc } from "@/lib/hlc";
 import { newLinkedAccountId } from "@/lib/id";
 import { revokeAccount } from "@/lib/accounts/store";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
+import { trackBackgroundWork } from "@/lib/backgroundWork";
 import type { PersonRow } from "@/types";
 
 // The access token's lifetime stays inside the secret: the row's `expiresAt` means the grant itself has ended.
@@ -57,9 +58,15 @@ export async function pollYouTubeLink(personId: string): Promise<{ status: "pend
   if (!flow) throw new NoLinkInProgress("There is no YouTube link in progress. Start linking again from your own profile.");
   if (Date.now() >= flow.expiresAt) { flows.delete(personId); return { status: "expired" }; }
   if (Date.now() < flow.nextPollAt) return { status: "pending" };
+  flow.nextPollAt = Date.now() + flow.interval * 1000; // before the call, so a second poll does not reach the Stack
   try {
     const result = await forwardToStack("POST", "/stack/v1/youtube/account/poll", { device_code: flow.deviceCode });
     const reply = result.body as PollReply;
+    if (flows.get(personId) !== flow) {
+      // Unlinked or started again while the Stack was answering: keep nothing, and give back any grant.
+      if (reply?.status === "linked") await revokeGrant(reply.refresh_token);
+      return { status: "expired" };
+    }
     if (reply?.status === "pending") { flow.nextPollAt = Date.now() + flow.interval * 1000; return { status: "pending" }; }
     if (reply?.status === "slow_down") { flow.interval += 5; flow.nextPollAt = Date.now() + flow.interval * 1000; return { status: "slow_down" }; }
     flows.delete(personId);
@@ -77,18 +84,28 @@ export async function pollYouTubeLink(personId: string): Promise<{ status: "pend
   } catch (error) { throw new Error(errorText(error)); }
 }
 
-export async function unlinkYouTubeAccount(personId: string): Promise<void> {
+async function revokeGrant(token: string): Promise<boolean> {
+  try { await forwardToStack("POST", "/stack/v1/youtube/account/revoke", { token }); return true; }
+  catch { return false; }
+}
+
+/** Wipes the stored link at once and asks the Stack to revoke it. The promise is false when the revoke did not go through.
+ * The wipe is synchronous, so person deletion can run it inside its transaction. */
+export function forgetYouTubeAccount(personId: string): Promise<boolean> {
   flows.delete(personId);
   const row = ownRow(personId);
+  let token = "";
   if (row && row.status !== "revoked" && !row.revokedAt) {
     try {
       const secret = JSON.parse(decryptSecret(row.secretEncrypted)) as TokenSecret;
-      const token = secret.refresh_token || secret.access_token;
-      if (token) await forwardToStack("POST", "/stack/v1/youtube/account/revoke", { token });
-    } catch { /* Wipe locally even when Stack revocation cannot be completed. */ }
+      token = secret.refresh_token || secret.access_token;
+    } catch { /* an unreadable secret is still wiped */ }
     revokeAccount(personId, row.id);
   }
   resolveIssue(SOURCE, issueKey(personId));
+  const revoked = token ? revokeGrant(token) : Promise.resolve(true);
+  trackBackgroundWork(revoked);
+  return revoked;
 }
 
 /** Server-only credential accessor. No playback code calls this helper. */
@@ -97,6 +114,7 @@ export async function getYouTubeAccessToken(personId: string): Promise<string | 
   if (!person || person.deletedAt || !person.enabled || person.memorializedAt || !mayHaveExternalCredential(person)) return null;
   const row = ownRow(personId);
   if (!row || row.status !== "active" || row.revokedAt) return null;
+  const unchanged = and(eq(linkedAccounts.id, row.id), isNull(linkedAccounts.revokedAt), eq(linkedAccounts.secretEncrypted, row.secretEncrypted));
   let secret: TokenSecret;
   try { secret = JSON.parse(decryptSecret(row.secretEncrypted)) as TokenSecret; } catch { return null; }
   if (Date.parse(secret.access_expires_at) - Date.now() > 60_000) return secret.access_token;
@@ -105,13 +123,15 @@ export async function getYouTubeAccessToken(personId: string): Promise<string | 
     const result = answer.body as { access_token?: unknown; expires_in?: unknown };
     if (typeof result?.access_token !== "string" || typeof result.expires_in !== "number") throw new Error("The Stack returned an invalid YouTube refresh result. Check the Stack's YouTube account service, then try again.");
     const at = new Date().toISOString();
-    db.update(linkedAccounts).set({ secretEncrypted: encryptSecret(JSON.stringify({ ...secret, access_token: result.access_token, access_expires_at: new Date(Date.now() + result.expires_in * 1000).toISOString() } satisfies TokenSecret)), lastCheckedAt: at, updatedAt: at, hlc: nextHlc() }).where(eq(linkedAccounts.id, row.id)).run();
+    const saved = db.update(linkedAccounts).set({ secretEncrypted: encryptSecret(JSON.stringify({ ...secret, access_token: result.access_token, access_expires_at: new Date(Date.now() + result.expires_in * 1000).toISOString() } satisfies TokenSecret)), lastCheckedAt: at, updatedAt: at, hlc: nextHlc() }).where(unchanged).returning({ id: linkedAccounts.id }).all();
+    if (saved.length === 0) return null;
     resolveIssue(SOURCE, issueKey(personId));
     return result.access_token;
   } catch (error) {
     if (error instanceof StackChoicesError && error.code === "expired") {
       const at = new Date().toISOString();
-      db.update(linkedAccounts).set({ status: "expired", expiresAt: at, lastCheckedAt: at, updatedAt: at, hlc: nextHlc() }).where(eq(linkedAccounts.id, row.id)).run();
+      const marked = db.update(linkedAccounts).set({ status: "expired", expiresAt: at, lastCheckedAt: at, updatedAt: at, hlc: nextHlc() }).where(unchanged).returning({ id: linkedAccounts.id }).all();
+      if (marked.length === 0) return null;
       await raiseIssue({ source: SOURCE, key: issueKey(personId), severity: "error", title: "YouTube account needs to be linked again", detail: "The YouTube account grant expired. Open your profile's YouTube account settings and link it again with a TV device code." });
     }
     return null;
