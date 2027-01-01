@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isInert, plan } from "./quick-verdict";
+import { isInert, plan, rank } from "./quick-verdict";
 
 const made: string[] = [];
 afterAll(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -25,8 +25,8 @@ function repo(): { dir: string; commit: (files: Record<string, string>) => strin
   return { dir, commit };
 }
 
-const verdict = (dir: string, base: string, also = "") => {
-  const run = Bun.spawnSync([process.execPath, join(import.meta.dir, "quick-verdict.ts"), "--root", dir, "--base", base, "--also", also]);
+const verdict = (dir: string, base: string, also = "", env: Record<string, string> = {}) => {
+  const run = Bun.spawnSync([process.execPath, join(import.meta.dir, "quick-verdict.ts"), "--root", dir, "--base", base, "--also", also], { env: { ...process.env, ...env } });
   return { code: run.exitCode, out: run.stdout.toString() + run.stderr.toString() };
 };
 const passing = 'import { test } from "bun:test";\ntest("ok", () => {});\n';
@@ -65,6 +65,25 @@ describe("quick verdict", () => {
     expect(got.out).toContain("shard: failing files: src/a.test.ts\n");
     expect(got.out).not.toContain("other.test.ts");
   });
+
+  test("red-last, smoke and changed files run before the rest, and script tests last", () => {
+    const first = new Set(["scripts/a.test.ts"]);
+    const order = ["scripts/b.test.ts", "frontend/src/c.test.ts", "backend/d.test.ts", "scripts/a.test.ts"].sort((a, b) => rank(a, first) - rank(b, first));
+    expect(order).toEqual(["scripts/a.test.ts", "backend/d.test.ts", "frontend/src/c.test.ts", "scripts/b.test.ts"]);
+  });
+
+  test("a range too big for the budget ends on time and names what it left to the nightly", () => {
+    const { dir, commit } = repo();
+    const slow = 'import { test } from "bun:test";\ntest("slow", async () => { await Bun.sleep(15000); }, 20000);\n';
+    const base = commit({ "backend/src/other.test.ts": passing });
+    commit({ "backend/src/a.ts": "export const a = 1;\n", "backend/src/a.test.ts": passing, "backend/src/z.test.ts": slow });
+    const started = Date.now();
+    const got = verdict(dir, base, "backend/src/other.test.ts", { MAIPAI_QUICK_BUDGET_SECONDS: "5", MAIPAI_QUICK_WORKERS: "1" });
+    expect(Date.now() - started).toBeLessThan(13_000);
+    expect(got.code).toBe(0);
+    expect(got.out).toContain("left to the nightly: 1 files: backend/src/z.test.ts");
+    expect(got.out).not.toContain("failing files");
+  }, 30_000);
 
   test("what was red last time runs again, even on a docs-only range", () => {
     const { dir, commit } = repo();

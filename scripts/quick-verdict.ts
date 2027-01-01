@@ -2,6 +2,8 @@
 // FAST-TIER-01 (PREP-57/58): the watcher's per-landing verdict. Runs only the tests a range of commits can affect (scripts/test-changed.sh),
 // a short standing smoke list (scripts/gate/smoke.txt) and whatever was red last time; the full suite runs nightly (scripts/nightly.sh).
 // Each file gets its own bun process, so one file cannot disturb another; the ledger's serial (load sensitive) files run one at a time after the rest.
+// It always finishes inside its budget (210 s, so the watcher's own steps and a ship's 5 minute wait fit too): files start in priority
+// order (red last time, smoke, changed tests, backend, frontend, scripts) and what does not fit is named and left to the nightly run.
 // Output matches the full suite's ("== leg:" and "shard: failing files:"), so the watcher's parsing, reruns and bisect work unchanged.
 // Usage: bun scripts/quick-verdict.ts --root <checkout> --base <sha> [--also "<file> <file>"]
 import { existsSync, readFileSync } from "node:fs";
@@ -43,16 +45,27 @@ function lines(command: string[], cwd: string): string[] {
   return run.stdout.toString().split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
-async function runFile(root: string, path: string, timeoutMs: number): Promise<{ path: string; ok: boolean; seconds: number; output: string }> {
+/** Lower runs first: what was red, the smoke list and changed tests are what a landing most needs; script tests take minutes, so they go last. */
+export function rank(path: string, first: Set<string>): number {
+  if (first.has(path)) return 0;
+  return path.startsWith("backend/") ? 1 : path.startsWith("frontend/") ? 2 : 3;
+}
+
+async function runFile(root: string, path: string, timeoutMs: number): Promise<{ path: string; ok: boolean; cut: boolean; seconds: number; output: string }> {
   const { ws, file } = split(path)!;
   const began = Date.now();
   const cwd = ws === "scripts" ? join(root, "scripts") : join(root, ws);
-  const proc = Bun.spawn([process.execPath, "test", "--timeout", "20000", `./${file}`], { cwd, stdout: "pipe", stderr: "pipe", env: process.env });
-  const timer = setTimeout(() => proc.kill("SIGKILL"), timeoutMs);
-  const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+  const proc = Bun.spawn([process.execPath, "test", "--timeout", "20000", `./${file}`], { cwd, stdout: "pipe", stderr: "pipe", env: process.env, detached: true });
+  let cut = false;
+  const timer = setTimeout(() => { cut = true; stop(); }, timeoutMs);
+  // The whole group: a test's own children would otherwise live on and hold the pipes, and the run with them.
+  const stop = () => { try { process.kill(-proc.pid, "SIGKILL"); } catch { proc.kill("SIGKILL"); } };
+  const text = Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   const code = await proc.exited;
+  stop(); // anything the test left running
+  const [out, err] = await Promise.race([text, Bun.sleep(2000).then(() => ["", "(output pipe still held after 2 s)"])]);
   clearTimeout(timer);
-  return { path, ok: code === 0, seconds: (Date.now() - began) / 1000, output: out + err };
+  return { path, ok: code === 0, cut, seconds: (Date.now() - began) / 1000, output: out + err };
 }
 
 async function main(): Promise<number> {
@@ -61,9 +74,9 @@ async function main(): Promise<number> {
   const root = resolve(option("--root") || join(import.meta.dir, ".."));
   const base = option("--base");
   const also = option("--also").split(/\s+/).filter(Boolean);
-  const budget = Number(process.env.MAIPAI_QUICK_BUDGET_SECONDS ?? 300);
+  const budget = Number(process.env.MAIPAI_QUICK_BUDGET_SECONDS ?? 210);
   const fileCap = Number(process.env.MAIPAI_QUICK_FILE_SECONDS ?? 1200) * 1000;
-  const workers = Number(process.env.MAIPAI_QUICK_WORKERS ?? Math.max(2, Math.floor(cpus().length / 4)));
+  const workers = Number(process.env.MAIPAI_QUICK_WORKERS ?? Math.max(2, Math.floor(cpus().length / 3)));
   const began = Date.now();
 
   const changed = lines(["git", "diff", "--name-only", base || "HEAD~1", "HEAD"], root);
@@ -81,12 +94,26 @@ async function main(): Promise<number> {
   const { parallel, serial } = plan([...impact, ...smoke, ...also].filter((path) => existsSync(join(root, path))), ledger);
   console.log(`quick: ${code.length} changed code files, ${parallel.length + serial.length} test files (${serial.length} one at a time)`);
 
+  const first = new Set([...also, ...smoke, ...code]);
+  const byRank = (a: string, b: string) => rank(a, first) - rank(b, first) || a.localeCompare(b);
+  const deadline = began + budget * 1000;
   const results: Awaited<ReturnType<typeof runFile>>[] = [];
-  const queue = [...parallel];
+  const left: string[] = [];
+  const attempt = async (path: string) => {
+    const remaining = deadline - Date.now();
+    if (remaining < 2000) { left.push(path); return; }
+    const result = await runFile(root, path, Math.min(fileCap, remaining));
+    // A file stopped by the deadline proved nothing: it is left to the nightly, not counted red.
+    if (result.cut && Date.now() >= deadline) left.push(path);
+    else results.push(result);
+  };
+  // Load sensitive files run alone: the ones that matter most before the parallel pool, the rest after it.
+  for (const path of [...serial].sort(byRank).filter((p) => first.has(p))) await attempt(path);
+  const queue = [...parallel].sort(byRank);
   await Promise.all(Array.from({ length: Math.max(1, workers) }, async () => {
-    for (let path = queue.shift(); path; path = queue.shift()) results.push(await runFile(root, path, fileCap));
+    for (let path = queue.shift(); path; path = queue.shift()) await attempt(path);
   }));
-  for (const path of serial) results.push(await runFile(root, path, fileCap));
+  for (const path of [...serial].sort(byRank).filter((p) => !first.has(p))) await attempt(path);
 
   const seconds = Math.round((Date.now() - began) / 1000);
   let failed = 0;
@@ -99,11 +126,10 @@ async function main(): Promise<number> {
     if (red.length) console.log(`shard: failing files: ${red.map((r) => split(r.path)!.file).join(" ")}`);
     failed += red.length;
   }
-  if (seconds > budget) {
-    const slowest = [...results].sort((a, b) => b.seconds - a.seconds).slice(0, 3).map((r) => `${r.path} ${Math.round(r.seconds)} s`);
-    console.log(`quick: OVER BUDGET, ${seconds} s of ${budget} s. Slowest: ${slowest.join(", ")}`);
-  }
-  console.log(`quick: ${failed ? "FAIL" : "PASS"} ${results.length} test files in ${seconds} s`);
+  if (left.length) console.log(`quick: left to the nightly: ${left.length} files: ${left.sort().join(" ")}`);
+  // Nothing ran at all: say it the way the watcher reads a stall, never a pass.
+  if (results.length === 0 && left.length) { console.log(`== leg: quick (exit 124, timed out after ${budget} s)`); return 1; }
+  console.log(`quick: ${failed ? "FAIL" : "PASS"} ${results.length} test files in ${seconds} s${left.length ? `, ${left.length} left to the nightly` : ""}`);
   return failed ? 1 : 0;
 }
 

@@ -115,6 +115,8 @@ All under `<main checkout>/data-scratch/` (git-ignored), unless noted.
 
 ## 4b. Quick verdict and nightly full run
 
+A quick verdict always ends inside 210 s: files that do not fit are listed in `watcher.log` and left to the nightly run.
+
 The red fixer starts a coder only after two cheap proofs: the failing files fail at the current head, and reverting the culprit turns at least one of them green (when the revert is safe to try).
 
 The 04:00 run has its own checkout, `../home-nightly`, which moves to the current `origin/main` before every run. (FAST-TIER-01)

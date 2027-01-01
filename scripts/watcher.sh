@@ -333,10 +333,8 @@ except OSError: pass
 if last.get("result") == "red": print(" ".join(f for f in last.get("failing", []) if "/" in f))
 PY
 )"
-  # 5400 s, not the per-landing budget: after a stall the range holds every commit since the last verdict (214 files for 69 commits on
-  # 2026-12-31), and a cap smaller than that never lets the range be tested, so it only grows. Each file has its own 1200 s cap.
   # The hard cap stops the whole process group, so no test child outlives it; exit 142 says the cap was hit.
-  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'my $max = shift; my $pid = fork // die; if (!$pid) { setpgrp(0, 0); exec @ARGV; die } $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid $pid, 0; exit 142 }; $SIG{TERM} = $SIG{INT} = sub { kill "KILL", -$pid; exit 143 }; alarm $max; waitpid $pid, 0; exit($? >> 8 || ($? & 127 ? 128 + ($? & 127) : 0))' "${MAIPAI_QUICK_MAX_SECONDS:-5400}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
+  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'my $max = shift; my $pid = fork // die; if (!$pid) { setpgrp(0, 0); exec @ARGV; die } $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid $pid, 0; exit 142 }; $SIG{TERM} = $SIG{INT} = sub { kill "KILL", -$pid; exit 143 }; alarm $max; waitpid $pid, 0; exit($? >> 8 || ($? & 127 ? 128 + ($? & 127) : 0))' "${MAIPAI_QUICK_MAX_SECONDS:-600}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
 }
 
 run_suite() {
@@ -346,7 +344,7 @@ run_suite() {
     local rc=0
     run_quick_suite "$output" || rc=$?
     # 142 is the alarm: the run hit its hard cap, which the caller records as stalled.
-    (( rc != 142 )) || printf '== leg: quick (exit 124, timed out after %s s)\n' "${MAIPAI_QUICK_MAX_SECONDS:-5400}" >> "$output"
+    (( rc != 142 )) || printf '== leg: quick (exit 124, timed out after %s s)\n' "${MAIPAI_QUICK_MAX_SECONDS:-600}" >> "$output"
     return "$rc"
   fi
   if [[ -n "$command" ]]; then
@@ -816,7 +814,9 @@ run_once_body() {
       echo "deferred (memory) at ${head:0:7}"; return 0
     fi
   fi
-  if ! wait_for_quiet; then return 0; fi
+  # A quick run is a few files at low priority, so it waits seconds for a quiet machine, not minutes.
+  if [[ "$(watch_tier)" == quick ]]; then MAIPAI_WATCH_QUIET_MAX_SECONDS="${MAIPAI_QUICK_QUIET_SECONDS:-20}" wait_for_quiet || return 0
+  elif ! wait_for_quiet; then return 0; fi
   refresh_now="$(date +%s)"
   last_refresh_fetch="$(cat "$bin/.last-refresh-fetch" 2>/dev/null || true)"
   if [[ ! "$last_refresh_fetch" =~ ^[0-9]+$ ]] || (( refresh_now < last_refresh_fetch || refresh_now - last_refresh_fetch >= refresh_interval )); then
@@ -887,6 +887,7 @@ run_once_body() {
   run_suite "$output"
   rc=$?
   set -e
+  [[ "$tier" != quick ]] || grep '^quick: ' "$output" | cut -c1-600 | while IFS= read -r line; do echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $line (at ${head:0:7})"; done >> "$data/watcher.log" || true
   if (( watcher_lock_held )); then bash "$gate_lock" release "watcher-$$" || true; watcher_lock_held=0; fi
   seconds=$(( $(date +%s) - started ))
   stopped_legs="$(cat -- "$output.stopped" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//')"
@@ -931,6 +932,8 @@ run_once_body() {
     return 0
   fi
   files="$(failing_files "$output")"
+  # The ship is waiting: say red now; the isolated reruns below turn it green again if the files were only flaky.
+  [[ "$tier" != quick || -z "$files" ]] || quick_mark "$head" red
   # WATCHER-CRASH-01 (2026-12-08): the runner itself died from a signal (Bun's segmentation fault under memory pressure, exit 139) and no test failed:
   # there is nothing to blame, so this is not a red. Recorded unverified; the next tick tests the head again (no last-run, no marker, no issue).
   if [[ -z "$files" ]] && grep -qE 'Bun has crashed|Segmentation fault|^shard: exit (134|137|139)\b' "$output" "$output.backend" "$output.frontend" "$output.scripts" 2>/dev/null; then
