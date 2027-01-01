@@ -51,7 +51,7 @@ export function RobotHouseAccess({ deviceId, name }: { deviceId: string; name: s
           {room.entities.map((item) => {
             const given = fromRoom(see, control, room, item);
             const options: Level[] = canControl(item) ? (given === "control" ? ["control"] : given === "see" ? ["see", "control"] : ALL) : ["none", "see"];
-            return <TableRow key={item.id}><TableCell><div>{item.name}{item.sensitive && item.sensitive !== "camera" ? <> · {i18n._({ id: "asks first", message: "asks first" })}</> : null}</div><div className="text-muted-foreground text-sm">{item.id}</div></TableCell><TableCell>{pick(shownLevel(see, control, room, item), options, `${item.name} (${item.id})`, (next) => withLevel(see, control, `entity:${item.id}`, next))}</TableCell></TableRow>;
+            return <TableRow key={item.id}><TableCell><div>{item.name}{item.sensitive && item.sensitive !== "camera" ? <> · {i18n._({ id: "asks first", message: "asks first" })}</> : null}</div><div className="text-caption text-muted-foreground">{item.id}</div></TableCell><TableCell>{pick(shownLevel(see, control, room, item), options, `${item.name} (${item.id})`, (next) => withLevel(see, control, `entity:${item.id}`, next))}</TableCell></TableRow>;
           })}
         </TableBody></Table></CollapsibleContent>
       </Collapsible>) : null}
