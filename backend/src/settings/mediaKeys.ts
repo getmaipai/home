@@ -4,6 +4,11 @@ export const MEDIA_ALLOWLIST_KEY = "media.allowlist_only";
 export const MEDIA_AUDIO_EXEMPT_KEY = "media.budget.exempt_bedtime_audio";
 export const MEDIA_SETTINGS_KEYS: SettingsKey[] = [
   SettingsKey.parse({
+    key: "youtube.max_height", scope: "household", selector: "select", range: { options: ["360", "480", "720", "1080", "1440", "2160"] }, default: "1080",
+    label: "YouTube picture quality", help: "Sets the highest picture quality Home may use for YouTube.", copy: { does: "Sets the highest YouTube picture quality." },
+    level: "basic", lives_in: "household.youtube", honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
     key: MEDIA_ALLOWLIST_KEY, scope: "person", selector: "boolean", default: false,
     label: "Approved media only", help: "Shows the home library and sources picked for you.",
     copy: { does: "Shows the home library and sources picked for you.", does_child: "Shows the home library and channels a grown-up picked for you." },

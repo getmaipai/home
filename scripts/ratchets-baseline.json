@@ -1,8 +1,8 @@
 {
   "counts": {
-    "routes": 1434,
+    "routes": 1439,
     "tables": 203,
-    "settings": 417,
+    "settings": 418,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 142,
@@ -80,6 +80,18 @@
       "from": 1433,
       "to": 1434,
       "reason": "the saved video and follow routes"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1439,
+      "reason": "the playback, playlist, progress and HEVC routes of the video relay"
+    },
+    {
+      "count": "settings",
+      "from": 417,
+      "to": 418,
+      "reason": "youtube.max_height, the household picture quality limit"
     }
   ]
 }

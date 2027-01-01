@@ -174,6 +174,25 @@ export function webVideoGuard(lookup: WebVideoLookup) {
   return Object.assign(guard, { [GUARD]: true });
 }
 
+/** A signed playback address is a bearer capability for players that cannot send Home's cookie (Apple TV). `resolve` verifies the
+ * signature and its binding; this then repeats the ordinary judgement on every request, as `webVideoGuard` does. */
+export function signedWebVideoGuard(
+  lookup: WebVideoLookup,
+  resolve: (token: string, videoId: string) => Promise<{ person: PersonRow; deviceId: string | null } | null>,
+) {
+  const inner = webVideoGuard(lookup);
+  const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
+    const videoId = c.req.param("videoId") ?? "";
+    if (getHouseholdSettingValue("youtube.enabled") !== true) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    const capability = await resolve(c.req.param("token") ?? "", videoId);
+    if (!capability) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    c.set("person", capability.person);
+    if (capability.deviceId) c.set("deviceId", capability.deviceId);
+    return inner(c, next);
+  });
+  return Object.assign(guard, { [GUARD]: true });
+}
+
 /** The operations that turn an id into bytes or a URL. A route file gives the handlers; the paths and the guard are fixed here. */
 export const WEB_VIDEO_OPERATIONS = {
   stream: { method: "GET", path: "/video/:videoId/stream" },

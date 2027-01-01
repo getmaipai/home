@@ -1,0 +1,858 @@
+// YT-RELAY-01 / YT-WATCH-01 / YT-HLS-01 / YT-HEVC-01 / YT-SKIP-01.
+// All Stack access is through this small, replaceable fetch seam. Signed links are capabilities bound to a person, device, video,
+// session, and expiry; each read re-enters webVideoGuard before resolving the capability.
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import { type Context, Hono } from "hono";
+import { db } from "@/db";
+import { mediaItems, mediaSources, people } from "@/db/schema";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { createStackHttp } from "@/lib/stack/http";
+import { requireAuth } from "@/middleware/auth";
+import { audienceBand, isAdultBand } from "@/lib/audience";
+import {
+  correctedStamp,
+  getProgress,
+  writeProgress,
+} from "@/lib/media/progress";
+import {
+  filterWebVideos,
+  signedWebVideoGuard,
+  type WebVideo,
+  type WebVideoEnv,
+  webVideoGuard,
+} from "@/lib/media/webWatch";
+import { resolveLayeredScalar } from "@/lib/layeredScalar";
+import { getRegistryKey } from "@/lib/settingsRegistry";
+import { passForPerson } from "@/lib/filter/pass";
+import { getStamps } from "@/lib/filter/stamps";
+import type { PersonRow } from "@/types";
+import { rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist } from "@/lib/media/youtubePlaylists";
+
+type Track = {
+  id: string;
+  kind: "video" | "audio" | "muxed";
+  mime: string;
+  codecs: string;
+  height?: number;
+  bitrate?: number;
+  default?: boolean;
+  language?: string;
+  bytes: number;
+};
+type Session = {
+  session: string;
+  expires_at: string;
+  duration?: number;
+  tracks: Track[];
+};
+const stack = createStackHttp({
+  makeError: (_s, _c, m) => new Error(m),
+  noStackMessage:
+    "YouTube playback is unavailable. Set up the engine in Settings, then try again.",
+  unreachableMessage:
+    "The engine is not answering. Check that it is running, then try again.",
+  timeoutMs: 60_000,
+});
+export const __setYouTubeFetchForTests = stack.__setFetchForTests;
+let key = randomBytes(32);
+export function __resetYouTubeRelayForTests() {
+  key = randomBytes(32);
+  stack.__setFetchForTests(null);
+  sessions.clear();
+  hevcOwners.clear();
+}
+const sessions = new Map<
+  string,
+  {
+    video: string;
+    stackSession: string;
+    exp: number;
+    person: string;
+    device: string | null;
+    tracks: Track[];
+    height: number;
+  }
+>();
+const hevcOwners = new Map<
+  string,
+  { person: string; video: string; stackId: string; exp: number }
+>();
+const SESSION_LIMIT = 500;
+const HEVC_LIMIT = 200;
+function pruneState(now = Date.now()) {
+  for (const [id, session] of sessions) {
+    if (session.exp <= now) sessions.delete(id);
+  }
+  for (const [id, owner] of hevcOwners) {
+    if (owner.exp <= now) hevcOwners.delete(id);
+  }
+  while (sessions.size > SESSION_LIMIT) {
+    sessions.delete(sessions.keys().next().value!);
+  }
+  while (hevcOwners.size > HEVC_LIMIT) {
+    hevcOwners.delete(hevcOwners.keys().next().value!);
+  }
+}
+const maxHeight = () => {
+  const n = Number(getHouseholdSettingValue("youtube.max_height") ?? 1080);
+  return [360, 480, 720, 1080, 1440, 2160].includes(n) ? n : 1080;
+};
+const mac = (s: string) =>
+  createHmac("sha256", key).update(s).digest("base64url");
+function signed(
+  id: string,
+  video: string,
+  person: string,
+  device: string | null,
+  exp: number,
+  kind: string,
+  track = "",
+) {
+  const p = [id, video, person, device ?? "", exp, kind, track].join("|");
+  return `${Buffer.from(p).toString("base64url")}.${mac(p)}`;
+}
+function verify(
+  token: string,
+  video: string,
+  person: string,
+  device: string | null,
+  kind: string,
+  track = "",
+) {
+  try {
+    const [b, sig] = token.split(".");
+    const p = Buffer.from(b!, "base64url").toString();
+    const parts = p.split("|");
+    const expected = mac(p);
+    if (
+      sig!.length !== expected.length ||
+      !timingSafeEqual(Buffer.from(sig!), Buffer.from(expected))
+    ) return null;
+    pruneState();
+    const [id, v, who, dev, expiry, k] = parts;
+    const t = parts.slice(6).join("|");
+    const exp = Number(expiry);
+    const s = sessions.get(id!);
+    if (
+      v !== video || who !== person || dev !== (device ?? "") || k !== kind ||
+      t !== track || !Number.isFinite(exp) || exp <= Date.now() || !s ||
+      s.video !== video || s.person !== person || s.device !== device ||
+      s.exp !== exp
+    ) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+type StackJson = Record<string, unknown>;
+async function json(
+  path: string,
+  init?: RequestInit,
+): Promise<{ res: Response; data: StackJson }> {
+  const res = await stack.request(path, init);
+  if (!res.ok) return { res, data: {} };
+  const parsed: unknown = await res.json().catch(() => ({}));
+  return {
+    res,
+    data: parsed && typeof parsed === "object" ? parsed as StackJson : {},
+  };
+}
+export type Lookup = (id: string) => WebVideo | null;
+export function webVideoLookup(id: string): WebVideo | null {
+  const rows = db.select().from(mediaItems).where(
+    and(eq(mediaItems.externalId, id), isNull(mediaItems.deletedAt)),
+  ).all();
+  for (const row of rows) {
+    const source = db.select().from(mediaSources).where(
+      and(eq(mediaSources.id, row.sourceId), isNull(mediaSources.deletedAt)),
+    ).get();
+    if (source?.kind !== "link" && source?.kind !== "channel") continue;
+    let channelId: string | null = null;
+    if (source.kind === "channel" && source.url) {
+      try {
+        channelId =
+          new URL(source.url).pathname.split("/").filter(Boolean).at(-1) ??
+            null;
+      } catch {
+        channelId = null;
+      }
+    }
+    const rating = getStamps("media_item", [row.id]).get(row.id) ?? null;
+    return {
+      videoId: id,
+      channelId,
+      title: row.title,
+      channelTitle: source.label,
+      description: row.description,
+      rating,
+    };
+  }
+  return null;
+}
+const err = (c: Context<WebVideoEnv>, status: 404 | 403 = 404) =>
+  c.json({
+    error:
+      "That video is not available. Choose a video Home has saved or followed, then try again.",
+  }, status);
+function parseStart(s: string | undefined): number | null {
+  if (!s) return null;
+  if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(s);
+  return m && (m[1] || m[2] || m[3])
+    ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0)
+    : null;
+}
+export const youtubeRelayRoutes = new Hono<WebVideoEnv>();
+const gate = webVideoGuard((id) => webVideoLookup(id));
+youtubeRelayRoutes.post(
+  "/video/:videoId/play",
+  requireAuth,
+  gate,
+  async (c) => {
+    if (getHouseholdSettingValue("youtube.enabled") !== true) return err(c);
+    const person = c.get("person");
+    const device = c.get("deviceId") as string | undefined;
+    const audience = isAdultBand(audienceBand(person)) ? "adult" : "child";
+    const { res, data } = await json("/stack/v1/youtube/sessions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ video: c.req.param("videoId"), audience }),
+    });
+    if (!res.ok) {
+      return c.json({
+        error:
+          "The engine could not start playback. Check the engine and try again.",
+      }, 503);
+    }
+    const requested = await c.req.json<{ height?: number }>().catch(() => ({
+      height: undefined,
+    }));
+    const ceiling = maxHeight();
+    const height = typeof requested.height === "number" &&
+        [360, 480, 720, 1080, 1440, 2160].includes(requested.height)
+      ? Math.min(ceiling, requested.height)
+      : ceiling;
+    const incomingTracks: Track[] = Array.isArray(data.tracks)
+      ? data.tracks as Track[]
+      : [];
+    const candidates = incomingTracks.filter((t) =>
+      t.kind !== "video" || !t.height || t.height <= height
+    );
+    const audio = candidates.filter((track) => track.kind === "audio");
+    const originalAudio = audio.find((track) => track.default) ?? audio[0];
+    const tracks = candidates.filter((track) =>
+      track.kind !== "audio" || track.id === originalAudio?.id
+    );
+    pruneState();
+    if (
+      typeof data.session !== "string" || typeof data.expires_at !== "string"
+    ) {
+      return c.json({
+        error:
+          "The engine returned an incomplete playback session. Start playback again.",
+      }, 502);
+    }
+    const id = randomBytes(18).toString("base64url");
+    const expiry = Math.min(
+      Date.parse(data.expires_at),
+      Date.now() + 3 * 3600000,
+    );
+    if (!Number.isFinite(expiry) || expiry <= Date.now()) return err(c);
+    const s = {
+      video: c.req.param("videoId"),
+      stackSession: data.session,
+      exp: expiry,
+      person: person.id,
+      device: device ?? null,
+      tracks,
+      height,
+    };
+    sessions.set(id, s);
+    const address = (kind: string, track = "") =>
+      `/api/youtube/video/${s.video}/signed/${
+        encodeURIComponent(
+          signed(id, s.video, person.id, device ?? null, expiry, kind, track),
+        )
+      }`;
+    const progressItem = db.select({ id: mediaItems.id }).from(mediaItems)
+      .where(
+        and(eq(mediaItems.externalId, s.video), isNull(mediaItems.deletedAt)),
+      ).get();
+    const progress = progressItem
+      ? getProgress(person.id, progressItem.id)
+      : null;
+    const start = parseStart(c.req.query("t")) ??
+      (progress && "seconds" in progress.position
+        ? progress.position.seconds
+        : 0);
+    const found = webVideoLookup(s.video);
+    const related = found
+      ? db.select().from(mediaItems).where(
+        and(
+          eq(
+            mediaItems.sourceId,
+            db.select({ sourceId: mediaItems.sourceId }).from(mediaItems).where(
+              eq(mediaItems.externalId, s.video),
+            ).get()?.sourceId ?? "",
+          ),
+          isNull(mediaItems.deletedAt),
+        ),
+      ).all()
+      : [];
+    const contextItems = related.map((row) => ({
+      videoId: row.externalId ?? "",
+      channelId: found?.channelId ?? null,
+      title: row.title,
+      channelTitle: found?.channelTitle ?? null,
+      description: row.description,
+      rating: getStamps("media_item", [row.id]).get(row.id) ?? null,
+    })).filter((row) => row.videoId);
+    const upNext = filterWebVideos({ person }, contextItems).filter((row) =>
+      row.videoId !== s.video
+    ).slice(0, 20);
+    return c.json({
+      expires_at: new Date(expiry).toISOString(),
+      duration: data.duration,
+      start_seconds: start,
+      tracks: tracks.map((t) => ({ ...t, url: address("track", t.id) })),
+      hls: address("master"),
+      skips: address("skips"),
+      context: found?.channelTitle ? { channel: found.channelTitle } : null,
+      up_next: upNext,
+    }, 201);
+  },
+);
+
+youtubeRelayRoutes.post(
+  "/video/:videoId/progress",
+  requireAuth,
+  gate,
+  async (c) => {
+    const person = c.get("person");
+    const progressItem = db.select({ id: mediaItems.id }).from(mediaItems)
+      .where(
+        and(
+          eq(mediaItems.externalId, c.req.param("videoId")),
+          isNull(mediaItems.deletedAt),
+        ),
+      ).get();
+    if (!progressItem) {
+      return c.json({
+        error:
+          "Save this video in the Home library before saving a watch position.",
+      }, 404);
+    }
+    const body = await c.req.json<
+      {
+        position_s?: number;
+        duration_s?: number | null;
+        playing?: boolean;
+        seeking?: boolean;
+      }
+    >().catch(() => ({
+      position_s: undefined,
+      duration_s: undefined,
+      playing: undefined,
+      seeking: undefined,
+    }));
+    if (
+      typeof body.position_s !== "number" ||
+      !Number.isFinite(body.position_s) || body.position_s < 0
+    ) {
+      return c.json({
+        error:
+          "The watch position is not valid. Send a non-negative number of seconds, then try again.",
+      }, 400);
+    }
+    const outcome = writeProgress(person, {
+      id: progressItem.id,
+      kind: "video",
+    }, {
+      position: { seconds: body.position_s },
+      duration_s: body.duration_s ?? null,
+      playing: body.playing,
+      seeking: body.seeking,
+      device_id: c.get("deviceId") ?? null,
+      stamp: correctedStamp({ serverNow: new Date() }),
+    }, { immediate: true, meterKey: c.get("sessionId") });
+    if (!outcome.ok) {
+      return c.json({
+        error:
+          "The watch position could not be saved. Try again from this person’s own device.",
+      }, 403);
+    }
+    return c.json({
+      position_s: body.position_s,
+      completed: outcome.progress.completed,
+    });
+  },
+);
+
+youtubeRelayRoutes.post(
+  "/video/:videoId/hevc",
+  requireAuth,
+  gate,
+  async (c) => {
+    const person = c.get("person");
+    const device = c.get("deviceId") as string | undefined;
+    const height = maxHeight();
+    if (height < 1440) {
+      return c.json({
+        error:
+          "High quality playback is turned off. Ask an admin to raise the YouTube picture quality setting.",
+      }, 403);
+    }
+    const found = [...sessions.entries()].find(([, s]) =>
+      s.video === c.req.param("videoId") && s.person === person.id &&
+      s.device === (device ?? null)
+    );
+    if (!found) return err(c);
+    const [localId, s] = found;
+    const caller = mac(`hevc|${person.id}`);
+    const wanted = Math.min(height, 2160) as 1440 | 2160;
+    const { res, data } = await json(
+      `/stack/v1/youtube/sessions/${encodeURIComponent(s.stackSession)}/hevc`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ caller, height: wanted }),
+      },
+    );
+    if (!res.ok) {
+      const failure: unknown = await res.clone().json().catch(() => ({}));
+      const code = failure && typeof failure === "object"
+        ? (failure as { code?: unknown }).code
+        : undefined;
+      if (code === "no_hevc") {
+        return c.json({
+          error:
+            "High quality playback is unavailable. Continue in regular picture quality.",
+        }, 404);
+      }
+      if (code === "busy") {
+        return c.json({
+          error:
+            "High quality playback is busy. Close another high quality video and try again.",
+        }, 429);
+      }
+      return c.json({
+        error: "High quality playback could not start. Try again later.",
+      }, 503);
+    }
+    pruneState();
+    if (
+      typeof data.id !== "string" || typeof data.height !== "number" ||
+      typeof data.duration !== "number"
+    ) {
+      return c.json({
+        error:
+          "The engine returned an incomplete high quality session. Try regular picture quality.",
+      }, 502);
+    }
+    hevcOwners.set(data.id, {
+      person: person.id,
+      video: s.video,
+      stackId: data.id,
+      exp: s.exp,
+    });
+    while (hevcOwners.size > HEVC_LIMIT) {
+      hevcOwners.delete(
+        hevcOwners.keys().next().value!,
+      );
+    }
+    const exp = s.exp;
+    const url = (file: string) =>
+      `/api/youtube/video/${s.video}/signed/${
+        encodeURIComponent(
+          signed(
+            localId,
+            s.video,
+            person.id,
+            device ?? null,
+            exp,
+            "hevc",
+            `${data.id}|${file}`,
+          ),
+        )
+      }`;
+    return c.json({
+      height: data.height,
+      duration: data.duration,
+      playlist: url("index.m3u8"),
+      stop: `/api/youtube/video/${s.video}/hevc/${encodeURIComponent(data.id)}`,
+    }, 201);
+  },
+);
+youtubeRelayRoutes.delete(
+  "/video/:videoId/hevc/:id",
+  requireAuth,
+  gate,
+  async (c) => {
+    const person = c.get("person");
+    const row = hevcOwners.get(c.req.param("id"));
+    if (
+      !row || row.person !== person.id || row.video !== c.req.param("videoId")
+    ) return err(c);
+    const { res } = await json(
+      `/stack/v1/youtube/hevc/${encodeURIComponent(row.stackId)}`,
+      { method: "DELETE" },
+    );
+    hevcOwners.delete(c.req.param("id"));
+    return c.json({ ok: res.ok });
+  },
+);
+
+const signedGate = signedWebVideoGuard(
+  (id) => webVideoLookup(id),
+  async (token, video) => {
+    let payload: string;
+    try {
+      payload = Buffer.from(token.split(".")[0]!, "base64url").toString();
+    } catch {
+      return null;
+    }
+    const parts = payload.split("|");
+    const [id, signedVideo, personId, deviceRaw, , kind] = parts;
+    const track = parts.slice(6).join("|");
+    if (!id || signedVideo !== video || !personId || !kind) return null;
+    const deviceId = deviceRaw || null;
+    if (
+      !verify(token, video, personId, deviceId, kind, track ?? "")
+    ) return null;
+    const person = db.select().from(people).where(
+      and(eq(people.id, personId), isNull(people.deletedAt)),
+    ).get();
+    return person
+      ? { person: person as import("@/types").PersonRow, deviceId }
+      : null;
+  },
+);
+
+youtubeRelayRoutes.get(
+  "/video/:videoId/signed/:token",
+  signedGate,
+  async (c) => {
+    const token = c.req.param("token");
+    const person = c.get("person");
+    const device = c.get("deviceId") as string | undefined;
+    const raw = (() => {
+      try {
+        return Buffer.from(token.split(".")[0]!, "base64url").toString().split(
+          "|",
+        )[5] ?? "";
+      } catch {
+        return "";
+      }
+    })();
+    const trackId = (() => {
+      try {
+        return Buffer.from(token.split(".")[0]!, "base64url").toString().split(
+          "|",
+        ).slice(6).join("|");
+      } catch {
+        return "";
+      }
+    })();
+    const s = verify(
+      token,
+      c.req.param("videoId"),
+      person.id,
+      device ?? null,
+      raw,
+      trackId,
+    );
+    if (
+      !s ||
+      (raw === "track" && !s.tracks.some((t) =>
+        t.id === trackId &&
+        (t.kind !== "video" || !t.height || t.height <= s.height)
+      ))
+    ) return err(c);
+    if (raw === "track") {
+      const connectTimeout = new AbortController();
+      const timer = setTimeout(
+        () => connectTimeout.abort(new Error("Upstream headers timed out")),
+        60_000,
+      );
+      let res: Response;
+      try {
+        res = await stack.request(
+          `/stack/v1/youtube/sessions/${
+            encodeURIComponent(s.stackSession)
+          }/tracks/${encodeURIComponent(trackId)}`,
+          {
+            method: "GET",
+            headers: c.req.header("range")
+              ? { range: c.req.header("range")! }
+              : {},
+            signal: AbortSignal.any([c.req.raw.signal, connectTimeout.signal]),
+            timeoutMs: 2_147_000_000,
+          },
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+      return new Response(res.body, {
+        status: res.status,
+        headers: {
+          "content-type": res.headers.get("content-type") ??
+            "application/octet-stream",
+          ...(res.headers.get("content-range")
+            ? { "content-range": res.headers.get("content-range")! }
+            : {}),
+          ...(res.headers.get("content-length")
+            ? { "content-length": res.headers.get("content-length")! }
+            : {}),
+          "accept-ranges": "bytes",
+        },
+      });
+    }
+    if (raw === "skips") return skipReply(c, s.video, person);
+    if (raw === "subtitle") {
+      if (!/^[A-Za-z0-9_-]{1,32}\.(?:m3u8|vtt)$/.test(trackId)) return err(c);
+      const upstreamPath = `/stack/v1/youtube/sessions/${
+        encodeURIComponent(s.stackSession)
+      }/subtitles/${encodeURIComponent(trackId)}`;
+      const subtitle = await stack.request(upstreamPath, {
+        method: "GET",
+        signal: c.req.raw.signal,
+      });
+      if (!subtitle.ok) {
+        return c.json({
+          error:
+            "The subtitle is unavailable. Choose another subtitle or continue without captions.",
+        }, 404);
+      }
+      if (trackId.endsWith(".m3u8")) {
+        const text = await subtitle.text();
+        const rewritten = text.split(/\r?\n/).map((line) => {
+          if (line.startsWith("#") || !line.trim()) return line;
+          const file = line.trim().split("/").at(-1);
+          return file && /^[A-Za-z0-9_-]{1,32}\.vtt$/.test(file)
+            ? `/api/youtube/video/${s.video}/signed/${
+              encodeURIComponent(
+                signed(
+                  sessionId(token),
+                  s.video,
+                  person.id,
+                  device ?? null,
+                  s.exp,
+                  "subtitle",
+                  file,
+                ),
+              )
+            }`
+            : "";
+        }).join("\n");
+        return c.text(rewritten, 200, {
+          "content-type": "application/vnd.apple.mpegurl",
+        });
+      }
+      return new Response(subtitle.body, {
+        status: subtitle.status,
+        headers: {
+          "content-type": subtitle.headers.get("content-type") ?? "text/vtt",
+          "cache-control": "no-store",
+        },
+      });
+    }
+    if (raw === "hevc") {
+      const separator = trackId.indexOf("|");
+      const renditionId = separator < 0 ? "" : trackId.slice(0, separator);
+      const file = separator < 0 ? "" : trackId.slice(separator + 1);
+      const owner = hevcOwners.get(renditionId);
+      if (
+        !owner || owner.person !== person.id || owner.video !== s.video ||
+        !/^(?:index\.m3u8|init\.mp4|\d+\.m4s)$/.test(file)
+      ) return err(c);
+      const res = await stack.request(
+        `/stack/v1/youtube/hevc/${encodeURIComponent(owner.stackId)}/${
+          encodeURIComponent(file)
+        }`,
+        { method: "GET", signal: c.req.raw.signal },
+      );
+      if (!res.ok) {
+        return c.json({
+          error:
+            "The high quality playlist or segment is unavailable. Try regular picture quality.",
+        }, 404);
+      }
+      let body: ReadableStream<Uint8Array> | string | null = res.body;
+      if (file === "index.m3u8") {
+        const text = await res.text();
+        body = rewriteHevc(
+          text,
+          (nextFile) =>
+            `/api/youtube/video/${s.video}/signed/${
+              encodeURIComponent(
+                signed(
+                  sessionId(token),
+                  s.video,
+                  person.id,
+                  device ?? null,
+                  s.exp,
+                  "hevc",
+                  `${renditionId}|${nextFile}`,
+                ),
+              )
+            }`,
+        );
+      }
+      return new Response(body, {
+        status: res.status,
+        headers: {
+          "content-type": res.headers.get("content-type") ??
+            (file.endsWith(".m3u8")
+              ? "application/vnd.apple.mpegurl"
+              : "video/mp4"),
+          "cache-control": "no-store",
+        },
+      });
+    }
+    if (raw === "master" || raw === "media") {
+      const suffix = raw === "master"
+        ? "hls.m3u8"
+        : `hls/${encodeURIComponent(trackId)}.m3u8`;
+      const res = await stack.request(
+        `/stack/v1/youtube/sessions/${
+          encodeURIComponent(s.stackSession)
+        }/${suffix}`,
+        { method: "GET", signal: c.req.raw.signal },
+      );
+      if (!res.ok) {
+        return c.json({
+          error: "The playlist is unavailable. Try starting playback again.",
+        }, 404);
+      }
+      const text = await res.text();
+      const rewritten = raw === "master"
+        ? rewriteMasterPlaylist(
+          text,
+          s,
+          (kind, id) =>
+            `/api/youtube/video/${s.video}/signed/${
+              encodeURIComponent(
+                signed(
+                  sessionId(token),
+                  s.video,
+                  person.id,
+                  device ?? null,
+                  s.exp,
+                  kind,
+                  id,
+                ),
+              )
+            }`,
+        )
+        : rewriteMediaPlaylist(
+          text,
+          s,
+          (id) =>
+            `/api/youtube/video/${s.video}/signed/${
+              encodeURIComponent(
+                signed(
+                  sessionId(token),
+                  s.video,
+                  person.id,
+                  device ?? null,
+                  s.exp,
+                  "track",
+                  id,
+                ),
+              )
+            }`,
+        );
+      return c.text(rewritten, 200, {
+        "content-type": "application/vnd.apple.mpegurl",
+      });
+    }
+    return err(c);
+  },
+);
+function sessionId(token: string) {
+  return Buffer.from(token.split(".")[0]!, "base64url").toString().split(
+    "|",
+  )[0]!;
+}
+async function skipReply(
+  c: Context<WebVideoEnv>,
+  video: string,
+  person: PersonRow,
+) {
+  const enabled = getHouseholdSettingValue("youtube.enabled") === true;
+  const pass = passForPerson(person);
+  const flag = (name: string) => {
+    const def = getRegistryKey(`youtube.person_${name}`);
+    const personOn = def
+      ? resolveLayeredScalar(def, person.id, pass.band).value === true
+      : false;
+    return enabled && getHouseholdSettingValue(`youtube.${name}`) === true &&
+      personOn;
+  };
+  const flags = {
+    sponsorblock: flag("sponsorblock"),
+    dearrow: flag("dearrow"),
+    dislikes: flag("dislikes"),
+  };
+  if (!Object.values(flags).some(Boolean)) {
+    return c.json({
+      segments: [],
+      branding: null,
+      dislikes: null,
+      services: flags,
+    });
+  }
+  const opaque_key = mac(`skip|${person.id}`);
+  const { res, data } = await json("/stack/v1/youtube/skips", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ video, opaque_key, ...flags }),
+  });
+  if (!res.ok) {
+    return c.json({
+      error: "Skip information is unavailable. Try again later.",
+    }, 503);
+  }
+  const rawSegments: unknown[] = Array.isArray(data.segments)
+    ? data.segments
+    : [];
+  const segments = rawSegments.map((raw) => {
+    const row = raw && typeof raw === "object"
+      ? raw as {
+        segment?: [number, number];
+        category?: string;
+        UUID?: string;
+        id?: string;
+        startSec?: number;
+        endSec?: number;
+      }
+      : {};
+    return {
+      id: String(row.UUID ?? row.id ?? row.category ?? "skip"),
+      startSec: row.segment?.[0] ?? row.startSec ?? 0,
+      endSec: row.segment?.[1] ?? row.endSec ?? 0,
+      label: row.category ?? "Skip",
+      kind: row.category ?? "skip",
+    };
+  });
+  const safe = segments;
+  const branding = data.branding && typeof data.branding === "object"
+    ? data.branding as { title?: string; thumbnail?: string }
+    : null;
+  const lookup = webVideoLookup(video);
+  const brandingAllowed = !branding?.title ||
+    isAdultBand(audienceBand(person)) ||
+    filterWebVideos({ person }, [{
+        videoId: video,
+        channelId: lookup?.channelId ?? null,
+        title: branding.title,
+        rating: lookup?.rating ?? null,
+      }]).length > 0;
+  return c.json({
+    segments: safe,
+    branding: brandingAllowed ? branding : null,
+    dislikes: flags.dislikes ? data.dislikes ?? null : null,
+    services: flags,
+  });
+}
