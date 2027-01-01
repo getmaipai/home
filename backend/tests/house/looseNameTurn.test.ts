@@ -181,3 +181,82 @@ describe("SHB-13: a bot changes things only in the room that was said, or its ow
     expect(x.performed).toEqual([]);
   });
 });
+
+// SHB-14: found on the live hub. "Turn on the dining room lights" did nothing: the room arrived inside the name, with no area.
+describe("SHB-14: a room said inside the name counts, and the robot knows its room", () => {
+  const diningA = light("light.dining_a", "dining", "Chandelier");
+  const diningB = light("light.dining_b", "dining", "Buffet Lamp");
+  const officeC = light("light.office_ceiling", "office", "Ceiling Light");
+  const rooms = [{ id: "office", name: "Office" }, { id: "dining", name: "Dining Room" }];
+  const wide: HouseDevice = { kind: "robot", assignedBand: "adult", ownerId: "person-oliver", see: "", control: "area:office,area:dining" };
+  function roomSetup(room: string | null) {
+    const performed: string[] = []; let current = room;
+    const deps: HouseToolDeps = {
+      loadRegistry: async () => ({ ok: true, areas: rooms, entities: [diningA, diningB, officeC] }), permissionsOf: () => [], brakeMode: () => "do",
+      perform: async (entity) => { performed.push(entity.id); return { ok: true, before: { state: "off", brightness: null, rgb: null, percentage: null, temperature: null }, after: { state: "on", brightness: null, rgb: null, percentage: null, temperature: null }, undo: { name: "turn_off" } }; },
+      audit: () => undefined, undo: () => ({ id: "undo-1", expiresAt: new Date().toISOString() }),
+      parseSentence: async () => ({ ok: false }), botRoom: { get: () => current, set: (name) => { current = name; } },
+    };
+    const say = (heard: string, args: Record<string, unknown>) => runHouseTool({ actor: nobody, band: "child", args, callId: "call-said", deps, device: wide, heard });
+    return { say, performed };
+  }
+  test("the room in the name is used, with no room known for the robot, and every light there changes", async () => {
+    const x = roomSetup(null);
+    const out = await x.say("Turn on the dining room lights.", { action: "turn_on", targets: [{ name: "dining room lights" }] });
+    expect(x.performed.sort()).toEqual(["light.dining_a", "light.dining_b"]);
+    expect(text(out)).toContain("Turned on 2 lights in Dining Room.");
+  });
+  test("the same with the robot in another room: the said room wins over its own", async () => {
+    const x = roomSetup("Office");
+    await x.say("turn on the dining room lights", { action: "turn_on", targets: [{ kind: "light" }] });
+    expect(x.performed.sort()).toEqual(["light.dining_a", "light.dining_b"]);
+  });
+  test("the tool description tells the robot its room, or that it has none yet", () => {
+    const base = { visible: [officeC], areas: rooms, bot: true };
+    expect(houseToolSpec({ ...base, room: "Office" }).description).toContain("This robot is in the Office");
+    expect(houseToolSpec({ ...base, room: null }).description).toContain("has not been told which room it is in");
+  });
+});
+
+// SHB-15: the words heard go to Home Assistant's matcher first; Home keeps only what the bot may control.
+describe("SHB-15: Home Assistant decides what the sentence means", () => {
+  const officeC = light("light.office_ceiling", "office", "Ceiling Light");
+  const kitchenC = light("light.kitchen_ceiling", "kitchen", "Ceiling Light");
+  const garageC = light("light.garage_ceiling", "garage", "Ceiling Light");
+  const rooms = [...areas, { id: "garage", name: "Garage" }];
+  function haSetup(room: string | null, answer: (sentence: string) => string[]) {
+    const performed: string[] = []; const sentences: string[] = []; let current = room;
+    const deps: HouseToolDeps = {
+      loadRegistry: async () => ({ ok: true, areas: rooms, entities: [officeC, kitchenC, garageC] }), permissionsOf: () => [], brakeMode: () => "do",
+      perform: async (entity) => { performed.push(entity.id); return { ok: true, before: { state: "on", brightness: null, rgb: null, percentage: null, temperature: null }, after: { state: "off", brightness: null, rgb: null, percentage: null, temperature: null }, undo: { name: "turn_on" } }; },
+      audit: () => undefined, undo: () => ({ id: "undo-1", expiresAt: new Date().toISOString() }),
+      parseSentence: async (sentence) => { sentences.push(sentence); return { ok: true, intent: "HassTurnOff", matched: answer(sentence) }; },
+      botRoom: { get: () => current, set: (name) => { current = name; } },
+    };
+    const say = (heard: string, args: Record<string, unknown>) => runHouseTool({ actor: nobody, band: "child", args, callId: "call-ha", deps, device: bot, heard });
+    return { say, performed, sentences };
+  }
+  test("the heard words are sent with the robot's room added, and the model's own guess is ignored", async () => {
+    const x = haSetup("Office", (sentence) => (sentence.endsWith("in the Office") ? ["light.office_ceiling"] : ["light.office_ceiling", "light.kitchen_ceiling"]));
+    const out = await x.say("Turn off the ceiling light.", { action: "turn_off", targets: [{ name: "Ceiling Light", area: "Kitchen" }] });
+    expect(x.sentences).toEqual(["Turn off the ceiling light in the Office"]);
+    expect(x.performed).toEqual(["light.office_ceiling"]);
+    expect(text(out)).toContain("Turned off the Ceiling Light in Office.");
+  });
+  test("a said room goes through untouched", async () => {
+    const x = haSetup("Office", () => ["light.kitchen_ceiling"]);
+    await x.say("turn off the kitchen ceiling light", { action: "turn_off", targets: [{ name: "Ceiling Light" }] });
+    expect(x.sentences).toEqual(["turn off the kitchen ceiling light"]);
+    expect(x.performed).toEqual(["light.kitchen_ceiling"]);
+  });
+  test("a device the bot was not given is never changed, whatever Home Assistant matched", async () => {
+    const x = haSetup("Office", () => ["light.garage_ceiling", "light.office_ceiling"]);
+    await x.say("turn off the ceiling light", { action: "turn_off", targets: [{ name: "Ceiling Light" }] });
+    expect(x.performed).toEqual(["light.office_ceiling"]);
+  });
+  test("several rooms matched and no room known: the robot asks its room and changes nothing", async () => {
+    const x = haSetup(null, () => ["light.office_ceiling", "light.kitchen_ceiling"]);
+    expect(text(await x.say("turn off the ceiling light", { action: "turn_off", targets: [{ name: "Ceiling Light" }] }))).toContain("Which room am I in?");
+    expect(x.performed).toEqual([]);
+  });
+});

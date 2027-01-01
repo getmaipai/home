@@ -26,10 +26,13 @@ function connectionKey(instance: string): string {
 }
 function hash(text: string): string { let h = 5381; for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0; return h.toString(36); }
 
-export function peekHouseRegistry(instance: string = DEFAULT_INSTANCE): Ok | null {
+/** `anyAge` (SHB-14) is for deciding whether to offer the house tool: the last list is used however old it is, and a refresh
+ * starts. Names and rooms rarely change, and the tool loads a fresh list before it acts. */
+export function peekHouseRegistry(instance: string = DEFAULT_INSTANCE, anyAge = false): Ok | null {
   const entry = entryOf(instance);
   if (entry.value && connectionKey(instance) !== entry.key) { entry.value = null; entry.loadedAt = 0; }
-  if (!entry.value || Date.now() - entry.loadedAt >= MAX_AGE_MS) return null;
+  if (!entry.value) return null;
+  if (Date.now() - entry.loadedAt >= MAX_AGE_MS) { if (!anyAge) return null; warmHouseRegistry(instance); return entry.value; }
   if (Date.now() - entry.loadedAt >= FRESH_MS) warmHouseRegistry(instance);
   return entry.value;
 }
@@ -76,12 +79,12 @@ function merge(parts: Array<{ instance: string; label: string; registry: Ok }>):
 }
 
 /** Every enabled instance's cached registry; null until the first instance has one. An instance that has not loaded yet is warmed and left out. */
-export function peekHouseRegistries(): Ok | null {
+export function peekHouseRegistries(anyAge = false): Ok | null {
   const slugs = liveSlugs();
-  if (slugs.length <= 1) return peekHouseRegistry(slugs[0]?.instance ?? DEFAULT_INSTANCE);
+  if (slugs.length <= 1) return peekHouseRegistry(slugs[0]?.instance ?? DEFAULT_INSTANCE, anyAge);
   const parts: Array<{ instance: string; label: string; registry: Ok }> = [];
   for (const slug of slugs) {
-    const registry = peekHouseRegistry(slug.instance);
+    const registry = peekHouseRegistry(slug.instance, anyAge);
     if (registry) parts.push({ ...slug, registry }); else warmHouseRegistry(slug.instance);
   }
   return parts.length ? merge(parts) : null;

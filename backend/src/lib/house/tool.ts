@@ -149,7 +149,7 @@ async function availableAddons(deps: HouseToolDeps): Promise<HouseAddon[]> {
   } catch { return []; }
 }
 
-export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[]; actor?: HouseActor; addons?: HouseAddon[]; /** SHB-08: the turn is on a bot that holds its own lists. */ bot?: boolean }): ToolSpec {
+export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[]; actor?: HouseActor; addons?: HouseAddon[]; /** SHB-08: the turn is on a bot that holds its own lists. */ bot?: boolean; /** SHB-14: the room this bot was told it is in. */ room?: string | null }): ToolSpec {
   const areaIds = new Set(ctx.visible.flatMap((entity) => entity.area ? [entity.area] : []));
   const areaNames = [...new Set(ctx.areas.filter((area) => areaIds.has(area.id)).map((area) => area.name))].sort((a, b) => a.localeCompare(b)).slice(0, 40);
   // On a bot the speaker's role adds nothing: no server actions and no schedules, and the bot may be told its room.
@@ -163,6 +163,7 @@ export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[];
     description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. Use action find with an area to see what is there, and action history with a device name to ask when it was last opened, on or unlocked."
       + (ctx.bot ? " For a lock or a garage door the call first comes back with a yes or no question: ask it, and after the person says yes call again with the same arguments and confirm true. Never ask anyone to repeat a code and never say one." : "")
       + (ctx.bot ? " Give a room only when the person said that room. With no room said, leave area out: the robot acts in its own room. Never pick a room yourself." : "")
+      + (ctx.bot ? (ctx.room ? ` This robot is in the ${ctx.room}; say so when asked which room you are in.` : " This robot has not been told which room it is in. When asked, say you do not know yet and ask which room it is.") : "")
       + (ctx.bot ? " If you asked which room you are in and the person answered, call action set_room with targets [{area: the room they said}]. When a call comes back with a question, ask the person that question in the same words." : "")
       + (schedules ? " For a device or scene at a later time or on a repeat use action schedule with do (turn_on, turn_off, set_brightness or activate) and when ({time:\"HH:MM\", days:[1..7]} or {once_at:ISO time}); list_schedules shows the speaker's own; cancel_schedule takes targets. Reminders and timers use remind and timer." : ""),
     args: { type: "object", required: schedules ? ["action"] : ["action", "targets"], properties: {
@@ -319,6 +320,11 @@ function resolveTargets(targets: NonNullable<HouseArgs["targets"]>, entities: Ho
         const hay = (entity: HouseEntity): string[] => [...normalize(`${areaName(entity, areas)} ${entity.name} ${entity.kind}`).split(" "), entity.kind + "s", "lamp", "lights"].filter((w) => w !== "lamp" || entity.kind === "light" || entity.kind === "switch");
         const loose = words.length ? filtered.filter((entity) => { const h = new Set(hay(entity)); return words.every((w) => h.has(w)); }) : [];
         if (loose.length === 1) matches = loose;
+        // SHB-14: a name made only of the room and the kind ("dining room lights") means every one of that kind in that room.
+        else if (loose.length > 1 && target.area) {
+          const generic = new Set([...normalize(target.area).split(" "), ...loose.flatMap((entity) => [entity.kind, entity.kind + "s"]), "lamp", "lamps", "lights", "room"]);
+          if (words.every((w) => generic.has(w))) { selected.push(...loose); continue; }
+        }
       }
       // The same name in two instances is never guessed: name the instances so the speaker can pick one.
       const homes = visibleInstances(matches);
@@ -361,7 +367,27 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
   const permissions = (deps.permissionsOf ?? effectivePermissions)(personId);
   const mode = brakeModeOf((deps.brakeMode ?? (() => getHouseholdSettingValue("tools.house.mode")))());
   const planFor = (callArgs: Record<string, unknown>, voiceOk = false) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, voiceOk, registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
-  if (device && heard !== undefined && args.confirm !== true && BOT_ROOM_ACTIONS.has(String(args.action)) && Array.isArray(args.targets)) {
+  // SHB-15 (owner, 2027-01-01): on a bot the words heard go to Home Assistant's own matcher first, so it decides which devices
+  // the sentence means. Home only keeps the ones this bot may control, adds the bot's room when no room was said, and acts.
+  // The words go only to the household's Home Assistant and are never stored or logged. No match falls through to the path below.
+  let matchedByHome = false;
+  if (device && heard?.trim() && args.confirm !== true && BOT_ROOM_ACTIONS.has(String(args.action))) {
+    const own = matchRoom((deps.botRoom ?? botRoomFor(device.id)).get() ?? "", registry.areas);
+    const roomSaid = registry.areas.some((area) => matchRoom(heard, [area]) !== null);
+    const sentence = `${heard.trim().replace(/[.!?]+$/, "")}${!roomSaid && own ? ` in the ${own.name}` : ""}`;
+    const parsed: ParseResult = await (deps.parseSentence ?? parseSentenceWithHomeAssistant)(sentence).catch(() => ({ ok: false as const }));
+    if (parsed.ok && parsed.intent && parsed.matched.length) {
+      const wanted = new Set(parsed.matched);
+      const hits = visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device }).filter((entity) => wanted.has(entity.id) && houseAccess({ actor: callActor, permissions, entity, level: "control", device }).allowed);
+      if (hits.length > 1 && !roomSaid && !own && new Set(hits.map((entity) => entity.area)).size > 1) return fail(callId, recorded, roomQuestion(), "failed", false, "found_nothing");
+      if (hits.length >= 1 && hits.length <= 12) {
+        const roomOf = (entity: HouseEntity) => registry.areas.find((area) => area.id === entity.area && (area.instance ?? "default") === (entity.instance ?? "default"))?.name;
+        args = { ...args, targets: hits.map((entity) => ({ name: entity.name, kind: entity.kind, ...(roomOf(entity) ? { area: roomOf(entity) } : {}) })) };
+        matchedByHome = true;
+      }
+    }
+  }
+  if (!matchedByHome && device && heard !== undefined && args.confirm !== true && BOT_ROOM_ACTIONS.has(String(args.action)) && Array.isArray(args.targets)) {
     // SHB-13 (found on the live hub): a bot changes things only in the room the person named, or else in its own room. The model
     // sometimes fills in a room nobody said, and the same name ("ceiling light") is in many rooms. A room in the call counts only
     // when its name is in the words heard; a device whose name is the only one of its kind in the house needs no room at all.
@@ -369,12 +395,16 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
     const said = ` ${normalize(heard.replace(/[^\p{L}\p{N}\s]/gu, " "))} `;
     const wasSaid = (area: string): boolean => { const found = matchRoom(area, registry.areas); return [area, found?.name ?? "", ...((found as { aliases?: string[] } | null)?.aliases ?? [])].some((label) => label.trim() !== "" && said.includes(` ${normalize(label.replace(/[^\p{L}\p{N}\s]/gu, " "))} `)); };
     const usable = visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device });
+    // SHB-14: the rooms the person named, wherever the model put them ("dining room lights" often arrives as a name with no area).
+    const saidRooms = registry.areas.filter((area) => wasSaid(area.name));
     const next: Array<Record<string, unknown>> = [];
     for (const target of args.targets as Array<Record<string, unknown>>) {
       const area = typeof target.area === "string" ? target.area.trim() : "";
       const name = typeof target.name === "string" ? target.name.trim() : "";
       if (area && wasSaid(area)) { next.push(target); continue; }
       const { area: _unsaid, ...rest } = target;
+      if (saidRooms.length === 1) { next.push({ ...rest, area: saidRooms[0]!.name }); continue; }
+      if (saidRooms.length > 1) { next.push(rest); continue; }
       if (name && usable.filter((entity) => normalize(entity.name) === normalize(name)).length === 1) { next.push(rest); continue; }
       if (!own) return fail(callId, recorded, roomQuestion(), "failed", false, "found_nothing");
       next.push({ ...rest, area: own.name });

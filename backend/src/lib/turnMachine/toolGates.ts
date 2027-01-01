@@ -29,7 +29,7 @@ import type { TurnBudget } from "./contract";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { peekHouseRegistries, warmHouseRegistries } from "@/lib/house/cache";
 import { visibleHouseEntities } from "@/lib/house/tool";
-import { houseBotForTurn, houseDeviceForTurn, houseOfferFor } from "@/lib/house/deviceTurn";
+import { houseBotForTurn, houseDeviceForTurn, houseOfferFor, botRoomFor } from "@/lib/house/deviceTurn";
 import { botCameras } from "@/lib/perception/lookCameraWide";
 import { peekFrigateCameras } from "@/lib/perception/frigateCameras";
 import { effectivePermissions } from "@/lib/permissions";
@@ -263,8 +263,10 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   const identifyThingOk = !input.bare && safeGate(() => identifyThingAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const inspiredVoiceOk = !input.bare && !input.spoken && input.surface === "chat" && input.surfaceClass === "written" && mayUseClipVoices(input.actor);
-  let houseContext: { visible: HouseEntity[]; areas: HouseArea[]; bot?: boolean } | undefined;
-  const registry = peekHouseRegistries();
+  let houseContext: { visible: HouseEntity[]; areas: HouseArea[]; bot?: boolean; room?: string | null } | undefined;
+  // SHB-14: the list is used at any age here. It used to read as missing after two idle minutes, so the first request after a
+  // quiet spell (every request, on a robot) got no house tool and the model answered that it could not find the device.
+  const registry = peekHouseRegistries(true);
   const houseMode = getHouseholdSettingValue("tools.house.mode");
   // SHB-02 rule 0: on a robot turn the house tool follows the bot's own lists, whoever speaks.
   const houseDevice = houseDeviceForTurn({ surface: input.surface, deviceId: input.deviceId });
@@ -275,7 +277,7 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
       const band = (isChildBand(input.band) || isTeenBand(input.band) ? input.band : "adult") as HouseBand;
       const visible = visibleHouseEntities({ actor: { id: input.actor.id, role: input.actor.role as import("@/lib/house/access").HouseActor["role"], band }, permissions: effectivePermissions(input.actor.id), entities: registry.entities, device: houseOffer === "bot" ? houseDevice : null });
       houseOk = visible.length > 0;
-      if (houseOk) houseContext = { visible, areas: registry.areas, ...(houseOffer === "bot" ? { bot: true } : {}) };
+      if (houseOk) houseContext = { visible, areas: registry.areas, ...(houseOffer === "bot" ? { bot: true, room: safeGate(() => !!botRoomFor(input.deviceId).get()) ? botRoomFor(input.deviceId).get() : null } : {}) };
     } else { warmHouseRegistries(); houseOk = false; }
   } else houseOk = false;
   const uptimeOk = safeGate(() => uptimeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
