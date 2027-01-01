@@ -77,7 +77,7 @@ export function buildRobotClips(deviceId?: string): RobotClip[] {
     const text = area ? `${label} in the ${area}.` : `${label}.`;
     return { id, class: "alarm-area", text };
   });
-  const body = deviceId === undefined ? undefined : bodyWithClips(deviceId);
+  const body = deviceId === undefined ? undefined : bodyOfDevice(deviceId);
   const kept = body && deviceId !== undefined ? [...keptClips(body), ...poolClips(deviceId)] : [];
   return [...FIXED_CLIPS, ...alarms, ...kept].sort((a, b) => a.id.localeCompare(b.id));
 }
@@ -87,7 +87,8 @@ export function keptClips(body: RobotBody): RobotClip[] {
   return body.clip_lines.map((line) => ({ id: line.id, class: body.clip_class, text: line.text }));
 }
 
-function bodyWithClips(deviceId: string): RobotBody | undefined {
+/** Which body this robot is: its check-in, else the set its bundle already carries. */
+export function bodyOfDevice(deviceId: string): RobotBody | undefined {
   const checkedIn = robotBody(getRobotCheckin(deviceId)?.board);
   if (checkedIn) return checkedIn;
   // Home forgets check-ins on restart; a bundle that had a body's set keeps it.

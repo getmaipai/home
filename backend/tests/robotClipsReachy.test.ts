@@ -156,3 +156,33 @@ describe("the Reachy Mini clip set", () => {
     expect(await hasReachySet(deviceId)).toBeNull();
   });
 });
+
+describe("a Reachy's name", () => {
+  const heard = async (deviceId: string) => {
+    const { makeDuplexDeps } = await import("@/lib/duplexDeps");
+    const { isSleepRequest } = await import("@/lib/duplexSession");
+    const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+    const names = makeDuplexDeps(actor, undefined, deviceId).sleepNames!();
+    return { names, sleeps: isSleepRequest("Reachy, go to sleep.", names) };
+  };
+
+  test("(plan C5) an already paired Reachy stored under another name still answers to Reachy, before and after a restart", async () => {
+    const { client, deviceId } = await robot();
+    db.update(devices).set({ name: "Kitchen robot" }).where(eq(devices.id, deviceId)).run();
+    await checkIn(client, "reachy-mini");
+    await waitFor(() => hasReachySet(deviceId));
+    expect(await heard(deviceId)).toMatchObject({ sleeps: true });
+    (await import("@/lib/robotCheckin")).__forgetRobotCheckinsForTests(); // Home restarted and the robot has not checked in yet.
+    const after = await heard(deviceId);
+    expect(after.names).toContain("Reachy");
+    expect(after.names).toContain("Kitchen robot");
+    expect(after.sleeps).toBe(true);
+  });
+
+  test("(plan C5) another body is never given the Reachy name", async () => {
+    const { client, deviceId } = await robot();
+    db.update(devices).set({ name: "Chan" }).where(eq(devices.id, deviceId)).run();
+    await checkIn(client, "other-body");
+    expect((await heard(deviceId)).names).not.toContain("Reachy");
+  });
+});

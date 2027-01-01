@@ -1,5 +1,6 @@
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import { noteAskerDirection } from "@/lib/robotScreenLook";
+import { bodyOfDevice } from "@/lib/robotClips";
 import { armHoldingLine, HOLDING_LINE_POOLS } from "@/lib/robotHoldingLine";
 import { resolvePersona } from "@/lib/persona";
 import { noteVoiceActivity } from "@/lib/familyActivity";
@@ -185,7 +186,7 @@ async function requestEmbedding(clip: Float32Array): Promise<SpeakerEmbedding | 
     return (await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 })).data ?? null;
   } catch { return null; }
 }
-/** The companion's name, else the device's own. Never a body's product name, so a second body keeps its name (plan C5). */
+/** The companion's name, else the given device name. No body is the default, so a second body keeps its name (plan C5). */
 export function partnerNameFor(actor: PersonRow, deviceName?: string): string {
   return companionInfo(currentCompanionId(actor))?.name || deviceName || "Robot";
 }
@@ -307,10 +308,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
   let partners: PartnerState = newState(null);
-  const name = () => partnerNameFor(actor, robot?.name);
+  /** The body table's name for this robot, so a real Reachy answers to "Reachy" whatever it is stored as (plan C5). */
+  const bodyName = (): string | undefined => (robotDeviceId ? bodyOfDevice(robotDeviceId)?.device_name : undefined);
+  const name = () => partnerNameFor(actor, bodyName() ?? robot?.name);
 
   // Talk timing, step 1: one per-robot switch, off by default. Names: the robot's own name and its companion's.
-  const robotNames = () => [...new Set([robot?.name, name()].filter((n): n is string => !!n))];
+  const robotNames = () => [...new Set([robot?.name, name(), bodyName()].filter((n): n is string => !!n))];
   const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: robotNames, judge: opts.judge ?? judgeAddressed, personId: actor.id }) : null;
 
   /** Stores a robot setting a spoken command changed, and sends it to the robot, as the settings page does. */
