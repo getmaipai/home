@@ -54,7 +54,8 @@
       },
       "paging": {
         "page_size": 10
-      }
+      },
+      "layout": "grid"
     }
   ]
 }

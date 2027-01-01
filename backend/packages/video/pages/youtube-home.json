@@ -85,7 +85,8 @@
           },
           "paging": {
             "page_size": 10
-          }
+          },
+          "layout": "grid"
         }
       ]
     },
@@ -155,7 +156,8 @@
       },
       "paging": {
         "page_size": 10
-      }
+      },
+      "layout": "grid"
     },
     {
       "type": "media_shelf",

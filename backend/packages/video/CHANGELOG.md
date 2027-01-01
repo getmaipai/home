@@ -4,7 +4,7 @@ All notable changes to the Video package, in [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
-- A YouTube page with search, topics, continue watching, followed channels and suggestions; channel, playlist, video and Shorts pages; comments on request; per-person "Not interested" and follow levels. Every row passes the web video gate. Unsaved videos do not play yet.
+- A YouTube page with search, topics, continue watching, followed channels and suggestions; channel, playlist, video and Shorts pages; comments on request; per-person "Not interested" and follow levels; search, channel, playlist and Shorts lists load more as you scroll. Every row passes the web video gate. Unsaved videos do not play yet.
 
 - Removed the Quick and Better Make clearer buttons from the Studio page.
 - VF-UI-15 (first part): the Video settings area gains two links for admins, Video makers and quality (to AI and models, where makers are installed and chosen) and Family limits for making videos. The level help keeps the Standard and Boost wording. No new setting.
