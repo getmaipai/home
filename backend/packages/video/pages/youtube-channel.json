@@ -41,6 +41,9 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
               }
             }
           ]
@@ -79,6 +82,9 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
               }
             }
           ]
@@ -117,6 +123,9 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
               }
             }
           ]
@@ -155,6 +164,9 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
               }
             }
           ]

@@ -394,6 +394,8 @@ export const collectionIds = (person: PersonRow, kind: "liked" | "watch_later" |
 // ---- the data ids ---------------------------------------------------------------------------------------------------------------
 
 export interface DataParams {
+  /** YouTube lists: the next-page token of the last row shown. */
+  after?: string;
   /** HANDOFF-01: the screen asking, so `continue-here` never offers it what it is itself playing. */
   screen?: string;
   id?: string;

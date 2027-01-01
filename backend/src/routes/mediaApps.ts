@@ -110,6 +110,7 @@ function paramsOf(body: Body): DataParams {
     favorites: body.favorites === true || body.favorites === "true",
     hidden: body.hidden === true || body.hidden === "true",
     limit: coerceNumber(body.limit),
+    after: typeof body.after === "string" && body.after !== "" ? body.after.slice(0, 4000) : undefined,
   };
 }
 

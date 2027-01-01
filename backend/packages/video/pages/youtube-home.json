@@ -82,6 +82,9 @@
             "type": "empty_state",
             "icon": "search",
             "text": "Nothing found. Try other words."
+          },
+          "paging": {
+            "page_size": 10
           }
         }
       ]
@@ -149,6 +152,9 @@
             "label": "How to"
           }
         ]
+      },
+      "paging": {
+        "page_size": 10
       }
     },
     {

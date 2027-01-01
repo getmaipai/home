@@ -113,6 +113,30 @@ async function read(call: () => Promise<{ items: StackRow[] }> | undefined, pers
   }
 }
 
+/** The next-page tokens each person was handed, and for which list. A token from anywhere else is never sent on. */
+const nextPages = new Map<string, Map<string, string>>();
+
+/** One page of a long list. Each row carries the token for the page after it (the list block sends the last row's back as `after`). */
+async function readPage(
+  call: (more: { continuation?: string }) => Promise<{ items: StackRow[]; continuation?: string }> | undefined,
+  list: string, after: string | undefined, person: PersonRow, shared: boolean,
+): Promise<BrowseRow[]> {
+  const issued = nextPages.get(person.id) ?? new Map<string, string>();
+  if (after && issued.get(after) !== list) return [];
+  let next = "";
+  const rows = await read(async () => {
+    const result = await call(after ? { continuation: after } : {})!;
+    next = text(result.continuation);
+    return result;
+  }, person, shared);
+  if (next) {
+    issued.set(next, list);
+    while (issued.size > 50) issued.delete(issued.keys().next().value!);
+    nextPages.set(person.id, issued);
+  }
+  return rows.map((row) => ({ ...row, cursor: next }));
+}
+
 // ---- Home rows, from stored data ----
 
 /** How a followed channel shows on this person's Home rows. Kept per person, beside the follow. */
@@ -204,7 +228,7 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     // "none" is the topic chips' resting value: nothing is asked until the person taps a topic.
     if (!query || query === "none" || (filter === "short" && noShorts(person))) return [];
     const safe = webVideoSearchMode({ person, shared });
-    return read(() => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who }), person, shared);
+    return readPage((more) => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more }), `search:${filter}:${safe}:${query}`, params.after, person, shared);
   }
   if (scope === "youtube-links") {
     return noShorts(person) ? [] : [{ id: "shorts", title: "Shorts", label: "Shorts", page: "youtube-shorts" }];
@@ -213,11 +237,11 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const id = params.id ?? "";
     const tab = TABS.find((t) => t === params.filter) ?? "videos";
     if (!CHANNEL_ID.test(id) || (tab === "shorts" && noShorts(person))) return [];
-    return read(() => getStackClient().youtubeChannel?.({ id, tab, audience: who }), person, shared);
+    return readPage((more) => getStackClient().youtubeChannel?.({ id, tab, audience: who, ...more }), `channel:${id}:${tab}`, params.after, person, shared);
   }
   if (scope === "youtube-playlist") {
     const id = params.id ?? "";
-    return PLAYLIST_ID.test(id) ? read(() => getStackClient().youtubePlaylist?.({ id, audience: who }), person, shared) : [];
+    return PLAYLIST_ID.test(id) ? readPage((more) => getStackClient().youtubePlaylist?.({ id, audience: who, ...more }), `playlist:${id}`, params.after, person, shared) : [];
   }
   if (scope === "youtube-video" || scope === "youtube-comments") {
     const id = params.id ?? "";
