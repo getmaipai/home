@@ -321,9 +321,15 @@ const lastChangedKey = (device: HouseDevice | null | undefined, personId: string
 function noteLastChanged(key: string, entities: HouseEntity[], now: Date): void {
   if (entities.length >= 1 && entities.length <= 12 && entities.every((entity) => !entity.sensitive)) lastChangedStore.set(key, { ids: entities.map((entity) => `${entity.instance ?? "default"}:${entity.id}`), at: now.getTime() });
 }
+/** SHB-28 (owner decision 2027-01-01: "yes, it should carry across surfaces"): the speaker's own last change first, then the
+ * newest change anywhere in the household, so a light a bot switched can be turned off from the app and the other way round.
+ * The caller still filters the ids by what this speaker or bot may control. */
 function lastChanged(key: string, now: Date): string[] | null {
-  const row = lastChangedStore.get(key);
-  return row && now.getTime() - row.at <= LAST_CHANGED_MS ? row.ids : null;
+  const fresh = (row: { ids: string[]; at: number } | undefined) => !!row && now.getTime() - row.at <= LAST_CHANGED_MS;
+  const own = lastChangedStore.get(key);
+  if (fresh(own)) return own!.ids;
+  const newest = [...lastChangedStore.values()].filter(fresh).sort((a, b) => b.at - a.at)[0];
+  return newest ? newest.ids : null;
 }
 export function __resetLastChangedForTests(): void { lastChangedStore.clear(); }
 

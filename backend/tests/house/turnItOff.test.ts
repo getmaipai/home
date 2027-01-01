@@ -20,7 +20,7 @@ function setup(start = new Date("2027-01-01T16:00:00Z")) {
     parseSentence: async () => ({ ok: true, intent: "HassTurnOff", matched: [] }),
   };
   const say = (heard: string, args: Record<string, unknown>) => runHouseTool({ actor: owner, band: "adult", args, callId: "c", deps, heard });
-  return { performed, say, later: (minutes: number) => { clock = new Date(clock.getTime() + minutes * 60_000); } };
+  return { performed, say, deps, later: (minutes: number) => { clock = new Date(clock.getTime() + minutes * 60_000); } };
 }
 
 describe("SHB-27: \"it\" means the device that was just changed", () => {
@@ -46,6 +46,22 @@ describe("SHB-27: \"it\" means the device that was just changed", () => {
     later(11);
     expect((await say("turn it off", { action: "turn_off", targets: [{ name: "light" }] })).status).not.toBe("succeeded");
     expect(performed).toEqual(["turn_on:light.upstairs_hallway"]);
+  });
+  test("SHB-28: it carries across surfaces: another person's or a bot's change a moment ago is what it means", async () => {
+    const { performed, say, deps } = setup();
+    const other = { id: "person-sage", role: "owner" } as never;
+    await runHouseTool({ actor: other, band: "adult", args: { action: "turn_on", targets: [{ name: "upstairs hallway light" }] }, callId: "c", deps, heard: "turn on the upstairs hallway light" });
+    const out = await say("turn it off", { action: "turn_off", targets: [{ name: "light" }] });
+    expect(out.status).toBe("succeeded");
+    expect(performed).toEqual(["turn_on:light.upstairs_hallway", "turn_off:light.upstairs_hallway"]);
+  });
+  test("SHB-28: the speaker's own last change wins over someone else's newer one", async () => {
+    const { performed, say, deps, later } = setup();
+    await say("turn on the upstairs hallway light", { action: "turn_on", targets: [{ name: "upstairs hallway light" }] });
+    later(1);
+    await runHouseTool({ actor: { id: "person-sage", role: "owner" } as never, band: "adult", args: { action: "turn_on", targets: [{ area: "Kitchen", name: "Main" }] }, callId: "c", deps, heard: "turn on the kitchen main light" });
+    await say("turn it off", { action: "turn_off", targets: [{ name: "light" }] });
+    expect(performed.at(-1)).toBe("turn_off:light.upstairs_hallway");
   });
   test("with nothing changed before, turn it off changes nothing", async () => {
     const { performed, say } = setup();
