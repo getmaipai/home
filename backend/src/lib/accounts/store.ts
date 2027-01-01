@@ -138,7 +138,9 @@ export function markAccountFailing(personId: string, id: string): boolean {
 
 export function listAccounts(personId: string): LinkedAccountWire[] {
   // Newest first by created_at (the ids carry a random suffix, not a clock); id breaks same-millisecond ties stably.
+  // A YouTube link has no mail or calendar verb, so it is not a LinkedAccount record on the wire; lib/youtubeAccount owns it.
   return db.select().from(linkedAccounts).where(eq(linkedAccounts.personId, personId)).all()
+    .filter((row) => row.provider !== "youtube")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
     .map(wire);
 }

@@ -87,7 +87,7 @@ export function accountPrivacyRows(): PrivacyConnection[] {
   const live = db.select({ provider: linkedAccounts.provider, verbs: linkedAccounts.verbs }).from(linkedAccounts)
     .where(sql`${linkedAccounts.revokedAt} is null and ${linkedAccounts.status} != 'revoked'`)
     .all();
-  const providers = new Set(live.map((r) => r.provider));
+  const providers = new Set(live.map((r) => r.provider).filter((provider) => provider !== "youtube"));
   if (providers.size === 0) return [];
   const rows: PrivacyConnection[] = NAMED_PROVIDERS.filter((p) => providers.has(p)).map(rowFor);
   if ([...providers].some((p) => !(NAMED_PROVIDERS as readonly string[]).includes(p))) {
@@ -104,6 +104,20 @@ export function accountPrivacyRows(): PrivacyConnection[] {
       who: "the publisher named by the mailing list and, for an email request, the linked mail server",
       optIn: true,
       retention: "Home keeps no copy of the request after the answer. The publisher and mail server keep it under their own rules.",
+      direction: "outbound",
+    });
+  }
+  if (live.some((r) => r.provider === "youtube")) {
+    rows.push({
+      id: "platform:youtube-account",
+      source: "MaiPai Home",
+      sourceKind: "platform",
+      destination: "the household's Stack",
+      when: "when someone links, refreshes or unlinks a YouTube account with a TV device code",
+      what: "Home sends the device-code and account-token requests to the Stack. The Stack handles YouTube access; Home does not contact Google or YouTube.",
+      who: "the household's Stack and the YouTube account owner",
+      optIn: true,
+      retention: "Home keeps the account tokens encrypted until the person unlinks the account. The Stack handles its own account data under its settings.",
       direction: "outbound",
     });
   }
