@@ -66,6 +66,8 @@ none keeps a store of its own (PACKAGES.md shape check).
 
 ## 4. Feature matrix (one line each; rule 8 verdicts)
 
+> **Superseded in part (Jesse, 2027-01-01, [youtube-in-home-2027-01-01.md](youtube-in-home-2027-01-01.md)):** the Videos rows that drop DeArrow, dislikes and the stream relay are reversed, Apple TV HLS is no longer "later", and section 15 answer 2 (saved copies only) is replaced.
+
 Verdicts: **keep** (build as designed in the target), **port** (carry the logic, rebuild the surface), **drop** (with the reason),
 **later** (kept out of the first slices, named so it is not lost). "LD" is Loki Doki, "FT" is FileTube.
 
