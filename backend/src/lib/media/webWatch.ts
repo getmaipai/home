@@ -147,6 +147,9 @@ export function watchFlags(viewer: WebViewer): { autoplay: boolean; shorts: bool
   return { autoplay: !off("no_autoplay"), shorts: !off("no_shorts"), suggestions: !off("no_suggestions") };
 }
 
+/** The same decision for a caller that walks its own rows. */
+export const webVideoJudge = (viewer: WebViewer): ((video: WebVideo) => boolean) => judgeFor(viewer);
+
 /** The C5 list filter: every list of web videos leaves the server through this. A dropped row is not mentioned (C10). */
 export function filterWebVideos<T extends WebVideo>(viewer: WebViewer, rows: readonly T[]): T[] {
   return rows.filter(judgeFor(viewer));

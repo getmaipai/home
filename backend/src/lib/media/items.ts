@@ -9,6 +9,7 @@ import { storedRatingFilter } from "@/lib/filter/stamps";
 import type { PersonRow } from "@/types";
 import { allowedBandsFor, bandAllows } from "./band";
 import { readableItem, sourceVisibleTo } from "./access";
+import { webItemGate } from "./webVideos";
 import { itemFromRow, sourcesFromRows, type MediaItem, type MediaItemRow } from "./model";
 import { matchKey } from "./parsers/text";
 import { archivePath, TRASH_DAYS } from "./sources";
@@ -51,6 +52,14 @@ function orderFor(query: ItemQuery): SQL[] {
   }
 }
 
+/** A row that no longer has the spec shape is left out: one bad row never fails a whole list. */
+function parsedItem(row: MediaItemRow): MediaItem | null {
+  try { return itemFromRow(row); } catch {
+    console.warn("[media] skipped a row that no longer parses:", row.id);
+    return null;
+  }
+}
+
 /** A page of items `actor` may see. Hidden and trashed items and chapter parts (unless a parent is asked for) are left out. */
 export function listItems(actor: PersonRow, query: ItemQuery): ItemPage {
   const sources = visibleSourceIds(actor);
@@ -78,10 +87,11 @@ export function listItems(actor: PersonRow, query: ItemQuery): ItemPage {
   let consumed = 0;
   // RATE-INGEST-01 (C9): a person below the adult ceiling reads the stored rating only (one query for the page).
   const stamped = storedRatingFilter("media_item", actor, rows.map((row) => row.id));
+  const webAllows = webItemGate(actor);
   for (const row of rows) {
     consumed++;
-    const item = itemFromRow(row);
-    if (stamped(row.id) && bandAllows(actor, item)) items.push(item);
+    const item = parsedItem(row);
+    if (item && stamped(row.id) && bandAllows(actor, item) && webAllows(item)) items.push(item);
     if (items.length >= query.limit) break;
   }
   const nextOffset = query.offset + consumed;
@@ -145,9 +155,10 @@ export function listGroups(actor: PersonRow, by: "series" | "album" | "author" |
   const rows = db.select().from(mediaItems).where(and(...conditions)).orderBy(asc(sql`lower(${column})`), asc(mediaItems.season), asc(mediaItems.episode), asc(mediaItems.trackNo)).all();
   const groups = new Map<string, MediaGroup>();
   const stamped = storedRatingFilter("media_item", actor, rows.map((row) => row.id));
+  const webAllows = webItemGate(actor);
   for (const row of rows) {
-    const item = itemFromRow(row);
-    if (!stamped(row.id) || !bandAllows(actor, item)) continue;
+    const item = parsedItem(row);
+    if (!item || !stamped(row.id) || !bandAllows(actor, item) || !webAllows(item)) continue;
     const key = by === "series" ? item.series! : by === "album" ? item.album! : by === "author" ? item.author! : item.artist!;
     const group = groups.get(key);
     if (group) group.count++;

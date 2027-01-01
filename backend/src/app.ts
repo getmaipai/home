@@ -167,7 +167,7 @@ import { mediaOfflineRoutes } from "@/routes/mediaOffline";
 import { mediaHomeRoutes } from "@/routes/mediaHome";
 import { companionsRoutes } from "@/routes/companions";
 import { runtimeSkillsRoutes } from "@/routes/runtimeSkills";
-import { roomScreenLists } from "@/middleware/roomScreen";
+import { roomScreenFile, roomScreenLists } from "@/middleware/roomScreen";
 import { mediaSearchRoutes } from "@/routes/mediaSearch";
 import { mediaRoutes } from "@/routes/media";
 import { youtubeRelayRoutes } from "@/routes/youtube";
@@ -238,6 +238,11 @@ app.use("/api/*", adultLockContext);
 app.use("/api/*", stackFeatureContext);
 app.use("/api/media/*", roomScreenLists);
 app.use("/api/continue/*", roomScreenLists);
+app.use("/api/search", roomScreenLists);
+app.use("/api/library", roomScreenLists);
+app.use("/api/library/*", roomScreenLists);
+app.use("/api/files/:id", roomScreenFile);
+app.use("/api/files/:id/*", roomScreenFile);
 
 // Session F, step 2: real sidecar reporting, per the wave-2 contract
 // ("F to E: health, repairs, updates..."). gpu/disk/last_backup/

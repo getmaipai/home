@@ -54,7 +54,7 @@ import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { storedRatingFilter, type StoredStamp } from "@/lib/filter/stamps";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { filterWebVideos } from "./webWatch";
-import { webVideoOfItem } from "./webVideos";
+import { webVideoOfItem, webItemGate } from "./webVideos";
 
 export type MediaKind = MediaItem["kind"];
 type ProductionSourceGate = (person: PersonRow, productionId: string) => boolean;
@@ -197,6 +197,7 @@ export function queryItems(person: PersonRow, appId: MediaAppId, filter: ItemFil
   }
   const items: MediaItem[] = [];
   const stamped = storedRatingFilter("media_item", person, rows.map((row) => row.id)); // RATE-INGEST-01: the stored rating, beside today's checks
+  const webAllows = webItemGate(person);
   for (const row of rows) {
     if (!stamped(row.id)) continue;
     // A stored row that no longer parses is left out and logged: one bad row never fails every shelf of every media app.
@@ -207,7 +208,7 @@ export function queryItems(person: PersonRow, appId: MediaAppId, filter: ItemFil
       console.warn("[media] skipped a row that no longer parses:", row.id, error instanceof Error ? error.message.slice(0, 200) : String(error));
       continue;
     }
-    if (bandAllows(person, item) && !mediaItemLocked(person, item)) items.push(item);
+    if (bandAllows(person, item) && !mediaItemLocked(person, item) && webAllows(item)) items.push(item);
     if (!filter.all && items.length >= limit) break;
   }
   return items;

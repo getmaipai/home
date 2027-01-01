@@ -113,7 +113,7 @@ export function listLibrary(actor: PersonRow, q: LibraryQuery) {
   // RATE-INGEST-01 (C9): beside today's audience gate, a person below the adult ceiling reads the stored rating of files that are not
   // their own (one query for the page). Their own files stay: the owner always sees them, whatever the stamp says.
   const stamped = storedRatingFilter("attachment", actor, page.filter(row => row.owner_person_id !== actor.id).map(row => row.id));
-  return { items: page.filter(row => canReadFileAudience(actor, { ownerPersonId: row.owner_person_id, provenance: row.provenance }) && (row.owner_person_id === actor.id || stamped(row.id))).map(row => ({ id: row.id, kind: row.kind, name: row.name, media_type: row.media_type, size_bytes: row.size, created_at: row.created_at,
+  return { items: page.filter(row => canReadFileAudience(actor, { id: row.id, ownerPersonId: row.owner_person_id, provenance: row.provenance }) && (row.owner_person_id === actor.id || stamped(row.id))).map(row => ({ id: row.id, kind: row.kind, name: row.name, media_type: row.media_type, size_bytes: row.size, created_at: row.created_at,
     owner: { id: row.owner_person_id, display_name: row.display_name }, shared_with: { count: row.share_count, household: Boolean(row.household) },
     retention: row.retention,
     origin: fileOrigin(row),
@@ -137,7 +137,7 @@ function shownSummary(actor: PersonRow, b: ReturnType<typeof base>) {
   const rows = sqlite.query<Held, (string | number)[]>(`${b.sql} SELECT id, kind, size, sha256, owner_person_id, provenance FROM filtered`).all(...b.params);
   const tiles = new Set(sqlite.query<{ id: string }, (string | number)[]>(`${b.sql} SELECT id FROM tiles`).all(...b.params).map((row) => row.id));
   const stamped = storedRatingFilter("attachment", actor, rows.filter((row) => row.owner_person_id !== actor.id).map((row) => row.id));
-  const shown = rows.filter((row) => canReadFileAudience(actor, { ownerPersonId: row.owner_person_id, provenance: row.provenance }) && (row.owner_person_id === actor.id || stamped(row.id)));
+  const shown = rows.filter((row) => canReadFileAudience(actor, { id: row.id, ownerPersonId: row.owner_person_id, provenance: row.provenance }) && (row.owner_person_id === actor.id || stamped(row.id)));
   const per_kind: Record<string, { items: number; bytes: number }> = Object.fromEntries(["image", "video", "audio", "document", "story", "file"].map((kind) => [kind, { items: 0, bytes: 0 }]));
   const bySha = new Map<string, Map<string, number>>();
   const allSha = new Map<string, number>();

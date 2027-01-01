@@ -6,6 +6,7 @@ import { libraryProvenance, libraryProvenanceSql } from "@/lib/libraryProvenance
 // of anything is wrong even when it is faster") and the lesson from a
 // code review that same day (memory.ts's own isOwnerOrAdmin() duplicated
 // an equivalent inline check elsewhere).
+import { isWebFileProvenance, webFileAllowed } from "@/lib/media/webVideos";
 import { speakerAgeBand } from "./ageBand";
 import { eq, isNull } from "drizzle-orm";
 import { db, sqlite } from "@/db";
@@ -125,7 +126,7 @@ export function canAccessFile(actor: PersonRow, ownerPersonId: string, fileId: s
     `SELECT a.owner_person_id, a.provenance FROM attachments a
      WHERE a.id = ? AND a.owner_person_id = ? AND ${fileAccessSql(actor, "a", shared)}`,
   ).get(fileId, ownerPersonId, actor.id, actor.id);
-  return Boolean(row && canReadFileAudience(actor, { ownerPersonId: row.owner_person_id, provenance: row.provenance }));
+  return Boolean(row && canReadFileAudience(actor, { id: fileId, ownerPersonId: row.owner_person_id, provenance: row.provenance }));
 }
 
 // STORE-SHARE-01 (household-storage-2026-09-23.md, "Sharing, and its
@@ -161,7 +162,9 @@ export function fileAudience(provenance: string): "all-ages" | "adult-only" | nu
 
 /** Audience ceiling shared by Library, content, shares and derived conversation reads.
  * Ownership always wins; every other minor reader needs an explicit all-ages class. */
-export function canReadFileAudience(actor: PersonRow, file: { ownerPersonId: string; provenance: string }): boolean {
+export function canReadFileAudience(actor: PersonRow, file: { id?: string; ownerPersonId: string; provenance: string }): boolean {
+  // YT-GATE-01: a saved web video's file answers only when the video gate would, its owner included.
+  if (isWebFileProvenance(file.provenance) && !(file.id ? webFileAllowed(actor, file.id) : speakerAgeBand(actor, new Date()) === "adult")) return false;
   return actor.id === file.ownerPersonId || speakerAgeBand(actor, new Date()) === "adult" || fileAudience(file.provenance) === "all-ages";
 }
 
