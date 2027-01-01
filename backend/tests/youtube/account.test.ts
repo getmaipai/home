@@ -50,7 +50,7 @@ describe("YouTube account linking", () => {
     expect(poll.status).toBe(200);
     expect(JSON.stringify(pollBody)).not.toMatch(/access-secret|refresh-secret|device-secret/);
     const row = db.select().from(linkedAccounts).where(eq(linkedAccounts.provider, "youtube")).get()!;
-    expect(row.verbs).toEqual([]);
+    expect(row.verbs).toEqual(["video_read", "video_write"]);
     expect(row.secretEncrypted).not.toContain("refresh-secret");
     const raw = sqlite.query("SELECT secret_encrypted FROM linked_accounts WHERE provider = 'youtube'").all();
     expect(JSON.stringify(raw)).not.toContain("access-secret");

@@ -3,7 +3,7 @@
 // media/playback input.
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { linkedAccounts, people } from "@/db/schema";
+import { linkedAccounts, people, videoAccountOutbox, videoAccountSync, videoAccountSyncState } from "@/db/schema";
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { forwardToStack, StackChoicesError } from "@/lib/stackChoicesForward";
@@ -75,7 +75,7 @@ export async function pollYouTubeLink(personId: string): Promise<{ status: "pend
       throw new Error("The Stack returned an invalid YouTube link result. Check the Stack's YouTube account service, then try again.");
     }
     const at = new Date().toISOString();
-    const values = { personId, provider: "youtube", account: "YouTube", label: null, auth: "oauth" as const, verbs: [] as never[], grantedScopes: [], status: "active" as const, expiresAt: null, lastCheckedAt: at, secretEncrypted: encryptSecret(JSON.stringify({ access_token: reply.access_token, refresh_token: reply.refresh_token, access_expires_at: new Date(Date.now() + reply.expires_in * 1000).toISOString() } satisfies TokenSecret)), createdAt: at, revokedAt: null, provenance: "Linked by TV device code", hlc: nextHlc(), updatedAt: at };
+    const values = { personId, provider: "youtube", account: "YouTube", label: null, auth: "oauth" as const, verbs: ["video_read" as const, "video_write" as const], grantedScopes: [], status: "active" as const, expiresAt: null, lastCheckedAt: at, secretEncrypted: encryptSecret(JSON.stringify({ access_token: reply.access_token, refresh_token: reply.refresh_token, access_expires_at: new Date(Date.now() + reply.expires_in * 1000).toISOString() } satisfies TokenSecret)), createdAt: at, revokedAt: null, provenance: "Linked by TV device code", hlc: nextHlc(), updatedAt: at };
     const existing = ownRow(personId);
     if (existing) db.update(linkedAccounts).set(values).where(eq(linkedAccounts.id, existing.id)).run();
     else db.insert(linkedAccounts).values({ id: newLinkedAccountId(), ...values }).run();
@@ -93,6 +93,10 @@ async function revokeGrant(token: string): Promise<boolean> {
  * The wipe is synchronous, so person deletion can run it inside its transaction. */
 export function forgetYouTubeAccount(personId: string): Promise<boolean> {
   flows.delete(personId);
+  // YT-SYNC-01: sync state and unsent changes belong to this link, so a push never reaches a different account.
+  db.delete(videoAccountOutbox).where(eq(videoAccountOutbox.personId, personId)).run();
+  db.delete(videoAccountSyncState).where(eq(videoAccountSyncState.personId, personId)).run();
+  db.delete(videoAccountSync).where(eq(videoAccountSync.personId, personId)).run();
   const row = ownRow(personId);
   let token = "";
   if (row && row.status !== "revoked" && !row.revokedAt) {
@@ -106,6 +110,14 @@ export function forgetYouTubeAccount(personId: string): Promise<boolean> {
   const revoked = token ? revokeGrant(token) : Promise.resolve(true);
   trackBackgroundWork(revoked);
   return revoked;
+}
+
+export async function markYouTubeAccountExpired(personId: string): Promise<void> {
+  const row = ownRow(personId);
+  if (!row || row.status !== "active" || row.revokedAt) return;
+  const at = new Date().toISOString();
+  db.update(linkedAccounts).set({ status: "expired", expiresAt: at, lastCheckedAt: at, updatedAt: at, hlc: nextHlc() }).where(eq(linkedAccounts.id, row.id)).run();
+  await raiseIssue({ source: SOURCE, key: issueKey(personId), severity: "error", title: "YouTube account needs to be linked again", detail: "The YouTube account grant expired. Open your profile's YouTube account settings and link it again with a TV device code." });
 }
 
 /** Server-only credential accessor. No playback code calls this helper. */

@@ -4,6 +4,7 @@ import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
 import { NoLinkInProgress, pollYouTubeLink, startYouTubeLink, forgetYouTubeAccount, youtubeAccountStatus } from "@/lib/youtubeAccount";
+import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount, youtubeSyncStatus } from "@/lib/youtubeSync";
 
 export const youtubeAccountRoutes = apiRouter();
 const State = z.object({ linked: z.boolean(), status: z.enum(["active", "expired", "not_linked"]) });
@@ -46,4 +47,24 @@ youtubeAccountRoutes.openapi(unlinkRoute, async (c) => {
   const revoked = await forgetYouTubeAccount(person.id);
   c.header("cache-control", "no-store");
   return c.json({ linked: false as const, status: "not_linked" as const, ...(revoked ? {} : { note: "Home removed the link, but could not revoke it with Google. Remove MaiPai's access from your Google account's security page." }) }, 200);
+});
+
+const syncRoute = createRoute({ method: "post", path: "/sync", tags: ["YouTube"], summary: "Synchronize my linked video account", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({}).strict() } } } }, responses: { ...ok(z.record(z.string(), z.unknown()), "Per-list completeness and sync result."), ...errorResponses({ 401: "Not signed in", 403: "Adult profile required", 503: "Account service unavailable" }) } });
+youtubeAccountRoutes.openapi(syncRoute, async (c) => {
+  const person = c.get("person"); if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  c.header("cache-control", "no-store");
+  return c.json(await syncYouTubeAccount(person), 200);
+});
+
+const statusSyncRoute = createRoute({ method: "get", path: "/sync", tags: ["YouTube"], summary: "Read my account sync result and pending pushes", middleware: [requireAuth] as const, responses: { ...ok(z.record(z.string(), z.unknown()), "Completeness, push state and filtered video records."), ...errorResponses({ 401: "Not signed in", 403: "Adult profile required" }) } });
+youtubeAccountRoutes.openapi(statusSyncRoute, (c) => {
+  const person = c.get("person"); if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  c.header("cache-control", "no-store"); return c.json(youtubeSyncStatus(person), 200);
+});
+
+const pushRoute = createRoute({ method: "post", path: "/push", tags: ["YouTube"], summary: "Queue an account change", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({ action: z.enum(PUSH_ACTIONS), id: z.string().min(1).max(200) }).strict() } } } }, responses: { ...ok(z.object({ queued: z.literal(true) }), "The action is stored in the push outbox."), ...errorResponses({ 400: "Invalid action", 401: "Not signed in", 403: "Adult profile required" }) } });
+youtubeAccountRoutes.openapi(pushRoute, async (c) => {
+  const person = c.get("person"); if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  await enqueueYouTubePush(person, c.req.valid("json").action, c.req.valid("json").id);
+  c.header("cache-control", "no-store"); return c.json({ queued: true as const }, 200);
 });

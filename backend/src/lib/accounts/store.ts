@@ -12,6 +12,8 @@ import { getPersonSettingSource, setValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 
 export type LinkedAccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write";
+/** The video link keeps its own verbs and screen; it never appears in the mail and calendar list. */
+export type StoredAccountVerb = LinkedAccountVerb | "video_read" | "video_write";
 export type LinkedAccountAuth = "password" | "oauth";
 export type LinkedAccountStatus = "active" | "failing" | "expired" | "revoked";
 type Row = typeof linkedAccounts.$inferSelect;
@@ -42,7 +44,7 @@ function statusOf(row: Row): LinkedAccountStatus {
 
 function wire(row: Row): LinkedAccountWire {
   return { id: row.id, person_id: row.personId, provider: row.provider, account: row.account,
-    ...(row.label === null ? {} : { label: row.label }), auth: row.auth, verbs: row.verbs,
+    ...(row.label === null ? {} : { label: row.label }), auth: row.auth, verbs: row.verbs as LinkedAccountVerb[],
     granted_scopes: row.grantedScopes, status: statusOf(row), expires_at: row.expiresAt,
     last_checked_at: row.lastCheckedAt, provenance: row.provenance, hlc: row.hlc };
 }
