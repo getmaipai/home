@@ -114,6 +114,7 @@
   "unattended.model_calls",
   "unattended.pages",
   "video.end_anchor",
+  "youtube.titles.enabled",
   "voice.duplex",
   "voice.duplex_partner_gate",
   "voice.pronunciations",

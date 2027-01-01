@@ -2,7 +2,14 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 export const MEDIA_ALLOWLIST_KEY = "media.allowlist_only";
 export const MEDIA_AUDIO_EXEMPT_KEY = "media.budget.exempt_bedtime_audio";
+export const YOUTUBE_TITLES_KEY = "youtube.titles.enabled";
 export const MEDIA_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({
+    key: YOUTUBE_TITLES_KEY, scope: "household", selector: "boolean", default: false,
+    label: "Rewrite YouTube titles", help: "Use the local model to offer clearer video titles and remove link spam from descriptions.",
+    copy: { does: "Offers optional clearer YouTube titles and descriptions without link spam." },
+    level: "expert", lives_in: "media.youtube", honoured_by: ["home"],
+  }),
   SettingsKey.parse({
     key: MEDIA_ALLOWLIST_KEY, scope: "person", selector: "boolean", default: false,
     label: "Approved media only", help: "Shows the home library and sources picked for you.",
