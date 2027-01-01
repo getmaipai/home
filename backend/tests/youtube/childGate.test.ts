@@ -8,8 +8,9 @@ import { db } from "@/db";
 import { mediaSources, mediaWatchDays, people, sessions } from "@/db/schema";
 import { createDevice } from "@/lib/devices";
 import { mediaDay } from "@/lib/media/watchTime";
+import { requireAuth } from "@/middleware/auth";
 import {
-  filterWebVideos, isWebVideoGuard, WEB_VIDEO_OPERATIONS, webVideoRoutes, webVideoSearchMode, type WebVideo, type WebVideoEnv,
+  filterWebVideos, isWebVideoGuard, WEB_VIDEO_OPERATIONS, webVideoGuard, webVideoRoutes, webVideoSearchMode, type WebVideo, type WebVideoEnv,
 } from "@/lib/media/webWatch";
 import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
@@ -142,6 +143,12 @@ test("an adult is unfiltered, including a video Home holds no record of", async 
   }
 });
 
+test("an adult held to the approved list cannot play a video Home holds no record of", async () => {
+  const { adult, set } = await household();
+  await set(adult.id, "media.allowlist_only", true);
+  for (const operation of OPERATIONS) expect((await call(adult.client, operation, "nosuchvid01")).status).toBe(404);
+});
+
 test("a guest gets what the admin set: child controls mean the approved list", async () => {
   const { guest } = await household();
   expect(ids(filterWebVideos({ person: guest.row() }, ROWS))).toEqual([OK]);
@@ -173,13 +180,16 @@ test("when screen time is done an approved video stops playing", async () => {
   for (const operation of OPERATIONS) expect((await call(child.client, operation, OK)).status).toBe(403);
 });
 
-/** Every route under /api/youtube, or naming `:videoId` anywhere, that does not carry the guard. A list route with no id belongs in
- * LISTS with a test that it calls `filterWebVideos`. */
+/** Every route with youtube in its path, or naming `:videoId`, where anything but `requireAuth` answers before the guard. A list route
+ * with no id belongs in LISTS with a test that it calls `filterWebVideos`. */
 const LISTS: string[] = [];
 function unguarded(table: { method: string; path: string; handler: unknown }[]): string[] {
-  const video = table.filter((route) => route.path.startsWith("/api/youtube") || route.path.includes(":videoId"));
-  const guarded = new Set(video.filter((route) => isWebVideoGuard(route.handler)).map((route) => `${route.method} ${route.path}`));
-  return [...new Set(video.map((route) => `${route.method} ${route.path}`))].filter((key) => !guarded.has(key) && !LISTS.includes(key));
+  const chains = new Map<string, unknown[]>();
+  for (const route of table.filter((entry) => /youtube/i.test(entry.path) || entry.path.includes(":videoId"))) {
+    const key = `${route.method} ${route.path}`;
+    chains.set(key, [...(chains.get(key) ?? []), route.handler]);
+  }
+  return [...chains].filter(([key, chain]) => !LISTS.includes(key) && !isWebVideoGuard(chain.find((handler) => handler !== requireAuth))).map(([key]) => key);
 }
 
 test("no route in the app turns a video id into anything without the guard", () => {
@@ -190,4 +200,7 @@ test("the route check catches a route that skips the guard, and passes the built
   expect(unguarded(routes.routes)).toEqual([]);
   const skips = new Hono().get("/api/youtube/video/:videoId/captions", (c) => c.text("x"));
   expect(unguarded(skips.routes)).toEqual(["GET /api/youtube/video/:videoId/captions"]);
+  // A guard registered after a handler that already answered does not count.
+  const late = new Hono().get("/api/plugins/youtube/:id", (c) => c.text("x")).route("/api/plugins/youtube", new Hono().get("/:id", webVideoGuard(lookup) as never));
+  expect(unguarded(late.routes)).toEqual(["GET /api/plugins/youtube/:id"]);
 });
