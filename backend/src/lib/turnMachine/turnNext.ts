@@ -50,7 +50,7 @@ import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
 import { validateTurnInput, validateContinuationInput, BareModeForbidden, loadAllManifests, commandOpeners, computedPatternMatch, StreamSafetyRefusal, StreamUnavailable, CRISIS_RESOURCES_TEXT, crisisSupportFor, deriveCrisisResources, judgeStatusAtInsert, variedConstantReply, speechTextFor } from "@/lib/turnShared";
 import { acquireTurnLease, type TurnLease } from "@/lib/turnActivity";
 import { trackChatTurn } from "@/lib/jobs/householdQueue";
-import { trackFamilyTurn } from "@/lib/familyActivity";
+import { trackFamilyTurn, trackVoiceTurn } from "@/lib/familyActivity";
 import type { PersonRow } from "@/lib/memoryIngestion";
 import { resolveOrCreateConversation, resolveSupersedes, getPendingAsk, setPendingAsk, takePendingAsk, logTurn, appendTemporaryTurn, insertProvisionalTurn, isTemporaryConversation, type PendingAsk } from "@/lib/conversationHistory";
 import { cardAnswerState } from "@/lib/cardAnswerState";
@@ -1177,6 +1177,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // request or a stale tap acquires nothing), as the old path does.
   __t("preLease");
   const lease = trackFamilyTurn(trackChatTurn(actor.id, acquireTurnLease()));
+  if (state.spoken) trackVoiceTurn(lease); // RV2: coding waits while a spoken turn is answered and heard
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
 // Keep a lifetime error observer so XState cannot rethrow a late failure globally; the waiter still receives in-turn errors.

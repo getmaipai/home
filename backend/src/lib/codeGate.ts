@@ -12,6 +12,7 @@ import type { PersonRow } from "@/types";
 import { audienceBand } from "@/lib/audience";
 import { sqlite } from "@/db";
 import { sandboxGatewayUrl } from "@/lib/codingGatewayAddress";
+import { onVoiceIdle, voiceLive } from "@/lib/familyActivity";
 
 export type GateRefusal = { status: 403 | 429 | 503; message: string; code: string; retryAfter?: number };
 
@@ -167,7 +168,7 @@ interface Waiter { personId: string; resolve: (slot: Slot | QueueRefusal) => voi
 
 /** The engine has a few slots. Requests beyond them wait here, and the next free slot goes to the person who has waited with the fewest turns, round
  * robin by person, so one person's burst cannot keep another's request behind it. A full queue refuses at once. */
-export function createFairQueue(options: { slots: () => number; maxWaiting?: number; maxWaitMs?: number }) {
+export function createFairQueue(options: { slots: () => number; held?: () => boolean; maxWaiting?: number; maxWaitMs?: number }) {
   const maxWaiting = options.maxWaiting ?? 16;
   const maxWaitMs = options.maxWaitMs ?? 180_000;
   let active = 0;
@@ -181,7 +182,7 @@ export function createFairQueue(options: { slots: () => number; maxWaiting?: num
     return { release: () => { if (released) return; released = true; active--; dispatch(); } };
   };
   function dispatch(): void {
-    while (active < Math.max(1, options.slots()) && ring.length > 0) {
+    while (!options.held?.() && active < Math.max(1, options.slots()) && ring.length > 0) {
       cursor %= ring.length;
       const personId = ring[cursor]!;
       const list = waiting.get(personId)!;
@@ -194,7 +195,7 @@ export function createFairQueue(options: { slots: () => number; maxWaiting?: num
   return {
     acquire(personId: string, signal?: AbortSignal): Promise<Slot | QueueRefusal> {
       if (signal?.aborted) return Promise.resolve("aborted");
-      if (active < Math.max(1, options.slots()) && ring.length === 0) return Promise.resolve(slot());
+      if (!options.held?.() && active < Math.max(1, options.slots()) && ring.length === 0) return Promise.resolve(slot());
       if (waitingCount() >= maxWaiting) return Promise.resolve("full");
       return new Promise(resolve => {
         const waiter: Waiter = { personId, resolve, timer: setTimeout(() => leave("timeout"), maxWaitMs), cleanup: () => { clearTimeout(waiter.timer); signal?.removeEventListener("abort", onAbort); } };
@@ -213,6 +214,8 @@ export function createFairQueue(options: { slots: () => number; maxWaiting?: num
         waiting.get(personId)!.push(waiter);
       });
     },
+    /** Hands out free slots again after `held` has turned false. */
+    wake: dispatch,
     stats: () => ({ active, waiting: waitingCount() }),
     reset(): void { active = 0; for (const list of waiting.values()) for (const w of list) w.cleanup(); waiting.clear(); ring.length = 0; cursor = 0; },
   };
@@ -232,7 +235,9 @@ export async function refreshCodingSlots(): Promise<number> {
   slotsCache = { at: Date.now(), slots };
   return slots;
 }
-export const codingQueue = createFairQueue({ slots: () => slotsOverride ? slotsOverride() : slotsCache?.slots ?? 1 });
+// RV2: a live voice turn comes first. A waiting request keeps its place; one already running is left alone.
+export const codingQueue = createFairQueue({ slots: () => slotsOverride ? slotsOverride() : slotsCache?.slots ?? 1, held: voiceLive });
+onVoiceIdle(() => codingQueue.wake());
 
 let trustProxyOverride: boolean | null = null;
 let streamIdleOverride: number | null = null;
