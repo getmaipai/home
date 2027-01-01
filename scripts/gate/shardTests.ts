@@ -585,7 +585,9 @@ export async function run(opts: RunOptions): Promise<number> {
   const skipped = SKIPPED_FILES[label] ?? [];
   // GATE-SPEED-03 (2027-01-01): the slow lane holds test files of a minute or more (8 backend files were 2,015 of the suite's 2,600 s).
   // A session's check never waits on them; the watcher and the nightly run set MAIPAI_GATE_INCLUDE_SLOW=1, so main still goes red on one.
-  const slow = slowFilesFor(ledger, label);
+  // GATE-SPEED-12: the run-alone files join the slow lane for a session's check. They run one at a time at 1 to 3 minutes each (ten
+  // of them held a whole check for 20 minutes on 2027-01-01); the watcher still runs every one of them alone on main.
+  const slow = [...slowFilesFor(ledger, label), ...(SERIAL_FILES[label] ?? [])];
   const includeSlow = (opts.includeSlow ?? process.env.MAIPAI_GATE_INCLUDE_SLOW === "1") || lane === "bench";
   const inLane = (f: string) => (lane === "bench" ? bench.includes(f) : !bench.includes(f) && (includeSlow || !slow.includes(f)));
   if (lane === "gate" && !includeSlow && slow.length > 0) console.log(`shard: ${label}: ${slow.length} slow-lane files left to the watcher (MAIPAI_GATE_INCLUDE_SLOW=1 runs them here)`);

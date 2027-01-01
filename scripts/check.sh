@@ -766,9 +766,11 @@ tests_finish() {
 
 run_backend_suite() {
   stage "scripts: bun test"
+  # GATE-SPEED-12 (2027-01-01): the scripts and backend suites run side by side (the backend suite used to wait 7 to 14 minutes for
+  # the scripts suite to finish first).
   tests_start scripts scripts . "${MAIPAI_GATE_SCRIPTS_SHARDS:-8}"
-  tests_finish scripts
   tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-10}"
+  tests_finish scripts
   stage "backend: settings registry, regenerate and check for drift"
   # $SPEC_DIR is a per-tag worktree shared by every consumer pinning
   # spec-v0.1.2 (home, bot, and any other session's check.sh run) - a

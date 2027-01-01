@@ -814,3 +814,18 @@ test("the shared worker pool allows up to 16 workers", () => {
   expect(mod.chooseShardCount({ cores: 18, freeGb: 60, files: mod.GLOBAL_WORKER_CAP, gbPerShard: 2, load: 40, minShards: 8 })).toBe(8);
   expect(mod.chooseShardCount({ cores: 18, freeGb: 60, files: mod.GLOBAL_WORKER_CAP, gbPerShard: 2, load: 4 })).toBe(14);
 });
+
+// GATE-SPEED-12 (2027-01-01): nothing in a session's check runs one file at a time, and the two backend-side suites overlap.
+describe("a session's check has no one-at-a-time stretch", () => {
+  const fs = require("node:fs") as typeof import("node:fs");
+  const path = require("node:path") as typeof import("node:path");
+  test("the run-alone files are left to the watcher with the slow lane", () => {
+    expect(fs.readFileSync(path.join(import.meta.dir, "shardTests.ts"), "utf8")).toContain("const slow = [...slowFilesFor(ledger, label), ...(SERIAL_FILES[label] ?? [])];");
+  });
+  test("check.sh starts the backend suite before it waits for the scripts suite", () => {
+    const text = fs.readFileSync(path.join(import.meta.dir, "..", "check.sh"), "utf8");
+    const start = text.indexOf("tests_start backend backend tests");
+    expect(start).toBeGreaterThan(0);
+    expect(start).toBeLessThan(text.indexOf("tests_finish scripts"));
+  });
+});
