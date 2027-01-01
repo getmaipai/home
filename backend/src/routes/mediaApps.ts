@@ -71,8 +71,8 @@ import { requestRealign } from "@/lib/music/libraryAlign";
 import { previewEpisodeView, previewPodcastFeed } from "@/lib/media/podcasts";
 import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveProgress, setListed, setWatchlist, changeVideoCreationShare, changeMusicCreationShare, MEDIA_APP_IDS, itemViewFor, madeFileFor, type DataParams, type MediaAppId } from "@/lib/media/appHost";
 
-import { createFollow, removeFollow, startSave, updateFollow } from "@/lib/media/youtubeSaved";
-import { FollowBody, FollowPatch, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
+import { catchUp, createFollow, pausePersonFollows, removeFollow, saveNow, startSave, updateFollow } from "@/lib/media/youtubeSaved";
+import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
 import { onSharedScreen } from "@/lib/media/webWatch";
 
 type Body = Record<string, unknown>;
@@ -769,6 +769,27 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.delete("/follows/:id", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
       const result = removeFollow(c.get("person"), c.req.param("id"));
+      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+    });
+    routes.post("/follows/:id/save-now", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowCountBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "Choose between 1 and 10 videos." }, 400);
+      const result = saveNow(c.get("person"), c.req.param("id"), body.data.count);
+      return result.ok ? c.json({ ok: true as const }, 202) : refuseWith(c, result);
+    });
+    routes.post("/follows/:id/catch-up", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowCountBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "Choose between 1 and 10 videos." }, 400);
+      const result = catchUp(c.get("person"), c.req.param("id"), body.data.count);
+      return result.ok ? c.json({ ok: true as const }, 202) : refuseWith(c, result);
+    });
+    routes.post("/follows/pause", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowPauseBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "That change was not understood. Reload the page and try again." }, 400);
+      const result = pausePersonFollows(c.get("person"), body.data.person_id, body.data.paused);
       return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
     });
   }
