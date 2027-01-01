@@ -56,13 +56,13 @@ test("the untouched legacy rail defaults behave like current defaults without ch
 test("the rail lists package apps and the starrable built-ins, pinned first in pin order, then the rest by name; a pinned fixed route is not repeated", () => {
   const apps = mergeAppCatalog([weatherApp, notesApp, clockApp], false);
   const list = railApps(apps, ["/chat", "/apps/weather"]);
-  expect(list.map((app) => [app.url, app.pinned])).toEqual([["/apps/weather", true], ["/activity", false], ["/browser", false], ["/clock", false], ["/apps/clock", false], ["/memory", false], ["/apps/notes", false], ["/reminders", false], ["/scheduled", false], ["/wikipedia", false]]);
+  expect(list.map((app) => [app.url, app.pinned])).toEqual([["/apps/weather", true], ["/activity", false], ["/browser", false], ["/clock", false], ["/apps/clock", false], ["/house", false], ["/memory", false], ["/apps/notes", false], ["/reminders", false], ["/scheduled", false], ["/wikipedia", false]]);
   expect(list[0]).toMatchObject({ name: "Weather", icon: "cloud-sun" });
 });
 test("an Incognito-blocked app is in neither the rail nor the launcher while Incognito is on", () => {
   const blocked = { ...weatherApp, incognito: "blocked" as const };
-  expect(railApps(mergeAppCatalog([blocked, notesApp], true), ["/apps/weather"]).map((app) => app.url)).toEqual(["/activity", "/browser", "/clock", "/memory", "/apps/notes", "/reminders", "/scheduled", "/wikipedia"]);
-  expect(railApps(mergeAppCatalog([blocked, notesApp], false), ["/apps/weather"]).map((app) => app.url)).toEqual(["/apps/weather", "/activity", "/browser", "/clock", "/memory", "/apps/notes", "/reminders", "/scheduled", "/wikipedia"]);
+  expect(railApps(mergeAppCatalog([blocked, notesApp], true), ["/apps/weather"]).map((app) => app.url)).toEqual(["/activity", "/browser", "/clock", "/house", "/memory", "/apps/notes", "/reminders", "/scheduled", "/wikipedia"]);
+  expect(railApps(mergeAppCatalog([blocked, notesApp], false), ["/apps/weather"]).map((app) => app.url)).toEqual(["/apps/weather", "/activity", "/browser", "/clock", "/house", "/memory", "/apps/notes", "/reminders", "/scheduled", "/wikipedia"]);
 });
 
 // ACTIVITY-PAGE-01: the Activity entry is a core, starrable app that starts pinned.
@@ -71,4 +71,13 @@ test("Activity is in the catalog, searchable, pinned by default and in the rail'
   expect(filterApps(APP_CATALOG, "progress").map((app) => app.to)).toEqual(["/activity"]);
   expect(defaultPinnedRoutes(undefined)).toContain("/activity");
   expect(railApps(mergeAppCatalog([], false), []).map((app) => app.url)).toContain("/activity");
+});
+
+// SHB-24: the owner could not find the House page in the menu; it had a route but no catalog entry.
+test("SHB-24: House is in the app catalog, found by smart home words, and can be pinned", async () => {
+  const { PINNABLE_BUILTIN_ROUTES } = await import("./appCatalog");
+  expect(APP_CATALOG.filter((app) => app.to === "/house")).toHaveLength(1);
+  expect(filterApps(APP_CATALOG, "lights").map((app) => app.to)).toContain("/house");
+  expect(filterApps(APP_CATALOG, "home assistant").map((app) => app.to)).toContain("/house");
+  expect(PINNABLE_BUILTIN_ROUTES).toContain("/house");
 });

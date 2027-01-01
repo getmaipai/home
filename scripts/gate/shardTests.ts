@@ -35,7 +35,7 @@ export type Timings = Record<string, number>;
 
 const TEST_GLOB = "**/*{.test,_test,.spec,_spec}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}";
 export type FlakeEntry = { workspace: string; file: string; test: string; owner: string; date_added: string; deadline: string; cause: string; log: string; issue: number };
-export type FlakeLedger = { version: 2; flakes: FlakeEntry[]; serial: Record<string, { file: string; reason: string }[]>; skipped: { workspace: string; file: string }[]; bench?: Record<string, { file: string; reason: string }[]> };
+export type FlakeLedger = { version: 2; flakes: FlakeEntry[]; serial: Record<string, { file: string; reason: string }[]>; skipped: { workspace: string; file: string }[]; bench?: Record<string, { file: string; reason: string }[]>; slow?: Record<string, { file: string; reason: string }[]> };
 // GATE-FAST-01 (2026-10-16): the bench lane holds tests that need the real
 // network or wall-clock timing. The gate (lane "gate") never runs them;
 // `check.sh --bench` (lane "bench") runs only them, on demand, one shard.
@@ -61,6 +61,10 @@ export function validateLedger(value: unknown, today = new Date().toISOString().
   const ledger = value as FlakeLedger;
   if (ledger.version !== 2 || !Array.isArray(ledger.flakes) || !ledger.serial || !Array.isArray(ledger.skipped)) throw new Error("flake ledger must use schema version 2 with flakes, serial, and skipped");
   if (ledger.skipped.length !== 0) throw new Error("flake ledger skipped must stay empty");
+  for (const [workspace, entries] of Object.entries(ledger.slow ?? {})) {
+    if (!Array.isArray(entries)) throw new Error(`flake ledger slow.${workspace} must be a list`);
+    for (const entry of entries) if (!entry.file || !entry.reason) throw new Error(`slow entry needs file and reason: ${workspace} ${JSON.stringify(entry)}`);
+  }
   for (const [workspace, entries] of Object.entries(ledger.bench ?? {})) {
     if (!Array.isArray(entries)) throw new Error(`flake ledger bench.${workspace} must be a list`);
     for (const entry of entries) if (!entry.file || !entry.reason) throw new Error(`bench entry needs file and reason: ${workspace} ${JSON.stringify(entry)}`);
@@ -105,6 +109,23 @@ export function discoverTests(dir: string, root = "."): string[] {
 /** One test process runs at most about this many files. Bun keeps file descriptors open across test files, and past about 10,240 open
  * macOS refuses every posix_spawn with EBADF (2026-12-29: 108 false failures in a 1,100-file shard). */
 export const MAX_FILES_PER_PROCESS = 300;
+
+/** Seconds a test file may take in the lane sessions wait on. A slower file belongs in the ledger's slow lane, or gets faster. */
+export const MAX_FILE_SECONDS = 60;
+
+export function slowFilesFor(ledger: { slow?: Record<string, { file: string }[]> }, workspace: string): string[] {
+  return (ledger.slow?.[workspace] ?? []).map(({ file }) => file);
+}
+
+/** Files whose recorded time is over the cap and that are not in the slow lane: each one is a check that crept past a minute. */
+export function overCapFiles(timings: Record<string, Record<string, number>>, ledger: { slow?: Record<string, { file: string }[]> }, cap = MAX_FILE_SECONDS): string[] {
+  const out: string[] = [];
+  for (const [workspace, files] of Object.entries(timings)) {
+    const slow = slowFilesFor(ledger, workspace);
+    for (const [file, seconds] of Object.entries(files)) if (seconds > cap && !slow.includes(file)) out.push(`${workspace}/${file} ${Math.round(seconds)} s`);
+  }
+  return out.sort();
+}
 
 /** How many processes to split `files` into: at least one per worker, and enough that none takes more than the cap. */
 export function planSize(files: number, workers: number): number {
@@ -525,6 +546,8 @@ export interface RunOptions {
   ledger?: FlakeLedger;
   /** "gate" (default) excludes the ledger's bench files; "bench" runs only them. */
   lane?: Lane;
+  /** Run the ledger's slow-lane files too (default: only when MAIPAI_GATE_INCLUDE_SLOW=1). */
+  includeSlow?: boolean;
   failureLog?: string;
   changedFiles?: string[];
   resourceProbe?: () => ResourceSnapshot | Promise<ResourceSnapshot>;
@@ -548,7 +571,12 @@ export async function run(opts: RunOptions): Promise<number> {
   const bench = (ledger.bench?.[label] ?? []).map(({ file }) => file);
   const serial = lane === "bench" ? [] : (SERIAL_FILES[label] ?? []);
   const skipped = SKIPPED_FILES[label] ?? [];
-  const inLane = (f: string) => (lane === "bench" ? bench.includes(f) : !bench.includes(f));
+  // GATE-SPEED-03 (2027-01-01): the slow lane holds test files of a minute or more (8 backend files were 2,015 of the suite's 2,600 s).
+  // A session's check never waits on them; the watcher and the nightly run set MAIPAI_GATE_INCLUDE_SLOW=1, so main still goes red on one.
+  const slow = slowFilesFor(ledger, label);
+  const includeSlow = (opts.includeSlow ?? process.env.MAIPAI_GATE_INCLUDE_SLOW === "1") || lane === "bench";
+  const inLane = (f: string) => (lane === "bench" ? bench.includes(f) : !bench.includes(f) && (includeSlow || !slow.includes(f)));
+  if (lane === "gate" && !includeSlow && slow.length > 0) console.log(`shard: ${label}: ${slow.length} slow-lane files left to the watcher (MAIPAI_GATE_INCLUDE_SLOW=1 runs them here)`);
   const knownRed = label === "backend" ? KNOWN_RED_SRC_TESTS : [];
   const files = discovered.filter((f) => inLane(f) && !serial.includes(f) && !skipped.includes(f) && !knownRed.includes(f));
   const serialFiles = discovered.filter((f) => inLane(f) && serial.includes(f));

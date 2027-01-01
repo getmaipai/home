@@ -396,7 +396,7 @@ run_suite() {
       leg_deadline=$((leg_limit + yield_allowance))
       timed_out=""
       local_started="$(date +%s)"
-      (cd "$checkout" && export MAIPAI_GATE_MIN_SHARDS="$min_shards" MAIPAI_GATE_YIELD_FILE="${MAIPAI_LAND_DATA:-$main/data-scratch/land}/current-entry" MAIPAI_COMMONS_DIR="$(cd "$main/.." && pwd -P)/commons" MAIPAI_STANDARDS_DIR="$(cd "$main/.." && pwd -P)/.github" && exec perl -e 'setpgrp(0, 0); exec @ARGV' -- bash -c 'started=$(date +%s); nice -n ${MAIPAI_WATCH_NICE:-10} bun scripts/gate/shardTests.ts --dir "$1" --root "$2" --shards "$3"; rc=$?; printf "%s %s\n" "$rc" "$(( $(date +%s) - started ))" > "$4"; exit "$rc"' _ "$leg" "$root" "$shards" "$leg_status") >"$leg_output" 2>&1 &
+      (cd "$checkout" && export MAIPAI_GATE_INCLUDE_SLOW=1 MAIPAI_GATE_MIN_SHARDS="$min_shards" MAIPAI_GATE_YIELD_FILE="${MAIPAI_LAND_DATA:-$main/data-scratch/land}/current-entry" MAIPAI_COMMONS_DIR="$(cd "$main/.." && pwd -P)/commons" MAIPAI_STANDARDS_DIR="$(cd "$main/.." && pwd -P)/.github" && exec perl -e 'setpgrp(0, 0); exec @ARGV' -- bash -c 'started=$(date +%s); nice -n ${MAIPAI_WATCH_NICE:-10} bun scripts/gate/shardTests.ts --dir "$1" --root "$2" --shards "$3"; rc=$?; printf "%s %s\n" "$rc" "$(( $(date +%s) - started ))" > "$4"; exit "$rc"' _ "$leg" "$root" "$shards" "$leg_status") >"$leg_output" 2>&1 &
       leg_pid=$!
       rm -f "$leg_status.idle"
       idle_watch "$leg_pid" "$leg_output" "$leg_status.idle" &
