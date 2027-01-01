@@ -1998,7 +1998,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
 | `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, FOLLOW_UP_MAX_WORDS, nameVariants, looseNameHeard, nameUse |
 | `backend/src/lib/robotAddressedCue.ts` | ROBOT_CUES, REPLY_MOODS, REPLY_MOOD_CAPABILITY, replyMoodFor, robotMoodCue, GO_ON_CUE_CAPABILITY |
-| `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, WOKE_WINDOW_MS, CLIP_OFFER_HOLD_MS, makeAddressedGate, gateOutcome |
+| `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, WOKE_WINDOW_MS, WAKE_DIRECTION_RAD, CLIP_OFFER_HOLD_MS, makeAddressedGate |
 | `backend/src/lib/robotAddressedJudge.ts` | ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, judgeAddressed |
 | `backend/src/lib/robotAddressedLabels.ts` | LABEL_WINDOW_MS, overlap, labelFromNextLine |
 | `backend/src/lib/robotAddressedLog.ts` | DECISION_LOG_RETENTION_MS, recordDecision, labelRecordedDecision, tunedOffsetMs, resetTuning, countsPerDay |
