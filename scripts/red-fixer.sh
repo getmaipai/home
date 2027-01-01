@@ -185,6 +185,23 @@ revert_unsafe() { # $1 worktree, $2 culprit, $3 failing files; prints why, or no
   done < <(git -C "$wt" diff --name-status --no-renames "$culprit^" "$culprit")
 }
 
+# FAST-TIER-05: the second cheap proof, before any coder. Returns 1 only when the culprit is disproved: it was reverted cleanly here and
+# every failing file still fails. A culprit that cannot be reverted safely proves nothing either way, so the coder still runs.
+culprit_explains() { # $1 worktree, $2 base, $3 culprit, $4 failing files, $5 log dir
+  local wt="$1" f ok=1
+  [[ -n "$3" && -z "$(revert_unsafe "$wt" "$3" "$4")" ]] || return 0
+  if git -C "$wt" revert --no-commit "$3" >>"$5/proof.log" 2>&1; then
+    ok=0
+    for f in $4; do
+      test_command "$f" >"$wt/data-scratch/redfix-proof.sh"
+      if passes "$wt" "$wt/data-scratch/redfix-proof.sh" "$5/proof.log"; then ok=1; break; fi
+    done
+  fi
+  git -C "$wt" revert --quit >/dev/null 2>&1 || true
+  git -C "$wt" reset -q --hard "$2"; git -C "$wt" clean -qfd
+  (( ok ))
+}
+
 fix_one() { # $1 red sha
   local sha="$1" report="$watch/reds/$1.md" files culprit sig green dir wt="" base lane rc why attempts=0 tried=""
   [[ -f "$report" ]] || { note "no red note for ${sha:0:7}; nothing to do"; return 0; }
@@ -205,6 +222,12 @@ fix_one() { # $1 red sha
   grep -qx 'data-scratch/' "$(git -C "$wt" rev-parse --git-path info/exclude)" 2>/dev/null || { local ex; ex="$(git -C "$wt" rev-parse --git-path info/exclude)"; [[ "$ex" = /* ]] || ex="$wt/$ex"; mkdir -p "$(dirname "$ex")"; echo 'data-scratch/' >>"$ex"; }
   if passes "$wt" "$wt/data-scratch/redfix-test.sh" "$dir/baseline.log"; then
     result "$sha" already-green "the failing files pass at ${base:0:7}"; note "${sha:0:7}: the failing files already pass at ${base:0:7}"; remove_wt "$wt"; return 0
+  fi
+  printf '%s: checking that reverting the culprit turns a failing file green\n' "${sha:0:7}" >"$lock/doing"
+  if ! culprit_explains "$wt" "$base" "$culprit" "$files" "$dir"; then
+    echo "$green" >"$data/tried/$sig"
+    raise_line "$sha" "$files" "reverting ${culprit:0:7} does not turn any failing file green, so no coder was started (log $dir/proof.log)"
+    remove_wt "$wt"; return 0
   fi
   { printf 'main of MaiPai Home is red. Fix it with the smallest change in this worktree only.\n\nFailing test files: %s\nCulprit commit: %s\nRun them with: bash data-scratch/redfix-test.sh\n\n' "$files" "${culprit:-unknown}"
     printf 'Rules, checked by a script after you finish; a change that breaks one is thrown away:\n- Fix the source. Never skip, delete or weaken a test or an assertion. A test that only fails under load is changed to wait for its event, nothing else.\n- Never edit docs/design/RULES.md, any safety, child, auth, consent or credential file, the gate or pipeline scripts, an allowlist or baseline, a config, package.json or a lockfile.\n- Do not commit, push, land or ship.\n\nThe watcher report follows.\n\n'

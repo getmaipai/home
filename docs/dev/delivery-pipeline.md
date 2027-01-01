@@ -113,7 +113,11 @@ All under `<main checkout>/data-scratch/` (git-ignored), unless noted.
 | `pipeline-bin/lander.sh`, `watcher.sh` | The copies of the two scripts the daemons actually run (section 8). |
 | Outside the repo | warm checkouts `../home-lander` and `../home-watcher`; `/usr/local/maipai-home-src.git` (root-owned mirror); `/usr/local/libexec/maipai-promote` and its sudoers line; `~/Library/LaunchAgents/com.maipai.lander.plist` and `.watcher.plist`. |
 
-## 4b. Quick verdict and nightly full run (FAST-TIER-01)
+## 4b. Quick verdict and nightly full run
+
+The red fixer starts a coder only after two cheap proofs: the failing files fail at the current head, and reverting the culprit turns at least one of them green (when the revert is safe to try).
+
+The 04:00 run has its own checkout, `../home-nightly`, which moves to the current `origin/main` before every run. (FAST-TIER-01)
 
 | Run | When | What it runs | Marker |
 |---|---|---|---|
