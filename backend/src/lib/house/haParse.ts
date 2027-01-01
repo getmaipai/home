@@ -1,7 +1,6 @@
 // SHB-08 (docs/design/smart-home-bots-and-cameras-2026-12-31.md, section 2, "Loose names").
 // Asks Home Assistant to match a sentence against its own intent matcher, without acting on anything.
-import { getHouseholdSettingValue } from "@/lib/settings";
-import { isLanHomeAssistantUrl } from "@/lib/integrations/homeAssistant";
+import { houseLanFetch } from "./connection";
 
 export type ParseSocket = {
   addEventListener(type: string, listener: (event: { data?: unknown }) => void): void;
@@ -9,7 +8,8 @@ export type ParseSocket = {
   close(): void;
 };
 
-export type ParseResult = { ok: true; intent: string | null; matched: string[] } | { ok: false };
+/** `why` is a fixed code for the diagnostics trace (SHB-20); it never holds an address, a name or a word. */
+export type ParseResult = { ok: true; intent: string | null; matched: string[] } | { ok: false; why?: string };
 
 const DEFAULT_TIMEOUT_MS = 3000;
 
@@ -22,12 +22,13 @@ export function parseSentenceWithHomeAssistant(
   if (deps && "config" in deps) {
     config = deps.config ?? null;
   } else {
-    const baseUrl = getHouseholdSettingValue("home.base_url");
-    const accessToken = getHouseholdSettingValue("home.access_token");
-    // The stored address must be on the home network: the access token is never sent anywhere else.
-    config = typeof baseUrl === "string" && typeof accessToken === "string" && baseUrl && accessToken && isLanHomeAssistantUrl(baseUrl) ? { baseUrl, accessToken } : null;
+    // SHB-20: the same connection the House page and the house tool use (one definition), not a second read of the settings keys.
+    // The address is checked as a home-network one there; the access token is never sent anywhere else.
+    const connection = houseLanFetch();
+    if (!connection.ok) return Promise.resolve({ ok: false, why: `connection_${connection.reason}` });
+    config = { baseUrl: `http://${connection.host}:${connection.port}`, accessToken: connection.token };
   }
-  if (!config) return Promise.resolve({ ok: false });
+  if (!config) return Promise.resolve({ ok: false, why: "no_connection" });
 
   const wsBase = config.baseUrl.replace(/^http/, "ws").replace(/\/+$/, "");
   const url = `${wsBase}/api/websocket`;
@@ -54,14 +55,14 @@ export function parseSentenceWithHomeAssistant(
     try {
       socket = makeSocket(url);
     } catch {
-      finish({ ok: false });
+      finish({ ok: false, why: "socket_open_failed" });
       return;
     }
 
-    timer = setTimeout(() => finish({ ok: false }), timeoutMs);
+    timer = setTimeout(() => finish({ ok: false, why: "timeout" }), timeoutMs);
 
-    socket.addEventListener("error", () => finish({ ok: false }));
-    socket.addEventListener("close", () => finish({ ok: false }));
+    socket.addEventListener("error", () => finish({ ok: false, why: "socket_error" }));
+    socket.addEventListener("close", () => finish({ ok: false, why: "socket_closed" }));
     socket.addEventListener("message", (event) => {
       if (typeof event.data !== "string") return;
       let frame: Record<string, unknown>;
@@ -79,12 +80,12 @@ export function parseSentenceWithHomeAssistant(
         return;
       }
       if (frame.type === "auth_invalid") {
-        finish({ ok: false });
+        finish({ ok: false, why: "auth_invalid" });
         return;
       }
       if (frame.type === "result" && frame.id === 1) {
         if (frame.success !== true) {
-          finish({ ok: false });
+          finish({ ok: false, why: "command_refused" });
           return;
         }
         const result = frame.result as { results?: Array<Record<string, unknown> | null> } | undefined;

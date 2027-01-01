@@ -19,6 +19,7 @@ import type { HouseArea, HouseEntity, HouseKind } from "./registry";
 import { canRestartServer, houseAccess, visibleEntities, type EffectivePermission, type HouseActor, type HouseBand } from "./access";
 import type { HouseDevice } from "./deviceAccess";
 import { matchRoom, pickLooseTargets, roomQuestion } from "./looseName";
+import { newHouseCallTrace, noteHouseCall, step, type HouseCallTrace } from "./callTrace";
 import { parseSentenceWithHomeAssistant, type ParseResult } from "./haParse";
 import { botRoomFor } from "./deviceTurn";
 import { voiceGuard, type createVoiceGuard } from "./voiceGuard";
@@ -352,7 +353,17 @@ function highRiskForUnattended(plan: HouseCallPlan, registry: { entities: HouseE
 
 /** SHB-13: the actions that change a device. On a bot these stay in the room the person named or the bot's own room. */
 const BOT_ROOM_ACTIONS = new Set(["turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "set_temperature", "open", "close", "lock", "unlock"]);
-export async function runHouseTool({ actor, band: bandIn, args, callId, tainted = false, approved = false, unattended, deps = {}, device, turnId, heard }: { /** SHB-13: the words this turn heard. On a bot they are used for one check only: whether the room in the call was really said. Never stored or logged. */ heard?: string; /** SHB-03: the turn this call belongs to; a spoken yes only counts in a later turn than its question. */ turnId?: string; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; unattended?: HouseUnattended; deps?: HouseToolDeps; device?: HouseDevice | null }): Promise<ToolExecutionOutcome> {
+/** SHB-20: every call leaves one line of fixed codes in the diagnostics folder (see callTrace.ts). */
+export async function runHouseTool(input: Omit<Parameters<typeof runHouseToolInner>[0], "trace">): Promise<ToolExecutionOutcome> {
+  const trace = newHouseCallTrace(input.device ? "bot" : "person", String(input.args.action ?? ""));
+  try {
+    const outcome = await runHouseToolInner({ ...input, trace });
+    step(trace, `result_${outcome.status}`);
+    if (outcome.failureKind) step(trace, `kind_${outcome.failureKind}`);
+    return outcome;
+  } catch (error) { step(trace, "threw"); throw error; } finally { noteHouseCall(trace); }
+}
+async function runHouseToolInner({ actor, band: bandIn, args, callId, tainted = false, approved = false, unattended, deps = {}, device, turnId, heard, trace }: { trace?: HouseCallTrace; /** SHB-13: the words this turn heard. On a bot they are used for one check only: whether the room in the call was really said. Never stored or logged. */ heard?: string; /** SHB-03: the turn this call belongs to; a spoken yes only counts in a later turn than its question. */ turnId?: string; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; unattended?: HouseUnattended; deps?: HouseToolDeps; device?: HouseDevice | null }): Promise<ToolExecutionOutcome> {
   // On a bot an unrecognized speaker has no id: the audit row and the undo receipt go to the person the bot is assigned to.
   const personId = actor.id ?? device?.ownerId ?? "";
   // Rule 6a: a schedule action records its name only. The device names, instance and time stay out of every outcome, refusal and trace.
@@ -362,7 +373,9 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
   if (unattended && (!isAdultBand(bandIn) || !isAdultBand(callActor.band))) return fail(callId, recorded, "Only an adult can have a task act on the house.", "rejected", false, "unavailable");
   if (serverKind && !canRestartServer(callActor)) return fail(callId, recorded, "That server action is not available.", "failed", false, "found_nothing");
   const registry = await (deps.loadRegistry ?? defaultLoadRegistry)();
-  if (!registry.ok) return fail(callId, {}, failureCopy[registry.kind] ?? failureCopy.unreachable!);
+  if (!registry.ok) { step(trace, `registry_${registry.kind}`); return fail(callId, {}, failureCopy[registry.kind] ?? failureCopy.unreachable!); }
+  step(trace, `registry_ok devices=${registry.entities.length}`.replace(" ", "_"));
+  step(trace, heard?.trim() ? "heard_yes" : "heard_no");
   if (serverKind === "restart_addon" && !(await availableAddons(deps)).some((addon) => addon.id === args.addon)) return fail(callId, recorded, "Choose a Home Assistant add-on from the available list.", "failed", false, "bad_arguments");
   const permissions = (deps.permissionsOf ?? effectivePermissions)(personId);
   const mode = brakeModeOf((deps.brakeMode ?? (() => getHouseholdSettingValue("tools.house.mode")))());
@@ -378,10 +391,12 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
     const own = device ? matchRoom((deps.botRoom ?? botRoomFor(device.id)).get() ?? "", registry.areas) : null;
     const roomSaid = registry.areas.some((area) => matchRoom(heard, [area]) !== null);
     const sentence = `${heard.trim().replace(/[.!?]+$/, "")}${!roomSaid && own ? ` in the ${own.name}` : ""}`;
-    const parsed: ParseResult = await (deps.parseSentence ?? parseSentenceWithHomeAssistant)(sentence).catch(() => ({ ok: false as const }));
+    const parsed: ParseResult = await (deps.parseSentence ?? parseSentenceWithHomeAssistant)(sentence).catch(() => ({ ok: false as const, why: "threw" }));
+    step(trace, parsed.ok ? `match_ok_intent=${parsed.intent ? "yes" : "no"}_matched=${parsed.matched.length}` : `match_failed_${parsed.why ?? "unknown"}`);
     if (parsed.ok && parsed.intent && parsed.matched.length) {
       const wanted = new Set(parsed.matched);
       const hits = visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device }).filter((entity) => wanted.has(entity.id) && houseAccess({ actor: callActor, permissions, entity, level: "control", device }).allowed);
+      step(trace, `allowed=${hits.length}`);
       const severalRooms = hits.length > 1 && !roomSaid && !own && new Set(hits.map((entity) => entity.area)).size > 1;
       if (severalRooms && device && args.action !== "find") return fail(callId, recorded, roomQuestion(), "failed", false, "found_nothing");
       if (hits.length >= 1 && hits.length <= 12 && !severalRooms) {
@@ -416,6 +431,7 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
     args = { ...args, targets: next };
   }
   let plan = planFor(args);
+  step(trace, plan.kind === "refuse" ? `plan_refuse_${plan.reason}` : `plan_${plan.kind}`);
   if (device) {
     // SHB-08 (docs/design/smart-home-bots-and-cameras-2026-12-31.md, "Loose names"). The sentence is built from the tool's own arguments,
     // goes only to the household's Home Assistant, and is never logged or recorded.

@@ -76,16 +76,16 @@ describe("asking Home Assistant to match a sentence without acting", () => {
   });
   test("a refused token, an unknown command or silence is unavailable", async () => {
     const refused = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_invalid" } : undefined);
-    expect(await parseSentenceWithHomeAssistant("x", { config, socket: () => refused.socket, timeoutMs: 500 })).toEqual({ ok: false });
+    expect(await parseSentenceWithHomeAssistant("x", { config, socket: () => refused.socket, timeoutMs: 500 })).toEqual({ ok: false, why: "auth_invalid" });
     const unknown = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" } : { id: frame.id, type: "result", success: false, error: { code: "unknown_command" } });
-    expect(await parseSentenceWithHomeAssistant("x", { config, socket: () => unknown.socket, timeoutMs: 500 })).toEqual({ ok: false });
+    expect(await parseSentenceWithHomeAssistant("x", { config, socket: () => unknown.socket, timeoutMs: 500 })).toEqual({ ok: false, why: "command_refused" });
     const silent = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" } : undefined);
-    expect(await parseSentenceWithHomeAssistant("x", { config, socket: () => silent.socket, timeoutMs: 50 })).toEqual({ ok: false });
+    expect(await parseSentenceWithHomeAssistant("x", { config, socket: () => silent.socket, timeoutMs: 50 })).toEqual({ ok: false, why: "timeout" });
     expect(silent.closed()).toBe(true);
   });
   test("with no Home Assistant set up it is unavailable and opens nothing", async () => {
     let opened = 0;
-    expect(await parseSentenceWithHomeAssistant("x", { config: null, socket: () => { opened += 1; throw new Error("no"); }, timeoutMs: 50 })).toEqual({ ok: false });
+    expect(await parseSentenceWithHomeAssistant("x", { config: null, socket: () => { opened += 1; throw new Error("no"); }, timeoutMs: 50 })).toEqual({ ok: false, why: "no_connection" });
     expect(opened).toBe(0);
   });
 });
