@@ -1,9 +1,11 @@
 // MEDIA-ONLINE-01: the Videos app's "From YouTube" page reads its two lists (two scopes of `channels`: a manifest holds 16 data ids and Video is full). Adults only; anyone else gets nothing.
 import { registerMediaAppData } from "./appHost";
+import { accountRows } from "@/lib/linkedVideoScreen";
 import { followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels") return null;
+  if (params.scope?.startsWith("youtube-account-")) return accountRows(person, params.scope);
   if (params.scope === "youtube-targets") {
     // The typed link travels with each row, so the row's button sends both the link and the person.
     return followTargets(person).map((target) => ({ id: target.id, label: target.id === person.id ? "Save for me" : `Save for ${target.displayName}`, url: params.query ?? "" }));

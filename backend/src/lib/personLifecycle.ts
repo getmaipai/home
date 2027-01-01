@@ -34,6 +34,7 @@ import { emitScheduleRecheck } from "@/lib/house/connectHooks";
 import { revokeAllApiKeys } from "@/lib/apiKeys";
 import { eraseComputerAudit } from "@/lib/computerAudit";
 import { revokeAllGitConnections } from "@/lib/gitConnections";
+import { forgetYouTubeAccount } from "@/lib/youtubeAccount";
 import { and, eq, isNull, ne, lt } from "drizzle-orm";
 import { existsSync, unlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -712,6 +713,7 @@ function revokeAllCredentialsAndSessions(personId: string): { sessions: number }
   db.delete(totpSecrets).where(eq(totpSecrets.personId, personId)).run();
   revokeAllApiKeys(personId);
   revokeAllGitConnections(personId); // CODE-GIT-01: the stored git tokens go with the person
+  void forgetYouTubeAccount(personId); // YT-ACCOUNT-01: wiped here; the revoke is tracked background work
   invalidateSessionCacheForPerson(personId);
   return { sessions: sessionRows };
 }

@@ -167,6 +167,9 @@ import {
   setupState,
   toolAudit,
   toolUndo,
+  videoAccountOutbox,
+  videoAccountSyncState,
+  videoAccountSync,
 } from "@/db/schema";
 
 // All test files in one `bun test` run share the same imported `@/db`
@@ -431,6 +434,7 @@ export function resetDb(): void {
   db.delete(activityDismissals).run(); // ACTIVITY-CLEAR-01: person_id references people
   db.delete(mailLocalRules).run(); // MAIL-ANALYZE-06: person_id references people
   db.delete(linkedAccounts).run(); // ACCT-STORE-01: person_id references people
+  db.delete(videoAccountOutbox).run(); db.delete(videoAccountSyncState).run(); db.delete(videoAccountSync).run(); // YT-SYNC-01
   db.delete(trackerRows).run(); db.delete(trackers).run(); // HOME-11: owner_person_id references people
   db.delete(inferredLikes).run(); // PM-L2: person_id references people
   db.delete(urgentEvents).run(); db.delete(urgentContexts).run(); db.delete(urgentKindConfig).run(); // CL-URGENT

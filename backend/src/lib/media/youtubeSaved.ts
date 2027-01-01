@@ -65,7 +65,9 @@ function managedBy(actor: PersonRow, row: SourceRow): boolean {
 }
 
 function liveFollowRows(): SourceRow[] {
-  return db.select().from(mediaSources).where(and(inArray(mediaSources.kind, ["link", "channel"]), isNull(mediaSources.deletedAt))).all();
+  // The holder of videos synced from a linked account (lib/youtubeSync.ts) has no address and is not a follow.
+  return db.select().from(mediaSources).where(and(inArray(mediaSources.kind, ["link", "channel"]), isNull(mediaSources.deletedAt))).all()
+    .filter((row) => !(row.kind === "link" && row.provenance.startsWith("youtube-account:")));
 }
 
 function personById(id: string | null): PersonRow | null {

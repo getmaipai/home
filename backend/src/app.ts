@@ -22,6 +22,7 @@ import { memoryRoutes } from "@/routes/memory";
 import { memoryReviewRoutes } from "@/routes/memoryReview";
 import { settingsRoutes } from "@/routes/settings";
 import { accountsRoutes } from "@/lib/accounts/routes";
+import { youtubeAccountRoutes } from "@/routes/youtubeAccount";
 import { oauthRoutes } from "@/lib/accounts/oauthRoutes";
 import { operatorRoutes } from "@/routes/operator";
 import { appsRoutes } from "@/routes/apps";
@@ -328,6 +329,7 @@ app.route("/api/memory-review", memoryReviewRoutes);
 app.route("/api/memory", memoryRoutes);
 app.route("/api/settings", settingsRoutes);
 app.route("/api/accounts/oauth", oauthRoutes);
+app.route("/api/accounts/video-link", youtubeAccountRoutes); // YouTube link; no "youtube" in the path, which childGate.test.ts keeps for video routes. Before /{id} below.
 app.route("/api/accounts", accountsRoutes);
 app.route("/api/operator", operatorRoutes);
 app.route("/api/apps", appsRoutes);

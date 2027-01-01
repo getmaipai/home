@@ -1,11 +1,11 @@
 {
   "counts": {
-    "routes": 1434,
-    "tables": 203,
+    "routes": 1445,
+    "tables": 206,
     "settings": 417,
     "large_files_backend": 21,
     "large_files_frontend": 6,
-    "loop_backend": 142,
+    "loop_backend": 144,
     "loop_frontend": 3
   },
   "history": [
@@ -73,6 +73,18 @@
       "count": "routes",
       "from": 1429,
       "to": 1433,
+      "reason": "four per-person YouTube account link endpoints (status, start, poll, unlink)"
+    },
+    {
+      "count": "loop_backend",
+      "from": 142,
+      "to": 144,
+      "reason": "person deletion must wipe and revoke the YouTube grant, which joins the new module to the lifecycle import loop"
+    },
+    {
+      "count": "routes",
+      "from": 1429,
+      "to": 1433,
       "reason": "POST /api/media/fetch and the Video app's add, change and remove follow routes are the feature"
     },
     {
@@ -80,6 +92,30 @@
       "from": 1433,
       "to": 1434,
       "reason": "the saved video and follow routes"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1438,
+      "reason": "merge of the account link routes with the saved video and follow routes"
+    },
+    {
+      "count": "routes",
+      "from": 1438,
+      "to": 1441,
+      "reason": "sync, sync status and push for the linked account"
+    },
+    {
+      "count": "tables",
+      "from": 203,
+      "to": 206,
+      "reason": "three tables hold sync membership, completeness and the unsent change outbox"
+    },
+    {
+      "count": "routes",
+      "from": 1441,
+      "to": 1445,
+      "reason": "four Videos app buttons for the linked account"
     }
   ]
 }
