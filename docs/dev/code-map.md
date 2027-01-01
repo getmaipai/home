@@ -150,6 +150,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/voiceover.json` | video | Voiceover |
 | `backend/packages/video/pages/watch-later.json` | video | Watch later |
 | `backend/packages/video/pages/watch.json` | video | Watch |
+| `backend/packages/video/pages/youtube-channel.json` | video | Channel |
+| `backend/packages/video/pages/youtube-home.json` | video | YouTube |
+| `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
+| `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
+| `backend/packages/video/pages/youtube-video.json` | video | Video |
 | `backend/packages/video/pages/youtube-watch.json` | video | Watch YouTube |
 | `backend/packages/video/pages/youtube.json` | video | From YouTube |
 | `backend/packages/weather/pages/index.json` | weather | Weather |
@@ -1562,10 +1567,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | webVideoOf, webVideoOfItem, lookupWebVideo, lookupWebVideoItem, storedItemIsYoutube, storedWebVideo |
-| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, watchFlags, filterWebVideos, webVideoSearchMode, isWebVideoGuard, onSharedScreen |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, layeredWebSetting, watchFlags, filterWebVideos, webCollectionAllowed, webVideoSearchMode |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
+| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, youtubeEnabled, markNotInterested, homeLevels |
 | `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
 | `backend/src/lib/media/youtubeExtras.ts` | parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles, cleanDescription |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
