@@ -308,6 +308,33 @@ const failureCopy: Record<string, string> = {
   refused: "Home Assistant could not complete that request. Check the device and try again.", not_confirmed: "The device did not confirm the change. Check its state and try again.",
 };
 
+/** SHB-21: found on the live hub. "Upstairs hallway light" found nothing for a wall switch in the Upstairs room, because every word
+ * had to match and a switch did not count as a light. This ranks the devices by how many of the asked words appear in the device's
+ * room, its name or its Home Assistant id (a switch or a light both answer to "light" and "lamp"). At least one word must be the
+ * device's own (its name or id), and most of the words must fit. One best device is the answer; several equal ones are offered as a
+ * choice. It reads the tool's arguments only, never the person's sentence. */
+const SAME_KIND: Record<string, string[]> = { light: ["light", "switch"], switch: ["switch", "light"] };
+export function bestNameMatches(target: { area?: string; name?: string; kind?: string }, entities: HouseEntity[], areas: HouseArea[]): HouseEntity[] {
+  const tokens = (text: string): string[] => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word && !["the", "a", "an", "in", "on", "of", "my"].includes(word));
+  const words = [...new Set(tokens(`${target.area ?? ""} ${target.name ?? ""}`))];
+  if (words.length === 0) return [];
+  const fits = (word: string, token: string): boolean => word === token || (Math.min(word.length, token.length) >= 4 && (token.startsWith(word) || word.startsWith(token)));
+  const need = words.length <= 2 ? words.length : Math.ceil((words.length * 2) / 3);
+  const ranked = entities.filter((entity) => !target.kind || entity.kind === target.kind || (SAME_KIND[target.kind] ?? []).includes(entity.kind)).map((entity) => {
+    const own = [...tokens(entity.name), ...tokens(entity.id.replace(/^[a-z_]+\./, ""))];
+    const lamp = entity.kind === "light" || entity.kind === "switch" ? ["light", "lights", "lamp", "lamps"] : [];
+    // A room word or a kind word ("upstairs", "light") is never the device's own, even when its id repeats the room.
+    const general = [...tokens(areaName(entity, areas)), entity.kind, `${entity.kind}s`, ...lamp];
+    const all = [...own, ...general];
+    return { entity, score: words.filter((word) => all.some((token) => fits(word, token))).length, own: words.filter((word) => own.some((token) => fits(word, token)) && !general.some((token) => fits(word, token))).length };
+  }).filter((row) => row.own >= 1 && row.score >= need);
+  if (ranked.length === 0) return [];
+  const top = Math.max(...ranked.map((row) => row.score));
+  const first = ranked.filter((row) => row.score === top);
+  const ownTop = Math.max(...first.map((row) => row.own));
+  return first.filter((row) => row.own === ownTop).map((row) => row.entity);
+}
+
 function resolveTargets(targets: NonNullable<HouseArgs["targets"]>, entities: HouseEntity[], areas: HouseArea[]): { matches: HouseEntity[]; ambiguous?: string[]; acrossInstances?: string[]; missing?: boolean } {
   const selected: HouseEntity[] = [];
   for (const target of targets) {
@@ -326,6 +353,12 @@ function resolveTargets(targets: NonNullable<HouseArgs["targets"]>, entities: Ho
           const generic = new Set([...normalize(target.area).split(" "), ...loose.flatMap((entity) => [entity.kind, entity.kind + "s"]), "lamp", "lamps", "lights", "room"]);
           if (words.every((w) => generic.has(w))) { selected.push(...loose); continue; }
         }
+      }
+      // SHB-21: still nothing. Pick the device whose room, name and Home Assistant id share the most words with what was asked.
+      if (matches.length === 0) {
+        const best = bestNameMatches(target, entities, areas);
+        if (best.length > 1 && visibleInstances(best).length <= 1) return { matches: [], ambiguous: best.slice(0, 8).map((entity) => `${entity.name} in ${areaName(entity, areas) || "no room"}`) };
+        matches = best;
       }
       // The same name in two instances is never guessed: name the instances so the speaker can pick one.
       const homes = visibleInstances(matches);
@@ -591,8 +624,8 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
   const inverseCalls = performed.flatMap(({ entity, result }) => result.undo && (!entity.sensitive || result.undo.name === "lock" || result.undo.name === "close") ? [houseServiceCall(entity, result.undo)] : []);
   const undoReceipt = inverseCalls.length ? (deps.undo ?? recordUndo)({ personId, turnId: callId, tool: HOUSE_TOOL_ID, action: input.action, inverse: { kind: "house_restore", calls: inverseCalls } }, now) : undefined;
   const goodKinds = [...new Set(performed.map(({ entity }) => entity.kind))];
-  // SHB-12: on a bot one changed device is named ("the Ceiling light"), so a person hears which one it was when several share a word.
-  const noun = device && performed.length === 1 ? `the ${performed[0]!.entity.name}` : goodKinds.length === 1 ? `${performed.length} ${goodKinds[0]}${performed.length === 1 ? "" : "s"}` : `${performed.length} devices`;
+  // SHB-12, SHB-21: one changed device is named ("the Ceiling light") on every surface, so the person knows which one it was.
+  const noun = performed.length === 1 ? `the ${performed[0]!.entity.name}` : goodKinds.length === 1 ? `${performed.length} ${goodKinds[0]}${performed.length === 1 ? "" : "s"}` : `${performed.length} devices`;
   const place = new Set(performed.map(({ entity }) => areaName(entity, registry.areas))).size === 1 ? areaName(performed[0]!.entity, registry.areas) : "the selected areas";
   const sentence = performed.length ? `${input.action === "turn_on" ? "Turned on" : input.action === "turn_off" ? "Turned off" : input.action.replaceAll("_", " ")} ${noun} in ${place}.` : failureCopy["unreachable"]!;
   // HL-01: a device run through its maker's cloud sends the command off the home network; say so, so "nothing leaves the home" is never claimed for it.
