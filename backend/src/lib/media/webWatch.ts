@@ -4,8 +4,8 @@
 // Fails closed: no viewer, a shared screen, or a minor asking about a video Home holds no record of, gets nothing.
 //
 // Nothing here is stored or written by the viewer. The approved list is the channel and link sources an adult named this person on
-// (lib/media/access.ts); the limits are the existing `media.allowlist_only`, `content.*` and screen-time settings, none of which a
-// child or teen can write.
+// (lib/media/access.ts). The limits are `youtube.restriction` and `youtube.allow_unrated` per person, `youtube.guest_restriction`
+// for every guest, and the `content.*` and screen-time settings, none of which a child or teen can write.
 import { and, inArray, isNull } from "drizzle-orm";
 import { Hono, type Handler } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -13,11 +13,13 @@ import type { ContentRating } from "@maipai/spec/ratings/ts/contentRating";
 import { db } from "@/db";
 import { mediaSources } from "@/db/schema";
 import { requireAuth } from "@/middleware/auth";
-import { audienceBand, isAdultBand, isChildBand, isGuestRole, stricterBand, type AgeBand } from "@/lib/audience";
+import { audienceBand, isAdultBand, isGuestRole, stricterBand, type AgeBand } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
-import { passForPerson } from "@/lib/filter/pass";
+import { passForPerson, type Pass } from "@/lib/filter/pass";
 import { stampAllowed } from "@/lib/filter/stampCompare";
-import { MEDIA_ALLOWLIST_KEY } from "@/settings/mediaKeys";
+import { resolveLayeredScalar } from "@/lib/layeredScalar";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { getRegistryKey } from "@/lib/settingsRegistry";
 import type { AppEnv, PersonRow } from "@/types";
 import { sourceVisibleTo } from "./access";
 import { trips } from "./band";
@@ -87,16 +89,30 @@ function approvedFor(person: PersonRow): { channels: Set<string>; videos: Set<st
   return { channels, videos };
 }
 
+type Restriction = "approved" | "strict" | "unfiltered";
+const asRestriction = (value: unknown): Restriction => (value === "strict" || value === "unfiltered" ? value : "approved");
+
+/** A person's own YouTube setting, at the band they are held to (a guest's is the band their controls give). */
+function layered(key: string, person: PersonRow, pass: Pass): unknown {
+  const def = getRegistryKey(key);
+  return def ? resolveLayeredScalar(def, person.id, pass.band).value : undefined;
+}
+
+/** Every guest takes the household's one guest setting, approved unless an admin loosens it, whatever controls the guest has.
+ * A value that cannot be read is approved. */
+function restrictionOf(person: PersonRow, pass: Pass): Restriction {
+  return asRestriction(isGuestRole(person.role) ? getHouseholdSettingValue("youtube.guest_restriction") : layered("youtube.restriction", person, pass));
+}
+
 /** The one decision, built once per request or list. */
 function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   const person = personFor(viewer);
   if (!person) return () => false;
   const pass = passForPerson(person);
   const ceiling = pass.ceiling.web;
-  const unratedAllowed = pass.unrated.has("web");
+  const unratedAllowed = pass.unrated.has("web") || (!isGuestRole(person.role) && layered("youtube.allow_unrated", person, pass) === true);
   const minor = !isAdultBand(pass.band);
-  // A guest's settings resolve as an adult's, so a guest given child controls is held to the approved list here.
-  const approvedOnly = pass.settings[MEDIA_ALLOWLIST_KEY] === true || (isGuestRole(person.role) && isChildBand(pass.band));
+  const approvedOnly = restrictionOf(person, pass) === "approved";
   const approved = approvedOnly ? approvedFor(person) : null;
   return (video) => {
     // The stored rating applies to everyone: Prohibited is over every ceiling. At X this is the only question (C2).
@@ -111,10 +127,13 @@ export function filterWebVideos<T extends WebVideo>(viewer: WebViewer, rows: rea
   return rows.filter(judgeFor(viewer));
 }
 
-/** The safe mode a search is asked with: strict for anyone below X, off at X. The results are still filtered. */
+/** The safe mode a search is asked with: off only for a person whose YouTube setting is unfiltered and whose ceiling is X. The
+ * results are still filtered. */
 export function webVideoSearchMode(viewer: WebViewer): "strict" | "off" {
   const person = personFor(viewer);
-  return person && passForPerson(person).ceiling.web === 4 ? "off" : "strict";
+  if (!person) return "strict";
+  const pass = passForPerson(person);
+  return pass.ceiling.web === 4 && restrictionOf(person, pass) === "unfiltered" ? "off" : "strict";
 }
 
 /** The server's own record of one id, or null when it has none. */

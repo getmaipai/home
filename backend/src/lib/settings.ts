@@ -847,7 +847,8 @@ function assertCanSetCodingPersonKey(actor: PersonRow, targetPersonId: string, k
 }
 const isCodingPersonKey = (key: string) => key.startsWith("coding.person.") || key === TEEN_BRIEF_KEY;
 
-const isMediaProtection = (key: string) => key === "media.allowlist_only" || key === "allowance.media.daily_minutes";
+// The `youtube.*` person keys are held the same way: an owner, an admin or the adult themselves, never a child, teen or guest.
+const isMediaProtection = (key: string) => key === "media.allowlist_only" || key === "allowance.media.daily_minutes" || key.startsWith("youtube.");
 
 function assertCanSetPersonStorageCap(actor: PersonRow, targetPersonId: string): SettingsOpResult<true> {
   return assertOwnerAdminLadder(actor, targetPersonId, "only owner or admin may change a person's storage cap");
