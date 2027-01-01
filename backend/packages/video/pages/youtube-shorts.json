@@ -1,0 +1,8 @@
+{
+  "type": "page",
+  "id": "youtube-shorts",
+  "title": "YouTube Shorts",
+  "body": [
+    { "type": "media_shelf", "heading": "Shorts", "bind": { "source": "package", "path": "youtube-search", "params": { "query": "$state.query", "filter": "short" } }, "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{author}", "item_media_field": "thumbnail", "layout": "vertical", "variant": "plain", "aspect": "tall", "on_select": { "navigate": { "to": "/apps/video/youtube-watch", "state": { "id": "{id}" } } }
+  ]
+}

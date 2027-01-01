@@ -5,6 +5,8 @@ description: A grown-up can save a YouTube video to the hub, or follow a channel
 
 A grown-up can save a YouTube video to the hub, or follow a channel. Other video sites do not work here.
 
+The Video app also has YouTube search and Shorts pages. Search lets you choose videos, Shorts, playlists or channels. Open a result to see its details. Comments appear only when your settings allow them. Search and comments run when you open them.
+
 ## Save a video
 
 1. Open **Video**, then **From YouTube**.

@@ -435,3 +435,6 @@ Reviewed against the pre-rebuild hub's `RadioMiniBar`, `YoutubeMiniBar`, `Podcas
 ## Screen handoff (HANDOFF-01)
 
 A signed-in browser joins as a screen (`POST /api/devices/me/screen`), reports what it plays (`PUT /api/devices/me/media`), and a person sends an item to another of their own screens (`POST /api/devices/{id}/play`). Privacy: nothing leaves the home; one row per device (item id, position, playing, time), gone after 10 minutes and not in backups; a play command lives at most 60 seconds. Who may send to what is fixed in `lib/handoff.ts`. Design: [media-handoff](../design/media-handoff-2026-10-17.md).
+# YouTube movie search verdict
+
+Movie search is not built; the library does not offer a capped movie search source.
