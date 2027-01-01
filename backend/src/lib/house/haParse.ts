@@ -40,10 +40,13 @@ export function parseSentenceWithHomeAssistant(
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let socket: ParseSocket;
+    let pending: { ok: true; intent: string | null; matched: string[]; detail: string } | null = null;
 
-    const finish = (result: ParseResult) => {
+    const finish = (given: ParseResult) => {
       if (settled) return;
       settled = true;
+      // SHB-31: a timeout or a closed socket while the exposed count is pending still returns the match answer already in hand.
+      const result: ParseResult = !given.ok && pending ? { ...pending, detail: `${pending.detail}_exposed=unknown` } : given;
       if (timer !== undefined) clearTimeout(timer);
       try {
         socket?.close();
@@ -102,7 +105,24 @@ export function parseSentenceWithHomeAssistant(
         // that name (for example the device is not exposed to its voice assistant). Slot KEYS only, never their values.
         const keys = (value: unknown): string => (value && typeof value === "object" ? Object.keys(value as object).filter((key) => /^[a-z_]{1,16}$/.test(key)).sort().slice(0, 6).join("+") : "") || "none";
         const detail = `ha_match=${first.match === true ? "yes" : first.match === false ? "no" : "unset"}_targets=${Object.keys(targets).length}_slots=${keys(first.slots)}_unmatched=${keys(first.unmatched_slots)}`;
-        finish({ ok: true, intent: typeof intentName === "string" ? intentName : null, matched, detail });
+        const answer = { ok: true as const, intent: typeof intentName === "string" ? intentName : null, matched };
+        if (matched.length > 0) {
+          finish({ ...answer, detail });
+          return;
+        }
+        // SHB-31: Home Assistant's matcher only returns devices that are exposed to its own voice assistant (its code passes
+        // assistant="conversation"). When nothing matched, ask how many devices are exposed, so the trace can tell "none are exposed"
+        // from "this name is unknown". A count only, never an id or a name.
+        pending = { ...answer, detail };
+        socket.send(JSON.stringify({ id: 2, type: "homeassistant/expose_entity/list" }));
+        return;
+      }
+      if (frame.type === "result" && frame.id === 2 && pending) {
+        const exposed = (frame.result as { exposed_entities?: unknown } | undefined)?.exposed_entities;
+        const count = frame.success === true && exposed && typeof exposed === "object"
+          ? String(Object.values(exposed as Record<string, { conversation?: unknown }>).filter((entry) => entry?.conversation === true).length)
+          : "unknown";
+        finish({ ...pending, detail: `${pending.detail}_exposed=${count}` });
       }
     });
   });

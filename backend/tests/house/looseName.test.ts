@@ -65,8 +65,17 @@ describe("asking Home Assistant to match a sentence without acting", () => {
   test("SHB-29: the trace detail says why nothing matched, as slot keys and counts, never a name", async () => {
     const fake = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" } : { id: frame.id, type: "result", success: true, result: { results: [{ intent: { name: "HassTurnOn" }, match: false, slots: { name: "Hallway Secret", area: "Upstairs" }, unmatched_slots: { name: "Hallway Secret" }, targets: {} }] } });
     const result = await parseSentenceWithHomeAssistant("turn on the hallway secret", { config, socket: () => fake.socket, timeoutMs: 500 });
-    expect(result).toEqual({ ok: true, intent: "HassTurnOn", matched: [], detail: "ha_match=no_targets=0_slots=area+name_unmatched=name" });
+    expect(result).toEqual({ ok: true, intent: "HassTurnOn", matched: [], detail: "ha_match=no_targets=0_slots=area+name_unmatched=name_exposed=unknown" });
     expect(JSON.stringify(result)).not.toContain("Secret");
+  });
+  test("SHB-31: when nothing matched, the detail counts the devices exposed to Home Assistant's voice assistant", async () => {
+    const fake = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" }
+      : frame.id === 1 ? { id: 1, type: "result", success: true, result: { results: [{ intent: { name: "HassTurnOn" }, match: true, slots: { name: "Hallway Secret" }, targets: {}, unmatched_slots: {} }] } }
+      : { id: 2, type: "result", success: true, result: { exposed_entities: { "light.office_ceiling": { conversation: true }, "light.hallway_secret": { conversation: false }, "switch.fan": { "cloud.alexa": true } } } });
+    const result = await parseSentenceWithHomeAssistant("turn on the hallway secret", { config, socket: () => fake.socket, timeoutMs: 500 });
+    expect(result).toEqual({ ok: true, intent: "HassTurnOn", matched: [], detail: "ha_match=yes_targets=0_slots=name_unmatched=none_exposed=1" });
+    expect(fake.sent[2]).toEqual({ id: 2, type: "homeassistant/expose_entity/list" });
+    expect(JSON.stringify(result)).not.toContain("secret");
   });
   test("returns the matched entity ids and closes the socket", async () => {
     const fake = fakeSocket((frame) => frame.type === "auth" ? { type: "auth_ok" } : { id: frame.id, type: "result", success: true, result: { results: [{ intent: { name: "HassTurnOff" }, match: true, targets: { "light.office_ceiling": { matched: true }, "light.kitchen_ceiling": { matched: false } } }] } });
