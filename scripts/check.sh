@@ -513,7 +513,7 @@ export MAIPAI_STANDARDS_DIR="$STANDARDS_DIR"
 if [ "$SCOPE" != "docs" ]; then
   CORE_TAG="core-v0.1.9"
   CODE_AGENT_TAG="code-agent-v0.2.7"
-  UI_TAG="ui-v0.5.1079"
+  UI_TAG="ui-v0.5.1081"
   SPEC_TAG="spec-v0.1.656"
   SHARED_REPO="${MAIPAI_COMMONS_DIR:-../commons}"
   if [ ! -d "$SHARED_REPO" ]; then
