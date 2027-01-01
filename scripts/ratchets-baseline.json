@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1433,
+    "routes": 1434,
     "tables": 203,
     "settings": 417,
     "large_files_backend": 21,
@@ -74,6 +74,12 @@
       "from": 1429,
       "to": 1433,
       "reason": "POST /api/media/fetch and the Video app's add, change and remove follow routes are the feature"
+    },
+    {
+      "count": "routes",
+      "from": 1433,
+      "to": 1434,
+      "reason": "the saved video and follow routes"
     }
   ]
 }
