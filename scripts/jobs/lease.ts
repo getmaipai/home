@@ -13,6 +13,8 @@
 // gone (its session ended or crashed), or after 10 minutes with no activity (`beat`, or the work using CPU; MAIPAI_LEASE_IDLE_MIN). Under
 // `run`, CPU stops counting after 30 minutes without output (MAIPAI_LEASE_SILENT_MIN), so a looping run cannot keep the checkout. A
 // manual hold ignores idleness and ends at its timer. Nobody kills anybody: a hub whose checkout was returned keeps running.
+// FAST-TIER-04 (2026-12-31): one extra slot, for a short job (a kill limit of 10 minutes or less) or the preview, so neither waits behind a
+// long suite. Only one, never a second full suite, and only while the host memory check is healthy.
 // Two classes remain. `family` is an end-user request (the hub's running chat turns count as one): in GATED mode (the family is on the hub)
 // a family turn in progress has priority: the checkout waits, a held one is told to yield (`check` exits 10). DIRECT mode: dev work runs.
 // `--whole-machine` (direct only) also raises the "Chat is unavailable while the system upgrades." flag (backend/src/lib/maintenanceFlag.ts).
@@ -20,7 +22,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { runInSlot } from "./slots";
-import { alive, audit, devLeaseFile, ensureDirs, leaseIdleS, parseDuration, stateDir, treeActive } from "./lib";
+import { alive, audit, devLeaseFile, ensureDirs, leaseIdleS, parseDuration, readPressure, stateDir, treeActive } from "./lib";
 
 const repoRoot = resolve(import.meta.dir, "..", "..");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -32,14 +34,17 @@ export type Lease = { id: string; cls: "dev" | "family"; kind: string; session: 
   owner?: boolean;
   /** A manual hold: epoch seconds when it returns by itself. Idleness and the holder pid do not apply to it. */
   manualUntil?: number;
+  /** May use the extra slot (a short job or the preview); `slot` says it is holding it. */
+  short?: boolean;
+  slot?: "short";
   /** What the lease is for, in words (shown on the admin Status row and in `lease.sh status`). */
   what?: string };
-export type Decision = { verdict: "grant" | "wait" | "deny"; why: string };
+export type Decision = { verdict: "grant" | "wait" | "deny"; why: string; slot?: "short" };
 
 /** Queue order: Jesse's own work first, then first come, first served. */
 export const before = (a: Lease, b: Lease): boolean => (a.owner ? 0 : 1) < (b.owner ? 0 : 1) || ((a.owner ? 0 : 1) === (b.owner ? 0 : 1) && a.seq < b.seq);
 /** Pure: may this request be granted now, given who holds and who queues ahead of it? There is one book: a dev request waits while any dev lease is held. */
-export function decide(req: Lease, held: Lease[], queue: Lease[], mode: Mode, _slots = 1): Decision {
+export function decide(req: Lease, held: Lease[], queue: Lease[], mode: Mode, _slots = 1, memoryOk = true): Decision {
   const heldWhole = held.find((l) => l.cls === "dev" && l.whole);
   if (req.cls === "family") {
     if (heldWhole && mode === "direct") return { verdict: "deny", why: `a development job holds the whole machine (${heldWhole.session}, ${heldWhole.kind}); chat says the system is upgrading` };
@@ -48,9 +53,12 @@ export function decide(req: Lease, held: Lease[], queue: Lease[], mode: Mode, _s
   if (req.whole && mode === "gated") return { verdict: "deny", why: "gated mode: the family is on the hub, so development work cannot take the whole machine. Switch to direct mode first." };
   const family = held.filter((l) => l.cls === "family").length + queue.filter((l) => l.cls === "family").length;
   if (mode === "gated" && family > 0) return { verdict: "wait", why: held.some((l) => l.id === "hub-unknown") ? "gated mode: the hub cannot say whether a family turn is running, so development work waits" : "gated mode: a family turn is running, so development work waits" };
+  const others = held.filter((l) => l.cls === "dev" && l.session !== req.session); // one session may run several things (a hub is a backend and a Vite)
+  const main = others.filter((l) => l.slot !== "short");
+  if (req.short && !req.whole && memoryOk && main.length && !heldWhole && others.length === main.length) return { verdict: "grant", why: "", slot: "short" };
   const ahead = queue.filter((l) => l.cls === "dev" && l.session !== req.session && before(l, req));
   if (ahead.length) return { verdict: "wait", why: `${ahead.length} session(s) queued ahead (${ahead.map((l) => l.session).join(", ")})` };
-  const dev = held.filter((l) => l.cls === "dev" && l.session !== req.session); // one session may run several things (a hub is a backend and a Vite)
+  const dev = req.whole ? others : main; // a short job in the extra slot does not hold a suite back
   if (dev.length) return { verdict: "wait", why: `the dev machine is checked out by ${dev.map((l) => `${l.session}${l.what ? ` (${l.what})` : ""}`).join(", ")}; it is returned when that job ends or after ${Math.round(leaseIdleS() / 60)} idle minutes` };
   return { verdict: "grant", why: "" };
 }
@@ -164,8 +172,10 @@ function attempt(req: Lease, mode: Mode): Decision {
     reap(mode);
     if (!readAll("queue").some((l) => l.id === req.id) && !readAll("held").some((l) => l.id === req.id)) put("queue", req);
     const queue = readAll("queue").filter((l) => l.id !== req.id);
-    const d = decide(req, [...readAll("held"), ...hubFamily(mode)], queue, mode);
-    if (d.verdict === "grant") { drop("queue", req.id); put("held", req); au(req, "lease-granted", `mode ${mode}`); if (req.cls === "family" && mode === "gated") reap(mode); syncFlag(mode); }
+    let memoryOk = true;
+    if (req.short) { const m = readPressure(repoRoot); memoryOk = m.level < 2 && !m.devShed; }
+    const d = decide(req, [...readAll("held"), ...hubFamily(mode)], queue, mode, 1, memoryOk);
+    if (d.verdict === "grant") { drop("queue", req.id); put("held", d.slot ? { ...req, slot: d.slot } : req); au(req, "lease-granted", `mode ${mode}${d.slot ? ", extra short slot" : ""}`); if (req.cls === "family" && mode === "gated") reap(mode); syncFlag(mode); }
     else if (d.verdict === "deny") { drop("queue", req.id); au(req, "lease-denied", d.why); }
     return d;
   });
@@ -183,7 +193,7 @@ export async function acquire(a: string[]): Promise<{ id: string; code: number }
   const cls = get("--class") === "family" ? "family" : "dev";
   const mode = leaseMode();
   const now = Date.now() / 1000;
-  const req: Lease = { id: `${Date.now().toString(36)}-${process.pid}-${Math.floor(Math.random() * 1e4)}`, cls, kind: get("--kind") ?? "other", session: get("--session") ?? process.env.MAIPAI_SESSION ?? process.env.CLAUDE_SESSION_ID ?? "unknown", pid: Number(get("--pid")) || process.ppid, whole: a.includes("--whole-machine"), owner: a.includes("--owner") || process.env.MAIPAI_CHECKOUT_OWNER === "1", since: now, beat: now, ...(get("--what") ? { what: get("--what")!.slice(0, 120) } : {}), until: now + parseDuration(get("--ttl") ?? "4h"), ...(a.includes("--manual") ? { manualUntil: now + (Number(get("--minutes")) || 30) * 60 } : {}), seq: Date.now() * 1000 + (process.pid % 1000) };
+  const req: Lease = { id: `${Date.now().toString(36)}-${process.pid}-${Math.floor(Math.random() * 1e4)}`, cls, kind: get("--kind") ?? "other", session: get("--session") ?? process.env.MAIPAI_SESSION ?? process.env.CLAUDE_SESSION_ID ?? "unknown", pid: Number(get("--pid")) || process.ppid, whole: a.includes("--whole-machine"), owner: a.includes("--owner") || process.env.MAIPAI_CHECKOUT_OWNER === "1", ...(a.includes("--short") ? { short: true } : {}), since: now, beat: now, ...(get("--what") ? { what: get("--what")!.slice(0, 120) } : {}), until: now + parseDuration(get("--ttl") ?? "4h"), ...(a.includes("--manual") ? { manualUntil: now + (Number(get("--minutes")) || 30) * 60 } : {}), seq: Date.now() * 1000 + (process.pid % 1000) };
   const deadline = Date.now() + parseDuration(get("--wait") ?? "30m") * 1000;
   let last = "";
   for (;;) {
@@ -213,7 +223,7 @@ if (import.meta.main) {
   else if (sub === "status") {
     withLock(() => reap(leaseMode()));
     console.log(`mode: ${leaseMode()}`);
-    for (const l of readAll("held")) console.log(`held   ${l.id}  ${l.cls}/${l.kind}${l.whole ? "/whole-machine" : ""}  ${l.session}${l.what ? `  for: ${l.what}` : ""}  since ${new Date(l.since * 1000).toISOString().slice(11, 16)}Z  ${l.manualUntil ? `manual hold returns in ${Math.max(0, Math.round((l.manualUntil - Date.now() / 1000) / 60))} min` : `last sign of life ${Math.round((Date.now() / 1000 - (l.beat ?? l.since)) / 60)} min ago`}${l.yieldRequested ? "  (asked to yield)" : ""}`);
+    for (const l of readAll("held")) console.log(`held   ${l.id}  ${l.cls}/${l.kind}${l.whole ? "/whole-machine" : ""}${l.slot ? "/short" : ""}  ${l.session}${l.what ? `  for: ${l.what}` : ""}  since ${new Date(l.since * 1000).toISOString().slice(11, 16)}Z  ${l.manualUntil ? `manual hold returns in ${Math.max(0, Math.round((l.manualUntil - Date.now() / 1000) / 60))} min` : `last sign of life ${Math.round((Date.now() / 1000 - (l.beat ?? l.since)) / 60)} min ago`}${l.yieldRequested ? "  (asked to yield)" : ""}`);
     for (const l of readAll("queue").sort((x, y) => (before(x, y) ? -1 : 1))) console.log(`queued ${l.id}  ${l.cls}/${l.kind}${l.owner ? "/owner" : ""}  ${l.session}`);
   } else if (sub === "run") {
     const dd = rest.indexOf("--"); if (dd < 0) { console.error("lease.sh run: command after --"); process.exit(2); }

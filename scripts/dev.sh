@@ -201,7 +201,7 @@ job_prefix() {
   [[ "${MAIPAI_JOBS_OFF:-0}" != 1 && -f "$script_dir/jobs/job.sh" ]] || return 0
   local life=24h
   ((workbench == 0)) || life=30d
-  job_prefix_words=(bash "$script_dir/jobs/job.sh" run --type server --lifetime "$life" --no-wait --session "$(basename "$root")" --)
+  job_prefix_words=(bash "$script_dir/jobs/job.sh" run --type server --short --lifetime "$life" --no-wait --session "$(basename "$root")" --)
 }
 workbench_owner_file="$jobs_state/workbench-owner"
 live_backend() {

@@ -111,7 +111,10 @@ async function run(argv: string[]): Promise<number> {
   const exempt = (process.env.MAIPAI_CHECKOUT_EXEMPT ?? "home-watcher,home-lander").split(",").includes(session);
   let checkoutId = process.env.MAIPAI_CHECKOUT_ID ?? ""; let tookCheckout = false;
   if (!checkoutId && !exempt && process.env.MAIPAI_JOBS_OFF !== "1" && process.env.MAIPAI_CHECKOUT !== "off") {
-    const r = await acquire(["--kind", type, "--what", command.slice(0, 100), "--session", session, "--pid", String(process.pid), "--wait", opts.includes("--no-wait") ? "0" : `${waitMaxS}s`, ...(process.env.MAIPAI_CHECKOUT_OWNER === "1" ? ["--owner"] : [])]);
+    // FAST-TIER-04: a job killed within 10 minutes, or the preview (--short), may use the extra slot. A full suite never may.
+    const fullSuite = /check\.sh(?!.*\s--(docs|pre)\b)|shardTests\.ts|nightly/.test(command);
+    const short = !fullSuite && (opts.includes("--short") || (type !== "server" && timeoutS > 0 && timeoutS <= 600));
+    const r = await acquire(["--kind", type, ...(short ? ["--short"] : []), "--what", command.slice(0, 100), "--session", session, "--pid", String(process.pid), "--wait", opts.includes("--no-wait") ? "0" : `${waitMaxS}s`, ...(process.env.MAIPAI_CHECKOUT_OWNER === "1" ? ["--owner"] : [])]);
     if (r.code) { audit({ ...base, trigger: "the dev machine is checked out by another session", action: "launch-refused" }); console.error("job.sh: not started. This is not a pass."); return r.code; }
     checkoutId = r.id; tookCheckout = true;
   }

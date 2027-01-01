@@ -259,3 +259,27 @@ describe("a silent run", () => {
     expect(await new Response(quiet.stderr).text()).toContain("no output for");
   }, 40000);
 });
+
+describe("the extra short slot (FAST-TIER-04)", () => {
+  const suite = L({ id: "suite", session: "a" });
+  const short = L({ id: "s", session: "b", seq: 3, short: true });
+  test("a short job runs beside a long suite, past a queued suite", () => {
+    const d = decide(short, [suite], [L({ id: "q", session: "c", seq: 2 })], "direct");
+    expect(d.verdict).toBe("grant");
+    expect(d.slot).toBe("short");
+  });
+  test("only one extra slot, and a second suite never gets it", () => {
+    expect(decide(L({ id: "s2", session: "c", short: true }), [suite, { ...short, slot: "short" }], [], "direct").verdict).toBe("wait");
+    expect(decide(L({ id: "b", session: "b" }), [suite], [], "direct").verdict).toBe("wait");
+  });
+  test("a short job holding the extra slot does not hold a suite back", () => {
+    expect(decide(L({ id: "b", session: "c" }), [{ ...short, slot: "short" }], [], "direct").verdict).toBe("grant");
+    expect(decide(L({ id: "w", session: "c", whole: true }), [{ ...short, slot: "short" }], [], "direct").verdict).toBe("wait");
+  });
+  test("unhealthy memory: no extra slot", () => {
+    expect(decide(short, [suite], [], "direct", 1, false).verdict).toBe("wait");
+  });
+  test("never beside a whole-machine job", () => {
+    expect(decide(short, [{ ...suite, whole: true }], [], "direct").verdict).toBe("wait");
+  });
+});
