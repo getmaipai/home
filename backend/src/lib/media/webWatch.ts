@@ -144,8 +144,8 @@ export function webVideoGuard(lookup: WebVideoLookup) {
     const viewer = personFor({ person, shared });
     if (!viewer || (!known && !isAdultBand(audienceBand(viewer)))) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const video: WebVideo = known ?? { videoId, channelId: null, title: "" };
-    // With no record there is nothing to rate: an adult's unrated id passes, as an unrated title does on their lists.
-    const allowed = known ? judgeFor({ person })(video) : webVideoSearchMode({ person }) === "off";
+    // With no record there is nothing to rate: an adult's id still passes the approved list (a link source names it) and the ceiling.
+    const allowed = judgeFor({ person })(video);
     if (!allowed) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const timeUp = mediaTimeUpRefusal(person);
     if (timeUp) return c.json(timeUp, 403);
