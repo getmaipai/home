@@ -236,7 +236,7 @@ describe("Connect Claude Code (paste the code in Home)", () => {
       const url = new URL(String(input), "http://hub.test"); const method = init?.method ?? "GET";
       sent.push({ key: `${method} ${url.pathname}`, body: init?.body ? JSON.parse(String(init.body)) : null });
       if (url.pathname === "/api/code/accounts") return Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_code", kind: "login", state: signIn }] }));
-      if (url.pathname.endsWith("/connect/code")) { if (after === "signed_in") signIn = "ready"; return Promise.resolve(Response.json(attempt(after, after === "failed" ? "The code was not accepted. Tap Connect to get a new link." : null))); }
+      if (url.pathname.endsWith("/connect/code")) { if (after === "signed_in") signIn = "ready"; return Promise.resolve(Response.json(attempt(after, after === "failed" ? "The code was not accepted. Tap Connect to get a new link." : after === "waiting" ? "That is not the whole code." : null))); }
       if (url.pathname.endsWith("/connect")) return Promise.resolve(Response.json(method === "POST" ? attempt("waiting") : attempt("idle")));
       return Promise.resolve(Response.json({}));
     }) as unknown as typeof fetch;
@@ -272,5 +272,13 @@ describe("Connect Claude Code (paste the code in Home)", () => {
     await waitFor(() => expect(row(v).getByText(/code was not accepted/)).toBeTruthy());
     expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy();
     expect(row(v).queryByRole("textbox")).toBeNull();
+  });
+
+  test("part of a code keeps the box open and says what was wrong", async () => {
+    const v = await start("waiting");
+    fireEvent.change(row(v).getByLabelText("2. Paste the code here"), { target: { value: "abc" } });
+    fireEvent.click(row(v).getByRole("button", { name: "Finish sign-in" }));
+    await waitFor(() => expect(row(v).getByText("That is not the whole code.")).toBeTruthy());
+    expect(row(v).getByRole("textbox")).toBeTruthy();
   });
 });

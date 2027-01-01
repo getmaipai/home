@@ -292,8 +292,21 @@ describe("Claude Code sign-in with a pasted code", () => {
   test("a refused code ends failed with a sentence that says what to do", async () => {
     const s = claudeStub({ accept: false }); __setLoginSpawnerForTests(s.spawner);
     const a = person("adult"); await startConnect(a.id, "claude_code");
-    const r = await submitConnectCode(a.id, "claude_code", "wrong");
+    const r = await submitConnectCode(a.id, "claude_code", "wrong#code");
     expect(r.state).toBe("failed"); expect(r.message).toMatch(/code.*Connect/);
+  });
+  // The real program answers a part code or a web address by asking again, and with its input closed it waits for ever (2.1.355, measured).
+  test("part of a code, or a web address, is not sent: the sign-in stays open and says what to paste", async () => {
+    const s = claudeStub(); __setLoginSpawnerForTests(s.spawner);
+    const a = person("owner"); await startConnect(a.id, "claude_code");
+    for (const part of ["PASTEDCODE-91c2", "PASTEDCODE-91c2#", "#STATE-7f3a", "https://example.com/oauth/code/callback?code=abc#x"]) {
+      const r = await submitConnectCode(a.id, "claude_code", part);
+      expect(r).toMatchObject({ state: "waiting", url: CLAUDE_LINK });
+      expect(r.message).toMatch(/whole code.*#/);
+      expect(connectState(a.id, "claude_code").message).toBe(r.message);
+    }
+    expect(s.written).toHaveLength(0);
+    expect((await submitConnectCode(a.id, "claude_code", PASTE)).state).toBe("signed_in");
   });
   test("a program that never finishes times out and is stopped", async () => {
     __setLoginTimingForTests({ waitMs: 50, lifeMs: 120 }); const s = claudeStub({ hang: true }); __setLoginSpawnerForTests(s.spawner);

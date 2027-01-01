@@ -54,6 +54,7 @@ const M = {
   deviceHint: "If ChatGPT says device code sign-in is turned off, open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again for a new code.",
   deviceOff: "ChatGPT turned the code down because device code sign-in is turned off for this account. Open ChatGPT, go to Settings, then Security, turn on device code sign-in for Codex, then tap Connect again.",
   codeRefused: "The code was not accepted. Tap Connect to get a new link, then copy the whole code from the page and paste it.",
+  codeNotWhole: "That is not the whole code. On the Claude page copy all of it, including the # in the middle, then paste it here.",
   notSaved: "Claude accepted the code but the sign-in could not be saved on this home. Ask an admin to restart Home, then tap Connect again.",
   noAnswer: "Claude did not answer after the code. Check the internet connection on this home, then tap Connect to get a new link and try again.",
 };
@@ -61,7 +62,7 @@ const view = (a: Attempt): ConnectView => ({
   state: a.state,
   url: a.state === "waiting" ? a.url : null, code: a.state === "waiting" ? a.code : null,
   expires_at: a.state === "waiting" || a.state === "starting" ? new Date(a.expiresAt).toISOString() : null,
-  message: a.state === "waiting" ? (a.input ? null : M.deviceHint) : a.message, command: null,
+  message: a.state === "waiting" ? (a.input ? a.message : M.deviceHint) : a.message, command: null,
 });
 const IDLE: ConnectView = { state: "idle", url: null, code: null, expires_at: null, message: null, command: null };
 const active = (a: Attempt | undefined): a is Attempt => !!a && (a.state === "starting" || a.state === "waiting");
@@ -139,7 +140,9 @@ export async function startConnect(personId: string, agent: LoginAgent): Promise
 export async function submitConnectCode(personId: string, agent: LoginAgent, code: string): Promise<ConnectView> {
   const a = attempts.get(key(personId, agent));
   if (!a?.input || a.state !== "waiting") return connectState(personId, agent);
-  const input = a.input; a.state = "starting"; a.url = null; a.input = null;
+  // The program asks again when the text is not `code#state`, and Home closes its input after one line, so it would wait for ever. Nothing is sent.
+  if (/^https?:/i.test(code) || !/^[^#]+#[^#]+$/.test(code)) { a.message = M.codeNotWhole; return view(a); }
+  const input = a.input; a.state = "starting"; a.url = null; a.input = null; a.message = null;
   // A sign-in that was already on file (a reconnect) says "signed in" before the code is used, so the status only counts when it changes.
   const readyBefore = await loginReadyFor(personId, agent).catch(() => false);
   if (!active(a)) return view(a);
