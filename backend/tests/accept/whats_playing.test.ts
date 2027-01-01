@@ -115,6 +115,11 @@ test("PERCEPT-01: the Stack's own reader reads a title no stand-in knows off the
   realUrl = real.url;
   try {
     const other = "The Copper Orchard";
+    // Load the Stack's picture reader first: its cold start on a busy machine outlasts the look.
+    const warm = new FormData();
+    warm.set("image", new Blob([await frame(other)], { type: "image/jpeg" }), "warm.jpg");
+    const warmed = await fetch(`${real.url}/v1/images/text/read`, { method: "POST", body: warm });
+    expect(warmed.status, await warmed.text()).toBe(200);
     const said = await askAbout(await frame(other));
     const read = answered.find((a) => a.path.endsWith("/images/text/read"));
     expect(read?.status, JSON.stringify(read?.body)).toBe(200);
