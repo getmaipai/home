@@ -746,6 +746,8 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       return rowsOf(person, items);
     }
     case "channels": {
+      // MEDIA-ONLINE-01: a scoped read of this id belongs to a registered hook (the manifest holds 16 data ids and Video is full).
+      if (params.scope) return hookRows(person, appId, dataId, params);
       const items = queryItems(person, appId, { limit: 500 });
       const names = [...new Set(items.map((item) => item.subtitle).filter((name): name is string => !!name))].sort((a, b) => a.localeCompare(b));
       return { as_of: new Date().toISOString(), rows: names.map((name) => ({ id: name, label: name })) };
@@ -779,12 +781,16 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       return actionRows(person, item) as never;
     }
     default:
-      for (const hook of appDataHooks.get(appId) ?? []) {
-        const rows = hook(person, dataId, params) as MediaRow[] | null | undefined;
-        if (rows != null) return rows;
-      }
-      return null;
+      return hookRows(person, appId, dataId, params);
   }
+}
+
+function hookRows(person: PersonRow, appId: MediaAppId, dataId: string, params: DataParams): MediaRow[] | null {
+  for (const hook of appDataHooks.get(appId) ?? []) {
+    const rows = hook(person, dataId, params) as MediaRow[] | null | undefined;
+    if (rows != null) return rows;
+  }
+  return null;
 }
 
 /** Page documents use `{field}` as a field lookup. A missing row value must never

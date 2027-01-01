@@ -1,0 +1,237 @@
+{
+  "type": "page",
+  "id": "youtube",
+  "title": "From YouTube",
+  "body": [
+    {
+      "type": "tabs",
+      "state": "tab",
+      "tabs": [
+        {
+          "id": "video",
+          "label": "Save a video",
+          "body": [
+            {
+              "type": "prompt_bar",
+              "placement": "inline",
+              "layout": "chat",
+              "chat_distribution": "start_end",
+              "label": "Video link",
+              "placeholder": "Paste a video link",
+              "prompt_state": "link",
+              "max_length": 300,
+              "submit_label": "Next",
+              "submit": {
+                "navigate": {
+                  "to": "/apps/video/youtube",
+                  "state": {
+                    "link": "{link}",
+                    "tab": "video"
+                  }
+                }
+              }
+            },
+            {
+              "type": "section",
+              "condition": "link",
+              "children": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-targets",
+                      "q": "$state.link"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "label",
+                  "row_action": {
+                    "icon": "download",
+                    "label": "{label}",
+                    "action": {
+                      "call": {
+                        "target": "/api/plugins/video/follows",
+                        "args": {
+                          "url": "{url}",
+                          "kind": "link",
+                          "person_id": "{id}"
+                        },
+                        "success_label": "Saving it now"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "channel",
+          "label": "Follow a channel",
+          "body": [
+            {
+              "type": "prompt_bar",
+              "placement": "inline",
+              "layout": "chat",
+              "chat_distribution": "start_end",
+              "label": "Channel link",
+              "placeholder": "Paste a channel link",
+              "prompt_state": "channel",
+              "max_length": 300,
+              "submit_label": "Next",
+              "submit": {
+                "navigate": {
+                  "to": "/apps/video/youtube",
+                  "state": {
+                    "channel": "{channel}",
+                    "tab": "channel"
+                  }
+                }
+              }
+            },
+            {
+              "type": "section",
+              "condition": "channel",
+              "children": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-targets",
+                      "q": "$state.channel"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "label",
+                  "row_action": {
+                    "icon": "plus",
+                    "label": "{label}",
+                    "action": {
+                      "call": {
+                        "target": "/api/plugins/video/follows",
+                        "args": {
+                          "url": "{url}",
+                          "kind": "channel",
+                          "person_id": "{id}"
+                        },
+                        "success_label": "Following now"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "following",
+          "label": "Following",
+          "body": [
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-follows"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "{state}",
+              "row_toggle": {
+                "field": "checking",
+                "on_label": "Checking",
+                "off_label": "Paused",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/follows/{id}",
+                    "method": "PATCH",
+                    "args": {
+                      "checking": "{on}"
+                    }
+                  }
+                }
+              },
+              "row_action": {
+                "icon": "trash-2",
+                "label": "Remove",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/follows/{id}",
+                    "method": "DELETE"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "plus",
+                "text": "Nothing saved or followed yet."
+              }
+            },
+            {
+              "type": "list",
+              "hide_when_empty": true,
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channels"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "Keep only the newest five videos",
+              "row_toggle": {
+                "field": "latest_only",
+                "on_label": "On",
+                "off_label": "Off",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/follows/{id}",
+                    "method": "PATCH",
+                    "args": {
+                      "latest_only": "{on}"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "list",
+              "hide_when_empty": true,
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channels"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "Remove videos once they are watched",
+              "row_toggle": {
+                "field": "remove_watched",
+                "on_label": "On",
+                "off_label": "Off",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/follows/{id}",
+                    "method": "PATCH",
+                    "args": {
+                      "remove_watched": "{on}"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
