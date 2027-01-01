@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import { areaText } from "@/lib/settingCopy";
-import { useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
+import { useSearchText } from "@/shell/pages/settings/useSearchText";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { NotFoundPage } from "@/shell/pages/NotFoundPage";
@@ -113,6 +114,9 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const [params, setParams] = useSearchParams();
   const desktop = useBreakpoint().atLeast(DESKTOP_MIN_WIDTH);
   const query = params.get("q") ?? "";
+  // The box shows typed text at once; the address (and the results drawn from it) catch up behind it.
+  const storeQuery = useCallback((next: string) => setParams((current) => { const updated = new URLSearchParams(current); if (next) updated.set("q", next); else updated.delete("q"); return updated; }, { replace: true }), [setParams]);
+  const [searchText, setSearchText] = useSearchText(query, storeQuery);
   // The shell stays mounted from page to page and keeps its scroll: a new page starts at its top (a `#key` link scrolls to its row instead).
   useLayoutEffect(() => {
     if (location.hash) return;
@@ -251,8 +255,8 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       onTabChange={(id) => { if (confirmRouteLeave()) setParams((current) => { const next = new URLSearchParams(current); if (id === tabs[0]?.id) next.delete("tab"); else next.set("tab", id); return next; }); }}
       sectionHref={(id) => packageArea && area.id !== "clock" ? `/settings/${area.id}/${id}` : settingsPath(id)}
       onNavigate={(to) => { if (confirmRouteLeave()) navigate(to.kind === "link" ? to.href : pagePath(to.sectionId)); }}
-      searchQuery={query}
-      onSearchChange={(next) => setParams((current) => { const updated = new URLSearchParams(current); if (next) updated.set("q", next); else updated.delete("q"); return updated; }, { replace: true })}
+      searchQuery={searchText}
+      onSearchChange={setSearchText}
       onBack={() => { if (confirmRouteLeave()) navigate(packageArea ? `/settings/${area.id}` : subPage ? settingsPath(active?.id, undefined, undefined, routeDetailId) : parentPage ? settingsPath(active?.id, undefined, undefined, parentPage.id) : settingsPath(activePage || detailId ? active?.id : undefined)); }}
     >
       {active?.scope === "household" && !detailId ? <p className="mb-4 text-supporting text-muted-foreground">{i18n._({ id: "Applies to everyone at home", message: "Applies to everyone at home" })}</p> : null}
