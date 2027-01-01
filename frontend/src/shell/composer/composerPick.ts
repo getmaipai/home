@@ -193,7 +193,6 @@ export function readPick(storage: Pick<Storage, "getItem"> | undefined, personId
     const raw = storage?.getItem(KEY(personId));
     if (!raw) return DEFAULT_PICK;
     const parsed = JSON.parse(raw) as Partial<ComposerPickState>;
-    const choice = parsed.choice;
     const permission = parsed.permission !== "full_access" && PERMISSION_MODES.includes(parsed.permission as PermissionMode) ? (parsed.permission as PermissionMode) : "ask";
     const level = !codingOn && isLevel(parsed.level) ? { level: parsed.level } : {};
     // Owner decision 2027-01-01: every new chat starts on the local chat choice. A pick of Thinking, Claude, Codex or Claude API
