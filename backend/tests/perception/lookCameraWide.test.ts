@@ -104,3 +104,32 @@ describe("the Frigate camera list", () => {
     __resetFrigateCamerasForTests();
   });
 });
+
+// SHB-12: found on the live hub. A camera chosen for a bot in its own list is the bot's to look through, whether or not it is also
+// on the household's list of cameras for people; and a place finds Home Assistant cameras by their names, not only by their area.
+describe("SHB-12: the bot's own list is the camera permission, and a place matches camera names", () => {
+  const outside = [cam("camera.driveway_left", "outside", "Driveway Left"), cam("camera.driveway_right", "outside", "Driveway Right"), cam("camera.porch", "outside", "Porch")];
+  const yard = [{ id: "outside", name: "Outside" }];
+  test("a chosen camera that is not on the household's camera list is still the bot's", async () => {
+    const { d, taken } = deps({ cameras: () => [] });
+    const rivet = bot("entity:camera.gate");
+    expect(botCameras(rivet, d).map((camera) => camera.id)).toEqual(["camera.gate"]);
+    const out = await lookCameraWide({ actor: adult, bot: rivet, area: "driveway", deps: d });
+    expect(out.cameras).toEqual(["camera.gate"]);
+    expect(taken).toEqual(["camera.gate"]);
+  });
+  test("\"the driveway\" finds the cameras named for it when no area has that name, and only the ones the bot was given", async () => {
+    const { d, taken } = deps({ cameras: () => [], registry: () => ({ areas: yard, entities: outside }) });
+    const out = await lookCameraWide({ actor: adult, bot: bot("entity:camera.driveway_left, entity:camera.driveway_right, entity:camera.porch"), area: "the driveway", deps: d });
+    expect(out.cameras.sort()).toEqual(["camera.driveway_left", "camera.driveway_right"]);
+    expect(taken.sort()).toEqual(["camera.driveway_left", "camera.driveway_right"]);
+    const one = await lookCameraWide({ actor: adult, bot: bot("entity:camera.driveway_left"), area: "driveway", deps: d });
+    expect(one.cameras).toEqual(["camera.driveway_left"]);
+  });
+  test("a person's look still needs the camera on the household's list", async () => {
+    const { d, taken } = deps({ cameras: () => [], registry: () => ({ areas: yard, entities: outside }) });
+    const out = await lookCameraWide({ actor: adult, bot: null, area: "driveway", deps: d });
+    expect(out.cameras).toEqual([]);
+    expect(taken).toEqual([]);
+  });
+});

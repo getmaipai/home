@@ -114,6 +114,12 @@ export async function pictureFrom(actor: PersonRow, entityId: string): Promise<{
 export async function pictureFromAdded(entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
   const added = requireCameraAdded(entityId);
   if (!added.ok) return added;
+  return pictureFromChosen(entityId);
+}
+
+/** One picture from a camera an admin chose for a bot in its own list (SHB-12, RULES.md rule 0). That choice is the permission:
+ * the camera does not also have to be on the household's list of cameras for people. The caller has checked the bot's list. */
+export async function pictureFromChosen(entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
   const connection = homeConnection();
   if (!connection.ok) return connection;
 

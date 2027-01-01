@@ -518,7 +518,8 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
   const inverseCalls = performed.flatMap(({ entity, result }) => result.undo && (!entity.sensitive || result.undo.name === "lock" || result.undo.name === "close") ? [houseServiceCall(entity, result.undo)] : []);
   const undoReceipt = inverseCalls.length ? (deps.undo ?? recordUndo)({ personId, turnId: callId, tool: HOUSE_TOOL_ID, action: input.action, inverse: { kind: "house_restore", calls: inverseCalls } }, now) : undefined;
   const goodKinds = [...new Set(performed.map(({ entity }) => entity.kind))];
-  const noun = goodKinds.length === 1 ? `${performed.length} ${goodKinds[0]}${performed.length === 1 ? "" : "s"}` : `${performed.length} devices`;
+  // SHB-12: on a bot one changed device is named ("the Ceiling light"), so a person hears which one it was when several share a word.
+  const noun = device && performed.length === 1 ? `the ${performed[0]!.entity.name}` : goodKinds.length === 1 ? `${performed.length} ${goodKinds[0]}${performed.length === 1 ? "" : "s"}` : `${performed.length} devices`;
   const place = new Set(performed.map(({ entity }) => areaName(entity, registry.areas))).size === 1 ? areaName(performed[0]!.entity, registry.areas) : "the selected areas";
   const sentence = performed.length ? `${input.action === "turn_on" ? "Turned on" : input.action === "turn_off" ? "Turned off" : input.action.replaceAll("_", " ")} ${noun} in ${place}.` : failureCopy["unreachable"]!;
   // HL-01: a device run through its maker's cloud sends the command off the home network; say so, so "nothing leaves the home" is never claimed for it.

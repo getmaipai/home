@@ -121,3 +121,12 @@ describe("the bot's room is kept on its own device row", () => {
     resetDb();
   });
 });
+
+// SHB-12: found on the live hub. The robot said it turned a light off and the person could not tell which one.
+describe("SHB-12: a bot says which device it changed", () => {
+  test("one device is named with its room; several keep the count", async () => {
+    const x = setup([]);
+    expect(text(await x.say({ action: "turn_off", targets: [{ name: "Desk" }] }))).toContain("Turned off the Desk in Office.");
+    expect(text(await x.say({ action: "turn_off", targets: [{ area: "Office" }] }))).toContain("Turned off 2 lights in Office.");
+  });
+});

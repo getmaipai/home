@@ -6,7 +6,7 @@ import type { HouseDevice } from "@/lib/house/deviceAccess";
 import { deviceAccess } from "@/lib/house/deviceAccess";
 import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { peekHouseRegistries } from "@/lib/house/cache";
-import { listCameras, pictureFrom, pictureFromAdded } from "@/lib/perception/cameraSource";
+import { listCameras, pictureFrom, pictureFromChosen } from "@/lib/perception/cameraSource";
 import { askPictureBytes, describePictureBytes } from "@/lib/chatPictures";
 import { camerasForArea, lookAcross, type Taken } from "@/lib/perception/lookArea";
 import { frigateCameraEntities, frigatePicture, frigateSlug, listFrigateCameras } from "@/lib/perception/frigateCameras";
@@ -25,12 +25,12 @@ export type WideLook = { text: string; failed: boolean; cameras: string[] };
 
 const mediaTypeOf = (bytes: Uint8Array): string => (bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes.slice(0, 4).join(" ") === "231 119 80 114" ? "image/webp" : "image/jpeg");
 
-/** The cameras this bot was given: added to the home, in the registry, and on the bot's own see list. */
+/** The cameras this bot was given: in the registry (or Frigate) and on the bot's own see list. The admin's choice for the bot
+ * is the permission (SHB-12); the household's list of cameras for people is a different choice and is not needed here. */
 export function botCameras(bot: HouseDevice, deps: WideLookDeps = {}, frigateNames: readonly string[] = []): Array<{ id: string; name: string }> {
   const registry = (deps.registry ?? peekHouseRegistries)() ?? { areas: [], entities: [] };
   const extra = frigateCameraEntities(frigateNames, registry.entities);
-  const added = new Set([...(deps.cameras ?? listCameras)(), ...extra.map((entity) => entity.id)]);
-  return [...registry.entities, ...extra].filter((entity) => entity.kind === "camera" && added.has(entity.id) && deviceAccess({ device: bot, entity, level: "see" }).allowed).map((entity) => ({ id: entity.id, name: entity.name }));
+  return [...registry.entities, ...extra].filter((entity) => entity.kind === "camera" && deviceAccess({ device: bot, entity, level: "see" }).allowed).map((entity) => ({ id: entity.id, name: entity.name }));
 }
 
 export async function lookCameraWide(input: { actor: PersonRow; bot: HouseDevice | null; area?: string; camera?: string; move?: string; deps?: WideLookDeps }): Promise<WideLook> {
@@ -42,12 +42,12 @@ export async function lookCameraWide(input: { actor: PersonRow; bot: HouseDevice
   const frigate = frigateCameraEntities(frigateNames, house?.entities ?? []);
   const frigateName = new Map(frigateNames.map((name) => [`frigate.${frigateSlug(name)}`, name]));
   const registry = { areas: house?.areas ?? [], entities: [...(house?.entities ?? []), ...frigate] };
-  const added = [...(deps.cameras ?? listCameras)(), ...frigate.map((entity) => entity.id)];
   const mine = input.bot ? botCameras(input.bot, deps, frigateNames) : null;
+  const added = [...(mine ? mine.map((camera) => camera.id) : (deps.cameras ?? listCameras)()), ...frigate.map((entity) => entity.id)];
   const take = deps.take ?? (async (entityId: string): Promise<Taken> => {
     const fromFrigate = frigateName.get(entityId);
     if (fromFrigate) { const shot = await frigatePicture(fromFrigate); return shot.ok ? { ok: true, bytes: shot.bytes, mediaType: mediaTypeOf(shot.bytes) } : { ok: false }; }
-    const taken = input.bot ? await pictureFromAdded(entityId) : await pictureFrom(input.actor, entityId);
+    const taken = input.bot ? await pictureFromChosen(entityId) : await pictureFrom(input.actor, entityId);
     return taken.ok ? { ok: true, bytes: taken.value.bytes, mediaType: mediaTypeOf(taken.value.bytes) } : { ok: false };
   });
   const describe = deps.describe ?? ((bytes: Uint8Array, mediaType: string, bot: boolean) => (bot ? askPictureBytes(bytes, mediaType, BOT_LOOK_SYSTEM, "What does this camera show?") : describePictureBytes(bytes, mediaType)));
@@ -59,7 +59,10 @@ export async function lookCameraWide(input: { actor: PersonRow; bot: HouseDevice
     // A Frigate camera has no room of its own: it belongs to a place when its name says so ("driveway_gate" is in the driveway).
     const words = area.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((word) => word && !["the", "a", "an", "in", "at", "my", "our"].includes(word));
     const allowed = mine ? new Set(mine.map((camera) => camera.id)) : null;
-    const byName = words.length ? frigate.filter((entity) => (!allowed || allowed.has(entity.id)) && words.every((word) => entity.name.toLowerCase().split(" ").includes(word))).map((entity) => ({ id: entity.id, name: entity.name })) : [];
+    // SHB-12: a Home Assistant camera counts the same way, so "the driveway" finds "Driveway Left" even when it sits in another area.
+    const usable = new Set(added);
+    const named = (entity: HouseEntity) => { const parts = `${entity.name} ${entity.id.replace(/^[a-z_]+\./, "")}`.toLowerCase().split(/[^a-z0-9]+/); return words.every((word) => parts.includes(word)); };
+    const byName = words.length ? registry.entities.filter((entity) => entity.kind === "camera" && usable.has(entity.id) && (!allowed || allowed.has(entity.id)) && named(entity)).map((entity) => ({ id: entity.id, name: entity.name })) : [];
     if (byName.length) { found.cameras.push(...byName.filter((camera) => !found.cameras.some((have) => have.id === camera.id))); found.area ??= { id: words.join("_"), name: area }; }
     if (!found.area) return { text: "I do not know a place by that name. Say the room or area the way your cameras name it.", failed: false, cameras: [] };
     if (found.cameras.length === 0) return { text: `There is no camera I can look through in the ${found.area.name}.`, failed: false, cameras: [] };
