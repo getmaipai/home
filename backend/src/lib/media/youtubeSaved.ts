@@ -3,6 +3,7 @@
 // (RULES.md V2). One follow is one `media_sources` row per follower, so each follower has their own save rules. Nothing is retried:
 // a quiet answer rests every follow until the Stack's own time. Serving stays with lib/media/access.ts (YT-GATE-01).
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import serviceWall from "@maipai/spec/vocab/service-wall.json";
 import { MediaSource as MediaSourceSchema } from "@maipai/spec/gen/ts/media-source.js";
 import type { StackJob } from "@maipai/spec/stack/ts/stack-job.js";
 import { db } from "@/db";
@@ -339,20 +340,15 @@ const qualityOf = (rules: Rules): string => String([1080, 720, 480, 360].find((s
 const videoUrl = (id: string): string => `https://www.youtube.com/watch?v=${id}`;
 
 const backgroundRequests: number[] = [];
-// The pinned @maipai/spec in this checkout does not contain vocab/service-wall.json.
-// Keep background work stopped until the pinned contract supplies its cap; never guess it.
-const BACKGROUND_CAP: number | null = null;
-let backgroundCapForTest: number | null = null;
+// The Stack's limiter is the wall; Home counts its own background reads too, so it stops before sending one.
+const BACKGROUND_CAP: number = serviceWall.services.youtube.daily_cap_background;
 function backgroundCapReached(): boolean {
-  const cap = BACKGROUND_CAP ?? backgroundCapForTest;
-  if (cap === null) return false;
   const cutoff = Date.now() - DAY_MS;
   while (backgroundRequests[0] !== undefined && backgroundRequests[0] <= cutoff) backgroundRequests.shift();
-  return backgroundRequests.length >= cap;
+  return backgroundRequests.length >= BACKGROUND_CAP;
 }
 function countBackgroundRequest(): void { backgroundRequests.push(Date.now()); }
-export function __setYouTubeBackgroundUsageForTests(count: number, cap: number | null = null): void {
-  backgroundCapForTest = cap;
+export function __setYouTubeBackgroundUsageForTests(count: number): void {
   backgroundRequests.splice(0, backgroundRequests.length, ...Array.from({ length: Math.max(0, count) }, () => Date.now()));
 }
 
@@ -394,7 +390,7 @@ async function saveNowChannel(source: SourceRow, follower: PersonRow, count: num
 }
 
 async function catchUpChannel(source: SourceRow, follower: PersonRow, count: number): Promise<void> {
-  if ((BACKGROUND_CAP === null && backgroundCapForTest === null) || backgroundCapReached()) return;
+  if (backgroundCapReached()) return;
   const address = youtubeUrl(source.url ?? "", "channel");
   if (!address) throw new Error("This channel link no longer works. Remove it and follow the channel again.");
   const refusal = await stackRefusal();

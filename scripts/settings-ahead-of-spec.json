@@ -115,6 +115,7 @@
   "unattended.pages",
   "video.end_anchor",
   "youtube.titles.enabled",
+  "youtube.transcribe_saved",
   "youtube.export.folder",
   "youtube.export.keep_latest",
   "youtube.export.remove_watched",

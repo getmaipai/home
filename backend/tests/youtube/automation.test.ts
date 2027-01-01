@@ -10,6 +10,7 @@ import { mediaItems, mediaSources, people, transcripts } from "@/db/schema";
 import { __drainBackgroundWorkForTests as drain } from "@/lib/backgroundWork";
 import { __setTranscriptStackClientForTests } from "@/lib/transcripts/stack";
 import { __setStackClientForTests } from "@/lib/stackEngine";
+import serviceWall from "@maipai/spec/vocab/service-wall.json";
 import { __setYouTubeBackgroundUsageForTests } from "@/lib/media/youtubeSaved";
 import { filterWebVideos, webVideoRoutes, WEB_VIDEO_OPERATIONS, type WebVideo } from "@/lib/media/webWatch";
 import { TestClient } from "../client";
@@ -70,7 +71,7 @@ describe("YT-AUTO-01", () => {
 
   test("catch-up is one older playlist step and sends nothing at the background cap", async () => {
     const { owner } = await household(); const stack = fixture();
-    __setYouTubeBackgroundUsageForTests(400, 400);
+    __setYouTubeBackgroundUsageForTests(serviceWall.services.youtube.daily_cap_background);
     await addFollow(owner); await drain();
     const before = stack.asked.length;
     const result = await owner.post(`/api/plugins/video/follows/${source().id}/catch-up`, { count: 2 });
@@ -80,7 +81,7 @@ describe("YT-AUTO-01", () => {
 
   test("catch-up asks for one older playlist batch with background attribution", async () => {
     const { owner } = await household(); const stack = fixture();
-    __setYouTubeBackgroundUsageForTests(0, 400);
+    __setYouTubeBackgroundUsageForTests(0);
     await addFollow(owner); await drain();
     const result = await owner.post(`/api/plugins/video/follows/${source().id}/catch-up`, { count: 2 });
     expect(result.status).toBe(202); await drain();
@@ -105,6 +106,10 @@ describe("YT-AUTO-01", () => {
     await addFollow(owner); await drain();
     expect(queued).toBe(0);
     expect(db.select().from(transcripts).all()).toHaveLength(0);
+    expect((await owner.put("/api/settings", { scope: "household", key: "youtube.transcribe_saved", value: true })).status).toBe(200);
+    db.update(mediaSources).set({ paused: false }).run();
+    expect((await owner.post(`/api/plugins/video/follows/${source().id}/save-now`, { count: 2 })).status).toBe(202); await drain();
+    expect(queued).toBeGreaterThan(0);
   });
 
   test("a child cannot manage another person's follow and every endpoint refuses an unapproved video", async () => {

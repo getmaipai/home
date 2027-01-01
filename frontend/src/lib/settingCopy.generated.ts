@@ -3106,6 +3106,9 @@ export const SETTING_COPY: Record<string, { en: string; t: () => string }> = {
   "setting.youtube.titles.enabled.label": { en: "Rewrite YouTube titles", t: () => i18n._({ id: "setting.youtube.titles.enabled.label", message: "Rewrite YouTube titles" }) },
   "setting.youtube.titles.enabled.help": { en: "Use the local model to offer clearer video titles and remove link spam from descriptions.", t: () => i18n._({ id: "setting.youtube.titles.enabled.help", message: "Use the local model to offer clearer video titles and remove link spam from descriptions." }) },
   "setting.youtube.titles.enabled.does": { en: "Offers optional clearer YouTube titles and descriptions without link spam.", t: () => i18n._({ id: "setting.youtube.titles.enabled.does", message: "Offers optional clearer YouTube titles and descriptions without link spam." }) },
+  "setting.youtube.transcribe_saved.label": { en: "Transcribe saved videos", t: () => i18n._({ id: "setting.youtube.transcribe_saved.label", message: "Transcribe saved videos" }) },
+  "setting.youtube.transcribe_saved.help": { en: "Write a local transcript of each video Home saves from a follow.", t: () => i18n._({ id: "setting.youtube.transcribe_saved.help", message: "Write a local transcript of each video Home saves from a follow." }) },
+  "setting.youtube.transcribe_saved.does": { en: "Writes a transcript of saved videos on this computer.", t: () => i18n._({ id: "setting.youtube.transcribe_saved.does", message: "Writes a transcript of saved videos on this computer." }) },
 };
 
 /** Reason-line templates ({admin} and {person} are filled by the reader). */
