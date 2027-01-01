@@ -174,6 +174,39 @@ export function webVideoGuard(lookup: WebVideoLookup) {
   return Object.assign(guard, { [GUARD]: true });
 }
 
+/** YT-WATCH-01 page entry point. Uses the route guard's exact judgement and also blocks shared screens and disabled YouTube
+ * before creating any Stack session. Returns null for the empty state. */
+export async function webWatchEntry(person: PersonRow, deviceId: string | undefined, videoId: string, lookup: WebVideoLookup): Promise<WebVideo | null> {
+  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId)) return null;
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  const found = await lookup(videoId, person);
+  const known = found && found.videoId === videoId ? found : null;
+  const viewer = personFor({ person, shared: false });
+  if (!viewer || (!known && !isAdultBand(audienceBand(viewer)))) return null;
+  const video = known ?? { videoId, channelId: null, title: "" };
+  if (!judgeFor({ person })(video) || mediaTimeUpRefusal(person)) return null;
+  return video;
+}
+
+/** A signed playback address is a bearer capability for players that cannot send Home's cookie (Apple TV). `resolve` verifies the
+ * signature and its binding; this then repeats the ordinary judgement on every request, as `webVideoGuard` does. */
+export function signedWebVideoGuard(
+  lookup: WebVideoLookup,
+  resolve: (token: string, videoId: string) => Promise<{ person: PersonRow; deviceId: string | null } | null>,
+) {
+  const inner = webVideoGuard(lookup);
+  const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
+    const videoId = c.req.param("videoId") ?? "";
+    if (getHouseholdSettingValue("youtube.enabled") !== true) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    const capability = await resolve(c.req.param("token") ?? "", videoId);
+    if (!capability) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    c.set("person", capability.person);
+    if (capability.deviceId) c.set("deviceId", capability.deviceId);
+    return inner(c, next);
+  });
+  return Object.assign(guard, { [GUARD]: true });
+}
+
 /** The operations that turn an id into bytes or a URL. A route file gives the handlers; the paths and the guard are fixed here. */
 export const WEB_VIDEO_OPERATIONS = {
   stream: { method: "GET", path: "/video/:videoId/stream" },

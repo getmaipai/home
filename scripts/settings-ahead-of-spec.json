@@ -119,5 +119,6 @@
   "voice.pronunciations",
   "voice.spoken_commitments",
   "voice.tone_hints",
-  "voice.wait_ms"
+  "voice.wait_ms",
+  "youtube.max_height"
 ]

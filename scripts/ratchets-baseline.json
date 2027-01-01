@@ -2,7 +2,7 @@
   "counts": {
     "routes": 1445,
     "tables": 206,
-    "settings": 417,
+    "settings": 418,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 144,
@@ -116,6 +116,24 @@
       "from": 1441,
       "to": 1445,
       "reason": "four Videos app buttons for the linked account"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1439,
+      "reason": "the playback, playlist, progress and HEVC routes of the video relay"
+    },
+    {
+      "count": "settings",
+      "from": 417,
+      "to": 418,
+      "reason": "youtube.max_height, the household picture quality limit"
+    },
+    {
+      "count": "routes",
+      "from": 1439,
+      "to": 1440,
+      "reason": "the playback, playlist, progress and HEVC routes of the video relay"
     }
   ]
 }

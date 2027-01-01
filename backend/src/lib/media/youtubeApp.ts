@@ -1,6 +1,8 @@
 // MEDIA-ONLINE-01: the Videos app's "From YouTube" page reads its two lists (two scopes of `channels`: a manifest holds 16 data ids and Video is full). Adults only; anyone else gets nothing.
-import { registerMediaAppData } from "./appHost";
+import { queryItems, registerMediaAppData } from "./appHost";
 import { accountRows } from "@/lib/linkedVideoScreen";
+import { filterWebVideos } from "./webWatch";
+import { webVideoLookup } from "./youtubeLookup";
 import { followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
 
 registerMediaAppData("video", (person, dataId, params) => {
@@ -17,4 +19,14 @@ registerMediaAppData("video", (person, dataId, params) => {
       const auto = JSON.parse(row.auto) as { keep_latest?: number | null; remove_watched?: boolean };
       return { id: row.id, label: `${followName(row)} (${follower?.displayName ?? "no one"})`, state: followStateText(row), checking: !row.paused, remove_watched: auto.remove_watched === true, latest_only: auto.keep_latest != null };
     });
+});
+
+// YT-WATCH-01: saved web videos, and the ones from the same source as the video open now. Both lists pass the gate (C5).
+registerMediaAppData("video", (person, dataId, params) => {
+  if (dataId !== "library" || (params.scope !== "youtube-saved" && params.scope !== "youtube-next")) return null;
+  const saved = queryItems(person, "video").filter((item) => item.external?.extractor === "youtube");
+  const open = saved.find((item) => item.external?.id === params.id);
+  const wanted = params.scope === "youtube-saved" ? saved : saved.filter((item) => open && item !== open && item.source_id === open.source_id);
+  const videos = wanted.flatMap((item) => webVideoLookup(item.external!.id) ?? []);
+  return filterWebVideos({ person }, videos).slice(0, 60).map((video) => ({ id: video.videoId, title: video.title, channel: video.channelTitle ?? "YouTube", thumbnail: null }));
 });
