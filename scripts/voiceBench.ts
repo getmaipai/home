@@ -140,10 +140,10 @@ async function codingSender(base: string, cookie: string): Promise<(signal: Abor
     const res = await fetch(`${base}/api/settings`, { method: "PUT", headers, body: JSON.stringify({ scope: "household", key, value: true }) });
     if (!res.ok) throw new Error(`The private hub would not turn on ${key} (status ${res.status}). Turn on Coding on that hub, then run the bench again.`);
   }
-  const made = await fetch(`${base}/api/settings/api-keys`, { method: "POST", headers, body: JSON.stringify({ name: "Voice bench load", scopes: ["code"], expires_in_days: 1 }) });
-  if (!made.ok) throw new Error(`The private hub would not make a coding key (status ${made.status}). Turn on Coding on that hub, then run the bench again.`);
+  const made = await fetch(`${base}/api/settings/api-keys`, { method: "POST", headers, body: JSON.stringify({ name: "Voice bench load", scopes: ["code"], expires_in_days: 7 }) });
+  if (!made.ok) throw new Error(`The private hub would not make a coding key (status ${made.status}): ${await made.text()} Turn on Coding on that hub, then run the bench again.`);
   const { secret } = (await made.json()) as { secret: string };
-  const body = JSON.stringify({ model: "maipai-coder", max_tokens: 2048, stream: true, messages: [{ role: "user", content: "Write a long, detailed explanation of how a bubble sort works, with examples." }] });
+  const body = JSON.stringify({ model: "maipai-coder", max_tokens: 512, stream: true, messages: [{ role: "user", content: "Write a long, detailed explanation of how a bubble sort works, with examples." }] });
   return async (signal) => {
     const res = await fetch(`${base}/code/v1/messages`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${secret}` }, body, signal });
     await res.arrayBuffer();
