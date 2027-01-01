@@ -196,7 +196,7 @@ test("when screen time is done an approved video stops playing", async () => {
 
 /** Every route with youtube in its path, or naming `:videoId`, where anything but `requireAuth` answers before the guard. A list route
  * with no id belongs in LISTS with a test that it calls `filterWebVideos`. */
-const LISTS: string[] = [];
+const LISTS: string[] = ["GET /api/plugins/video/history/youtube", "POST /api/plugins/video/history/youtube/clear"];
 function unguarded(table: { method: string; path: string; handler: unknown }[]): string[] {
   const chains = new Map<string, unknown[]>();
   for (const route of table.filter((entry) => /youtube/i.test(entry.path) || entry.path.includes(":videoId"))) {

@@ -37,6 +37,8 @@ export interface WebVideo {
   description?: string | null;
   /** The stored rating; null or absent is Unrated. */
   rating?: ContentRating | null;
+  durationS?: number | null;
+  short?: boolean;
 }
 
 /** Who is looking. `person` null is an unknown speaker; `surfaceBand` is the turn's or screen's own band, which can only tighten. */
@@ -114,12 +116,35 @@ function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   const minor = !isAdultBand(pass.band);
   const approvedOnly = restrictionOf(person, pass) === "approved";
   const approved = approvedOnly ? approvedFor(person) : null;
+  const hiddenChannels = textList(layered("youtube.hidden_channels", person, pass));
+  const hiddenKeywords = [...textList(layered("youtube.hidden_keywords", person, pass))];
+  const shorts = layered("youtube.shorts", person, pass) !== false;
   return (video) => {
     // The stored rating applies to everyone: Prohibited is over every ceiling. At X this is the only question (C2).
     if (!stampAllowed(video.rating ?? null, ceiling, unratedAllowed)) return false;
     if (approved && !approved.videos.has(video.videoId) && !(video.channelId && approved.channels.has(video.channelId))) return false;
+    if ((video.channelId && hiddenChannels.has(normalize(video.channelId))) || (video.channelTitle && hiddenChannels.has(normalize(video.channelTitle)))) return false;
+    if (hiddenKeywords.some((word) => phraseIn([video.title, video.channelTitle, video.description].filter(Boolean).join(" "), word))) return false;
+    if (!shorts && (video.short === true || (typeof video.durationS === "number" && video.durationS <= 60))) return false;
     return !minor || !trips([video.title, video.channelTitle, video.description].filter(Boolean).join(". "));
   };
+}
+
+const normalize = (value: string) => value.trim().toLocaleLowerCase();
+function textList(value: unknown): Set<string> {
+  if (typeof value !== "string") return new Set();
+  return new Set(value.split(/[\n,;]+/).map(normalize).filter(Boolean));
+}
+function phraseIn(text: string, phrase: string): boolean {
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}_])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[^\\p{L}\\p{N}_])`, "iu").test(text);
+}
+
+export function watchFlags(viewer: WebViewer): { autoplay: boolean; shorts: boolean; suggestions: boolean } {
+  const person = personFor(viewer);
+  if (!person) return { autoplay: false, shorts: false, suggestions: false };
+  const pass = passForPerson(person);
+  const read = (key: string) => layered(`youtube.${key}`, person, pass) === true;
+  return { autoplay: read("autoplay"), shorts: read("shorts"), suggestions: read("suggestions") };
 }
 
 /** The C5 list filter: every list of web videos leaves the server through this. A dropped row is not mentioned (C10). */

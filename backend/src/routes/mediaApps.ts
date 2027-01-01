@@ -73,7 +73,8 @@ import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveP
 
 import { createFollow, removeFollow, startSave, updateFollow } from "@/lib/media/youtubeSaved";
 import { FollowBody, FollowPatch, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
-import { onSharedScreen } from "@/lib/media/webWatch";
+import { onSharedScreen, watchFlags } from "@/lib/media/webWatch";
+import { storedWebVideo } from "@/lib/media/webVideos";
 
 type Body = Record<string, unknown>;
 
@@ -122,7 +123,8 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/watch-flags"] : [])]);
+  if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
 
   // MEDIA-ONLINE-01: a screen the whole room sees gets no one's save targets or follow list.
   if (appId === "video") routes.post("/data/channels", requireAuth, async (c, next) => {
@@ -225,6 +227,16 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     }
     const value = mediaAppData(person, appId, c.req.param("dataId"), dataParams);
     if (value === null) return next();
+    if (appId === "video" && onSharedScreen(c.get("deviceId"))) {
+      const hideYoutube = (value: unknown): unknown => {
+        if (Array.isArray(value)) {
+          return value.filter((row) => !row || typeof row !== "object" || typeof (row as { id?: unknown }).id !== "string" || !storedWebVideo(String((row as { id: string }).id))).map(hideYoutube);
+        }
+        if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, hideYoutube(entry)]));
+        return value;
+      };
+      return c.json(hideYoutube(value) as never, 200);
+    }
     return c.json(value as never, 200);
   });
 

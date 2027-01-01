@@ -12,6 +12,12 @@ import type { MediaCollection, MediaItem } from "@/lib/media/model";
 import { stampsForPage } from "@/lib/media/access";
 import { madeFileFor, madeFiles, madeVideoRow, readableIn, rowOf, contextFor, type ActionResult, type MediaRow } from "@/lib/media/appHost";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { filterWebVideos, onSharedScreen } from "@/lib/media/webWatch";
+import { webVideoOf } from "@/lib/media/webVideos";
+import { createFollow, managesFollows, startSave } from "@/lib/media/youtubeSaved";
+import { db } from "@/db";
+import { mediaItems } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 export type PlaylistResult = ActionResult<{ id: string; title: string; added?: boolean }>;
 const entryId = (entry: MediaCollection["items"][number]) => entry.file_id ?? entry.media_id!;
@@ -20,8 +26,8 @@ const isVideo = (collection: MediaCollection): boolean => collection.kind === "p
 const isAdult = (person: PersonRow): boolean => person.role !== "guest" && speakerAgeBand(person, new Date()) === "adult";
 const TITLE_MAX = 100;
 
-export const GONE: PlaylistResult = { ok: false, status: 404, error: "That playlist is not available. Go back to Playlists and choose another." };
-export const VIDEO_GONE: PlaylistResult = { ok: false, status: 404, error: "That video is not available. Go back to Videos and choose another." };
+export const GONE = { ok: false as const, status: 404 as const, error: "That playlist is not available. Go back to Playlists and choose another." };
+export const VIDEO_GONE = { ok: false as const, status: 404 as const, error: "That video is not available. Go back to Videos and choose another." };
 const OWNER_ONLY: PlaylistResult = { ok: false, status: 403, error: "Only the person who made this playlist can change it. You can add videos to it." };
 const ADULT_ONLY_LINE: PlaylistResult = { ok: false, status: 422, error: "This playlist is shared with a child or teen, so it cannot hold an adult-only video. Save it to a playlist only grown-ups share." };
 const MINOR_HAS_ADULT_LINE: PlaylistResult = { ok: false, status: 422, error: "This playlist holds adult-only videos, so it cannot be shared with a child or teen. Take those videos out first." };
@@ -76,7 +82,57 @@ export function resolveEntries(person: PersonRow, ids: readonly string[]): Resol
 
 /** The entries of a playlist this person may open. */
 export function playlistEntryRows(person: PersonRow, collection: MediaCollection): Array<MediaRow & Record<string, unknown>> {
-  return resolveEntries(person, collection.items.map(entryId)).map((entry, index) => ({ ...entry.row, playlist_id: collection.id, position: index + 1 }));
+  const entries = resolveEntries(person, collection.items.map(entryId));
+  const webById = new Map<string, ReturnType<typeof webVideoOf>>();
+  for (const entry of entries) { const item = db.select().from(mediaItems).where(eq(mediaItems.id, entry.id)).get(); webById.set(entry.id, item ? webVideoOf(item) : null); }
+  const web = [...webById.values()].filter((video): video is NonNullable<typeof video> => !!video);
+  const visible = new Set(filterWebVideos({ person }, web).map((video) => video.videoId));
+  return entries.filter((entry) => { const video = webById.get(entry.id); return !video || visible.has(video.videoId); })
+    .map((entry, index) => ({ ...entry.row, playlist_id: collection.id, position: index + 1 }));
+}
+
+export function cloneVideoPlaylist(person: PersonRow, args: Record<string, unknown>, shared: boolean): PlaylistResult {
+  if (shared) return { ok: false, status: 403, error: "Playlists cannot be copied from a shared screen. Sign in on your own device and try again." };
+  const found = videoPlaylistFor(person, typeof args.playlist_id === "string" ? args.playlist_id : "");
+  if (!found) return { ok: false, status: GONE.status, error: GONE.error };
+  const copy = createCollection(person.id, "playlist", (typeof args.title === "string" ? args.title : `${found.collection.title} copy`).trim().slice(0, TITLE_MAX), "video");
+  const visible = playlistEntryRows(person, found.collection);
+  for (const row of visible) {
+    const original = found.collection.items.find((entry) => entryId(entry) === String(row.id));
+    addItem(copy, String(row.id), { file: !!original?.file_id });
+  }
+  return { ok: true, value: { id: copy.id, title: copy.title } };
+}
+
+export function playVideoPlaylist(person: PersonRow, id: string, shuffle: boolean, shared: boolean): ActionResult<{ ids: string[] }> {
+  if (shared) return { ok: false, status: 403, error: "Playlists cannot be opened from a shared screen. Sign in on your own device and try again." };
+  const found = videoPlaylistFor(person, id);
+  if (!found) return { ok: false, status: GONE.status, error: GONE.error };
+  const ids = playlistEntryRows(person, found.collection).map((row) => String(row.id));
+  if (shuffle) for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j]!, ids[i]!]; }
+  return { ok: true, value: { ids } };
+}
+
+export async function downloadVideoPlaylist(person: PersonRow, args: Record<string, unknown>, shared: boolean): Promise<ActionResult<{ queued: number; skipped: number }>> {
+  if (!managesFollows(person)) return { ok: false, status: 403, error: "Only an adult can download a playlist. Ask an adult to save it." };
+  if (shared) return { ok: false, status: 403, error: "Downloads are not available on a shared screen. Sign in on your own device and try again." };
+  const found = videoPlaylistFor(person, typeof args.playlist_id === "string" ? args.playlist_id : "");
+  if (!found) return { ok: false, status: GONE.status, error: GONE.error };
+  const requested = Number(args.quality);
+  const ceiling = Math.min(1080, Number.isFinite(requested) && requested > 0 ? requested : 1080);
+  let queued = 0, skipped = 0;
+  for (const row of playlistEntryRows(person, found.collection)) {
+    const id = String(row.id);
+    const item = db.select().from(mediaItems).where(eq(mediaItems.id, id)).get();
+    const web = item ? webVideoOf(item) : null;
+    if (!item || !web) { skipped++; continue; }
+    if (item.locFileId) { skipped++; continue; }
+    const link = `https://www.youtube.com/watch?v=${web.videoId}`;
+    const result = createFollow(person, { url: link, kind: "link", auto: { quality_max_height: ceiling } });
+    if (!result.ok) { skipped++; continue; }
+    startSave(result.source.id); queued++;
+  }
+  return { ok: true, value: { queued, skipped } };
 }
 
 /** The people who can read a playlist: its owner and its members. */

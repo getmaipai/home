@@ -53,6 +53,8 @@ import type { Result } from "@/lib/result";
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { storedRatingFilter, type StoredStamp } from "@/lib/filter/stamps";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { filterWebVideos } from "./webWatch";
+import { webVideoOfItem } from "./webVideos";
 
 export type MediaKind = MediaItem["kind"];
 type ProductionSourceGate = (person: PersonRow, productionId: string) => boolean;
@@ -354,8 +356,12 @@ export function rowOf(item: MediaItem, context: RowContext): MediaRow {
 }
 
 export function rowsOf(person: PersonRow, items: readonly MediaItem[]): MediaRow[] {
-  const context = contextFor(person, items);
-  return items.map((item) => rowOf(item, context));
+  const visible = items.filter((item) => {
+    const web = webVideoOfItem(item);
+    return !web || filterWebVideos({ person }, [web]).length > 0;
+  });
+  const context = contextFor(person, visible);
+  return visible.map((item) => rowOf(item, context));
 }
 
 /** Items in the order of `ids`, the ones this person may read in this app. */

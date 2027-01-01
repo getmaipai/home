@@ -2,14 +2,20 @@
 import { jsonBody } from "@/lib/validation";
 import { apiRouter, respond } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { createVideoPlaylist, deleteVideoPlaylist, removeFromVideoPlaylist, renameVideoPlaylist, reorderVideoPlaylist, saveToVideoPlaylist } from "@/lib/videos/playlists";
-import { removeFromHistory } from "@/lib/videos/history";
+import { cloneVideoPlaylist, createVideoPlaylist, deleteVideoPlaylist, downloadVideoPlaylist, playVideoPlaylist, removeFromVideoPlaylist, renameVideoPlaylist, reorderVideoPlaylist, saveToVideoPlaylist } from "@/lib/videos/playlists";
+import { clearYoutubeHistory, removeFromHistory, youtubeHistory } from "@/lib/videos/history";
 import { addMoment, removeMoment } from "@/lib/videos/moments";
 import { addPick, togglePickVote } from "@/lib/media/familyPicks";
+import { onSharedScreen } from "@/lib/media/webWatch";
 
 export function videoPlaylistRoutes() {
   const routes = apiRouter();
+  routes.get("/history/youtube", requireAuth, (c) => c.json(youtubeHistory(c.get("person"), c.req.query("q") ?? "", onSharedScreen(c.get("deviceId"))) as never, 200));
+  routes.post("/history/youtube/clear", requireAuth, (c) => respond(c, clearYoutubeHistory(c.get("person"), onSharedScreen(c.get("deviceId")))));
   routes.post("/playlists/new", requireAuth, async (c) => respond(c, createVideoPlaylist(c.get("person"), (await jsonBody(c)).title)));
+  routes.post("/playlists/clone", requireAuth, async (c) => respond(c, cloneVideoPlaylist(c.get("person"), await jsonBody(c), onSharedScreen(c.get("deviceId")))));
+  routes.get("/playlists/:id/play", requireAuth, async (c) => respond(c, playVideoPlaylist(c.get("person"), c.req.param("id"), c.req.query("shuffle") === "1", onSharedScreen(c.get("deviceId")))));
+  routes.post("/playlists/download", requireAuth, async (c) => respond(c, await downloadVideoPlaylist(c.get("person"), await jsonBody(c), onSharedScreen(c.get("deviceId")))));
   routes.post("/playlists/save", requireAuth, async (c) => respond(c, saveToVideoPlaylist(c.get("person"), await jsonBody(c))));
   routes.post("/playlists/reorder", requireAuth, async (c) => respond(c, reorderVideoPlaylist(c.get("person"), await jsonBody(c))));
   routes.post("/playlists/remove", requireAuth, async (c) => respond(c, removeFromVideoPlaylist(c.get("person"), await jsonBody(c))));
