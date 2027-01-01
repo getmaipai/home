@@ -26,7 +26,13 @@ Until you choose something, the robot can do nothing in the house. Anyone who sp
 
 ## Ask the robot
 
-Say what you want in your own words: "turn off the ceiling light." If the robot does not know which room it is in, it asks "Which room am I in?" and remembers your answer. When two devices fit, it asks which one you mean.
+Say what you want in your own words: "turn off the ceiling light." Home Assistant works out which device your words mean, and Home checks that the robot may use it.
+
+- **No room said:** the robot acts only in its own room. "Turn off the ceiling light" changes the ceiling light in the room the robot is in, never one in another room.
+- **A room said:** "turn on the dining room lights" changes the lights in the dining room, wherever the robot is.
+- **The robot does not know its room:** it asks "Which room am I in?" and remembers your answer. You can also ask "which room are you in?" or tell it "you're in the office."
+
+After it changes one device, the robot says the device and the room, so you know which one it was. When two devices fit, it asks which one you mean.
 
 To look outside, ask "is anyone in the driveway?" The robot checks every camera in that place that is on its list and tells you what is there. It names any camera that did not answer. A robot never names or describes a person it sees on a camera.
 
@@ -51,6 +57,8 @@ You cannot set up an alert by talking to a robot. Ask in the app.
 
 - **"I cannot do that by voice. Use the MaiPai app."** Unlock by voice is off for this robot, or it has no code. An admin can turn it on.
 - **The robot says it cannot find a device.** Check that the device or its room is on the robot's lists.
+- **The robot changed a device in the wrong room.** Ask "which room are you in?" and correct it if the answer is wrong.
+- **"Is anyone in the driveway?" finds no camera.** Choose the camera for the robot under **Smart home**. A place matches a camera by its room or by its name.
 - **"None of the cameras there answered."** Check the Home Assistant or Frigate connection, then ask again.
 
 ## See also
