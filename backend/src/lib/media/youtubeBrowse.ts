@@ -1,7 +1,7 @@
 // YT-SEARCH-01, DISCOVERY-01, SHORTS-01, BROWSE-01 and COMMENTS-01: the Videos app's YouTube browse rows. Every read here is
 // started by a person opening a page; no scheduler calls this module. Every row passes the web video gate (webWatch.ts), and
 // the browser only ever gets Home picture addresses.
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { mediaItems, settingsValues } from "@/db/schema";
 import { audienceBand, isAdultBand } from "@/lib/audience";
@@ -153,7 +153,7 @@ function subscriptions(person: PersonRow): BrowseRow[] {
   const levels = homeLevels(person.id);
   const follows = new Set(listFollows(person).map(({ row }) => row.id));
   if (!follows.size) return [];
-  const saved = db.select({ id: mediaItems.id }).from(mediaItems).all().flatMap(({ id }) => savedVideo(person, id) ?? []).filter((s) => follows.has(s.sourceId));
+  const saved = db.select({ id: mediaItems.id }).from(mediaItems).where(inArray(mediaItems.sourceId, [...follows])).all().flatMap(({ id }) => savedVideo(person, id) ?? []);
   saved.sort((a, b) => b.published.localeCompare(a.published));
   const taken = new Set<string>();
   return saved.filter(({ sourceId }) => {
