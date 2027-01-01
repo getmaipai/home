@@ -3990,3 +3990,16 @@ export const diaryEntries = sqliteTable("diary_entries", {
   createdAt: text("created_at").notNull(),
   hlc: text("hlc").notNull(),
 });
+
+// SERVICE-WALL-02: persisted service stop signal, stored with the exact ServiceWall fields.
+export const serviceWalls = sqliteTable("service_walls", {
+  id: text("id").primaryKey(),
+  serviceId: text("service_id").notNull().unique(),
+  exitId: text("exit_id").notNull(),
+  signal: text("signal").notNull(),
+  since: text("since").notNull(),
+  until: text("until").notNull(),
+  createdAt: text("created_at").notNull(),
+  hlc: text("hlc").notNull(),
+  provenance: text("provenance").notNull(),
+});

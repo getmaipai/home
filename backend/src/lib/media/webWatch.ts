@@ -208,6 +208,13 @@ export const WEB_VIDEO_OPERATIONS = {
   export: { method: "POST", path: "/video/:videoId/export" },
 } as const;
 
+export function webVideoExportRoute(lookup: WebVideoLookup, handler: Handler<WebVideoEnv>, formats: Handler<WebVideoEnv>): Hono<WebVideoEnv> {
+  const router = new Hono<WebVideoEnv>();
+  router.post("/video/:videoId/export", requireAuth, webVideoGuard(lookup), handler);
+  router.get("/video/:videoId/export/formats", requireAuth, webVideoGuard(lookup), formats);
+  return router;
+}
+
 export type WebVideoOperation = keyof typeof WEB_VIDEO_OPERATIONS;
 
 export function webVideoRoutes(lookup: WebVideoLookup, handlers: Record<WebVideoOperation, Handler<WebVideoEnv>>): Hono<WebVideoEnv> {

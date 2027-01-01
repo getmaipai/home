@@ -71,10 +71,15 @@ import { requestRealign } from "@/lib/music/libraryAlign";
 import { previewEpisodeView, previewPodcastFeed } from "@/lib/media/podcasts";
 import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveProgress, setListed, setWatchlist, changeVideoCreationShare, changeMusicCreationShare, MEDIA_APP_IDS, itemViewFor, madeFileFor, type DataParams, type MediaAppId } from "@/lib/media/appHost";
 
-import { createFollow, removeFollow, startSave, updateFollow } from "@/lib/media/youtubeSaved";
+import { createFollow, removeFollow, startSave, updateFollow, mediaFetchResponse } from "@/lib/media/youtubeSaved";
 import { FollowBody, FollowPatch, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
-import { onSharedScreen, watchFlags } from "@/lib/media/webWatch";
-import { storedWebVideo } from "@/lib/media/webVideos";
+import { onSharedScreen, watchFlags, webVideoExportRoute } from "@/lib/media/webWatch";
+import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
+import { serveBytes } from "@/lib/media/serve";
+import { isAdultBand, audienceBand } from "@/lib/audience";
+import { lookupWebVideoItem } from "@/lib/media/webVideos";
+import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
+import { meterYoutubeBody } from "@/lib/media/byteMeter";
 
 type Body = Record<string, unknown>;
 
@@ -125,6 +130,28 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
   gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/watch-flags"] : [])]);
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
+  if (appId === "video") {
+    const exportRoutes = webVideoExportRoute(lookupWebVideo, async (c) => {
+      const person = c.get("person");
+      if (person.role === "guest" || !isAdultBand(audienceBand(person)) || onSharedScreen(c.get("deviceId"))) return c.json({ error: "Video export is available to adults on a private screen." }, 403);
+      const body = await jsonBody(c);
+      const quality = body.quality;
+      if (!(quality === "360" || quality === "480" || quality === "720" || quality === "1080")) return c.json({ error: "Choose 360, 480, 720, or 1080 quality." }, 400);
+      try {
+        return await mediaFetchResponse({ url: `https://www.youtube.com/watch?v=${c.req.param("videoId")}`, kind: "video", quality, playlist: false, person_initiated: true }, async (entries) => {
+          const entry = entries.find((candidate) => candidate.id === c.req.param("videoId"));
+          if (!entry?.path) throw new Error("Home could not find the exported video file. Try again later.");
+          const file = Bun.file(entry.path);
+          const extension = entry.ext === "webm" ? "webm" : "mp4";
+          const response = serveBytes(file, entry.ext === "webm" ? "video/webm" : "video/mp4", c.req.header("Range"), { headers: { "content-disposition": `attachment; filename="youtube-${c.req.param("videoId")}.${extension}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+          return meterYoutubeBody(response, person, file.size, c.get("webVideo").durationS ?? null);
+        });
+      } catch (error) {
+        return c.json({ error: error instanceof Error ? error.message : "The video could not be exported. Try again later." }, 502);
+      }
+    }, (c) => c.json({ qualities: ["360", "480", "720", "1080"] }, 200));
+    routes.route("/", exportRoutes);
+  }
 
   // MEDIA-ONLINE-01: a screen the whole room sees gets no one's save targets or follow list.
   if (appId === "video") routes.post("/data/channels", requireAuth, async (c, next) => {
@@ -782,6 +809,24 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
       const result = removeFollow(c.get("person"), c.req.param("id"));
       return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+    });
+    routes.post("/follows/import", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = await jsonBody(c);
+      const format = body.format === "opml" ? "opml" : body.format === undefined || body.format === "csv" ? "csv" : null;
+      if (!format || typeof body.text !== "string") return c.json({ error: "Choose CSV or OPML and provide the file text." }, 400);
+      const result = importFollows(c.get("person"), format, body.text);
+      return result.ok ? c.json(result, 200) : refuseWith(c, result);
+    });
+    routes.get("/follows/export.opml", requireAuth, (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const value = exportFollows(c.get("person"), "opml");
+      return value === null ? c.json({ error: "An adult can export followed channels." }, 403) : c.body(value, 200, { "content-type": "text/x-opml; charset=utf-8", "content-disposition": "attachment; filename=\"youtube-follows.opml\"" });
+    });
+    routes.get("/follows/export.feeds", requireAuth, (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const value = exportFollows(c.get("person"), "feeds");
+      return value === null ? c.json({ error: "An adult can export followed channels." }, 403) : c.body(value, 200, { "content-type": "text/plain; charset=utf-8", "content-disposition": "attachment; filename=\"youtube-follows.txt\"" });
     });
   }
 
