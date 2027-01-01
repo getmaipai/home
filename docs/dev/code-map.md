@@ -150,6 +150,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/voiceover.json` | video | Voiceover |
 | `backend/packages/video/pages/watch-later.json` | video | Watch later |
 | `backend/packages/video/pages/watch.json` | video | Watch |
+| `backend/packages/video/pages/youtube-channel.json` | video | Channel |
+| `backend/packages/video/pages/youtube-home.json` | video | YouTube |
+| `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
+| `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
+| `backend/packages/video/pages/youtube-video.json` | video | Video |
 | `backend/packages/video/pages/youtube.json` | video | From YouTube |
 | `backend/packages/weather/pages/index.json` | weather | Weather |
 
@@ -1558,10 +1563,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
-| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, filterWebVideos, webVideoSearchMode, isWebVideoGuard, onSharedScreen, webVideoGuard |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, layeredWebSetting, filterWebVideos, webCollectionAllowed, webVideoSearchMode, isWebVideoGuard |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch |
+| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, youtubeEnabled, markNotInterested, homeLevels |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |
 | `backend/src/lib/mediaOps/chatSchema.ts` | editPictureSpec, generateImageSchema |

@@ -1,14 +1,22 @@
-import { beforeEach, expect, test } from "bun:test";
-import { TestClient } from "../client";
+// YT-COMMENTS-01: comments are read only when asked for, and a child gets none.
+import { beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../reset-db";
 import { __setStackClientForTests } from "@/lib/stackEngine";
+import { VIDEO, enable, fakeStack, household, rows } from "./browseFixtures";
 
 beforeEach(() => { resetDb(); __setStackClientForTests(null); });
-test("a child cannot fetch comments for an unlisted video", async () => {
-  const owner = new TestClient(); await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
-  const id = (await (await owner.post("/api/people", { displayName: "Pip", role: "child", secret: "0000" })).json() as { id: string }).id;
-  const child = new TestClient(); await child.post("/api/auth/verify-secret", { personId: id, secret: "0000" });
-  let asked = 0; __setStackClientForTests({ youtubeComments: async () => { asked++; return { items: [{ id: "comment-1", type: "comment", text: "Hello" }] }; } } as never);
-  const result = await (await child.post("/api/media/web-video/comments", { video: "aaaaaaaaaaa" })).json() as { items: unknown[] };
-  expect(result.items).toEqual([]); expect(asked).toBe(0);
+
+test("an adult reads comments, and listing videos never fetches them", async () => {
+  const { owner } = await household(); enable(); const asked = fakeStack();
+  await rows(owner, { scope: "youtube-search", q: "gardens" });
+  await rows(owner, { scope: "youtube-video", id: VIDEO });
+  expect(asked.filter((a) => a.route === "comments")).toHaveLength(0);
+  expect((await rows(owner, { scope: "youtube-comments", id: VIDEO })).map((row) => row.text)).toEqual(["Lovely beds"]);
+});
+
+test("a child gets no comments, even when the video was listed for an adult", async () => {
+  const { owner, child } = await household(); enable(); const asked = fakeStack();
+  await rows(owner, { scope: "youtube-search", q: "gardens" });
+  expect(await rows(child.client, { scope: "youtube-comments", id: VIDEO })).toEqual([]);
+  expect(asked.filter((a) => a.route === "comments")).toHaveLength(0);
 });

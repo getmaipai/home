@@ -1,21 +1,58 @@
-import { beforeEach, expect, test } from "bun:test";
-import { TestClient } from "../client";
+// YT-SEARCH-01: search, channel and playlist rows from a fake Stack.
+import { beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../reset-db";
 import { __setStackClientForTests } from "@/lib/stackEngine";
+import { CHANNEL_ID, VIDEO, enable, fakeStack, household, rows } from "./browseFixtures";
 
 beforeEach(() => { resetDb(); __setStackClientForTests(null); });
-async function pair() {
-  const owner = new TestClient();
-  const setup = await (await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).json() as { person: { id: string } };
-  const childId = (await (await owner.post("/api/people", { displayName: "Pip", role: "child", secret: "0000" })).json() as { id: string }).id;
-  const child = new TestClient(); await child.post("/api/auth/verify-secret", { personId: childId, secret: "0000" });
-  return { owner, child, ownerId: setup.person.id };
-}
-test("search sends strict safe mode for a child and filters the child's rows", async () => {
-  const { owner, child } = await pair(); let safe = "";
-  __setStackClientForTests({ youtubeSearch: async (body: { safe: string }) => { safe = body.safe; return { items: [{ id: "aaaaaaaaaaa", type: "video", title: "Fixture" }] }; } } as never);
-  expect((await owner.post("/api/media/web-video/search", { query: "gardens", filter: "all" })).status).toBe(200);
-  expect(safe).toBe("off");
-  const result = await (await child.post("/api/media/web-video/search", { query: "gardens", filter: "all" })).json() as { items: unknown[] };
-  expect(result.items).toHaveLength(0);
+
+test("an adult gets rows with Home picture addresses, and nothing else", async () => {
+  const { owner } = await household(); enable(); const asked = fakeStack();
+  const found = await rows(owner, { scope: "youtube-search", q: "gardens", filter: "all" });
+  expect(found.map((row) => row.page)).toEqual(["youtube-video", "youtube-video", "youtube-channel"]);
+  expect(found[0]!.thumbnail).toBe(`/api/media/youtube/thumb/${VIDEO}`);
+  expect(JSON.stringify(found)).not.toContain("ytimg");
+  expect(asked[0]!.body).toMatchObject({ query: "gardens", safe: "off", audience: "adult" });
+});
+
+test("channel and playlist pages list their videos", async () => {
+  const { owner } = await household(); enable(); fakeStack();
+  expect((await rows(owner, { scope: "youtube-channel", id: CHANNEL_ID, filter: "videos" })).length).toBeGreaterThan(0);
+  expect((await rows(owner, { scope: "youtube-playlist", id: "PLfixture" })).length).toBeGreaterThan(0);
+});
+
+test("a child sees only approved rows, through a strict search", async () => {
+  const { child } = await household(); enable(); const asked = fakeStack();
+  expect(await rows(child.client, { scope: "youtube-search", q: "gardens" })).toEqual([]);
+  expect(await rows(child.client, { scope: "youtube-channel", id: CHANNEL_ID })).toEqual([]);
+  expect(asked[0]!.body).toMatchObject({ safe: "strict", audience: "child" });
+});
+
+test("the picture route refuses a child and serves an adult from the Stack", async () => {
+  const { owner, child } = await household(); enable(); const asked = fakeStack();
+  await rows(owner, { scope: "youtube-search", q: "gardens" });
+  expect((await child.client.get(`/api/media/youtube/thumb/${VIDEO}`)).status).toBe(404);
+  expect((await child.client.get(`/api/media/channel-art/${CHANNEL_ID}`)).status).toBe(404);
+  expect(asked.filter((a) => a.route === "image")).toHaveLength(0);
+  expect((await owner.get(`/api/media/youtube/thumb/${VIDEO}`)).status).toBe(200);
+  expect((await owner.get(`/api/media/channel-art/${CHANNEL_ID}`)).status).toBe(200);
+});
+
+test("with YouTube off nothing is asked", async () => {
+  const { owner } = await household(); const asked = fakeStack();
+  expect(await rows(owner, { scope: "youtube-search", q: "gardens" })).toEqual([]);
+  expect(asked).toEqual([]);
+});
+
+test("a Stack without the route answers one plain line", async () => {
+  const { owner } = await household(); enable();
+  __setStackClientForTests({ youtubeSearch: async () => { throw new Error("404"); } } as never);
+  expect((await rows(owner, { scope: "youtube-search", q: "gardens" }))[0]!.title).toContain("Update the AI engine");
+});
+
+test("with no AI engine set up the page still answers, and rows from stored data stay empty", async () => {
+  const { owner } = await household(); enable();
+  expect(await rows(owner, { scope: "youtube-continue" })).toEqual([]);
+  expect((await rows(owner, { scope: "youtube-links" })).length).toBe(1);
+  expect((await rows(owner, { scope: "youtube-search", q: "gardens" }))[0]!.title).toContain("Update the AI engine");
 });

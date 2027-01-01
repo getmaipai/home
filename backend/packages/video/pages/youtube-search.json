@@ -1,9 +1,0 @@
-{
-  "type": "page",
-  "id": "youtube-search",
-  "title": "YouTube search",
-  "body": [
-    { "type": "search", "state": "q", "label": "Search YouTube", "placeholder": "Search videos and channels", "type_chips": { "state": "kind", "label": "Show", "options": [ { "value": "all", "label": "All" }, { "value": "video", "label": "Videos" }, { "value": "short", "label": "Shorts" }, { "value": "playlist", "label": "Playlists" }, { "value": "channel", "label": "Channels" } ] } },
-    { "type": "media_shelf", "heading": "Results", "bind": { "source": "package", "path": "youtube-search", "params": { "query": "$state.q", "filter": "$state.kind" } }, "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{author}", "item_media_field": "thumbnail", "layout": "grid", "variant": "plain", "aspect": "wide", "on_select": { "navigate": { "to": "/apps/video/youtube-watch", "state": { "id": "{id}" } } } }
-  ]
-}

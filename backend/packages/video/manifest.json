@@ -186,7 +186,7 @@
             "playlists",
             "watch-later",
             "liked",
-            "history", "youtube"
+            "history", "youtube", "youtube-home"
           ]
         },
         {
@@ -440,6 +440,11 @@
         "module": "edit"
       },
       { "id": "youtube", "label": "From YouTube", "icon": "download", "min_role": "adult", "nav": true, "kind": "schema", "module": "youtube" },
+      { "id": "youtube-home", "label": "YouTube", "icon": "search", "nav": true, "kind": "schema", "module": "youtube-home" },
+      { "id": "youtube-channel", "label": "YouTube channel", "icon": "film", "nav": false, "kind": "schema", "module": "youtube-channel" },
+      { "id": "youtube-playlist", "label": "YouTube playlist", "icon": "list-video", "nav": false, "kind": "schema", "module": "youtube-playlist" },
+      { "id": "youtube-video", "label": "YouTube video", "icon": "play", "nav": false, "kind": "schema", "module": "youtube-video" },
+      { "id": "youtube-shorts", "label": "Shorts", "icon": "clapperboard", "nav": false, "kind": "schema", "module": "youtube-shorts" },
       {
         "id": "settings",
         "label": "Settings",

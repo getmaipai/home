@@ -1,0 +1,38 @@
+{
+  "type": "page",
+  "id": "youtube-playlist",
+  "title": "Playlist",
+  "body": [
+    {
+      "type": "media_shelf",
+      "heading": "Playlist",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-playlist",
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{author}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "film",
+        "text": "Nothing to show here."
+      }
+    }
+  ]
+}

@@ -1,8 +1,57 @@
 {
   "type": "page",
   "id": "youtube-shorts",
-  "title": "YouTube Shorts",
+  "title": "Shorts",
   "body": [
-    { "type": "media_shelf", "heading": "Shorts", "bind": { "source": "package", "path": "youtube-search", "params": { "query": "$state.query", "filter": "short" } }, "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{author}", "item_media_field": "thumbnail", "layout": "vertical", "variant": "plain", "aspect": "tall", "on_select": { "navigate": { "to": "/apps/video/youtube-watch", "state": { "id": "{id}" } } }
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "Search Shorts",
+      "placeholder": "Search Shorts",
+      "prompt_state": "query",
+      "max_length": 120,
+      "submit_label": "Search",
+      "submit": {
+        "navigate": {
+          "to": "/apps/video/youtube-shorts",
+          "state": {
+            "query": "{query}"
+          }
+        }
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Shorts",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-shorts",
+          "q": "$state.query"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{author}",
+      "item_media_field": "thumbnail",
+      "aspect": "poster",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "film",
+        "text": "Search to see Shorts."
+      }
+    }
   ]
 }

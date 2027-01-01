@@ -228,6 +228,62 @@
                   }
                 }
               }
+            },
+            {
+              "type": "list",
+              "hide_when_empty": true,
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channels"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "Show on YouTube Home",
+              "row_toggle": {
+                "field": "home_shown",
+                "on_label": "On",
+                "off_label": "Off",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/follows/{id}",
+                    "method": "PATCH",
+                    "args": {
+                      "home_shown": "{on}"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "list",
+              "hide_when_empty": true,
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channels"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "item_subtitle_field": "Only the newest video on YouTube Home",
+              "row_toggle": {
+                "field": "home_newest",
+                "on_label": "On",
+                "off_label": "Off",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/follows/{id}",
+                    "method": "PATCH",
+                    "args": {
+                      "home_newest": "{on}"
+                    }
+                  }
+                }
+              }
             }
           ]
         }

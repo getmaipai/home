@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1434,
+    "routes": 1437,
     "tables": 203,
     "settings": 417,
     "large_files_backend": 21,
@@ -80,6 +80,12 @@
       "from": 1433,
       "to": 1434,
       "reason": "the saved video and follow routes"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1437,
+      "reason": "one more guard route on the Video app"
     }
   ]
 }

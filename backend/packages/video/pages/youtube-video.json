@@ -1,0 +1,97 @@
+{
+  "type": "page",
+  "id": "youtube-video",
+  "title": "Video",
+  "body": [
+    {
+      "type": "media_shelf",
+      "heading": "Video",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-video",
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{author}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "film",
+        "text": "That video is not available. Open it from a list again."
+      },
+      "row_actions": [
+        {
+          "icon": "download",
+          "label": "Save",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "You will not see it in these lists again"
+            }
+          }
+        },
+        {
+          "icon": "message-square",
+          "label": "Comments",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-video",
+              "state": {
+                "id": "{id}",
+                "comments": "yes"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "condition": "comments",
+      "children": [
+        {
+          "type": "list",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-comments",
+              "id": "$state.id"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "text",
+          "item_subtitle_field": "{author}",
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "message-square",
+            "text": "No comments to show."
+          }
+        }
+      ]
+    }
+  ]
+}
