@@ -1,4 +1,7 @@
+import { useContext } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { codingAccountsApi } from "@/apps/settings/codingAccountsApi";
 import { codeApi, type WorkerOptions } from "@/apps/code/codeApi";
 import { api } from "@/lib/api";
 import { workerUsage, type WorkerUsage } from "./workerUsage";
@@ -25,16 +28,24 @@ export function useChatLevels(enabled = true): readonly string[] {
   return useQuery({ queryKey: ["chat-levels"], queryFn: () => api.chatLevels(), enabled, staleTime: 60_000, retry: false }).data?.levels ?? [];
 }
 
-/** S1: the picker's agent list with the live lists merged in; a 404 or an error on any route keeps that agent's fixture. */
+const ACCOUNT_OF = { codex: "codex", "claude-code": "claude_code", "claude-api": "claude_api" } as const;
+
+/** S1: the picker's agent list with the live lists merged in. A route that refuses or fails keeps that agent's fixture, which the menu does not
+ * list; for an agent the person has connected or saved a key for, it is listed with the hub's own reason instead of vanishing. */
 export function useLiveAgents(codingOn: boolean, sessionId?: string | null): readonly CodeAgentFixture[] {
-  const codex = useWorkerOptions("codex").data;
-  const claude = useWorkerOptions("claude-code").data;
-  const claudeApi = useWorkerOptions("claude-api").data;
+  const routes = { codex: useWorkerOptions("codex"), "claude-code": useWorkerOptions("claude-code"), "claude-api": useWorkerOptions("claude-api") };
+  const person = useContext(WakeWordPersonContext);
+  const accounts = useQuery({ queryKey: ["coding-accounts", person?.id], queryFn: codingAccountsApi.status, enabled: codingOn && Boolean(person?.id), retry: false, staleTime: 60_000 }).data;
+  const live = Object.fromEntries(Object.entries(routes).flatMap(([route, query]): [string, Pick<WorkerOptions, "state" | "line" | "models" | "efforts" | "current" | "limits">][] => {
+    if (query.data) return [[route, query.data]];
+    const setUp = accounts?.agents?.some((a) => a.id === ACCOUNT_OF[route as keyof typeof ACCOUNT_OF] && a.state === "ready");
+    return setUp && query.error ? [[route, { state: "offline", line: query.error.message, models: [], efforts: [], current: { model: null, effort: null }, limits: null }]] : [];
+  }));
   // A session's levels are coding's; with none open the next message is a chat turn, so the chat levels are the menu's.
   const coding = useQuery({ queryKey: ["code-tiers"], queryFn: () => codeApi.tiers(), enabled: Boolean(sessionId), staleTime: 60_000, retry: false }).data;
   const chat = useChatLevels(!sessionId);
   const tiers = sessionId ? coding?.tiers : chat.length > 0 ? chat : undefined;
-  return mergeLiveAgents(codingOn ? codeAgentFixtures() : [], { ...(codex ? { codex } : {}), ...(claude ? { "claude-code": claude } : {}), ...(claudeApi ? { "claude-api": claudeApi } : {}), ...(tiers ? { tiers } : {}) });
+  return mergeLiveAgents(codingOn ? codeAgentFixtures() : [], { ...live, ...(tiers ? { tiers } : {}) });
 }
 
 /** The usage meters from what the hub reports (the options routes the picker already loads). Nothing reported: no meter. */

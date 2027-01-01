@@ -36,7 +36,8 @@ export function OutsideAgentsSection({ viewer, people }: { viewer: Pick<Roster, 
     const next = on ? [...workersNow.filter((id) => id !== worker), worker] : workersNow.filter((id) => id !== worker);
     try {
       await request<OutsideRow>(`/api/code/admin/outside/${encodeURIComponent(row.person_id)}`, { method: "PUT", body: JSON.stringify({ workers: next }) });
-      await client.invalidateQueries({ queryKey: KEY });
+      // The chat menu holds each provider's last answer, a refusal included: ask again.
+      await Promise.all([client.invalidateQueries({ queryKey: KEY }), client.resetQueries({ queryKey: ["code-worker-options"] })]);
     } catch (reason) {
       setError(errorLine(reason, i18n._({ id: "Could not change outside agent access. Check that Home is running and that you are an owner or admin, then try again.", message: "Could not change outside agent access. Check that Home is running and that you are an owner or admin, then try again." })));
     }
