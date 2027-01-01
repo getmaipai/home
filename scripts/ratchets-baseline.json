@@ -1,8 +1,8 @@
 {
   "counts": {
-    "routes": 1445,
-    "tables": 206,
-    "settings": 422,
+    "routes": 1472,
+    "tables": 207,
+    "settings": 423,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 144,
@@ -176,6 +176,24 @@
       "from": 1434,
       "to": 1437,
       "reason": "one more guard route on the Video app"
+    },
+    {
+      "count": "routes",
+      "from": 1445,
+      "to": 1472,
+      "reason": "merged YouTube branches: relay, follows, account, extras, library and browse routes"
+    },
+    {
+      "count": "tables",
+      "from": 206,
+      "to": 207,
+      "reason": "service_walls, merged with the account sync tables"
+    },
+    {
+      "count": "settings",
+      "from": 422,
+      "to": 423,
+      "reason": "merged YouTube branches: the household and person YouTube keys"
     }
   ]
 }
