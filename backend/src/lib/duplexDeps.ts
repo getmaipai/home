@@ -164,7 +164,6 @@ function isDigit(char: string | undefined): boolean {
 /** Minimum gap between two prompt cache primes from one duplex session. */
 const WARM_MIN_GAP_MS = 20_000;
 const DUPLEX_SAMPLE_RATE = 16000;
-const FALLBACK_PARTNER_NAME = "Reachy";
 /** A met-at-home match already cleared its own bar; memory asks for a number, and this is the one a cleared match counts as. */
 const MET_MATCH_CONFIDENCE = 0.9;
 /** One embedding per clip: the turn record, the voice verdict and the gate all ask about the same one. */
@@ -186,8 +185,9 @@ async function requestEmbedding(clip: Float32Array): Promise<SpeakerEmbedding | 
     return (await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 })).data ?? null;
   } catch { return null; }
 }
-export function partnerNameFor(actor: PersonRow): string {
-  return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
+/** The companion's name, else the device's own. Never a body's product name, so a second body keeps its name (plan C5). */
+export function partnerNameFor(actor: PersonRow, deviceName?: string): string {
+  return companionInfo(currentCompanionId(actor))?.name || deviceName || "Robot";
 }
 
 /** One voice engine for the whole hub, so one measured pace: see DuplexDeps.speechPace. */
@@ -307,7 +307,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
   let partners: PartnerState = newState(null);
-  const name = () => partnerNameFor(actor);
+  const name = () => partnerNameFor(actor, robot?.name);
 
   // Talk timing, step 1: one per-robot switch, off by default. Names: the robot's own name and its companion's.
   const robotNames = () => [...new Set([robot?.name, name()].filter((n): n is string => !!n))];

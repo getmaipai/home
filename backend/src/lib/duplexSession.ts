@@ -188,7 +188,7 @@ export function isNamedLookRequest(text: string): boolean {
       || /\bface\s+(the|a|an|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line));
 }
 
-function addressesRobot(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
+function addressesRobot(text: string, names: string[] = []): boolean {
   const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
   return names.some((name) => {
     const called = name.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
@@ -223,9 +223,6 @@ const SLEEP_LEAD_INS = [
 /** Words that may close a sleep request without changing what it asks for. */
 const SLEEP_TAIL_WORDS = ["for me", "now", "please", "then"];
 
-/** The robot's name when the session does not say what it is called. */
-const DEFAULT_SLEEP_NAMES = ["reachy"];
-
 /** The bare requests a sleep request has to reduce to, once lead-ins come off. */
 const SLEEP_CORES = new Set(["go to sleep", "go back to sleep", "good night", "goodnight"]);
 
@@ -249,8 +246,8 @@ function leadingPhraseLength(words: string[], phrases: string[]): number {
  * off either end in every spelling the addressed gate accepts (nameVariants),
  * so "Richie, go to sleep." sleeps the robot the gate already knows it is for.
  */
-export function isSleepRequest(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
-  const called = nameVariants(names.length > 0 ? names : DEFAULT_SLEEP_NAMES, text);
+export function isSleepRequest(text: string, names: string[] = []): boolean {
+  const called = nameVariants(names, text);
   const leads = byLength([...SLEEP_LEAD_INS, ...called]);
   // Trailing phrases written backwards, so they can match from the last word in.
   const tails = byLength([...SLEEP_TAIL_WORDS, ...called].map((phrase) => phrase.split(" ").reverse().join(" ")));
@@ -343,7 +340,7 @@ export type DuplexDeps = {
   takeTurns?(): boolean;
   /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
   sleepAfterGoodbye?: boolean;
-  /** What the robot is called, for peeling its name off a sleep request. Defaults to "reachy". */
+  /** What the robot is called, for peeling its name off a sleep request. None means no name is peeled. */
   sleepNames?: () => string[];
   /** A robot that obeys spoken commands: the exact command a line is, with the one line to say and what its body gets. Null for every other line. */
   robotCommand?(text: string): RobotCommandOutcome | null;

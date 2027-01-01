@@ -2,6 +2,7 @@ import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { ROBOT_BODIES, robotBody, type RobotBody } from "@maipai/spec/records/robot.js";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { devices, issues, people } from "@/db/schema";
@@ -61,50 +62,6 @@ const FIXED_CLIPS: readonly RobotClip[] = [
   { id: "alarm-generic", class: "alarm", text: "A home alarm is on." },
 ];
 
-/** The lines a Reachy Mini keeps on board (its spark/clips pack, ids with dashes). Recorded for boards that check in as "reachy-mini". */
-export const REACHY_BOARD = "reachy-mini";
-export const REACHY_CLIPS: readonly RobotClip[] = [
-  { id: "brain-lost", class: "reachy", text: "I can't reach my brain right now. I'll keep trying." },
-  { id: "brain-lost-2", class: "reachy", text: "I can't connect right now. I'll keep trying." },
-  { id: "brain-lost-3", class: "reachy", text: "I've lost my connection. Give me a moment." },
-  { id: "brain-back", class: "reachy", text: "I'm back." },
-  { id: "brain-back-2", class: "reachy", text: "I'm connected again." },
-  { id: "brain-back-3", class: "reachy", text: "Okay, I'm back with you." },
-  { id: "brain-retry", class: "reachy", text: "Still trying to reconnect." },
-  { id: "brain-retry-2", class: "reachy", text: "I'm still trying to get through." },
-  { id: "brain-retry-3", class: "reachy", text: "No connection yet. I'm still trying." },
-  { id: "cmd-stopped", class: "reachy", text: "Stopped." },
-  { id: "cmd-quieter", class: "reachy", text: "Quieter." },
-  { id: "cmd-louder", class: "reachy", text: "Louder." },
-  { id: "cmd-timer-set", class: "reachy", text: "Timer set for five minutes." },
-  { id: "cmd-timer-done", class: "reachy", text: "Your timer is done." },
-  { id: "cmd-time-prefix", class: "reachy", text: "It is" },
-  { id: "char-0", class: "reachy", text: "zero." },
-  { id: "char-1", class: "reachy", text: "one." },
-  { id: "char-2", class: "reachy", text: "two." },
-  { id: "char-3", class: "reachy", text: "three." },
-  { id: "char-4", class: "reachy", text: "four." },
-  { id: "char-5", class: "reachy", text: "five." },
-  { id: "char-6", class: "reachy", text: "six." },
-  { id: "char-7", class: "reachy", text: "seven." },
-  { id: "char-8", class: "reachy", text: "eight." },
-  { id: "char-9", class: "reachy", text: "nine." },
-  { id: "battery-low", class: "reachy", text: "My battery is low." },
-  { id: "sleep-going", class: "reachy", text: "Going to sleep now." },
-  { id: "hello", class: "reachy", text: "Hi there." },
-  { id: "goodbye", class: "reachy", text: "Goodbye for now." },
-  { id: "error-generic", class: "reachy", text: "Sorry, something went wrong." },
-  { id: "again", class: "reachy", text: "Could you say that again?" },
-  { id: "wait", class: "reachy", text: "One moment." },
-  { id: "line-carry-1", class: "reachy", text: "Oh, hello up there." },
-  { id: "line-carry-2", class: "reachy", text: "I like the view from here." },
-  { id: "line-carry-3", class: "reachy", text: "Carry me gently, please." },
-  { id: "line-help-1", class: "reachy", text: "Help. I fell over. Can you stand me up?" },
-  { id: "line-help-2", class: "reachy", text: "Oops. I tipped over and I can't get up. A hand, please?" },
-  { id: "line-help-3", class: "reachy", text: "Hello? I'm on my side. Could someone set me upright?" },
-  { id: "line-cant-see-1", class: "reachy", text: "I can't see you. Step in front of me." },
-];
-
 const ALARM_LABELS: Record<SafetyAlarmKind, string> = {
   smoke: "Smoke alarm",
   carbon_monoxide: "Carbon monoxide alarm",
@@ -120,15 +77,22 @@ export function buildRobotClips(deviceId?: string): RobotClip[] {
     const text = area ? `${label} in the ${area}.` : `${label}.`;
     return { id, class: "alarm-area", text };
   });
-  const reachy = deviceId !== undefined && wantsReachyClips(deviceId) ? [...REACHY_CLIPS, ...poolClips(deviceId)] : [];
-  return [...FIXED_CLIPS, ...alarms, ...reachy].sort((a, b) => a.id.localeCompare(b.id));
+  const body = deviceId === undefined ? undefined : bodyWithClips(deviceId);
+  const kept = body && deviceId !== undefined ? [...keptClips(body), ...poolClips(deviceId)] : [];
+  return [...FIXED_CLIPS, ...alarms, ...kept].sort((a, b) => a.id.localeCompare(b.id));
 }
 
-function wantsReachyClips(deviceId: string): boolean {
-  if (getRobotCheckin(deviceId)?.board === REACHY_BOARD) return true;
-  // Home forgets check-ins on restart; a bundle that had the set keeps it.
+/** The lines this body keeps on board, from spec's body table (plan C5). */
+export function keptClips(body: RobotBody): RobotClip[] {
+  return body.clip_lines.map((line) => ({ id: line.id, class: body.clip_class, text: line.text }));
+}
+
+function bodyWithClips(deviceId: string): RobotBody | undefined {
+  const checkedIn = robotBody(getRobotCheckin(deviceId)?.board);
+  if (checkedIn) return checkedIn;
+  // Home forgets check-ins on restart; a bundle that had a body's set keeps it.
   const bundle = safeBundle(deviceId);
-  return bundle !== null && bundle.clips.some((entry) => entry.id === "line-carry-1");
+  return ROBOT_BODIES.find((body) => bundle?.clips.some((entry) => entry.id === body.bundle_marker));
 }
 
 export { clipTextPassesFloor } from "@/lib/robotLineFloor";
@@ -353,21 +317,22 @@ export function renderClipBundle(deviceId: string): Promise<RobotClipBundle | nu
 const boardCheckAt = new Map<string, number>();
 const BOARD_CHECK_GAP_MS = 10 * 60_000;
 /** Whether the recorded bundle already carries every on-board line, by id and by text. */
-function bundleCarriesBoardSet(deviceId: string): boolean {
+function bundleCarriesBoardSet(deviceId: string, body: RobotBody): boolean {
   const bundle = safeBundle(deviceId);
   if (!bundle) return false;
-  const wanted = [...REACHY_CLIPS, ...poolClips(deviceId)];
+  const wanted = [...keptClips(body), ...poolClips(deviceId)];
   return wanted.every((clip) => bundle.clips.some((entry) => entry.id === clip.id && entry.text === clip.text));
 }
-/** Called on every robot check-in: a Reachy Mini whose bundle lacks its on-board lines gets the bundle recorded, at most once every ten minutes. */
+/** Called on every robot check-in: a body whose bundle lacks its on-board lines gets the bundle recorded, at most once every ten minutes. */
 export function ensureBoardClips(deviceId: string, now = Date.now()): void {
-  if (getRobotCheckin(deviceId)?.board !== REACHY_BOARD) return;
+  const body = robotBody(getRobotCheckin(deviceId)?.board);
+  if (!body) return;
   const last = boardCheckAt.get(deviceId);
   if (last !== undefined && now - last < BOARD_CHECK_GAP_MS) return;
   boardCheckAt.set(deviceId, now);
   // The handling pool is written fresh once a day, so a check-in may find new lines before it renders.
   void trackBackgroundWork(refreshHandlingPool(deviceId, { now }).then((changed) => {
-    if (changed || !bundleCarriesBoardSet(deviceId)) return renderClipBundle(deviceId);
+    if (changed || !bundleCarriesBoardSet(deviceId, body)) return renderClipBundle(deviceId);
     return null;
   }).catch(() => { console.error("[robot-clips] check-in render failed; check Repairs to retry the bundle"); }));
 }

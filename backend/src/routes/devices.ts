@@ -39,6 +39,7 @@ import { ROBOT_SELF_TUNE_KEY } from "@/settings/robotAddressedKeys";
 import { RobotPulse } from "@maipai/spec/gen/ts/robot-pulse.js";
 import { RobotState } from "@maipai/spec/gen/ts/robot-state.js";
 import { discoverRobots } from "@/lib/robotDiscovery";
+import { ROBOT_BODIES } from "@maipai/spec/records/robot.js";
 import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } from "@/lib/robotSsh";
 import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, getRobotCredentialForHostKey, getRobotCredentialsForHostKey } from "@/lib/robotCredentials";
 import { ensureRobotAssets, isRobotAssetAvailable, readVerifiedRobotAsset, robotAssetById, ROBOT_ASSETS } from "@/lib/robotAssets";
@@ -1222,7 +1223,7 @@ const rotatePasswordRoute = createRoute({
           schema: z.object({
             host: z.string().min(1).openapi({ description: "The robot's LAN address or mDNS host." }),
             port: z.number().int().positive().default(22),
-            sshUsername: z.string().min(1).default("pollen"),
+            sshUsername: z.string().min(1).default(ROBOT_BODIES[0]!.ssh_user),
             currentPassword: z
               .string()
               .min(1)

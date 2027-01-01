@@ -16,7 +16,7 @@ import { personIsGranted } from "@/lib/grants";
 import { getDeviceById, type DeviceKind, grantedCapabilitiesOf } from "@/lib/devices";
 import { robotsEnabled, ROBOTS_OFF_MESSAGE } from "@/lib/robots";
 import { Person } from "@maipai/spec/gen/ts/person.js";
-import { matchRobotRoute } from "@maipai/spec/records/robot.js";
+import { robotSessionMayReach } from "@maipai/spec/records/robot.js";
 import type { AppEnv, PersonRow } from "@/types";
 
 // Adapted from the legacy hub's middleware/auth.ts (principle 8): the
@@ -200,11 +200,9 @@ export type Role = (typeof ROLE_LADDER)[number];
 // `robot` device reaches only the routes a robot has a reason to call, and
 // everything else, including any route added later, is 403. Method plus
 // exact path, no prefix match, so a new sibling route is never admitted by
-// accident. Other device kinds are not scoped here.
-export function robotSessionMayReach(method: string, path: string, capabilities?: readonly string[]): boolean {
-  const route = matchRobotRoute(method, path);
-  return route !== undefined && (route.grant === "control" || (capabilities ?? []).includes(route.grant));
-}
+// accident. Other device kinds are not scoped here. The rule is spec's, one
+// definition for every caller (plan C6).
+export { robotSessionMayReach };
 
 // With Robots off, only the two robot socket upgrades pass, so those routes can close with 4403 robots_off,
 // the code the robot reads. Every other robot request, Upgrade header or not, gets the 403.

@@ -7,7 +7,7 @@ import { people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import type { TranscriptEvent } from "@/lib/duplexSession";
-import { REPLY_MOODS, isRobotCueMessage, isRobotMoodCueMessage, replyMoodFor, robotMoodCue } from "@/lib/robotAddressedCue";
+import { REPLY_MOODS, replyMoodFor, robotMoodCue } from "@/lib/robotAddressedCue";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { createDuplexSocket } from "@/routes/voiceDuplex";
 import { TestClient } from "./client";
@@ -21,9 +21,6 @@ describe("the mood cue message", () => {
     expect(REPLY_MOODS).toContain("happy");
     expect(robotMoodCue("happy")).toEqual({ type: "cue", cue: "mood", mood: "happy" });
     expect(robotMoodCue("not-a-mood")).toBeNull();
-    expect(isRobotMoodCueMessage({ type: "cue", cue: "mood", mood: "sad" })).toBe(true);
-    expect(isRobotMoodCueMessage({ type: "cue", cue: "mood", mood: "bogus" })).toBe(false);
-    expect(isRobotCueMessage({ type: "cue", cue: "notice" })).toBe(true);
   });
 
   test("the turn's own signal maps to a name, or to none when no face should show", () => {
