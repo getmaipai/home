@@ -1,7 +1,8 @@
 // PLACE-04: what a robot's turn is told about the room it last surveyed. A survey itself is silent: the robot says nothing about a room
 // until a person asks or names it (owner, 2026-12-16).
 // Everything here lives in this process's memory only (R1): per robot device the current place, and for an unsure survey the match
-// still waiting for a person's word. The records themselves are lib/placeMemory.ts; nothing in this file is stored or logged but counts and milliseconds.
+// still waiting for a person's word. After a restart the current place is read back once from the stored thing records (the place this
+// bot's own looks last added to); nothing new is stored for it. The records themselves are lib/placeMemory.ts; nothing in this file is stored or logged but counts and milliseconds.
 import { setupI18n } from "@lingui/core";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { eq } from "drizzle-orm";
@@ -12,7 +13,7 @@ import { resolveLocale } from "@/lib/locale";
 import { notificationLanguage } from "@/lib/i18nServer";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { nameFor } from "@/lib/placeLabels";
-import { createPlace, listPlaces, recordSighting, renamePlace, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { createPlace, lastPlaceSeenFrom, listPlaces, recordSighting, renamePlace, robotSourceId, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 
 /** A person's word for a room is capped here, the same cap the scene tool's own labels use. */
 export const ROOM_NAME_MAX = 60;
@@ -41,6 +42,12 @@ export interface PendingQuestion {
 export const roomNamedListeners = new Set<(deviceId: string) => void>();
 const current = new Map<string, CurrentPlace>();
 const questions = new Map<string, PendingQuestion>();
+/** A place older than this in the records says nothing about where the bot stands now (a bot that is still there looks around every six hours). */
+const RESTORE_MAX_AGE_MS = 24 * 3600_000;
+/** Bots whose place was already looked up in the records since this process started: one read each. */
+const restoreTried = new Set<string>();
+/** Bots standing in a place read back from the records: which way they face has not been checked against the room yet. */
+const unchecked = new Set<string>();
 
 /** The English template of every line this module says. An i18n magic comment marks each literal so `lingui extract` sees them. */
 const COPY = {
@@ -114,10 +121,35 @@ function remember(deviceId: string, placeId: string, name: string): void {
   current.set(deviceId, { placeId, name });
 }
 
+/** What a restart does: everything in memory is gone, the stored records stay. */
 export function __resetRoomsForTests(): void {
   current.clear();
   questions.clear();
+  restoreTried.clear();
+  unchecked.clear();
 }
+
+/** Once per bot per process: the place its own looks last added to, when that was within a day. */
+function restore(deviceId: string): CurrentPlace | null {
+  if (!deviceId || restoreTried.has(deviceId)) return null;
+  if (restoreTried.size >= MAX_ROBOTS) restoreTried.delete(restoreTried.keys().next().value!);
+  restoreTried.add(deviceId);
+  try {
+    const last = lastPlaceSeenFrom(robotSourceId(deviceId));
+    const name = last && Date.now() - Date.parse(last.lastSeenAt) <= RESTORE_MAX_AGE_MS ? nameOf(last.placeId) : null;
+    if (!last || name === null) return null;
+    remember(deviceId, last.placeId, name);
+    unchecked.add(deviceId);
+    // Counts only, never a name or a label (P2).
+    console.info(`[place-room] restored devices=${current.size}`);
+    return current.get(deviceId) ?? null;
+  } catch { return null; } // a read that fails leaves the bot without a place, as before
+}
+
+/** True while this bot's place came back from the records and no look has yet confirmed which way the bot faces in it. */
+export function placeUnchecked(deviceId: string): boolean { return unchecked.has(deviceId); }
+/** A look matched the room: the bot's bearings are good again. */
+export function notePlaceChecked(deviceId: string): void { unchecked.delete(deviceId); }
 
 /** Keep in-memory robot state valid when duplicate place entities are removed. */
 export function redirectCurrentPlace(removedId: string, survivorId: string): void {
@@ -126,9 +158,9 @@ export function redirectCurrentPlace(removedId: string, survivorId: string): voi
   for (const [deviceId, pending] of questions) if (pending.placeId === removedId) questions.set(deviceId, { ...pending, placeId: survivorId, candidateName: name || pending.candidateName });
 }
 
-/** Where this robot stands now, or null when it has not finished a survey yet. */
+/** Where this robot stands now: its last finished survey, or after a restart the place its own looks last added to. Null when neither exists. */
 export function currentPlace(deviceId: string): CurrentPlace | null {
-  return current.get(deviceId) ?? null;
+  return current.get(deviceId) ?? restore(deviceId);
 }
 
 /** The question this robot asked about the spot it was set down on, or null once it is answered or ten minutes have passed. */
@@ -142,6 +174,9 @@ export function noteFinishedSurvey(input: { deviceId: string; verdict: "known" |
   const now = Date.now();
   sweep(now);
   const previous = current.get(input.deviceId) ?? null;
+  // A finished survey is newer than anything the records could say.
+  restoreTried.add(input.deviceId);
+  unchecked.delete(input.deviceId);
   if (input.placeId) remember(input.deviceId, input.placeId, input.placeName ?? "");
   else if (input.verdict === "unsure") current.delete(input.deviceId);
   const repeated = input.verdict === "known" && !!previous && previous.placeId === input.placeId;
@@ -162,7 +197,7 @@ export function roomCueLine(deviceId: string): string | null {
     const name = pending.candidateName ?? (pending.placeId ? nameOf(pending.placeId) : null);
     if (name) return `Room: this may be ${spokenName(name)}, not confirmed. Do not bring it up. If the person asks or says what room this is, answer and use the scene tool with action room_confirm, room_deny or room_name.`;
   }
-  const place = current.get(deviceId);
+  const place = currentPlace(deviceId);
   return place?.name ? `Room: you are in ${spokenName(place.name)}. Say so only if asked.` : null;
 }
 
@@ -235,12 +270,13 @@ export function denyPendingRoom(input: { deviceId?: string | null; actor?: Perso
 
 /** Forgetting a place clears the robots that still point at it, so their cue and question do not name a deleted place. */
 export function forgetPlaceMemory(placeId: string): void {
-  for (const [deviceId, place] of current) if (place.placeId === placeId) current.delete(deviceId);
+  for (const [deviceId, place] of current) if (place.placeId === placeId) { current.delete(deviceId); unchecked.delete(deviceId); }
   for (const [deviceId, pending] of questions) if (pending.placeId === placeId) questions.delete(deviceId);
 }
 
 /** Every place is gone: nothing points anywhere any more. */
 export function forgetAllPlaceMemory(): void {
   current.clear();
+  unchecked.clear();
   questions.clear();
 }

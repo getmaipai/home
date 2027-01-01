@@ -3,6 +3,7 @@
 // person's lines reach the turn, because each line's source comes from the room map, the wake direction and what the robot saw.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { __resetRoomsForTests } from "@/lib/placeRoom";
+import { __resetSourceLabelsForTests } from "@/lib/robotSourceLabel";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { resetDb } from "./reset-db";
 import { PERSON, room, TV } from "./sourceRoomRig";
@@ -28,6 +29,12 @@ describe("a person straight ahead and a television to the right", () => {
 
   test("surveyed room, older robot that does not say where the wake word was: the map alone keeps the television off the floor", async () => {
     expect((await room({ hello: { woke: "wake_word" }, surveyed: true, lines })).turns).toEqual([ASK, MORE]);
+  });
+
+  test("the hub restarted after the survey: the room comes back from its records, and the map still keeps the television off the floor", async () => {
+    // What a restart does: everything held in memory is gone, the stored place records stay.
+    const restart = () => { __resetRoomsForTests(); __resetSourceLabelsForTests(); };
+    expect((await room({ hello: { woke: "wake_word" }, surveyed: true, lines, setup: restart })).turns).toEqual([ASK, MORE]);
   });
 
   test("room not surveyed: the wake direction still keeps the television off the floor", async () => {

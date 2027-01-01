@@ -105,6 +105,33 @@ Safety comes before every source decision. A line with a safety or crisis signal
 
 The bot side needs nothing new. `wake_rad`, `direction`, `evidence` and the `aim` command already exist and are bot-neutral; a bot without them gets `unknown` labels.
 
+## After a restart, and when there is no map
+
+Added 2027-01-01 after the first live test. The hub had restarted since the bot's last look-around, so the bot had no current room, every line read `cue:no_map`, and a "what are we watching" turn ended at `aim:none`.
+
+| Case | What Home does |
+|---|---|
+| The hub restarts | The current room of a bot is held in memory. On the first read after a restart, `placeRoom.ts` reads it back once from the stored thing records: the place this bot's own looks last added to, when that was within 24 hours. No new record is stored for it. A bot that looked around before the restart has its map again before its first line. |
+| Which way the bot faces after a restart | Also held in memory, and not in the records. A place read back is marked unchecked and read as last stored. The first look that finds two things where the records have them works out the facing again (`lookedAt` in `placeSighting.ts`) and clears the mark. Until then a look writes nothing to that room, so a bot moved while the hub was down cannot change the wrong room's records. The bot's own look-around after a carry does the same, as before. |
+| A screen question with no screen to turn to | `pictureOfScreen` looks around: up to five aimed pictures at 0, 60 right, 60 left, 110 right and 110 left, stopping at the first that shows a television, monitor or laptop. That picture answers the question. At most 40 seconds in all. |
+| The map's screen is not where the map says | The aimed picture is checked. When it shows no screen, the same look-around runs, skipping directions already looked at. |
+| What a look-around teaches | A found screen goes to the room's records when the bot has a room (as an ordinary picture does), and to the label's own memory for two hours either way (`sawScreen`), so the next line from there reads `map_screen` and the next question turns straight to it. |
+
+The look-around uses the `aim` command every body already answers, so nothing changes on a bot. It runs only for a question a person asked, only when the bot's camera setting is not `none`, and never for a bot whose camera shape Home does not know (such a bot keeps the old behavior: one picture, no checking). A bot that is held or lying down refuses the aim itself. The turn record gains `aim:look_around`, then `aim:found_screen` or `aim:no_screen_found`.
+
+### A sleep request with no map
+
+In the same live test the owner said "go to sleep" inside the open conversation. With no map and no direction on the line, the television's talk counted as nearby unanswered speech, the judge was unsure, and the line was set aside: the bot could not be sent to sleep by voice. A sleep request is one of four fixed phrasings. On a live line it now passes the gate without the judge (`sleepAsked` in `duplexDeps.ts`, reason `sleep_request`), unless the line's source is `screen` or `own_voice`, or the bot's sleep-on-request setting is off. A missing map never makes this worse: `unknown` passes.
+
+### A map that cannot heal while a screen plays
+
+Found live on 2027-01-01. R4 is built; R5 is open. The bot's own look-around stops the moment anyone speaks, and a television counts as someone, so in a room with a screen on it sends zero to three pictures and the map stays missing. Head moves that time out end the same way, silently. Two slices:
+
+| Slice | Where | What |
+|---|---|---|
+| R4 (built) | Home, `robotRoomLook.ts` | When a connected bot has no room, or an unchecked one, and a line is heard that the bot does not answer, Home runs the look-around itself: five aimed pictures (0, 60 right, 60 left, 110 right, 110 left) fed to the survey it already has. Home knows each line's source, so only a line the bot answers stops it; what was taken is then dropped. A room Home has never seen takes two looks that agree, the second a minute after the first; after that, one try per bot in ten minutes. It is a look nobody asked for: rule I9's limits apply (camera on all the time, an adult household member's bot, not in quiet hours, and a held bot refuses the aim). |
+| R5 (open) | `bot-host` in commons, then each body | The bot's own look-around stops only for a wake or an answered line, and three head moves that time out are reported to Home as a fault on the bot's health, not as an empty survey. |
+
 ## The turn record
 
 The label is written into the turn trace that `robotTurnTrace.ts` already keeps (`diagnostics/robot-turns.txt` and `.json`, beside the install, readable by the hub computer's admin accounts without root). There is no second file. It follows the existing switch `diagnostics.turn_trace` and its limits: 100 turns, 24 hours, deleted when switched off.
@@ -116,7 +143,7 @@ Each entry is a stage from the spec's closed list with one machine token as its 
 | `addressed` or `not_addressed` | the gate's reason, for example `woke`, `source_screen` | The verdict and why (already recorded today) |
 | same stage | `src:person`, `src:screen`, `src:own_voice`, `src:unknown` | The label |
 | same stage | one `cue:<token>` per cue, for example `cue:map_screen` | The evidence used |
-| `robot_action` | `aim:screen_spoke`, `aim:map_screen`, `aim:other_voice`, `aim:none`, then `aim:picture` or `aim:no_picture` | Whether the head was aimed for a screen lookup, why there, and whether a picture came back |
+| `robot_action` | `aim:screen_spoke`, `aim:map_screen`, `aim:other_voice`, `aim:none`, then `aim:picture` or `aim:no_picture`, then for a look-around `aim:look_around` and `aim:found_screen` or `aim:no_screen_found` | Whether the head was aimed for a screen lookup, why there, and whether a picture came back |
 | `robot_action` | `screen:media`, `screen:private`, `screen:unsure`, and `title:named`, `title:guess`, `title:none` with one `basis:<token>` each | What the lookup saw and how sure the title is |
 
 The trace holds no bearing, yaw, confidence number or screen kind: a bearing is a sensor reading (rules A1, I2) and a screen kind is a place label (rule P2). Writing degrees would need a rule change, which is the owner's call. The architect ruled this on 2026-12-31.

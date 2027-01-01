@@ -62,6 +62,15 @@ function grantAdmins(dir: string): void {
   try { execFileSync("/bin/chmod", ["+a", "group:admin allow read,file_inherit,only_inherit", dir]); } catch { /* stays 0600 */ }
 }
 
+/** SHB-20: another diagnostics file in the same folder, readable by the computer's admins the same way. Never throws. */
+export function writeDiagnosticsFile(name: string, text: string): void {
+  try {
+    makeDir(turnTraceDir(), { recursive: true, mode: 0o755 });
+    grantAdmins(turnTraceDir());
+    writeReadable(join(turnTraceDir(), name), text);
+  } catch { /* diagnostics are disposable */ }
+}
+
 function persist(): void {
   try {
     makeDir(turnTraceDir(), { recursive: true, mode: 0o755 });

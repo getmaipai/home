@@ -178,7 +178,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/chatHeaderData.tsx` | ChatHeaderDataProvider, useChatHeaderData, useSetChatHeaderData |
 | `frontend/src/apps/chat/chatProjects.tsx` | chatFoldersQueryKey, useChatProjects |
 | `frontend/src/apps/chat/chatThreadSlots.tsx` | toolsUsedLineItems, CompareIcon, DetailsIcon, ComposerExtraControls, ComposerEngage, ChatComposerNotice |
-| `frontend/src/apps/chat/chatToolUis.tsx` | SpecSheetToolRender, ArtifactCardToolRender, ProducedArtifactCard, ConfirmToolRender, QuickConfirmToolRender, AskToolRender |
+| `frontend/src/apps/chat/chatToolUis.tsx` | SpecSheetToolRender, ArtifactCardToolRender, ProducedArtifactCard, ConfirmToolRender, sameQuestionSaid, QuickConfirmToolRender |
 | `frontend/src/apps/chat/companionComposerMentions.tsx` | CompanionComposerMentions |
 | `frontend/src/apps/chat/composerAddMenu.tsx` | unwiredControlsAreEnabled, __setUnwiredControlsForTests, PackageScopeContext, AudioUploadsContext, PhotoUploadsContext, attachmentAddErrorMessage |
 | `frontend/src/apps/chat/composerDictationWaveform.tsx` | DictationLevelMeterProvider, ComposerDictationWaveform |
@@ -1278,6 +1278,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/act.ts` | supportedActions, performHouseServerAction, houseServiceCall, undoFor, readHouseState, performHouseAction |
 | `backend/src/lib/house/automations.ts` | AUTOMATION_ID, AUTOMATION_TEXT, newAutomationId, buildAutomationBody, LIST_TEMPLATE_BODY, createAutomation |
 | `backend/src/lib/house/cache.ts` | peekHouseRegistry, warmHouseRegistry, loadHouseRegistry, peekHouseRegistries, warmHouseRegistries, loadHouseRegistries |
+| `backend/src/lib/house/callTrace.ts` | newHouseCallTrace, step, houseCallLine, noteHouseCall, __resetHouseCallsForTests |
 | `backend/src/lib/house/connectHooks.ts` | onHouseConnected, emitHouseConnected, __clearHouseConnectHooksForTests, onScheduleRecheck, emitScheduleRecheck, __clearScheduleRechecksForTests |
 | `backend/src/lib/house/connection.ts` | houseLanFetch, houseInstanceLanFetch, houseAnyConnected |
 | `backend/src/lib/house/deviceAccess.ts` | deviceAccess, visibleToDevice |
@@ -1883,11 +1884,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels, priorFor, rememberPrior, __resetPriorCacheForTests |
 | `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, NEW_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset |
-| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, screenKind |
+| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, thingsFoundAgain |
 | `backend/src/lib/placeModel.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256 |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
-| `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, roomNamedListeners, __resetRoomsForTests, redirectCurrentPlace, currentPlace, pendingQuestion |
-| `backend/src/lib/placeSighting.ts` | __setPlaceSightingRecognizeForTests, noteOrdinaryPicture, __resetPlaceSightingsForTests |
+| `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, roomNamedListeners, __resetRoomsForTests, placeUnchecked, notePlaceChecked, redirectCurrentPlace |
+| `backend/src/lib/placeSighting.ts` | __setPlaceSightingRecognizeForTests, lookedAt, noteOrdinaryPicture, __resetPlaceSightingsForTests |
 | `backend/src/lib/placeSurvey.ts` | __resetSurveysForTests, clearPlaceCandidate, __setSurveyDepsForTests, acceptSurveyFrame, finishSurvey, stackDeps |
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
@@ -2036,6 +2037,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotPeopleTalking.ts` | TALK_WINDOW_MS, TALK_PAUSE_MS, noteRoomLine, peopleTalking, clearPeopleTalking |
 | `backend/src/lib/robotQuiet.ts` | robotQuiet, robotMuted |
 | `backend/src/lib/robotReplyExpected.ts` | REPLY_WINDOW_S, REPLY_WINDOW_MS, replyExpected, maySayUnheard, listenMessage |
+| `backend/src/lib/robotRoomLook.ts` | roomLookDue, stopRoomLook, lookAroundRoom, __resetRoomLooksForTests |
 | `backend/src/lib/robotSelfTest.ts` | ROBOT_SELF_TEST_PARTS, robotSelfTestPartsFor |
 | `backend/src/lib/robotSelfTestRuns.ts` | ROBOT_SELF_TEST_TIMEOUT_MS, ROBOT_SELF_TEST_RESULT_TTL_MS, startRobotSelfTest, acceptRobotSelfTestResult, pruneRobotSelfTests, __resetRobotSelfTestsForTests |
 | `backend/src/lib/robotSoftWord.ts` | SOFT_WORD_KEY, SOFT_WORD_SENSITIVITY_KEY, SOFT_WORD_WOKE, softWordOn, softWordLevel, decideSoftWord |
@@ -2046,7 +2048,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotStatusHistory.ts` | ROBOT_HISTORY_KEEP_DAYS, ROBOT_HISTORY_SAMPLE_MS, ROBOT_HISTORY_ONLINE_MS, ROBOT_HISTORY_MAX_ROWS, PULSE_KEEPALIVE_MS, PULSE_OFFLINE_MS |
 | `backend/src/lib/robotTraceStages.ts` | ROBOT_STAGES |
-| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, startTurnTraceSweep, noteTurnWords, withoutWords |
+| `backend/src/lib/robotTurnTrace.ts` | turnTraceDir, timelineFile, turnTraceOn, writeDiagnosticsFile, startTurnTraceSweep, noteTurnWords |
 | `backend/src/lib/robotTvAssessment.ts` | assessTvSpeech |
 | `backend/src/lib/robotTvDirection.ts` | readRobotTvDirections, matchesIgnoredTvDirection, updateRobotTvDirection, isTvCalibrationPhrase, wakePhrasePresent, shouldDropTvUtterance |
 | `backend/src/lib/robotTvLearning.ts` | TV_QUIET_MS, beginTvObservation, learnedTvSnapshot, forgetLearnedTv, clearLearnedTv, expireLearnedTv |

@@ -58,6 +58,9 @@ export interface SourceLabeler {
   screenToLookAt(nowMs?: number): ScreenLook | null;
   /** A bearing (degrees) that kept talking with no map screen behind it and is due one look, or null. Asking marks it as looked at. */
   freshLookDue(nowMs?: number): number | null;
+  /** A look just showed a screen at this yaw (degrees from the bot's front, left positive). Kept in memory, so a bot with no room map
+   * yet still knows where the screen it found is. */
+  sawScreen(thing: ScreenKind, yawDeg: number, nowMs?: number): void;
   snapshot(): { empty: Array<{ direction: number; count: number }>; wakeRad: number | undefined; answeredRad: number | undefined };
 }
 
@@ -122,17 +125,21 @@ function makeSourceLabeler(deviceId: string): SourceLabeler {
   const directions: Array<{ rad: number; at: number }> = [];
   const spoke: Spoke[] = [];
   const looked: Array<{ yawDeg: number; at: number }> = [];
+  const sawScreens: Array<{ thing: ScreenKind; yawDeg: number; at: number }> = [];
 
   /** The screens of the room this bot stands in, in its own frame. Null when it has no current place. */
   const mapScreens = (now: number): Array<{ thing: ScreenKind; bearingDeg: number }> | null => {
+    // Screens a look of this bot's own just showed, newest first: they are the map until a survey has one.
+    const seen = sawScreens.filter((one) => now - one.at <= MOVABLE_TRUST_MS).reverse().map((one) => ({ thing: one.thing, bearingDeg: one.yawDeg }));
     const place = currentPlace(deviceId);
-    if (!place) return null;
+    if (!place) return seen.length ? seen : null;
     const offset = robotBearingOffset(deviceId);
     try {
-      return rememberedScreens(place.placeId)
+      const mapped = rememberedScreens(place.placeId)
         .filter((one) => one.thing === "tv" || one.thing === "monitor" || now - Date.parse(one.lastSeenAt) <= MOVABLE_TRUST_MS)
         .map((one) => ({ thing: one.thing, bearingDeg: one.bearingDeg - offset }));
-    } catch { return null; } // the map is a cue: a read that fails never fails a line
+      return [...mapped, ...seen.filter((one) => !mapped.some((known) => degGap(known.bearingDeg, one.bearingDeg) <= MAP_SCREEN_DEG))];
+    } catch { return seen.length ? seen : null; } // the map is a cue: a read that fails never fails a line
   };
 
   const tvDirection = (rad: number): boolean => {
@@ -222,6 +229,11 @@ function makeSourceLabeler(deviceId: string): SourceLabeler {
         return one.yawDeg;
       }
       return null;
+    },
+    sawScreen(thing, yawDeg, nowMs = Date.now()) {
+      if (!Number.isFinite(yawDeg)) return;
+      for (let i = sawScreens.length - 1; i >= 0; i -= 1) if (degGap(sawScreens[i]!.yawDeg, yawDeg) <= MAP_SCREEN_DEG || sawScreens.length >= 8) sawScreens.splice(i, 1);
+      sawScreens.push({ thing, yawDeg, at: nowMs });
     },
     snapshot: () => ({ empty: empty.entries(), wakeRad: wake?.rad, answeredRad: answeredAt?.rad }),
   };
