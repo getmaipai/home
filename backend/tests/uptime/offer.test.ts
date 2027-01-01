@@ -22,14 +22,14 @@ describe("uptime offer", () => {
     }
   });
 
-  test("offered only when the gate passes, and dropped right after house when the offer set passes the cap", () => {
+  test("offered only when the gate passes, and gives way before house when the offer set passes the cap (SHB-17)", () => {
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
     expect(withTurnToolGates(base, false).tools_offered).not.toContain("uptime");
     const offered = withTurnToolGates(base, false, false, false, false, false, false, false, false, null, false, false, false, false, false, true);
     expect(offered.tools_offered).toContain("uptime");
     const capped = withTurnToolGates({ ...base, max_tools: base.tools_offered.length + 1 }, false, false, false, false, false, false, false, false, null, false, false, false, false, true, true);
-    expect(capped.tools_offered).not.toContain("house");
-    expect(capped.tools_offered).toContain("uptime");
+    expect(capped.tools_offered).toContain("house");
+    expect(capped.tools_offered).not.toContain("uptime");
     const tight = withTurnToolGates({ ...base, max_tools: base.tools_offered.length }, false, false, false, false, false, false, false, false, null, false, false, false, false, false, true);
     expect(tight.tools_offered).not.toContain("uptime");
   });

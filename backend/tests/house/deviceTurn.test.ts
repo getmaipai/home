@@ -2,7 +2,7 @@
 // whoever speaks. A person's grants and the unknown-speaker refusal apply only when there is no bot.
 import { describe, expect, test } from "bun:test";
 import { houseAccess, type HouseActor } from "../../src/lib/house/access.js";
-import { planHouseCall, runHouseTool, visibleHouseEntities, type HouseToolDeps } from "../../src/lib/house/tool.js";
+import { planHouseCall, spokenRequestNames, runHouseTool, visibleHouseEntities, type HouseToolDeps } from "../../src/lib/house/tool.js";
 import { houseBotForTurn, houseDeviceForTurn, houseOfferFor } from "../../src/lib/house/deviceTurn.js";
 import type { HouseDevice } from "../../src/lib/house/deviceAccess.js";
 import type { HouseEntity } from "../../src/lib/house/registry.js";
@@ -89,6 +89,26 @@ describe("the tool runner on a bot turn", () => {
     expect(out.status).toBe("rejected");
     expect(performed).toEqual([]);
   });
+  // SHB-26: seen on the live hub (trace: bot turn_on ... plan_refuse_device_not_allowed). The robot's conversation had read outside
+  // content, so every light request was refused from then on.
+  test("SHB-26: a run that read outside content still acts on a bot when the spoken words name the action and the device", () => {
+    const tainted = (heard: string | undefined, args: Record<string, unknown>, device = bot()) => planHouseCall({ actor: nobody, band: "child", args, tainted: true, registry, permissions: [], mode: "do", device, ...(heard ? { heard } : {}) });
+    const on = { action: "turn_on", targets: [{ name: "Ceiling" }] };
+    expect(tainted("turn on the ceiling light", on)).toMatchObject({ kind: "run" });
+    expect(tainted("Turn on the kitchen lights.", { action: "turn_on", targets: [{ area: "Kitchen" }] })).toMatchObject({ kind: "run" });
+    // The words do not name the device, or name a different action: the model chose, so nothing runs.
+    expect(tainted("what is the weather", on)).toMatchObject({ kind: "refuse", reason: "device_not_allowed" });
+    expect(tainted("turn off the ceiling light", on)).toMatchObject({ kind: "refuse", reason: "device_not_allowed" });
+    expect(tainted("turn on the light", on)).toMatchObject({ kind: "refuse", reason: "device_not_allowed" });
+    expect(tainted(undefined, on)).toMatchObject({ kind: "refuse", reason: "device_not_allowed" });
+  });
+  test("SHB-26: the spoken words never lift the gate for a lock", () => {
+    expect(spokenRequestNames("turn on the front door", "turn_on", [lock], registry.areas)).toBe(false);
+    expect(spokenRequestNames("lock the front door", "lock", [lock], registry.areas)).toBe(false);
+    expect(spokenRequestNames("turn on the ceiling light", "turn_on", [light], registry.areas)).toBe(true);
+    expect(spokenRequestNames("turn on the ceiling light", "turn_on", [light, lock], registry.areas)).toBe(false);
+    expect(spokenRequestNames("turn on the ceiling light", "turn_on", [], registry.areas)).toBe(false);
+  });
   test("a run that read outside content does not act on a bot", () => {
     expect(planHouseCall({ actor: nobody, band: "child", args: { action: "turn_on", targets: [{ name: "Ceiling" }] }, tainted: true, registry, permissions: [], mode: "do", device: bot() })).toMatchObject({ kind: "refuse", reason: "device_not_allowed" });
   });
@@ -152,9 +172,17 @@ describe("when the house tool is offered", () => {
   test("a written person turn, as before", () => {
     expect(houseOfferFor(base)).toBe("person");
     expect(houseOfferFor({ ...base, role: "guest" })).toBe("none");
-    expect(houseOfferFor({ ...base, spoken: true })).toBe("none");
     expect(houseOfferFor({ ...base, houseMode: "never" })).toBe("none");
     expect(houseOfferFor({ ...base, bare: true })).toBe("none");
+  });
+  test("SHB-25: a spoken turn on the person's own signed-in surface counts as theirs; a shared pod or TV does not", () => {
+    const voice = { ...base, spoken: true, surfaceClass: "spoken" };
+    for (const surface of ["chat", "overlay", "phone"]) expect(houseOfferFor({ ...voice, surface })).toBe("person");
+    for (const surface of ["pod", "tv"]) expect(houseOfferFor({ ...voice, surface })).toBe("none");
+    expect(houseOfferFor({ ...voice, role: "guest" })).toBe("none");
+    expect(houseOfferFor({ ...voice, houseMode: "never" })).toBe("none");
+    expect(houseOfferFor({ ...voice, bare: true })).toBe("none");
+    expect(houseOfferFor({ ...base, surface: "tv" })).toBe("person");
   });
   test("a robot turn only through a bot that holds a list", () => {
     const robot = { ...base, spoken: true, surfaceClass: "spoken", surface: "robot", role: "guest" };

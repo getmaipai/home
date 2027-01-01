@@ -677,7 +677,7 @@ describe("hand-run test scripts", () => {
 });
 
 test("no test process takes more than the file cap, however few workers there are", () => {
-  expect(planSize(2237, 2)).toBe(8);
+  expect(planSize(2237, 2)).toBe(Math.ceil(2237 / MAX_FILES_PER_PROCESS));
   expect(planSize(100, 4)).toBe(4);
   const files = Array.from({ length: 2237 }, (_, i) => `tests/f${i}.test.ts`);
   const plan = balance(files, {}, planSize(files.length, 2));
@@ -741,5 +741,47 @@ describe("check.sh runs side by side", () => {
   });
   test("every worker still reserves a slot from the shared pool", () => {
     expect(text).toContain("MAIPAI_GATE_WORKER_SLOTS_DIR=");
+  });
+});
+
+// GATE-SPEED-06 (2027-01-01): the preflight runs its steps at once and does not wait minutes for one of three shared slots.
+describe("check.sh preflight runs at once and does not queue", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  const body = text.slice(text.indexOf("run_preflight() {"), text.indexOf('if [ "$PRE_ONLY" = 1 ]; then\n  GATE_RUN_KIND=pre'));
+  test("every step after the dependency check is in a parallel wave", () => {
+    expect(body.length).toBeGreaterThan(500);
+    const sequential = [...body.matchAll(/^\s*preflight_stage "([^"]+)"/gm)].map((m) => m[1]);
+    expect(sequential).toEqual(["pre: dependencies match the lockfiles", "pre: generators and scans (running at once)", "pre: typechecks (running at once)"]);
+    for (const step of ["settings registry", "API docs", "schema version", "elements adoption", "UI rules", "i18n lint", "bundled packages", "secrets scan", "PII wordlist"]) {
+      expect(body).toContain(`wave+=("pre: ${step}`);
+    }
+    expect(body.match(/run_parallel_stages/g)?.length).toBe(2);
+  });
+  test("the preflight picks from eight slots with no load delay", () => {
+    expect(text).toContain('export GATE_HEAVY_SLOTS="${MAIPAI_PRE_SLOTS:-8}" GATE_HEAVY_LOAD_WAIT_SECONDS=0');
+  });
+});
+
+// GATE-SPEED-07 (2027-01-01): a check's suites do not wait for the one-at-a-time dev checkout lease or the six-job launch limit.
+describe("check.sh suites skip the dev checkout queue", () => {
+  const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", "check.sh"), "utf8") as string;
+  test("run_tests turns the lease off unless MAIPAI_GATE_SERIAL=1 and raises the launch limit", () => {
+    expect(text).toContain('MAIPAI_CHECKOUT="$([ "${MAIPAI_GATE_SERIAL:-0}" = 1 ] && echo on || echo off)"');
+    expect(text).toContain('MAIPAI_JOBS_MAX_CONCURRENT="${MAIPAI_JOBS_MAX_CONCURRENT:-24}"');
+  });
+});
+
+// GATE-SPEED-08 (2027-01-01): hub use halves the workers and never stops the run; processes stay short so their memory peak stays low.
+describe("a check keeps moving", () => {
+  test("a person using the hub halves the workers, never to zero", () => {
+    const { familyCap } = require("./shardTests") as typeof import("./shardTests");
+    expect(familyCap(10, false)).toBe(10);
+    expect(familyCap(10, true)).toBe(5);
+    expect(familyCap(1, true)).toBe(1);
+    const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "shardTests.ts"), "utf8") as string;
+    expect(text).not.toContain("starting no new workers until they stop");
+  });
+  test("a test process runs at most 60 files", () => {
+    expect(MAX_FILES_PER_PROCESS).toBeLessThanOrEqual(60);
   });
 });
