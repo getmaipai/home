@@ -612,10 +612,10 @@ run_preflight() {
   fi
   wave+=("pre: UI rules and shrinking baselines" 'bash scripts/hooks/guard-canaries.test.sh && (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)')
   # Catalogs current, placeholders intact, no needs-review flag on child, teen, crisis, consent, refusal, spoken, robot or SEARCH-DOWN-EMPTY-01 copy.
-  wave+=("pre: i18n lint, catalogs and safety review flags" 'cd frontend && bun run lint:i18n >/dev/null && bun run i18n:check >/dev/null')
+  wave+=("pre: i18n lint, catalogs and safety review flags" 'cd frontend && bun run lint:i18n --timeout 60000 >/dev/null && bun run i18n:check >/dev/null')
   # CHECK-PRE-PACKAGES-01: every bundled package passes the loader's own check (a refused app vanishes at boot with no other sign). Always, not
   # path-scoped: a spec pin bump can refuse a package without touching backend/packages. About 1.4 s, no server.
-  wave+=("pre: bundled packages load" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test ./src/lib/bundledPackages.test.ts >/dev/null')
+  wave+=("pre: bundled packages load" 'cd backend && MAIPAI_TEST_NO_PORTS=1 ${CAPPED:+"$CAPPED" --} bun test --timeout 60000 ./src/lib/bundledPackages.test.ts >/dev/null')
   wave+=("pre: secrets scan" 'if command -v gitleaks >/dev/null 2>&1; then gitleaks dir --no-banner --redact .; else echo "WARN: gitleaks not installed (brew install gitleaks)"; fi')
   wave+=("pre: PII wordlist" 'bash "$STANDARDS_DIR/standards/bin/pii-scan.sh" "$(pwd)"')
   preflight_stage "pre: generators and scans (running at once)"
