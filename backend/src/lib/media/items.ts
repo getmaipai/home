@@ -1,6 +1,6 @@
 // MEDIA-LIB-01: reading and changing media items for the routes: paged lists by kind (filtered by band and source visibility),
 // one item with its parts and the item it is linked to, groups (shows, albums, authors), and a person's removal of an item.
-import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { dirname } from "node:path";
 import { db } from "@/db";
 import { mediaItems, mediaSources } from "@/db/schema";
@@ -9,7 +9,8 @@ import { storedRatingFilter } from "@/lib/filter/stamps";
 import type { PersonRow } from "@/types";
 import { allowedBandsFor, bandAllows } from "./band";
 import { readableItem, sourceVisibleTo } from "./access";
-import { webItemGate } from "./webVideos";
+import { webItemGate, webVideoOf } from "./webVideos";
+import { webVideoJudge } from "./webWatch";
 import { itemFromRow, sourcesFromRows, type MediaItem, type MediaItemRow } from "./model";
 import { matchKey } from "./parsers/text";
 import { archivePath, TRASH_DAYS } from "./sources";
@@ -79,7 +80,12 @@ export function listItems(actor: PersonRow, query: ItemQuery): ItemPage {
     conditions.push(or(...[mediaItems.title, mediaItems.subtitle, mediaItems.series, mediaItems.album, mediaItems.artist, mediaItems.author].map((column) => sql`${column} LIKE ${pattern} ESCAPE '\\'`))!);
   }
   const where = and(...conditions);
-  const total = db.select({ n: sql<number>`count(*)` }).from(mediaItems).where(where).get()?.n ?? 0;
+  // The count must not tell a person how many titles the video gate holds back.
+  const webAllows = webItemGate(actor);
+  const judge = webVideoJudge({ person: actor });
+  const held = db.select().from(mediaItems).where(and(where, isNotNull(mediaItems.external))).all()
+    .filter((row) => { const web = webVideoOf(row); return web !== null && !judge(web); }).length;
+  const total = (db.select({ n: sql<number>`count(*)` }).from(mediaItems).where(where).get()?.n ?? 0) - held;
   const minor = actor.role === "guest" || allowedBandsFor(actor).length < 3;
   // Over-read a little for a minor: the stored stamp may drop a row or two.
   const rows = db.select().from(mediaItems).where(where).orderBy(...orderFor(query)).limit(query.limit + (minor ? query.limit : 0)).offset(query.offset).all();
@@ -87,7 +93,6 @@ export function listItems(actor: PersonRow, query: ItemQuery): ItemPage {
   let consumed = 0;
   // RATE-INGEST-01 (C9): a person below the adult ceiling reads the stored rating only (one query for the page).
   const stamped = storedRatingFilter("media_item", actor, rows.map((row) => row.id));
-  const webAllows = webItemGate(actor);
   for (const row of rows) {
     consumed++;
     const item = parsedItem(row);

@@ -130,7 +130,9 @@ export function listLibrary(actor: PersonRow, q: LibraryQuery) {
 /** UNSEEN-01 (C10): a count equals what is shown. The list drops a file the viewer's age gate or stored rating holds back after the SQL page is read, so a viewer
  * below the adult ceiling gets the summary from the same rows through the same two checks. An adult at the top level keeps the SQL totals unchanged. */
 function summaryNeedsRowCheck(actor: PersonRow): boolean {
-  return speakerAgeBand(actor, new Date()) !== "adult" || passFor(actor.id).ceiling.library < 4;
+  // A saved web video can be held back from anyone by their own YouTube limits.
+  return speakerAgeBand(actor, new Date()) !== "adult" || passFor(actor.id).ceiling.library < 4
+    || sqlite.query("SELECT 1 FROM attachments WHERE provenance LIKE 'youtube:%' LIMIT 1").get() !== null;
 }
 function shownSummary(actor: PersonRow, b: ReturnType<typeof base>) {
   type Held = { id: string; kind: string; size: number; sha256: string; owner_person_id: string; provenance: string };

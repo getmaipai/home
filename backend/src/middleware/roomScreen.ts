@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { attachments } from "@/db/schema";
 import { isWebFileProvenance, storedItemIsYoutube } from "@/lib/media/webVideos";
 import { onSharedScreen } from "@/lib/media/webWatch";
+import { requireAuth } from "@/middleware/auth";
 import type { AppEnv } from "@/types";
 
 function isWebFile(id: string): boolean {
@@ -15,8 +16,8 @@ function isWebFile(id: string): boolean {
 
 function pointsAtWebVideo(row: unknown): boolean {
   if (!row || typeof row !== "object") return false;
-  const { id, media_id, item_id, item } = row as Record<string, unknown>;
-  return [id, media_id, item_id].some((value) => typeof value === "string" && (storedItemIsYoutube(value) || isWebFile(value))) || pointsAtWebVideo(item);
+  const { id, media_id, item_id, item, file } = row as Record<string, unknown>;
+  return [id, media_id, item_id].some((value) => typeof value === "string" && (storedItemIsYoutube(value) || isWebFile(value))) || pointsAtWebVideo(item) || pointsAtWebVideo(file);
 }
 
 function without(value: unknown): unknown {
@@ -34,11 +35,12 @@ export const roomScreenLists = createMiddleware<AppEnv>(async (c, next) => {
   c.res = new Response(JSON.stringify(without(await c.res.json())), { status: c.res.status, headers });
 });
 
-/** A saved copy's own file on a room screen answers like a missing one. */
+/** A saved copy's own file on a room screen answers like a missing one, refused before the route can read or change it. */
 export const roomScreenFile = createMiddleware<AppEnv>(async (c, next) => {
-  await next();
-  if (onSharedScreen(c.get("deviceId")) && isWebFile(c.req.param("id") ?? "")) {
-    c.res = undefined;
-    c.res = new Response(JSON.stringify({ error: "That file is not in your library." }), { status: 404, headers: { "content-type": "application/json", "cache-control": "private, no-store" } });
-  }
+  if (!isWebFile(c.req.param("id") ?? "")) return next();
+  // The device is known only once the session is read.
+  return requireAuth(c, async () => {
+    if (!onSharedScreen(c.get("deviceId"))) return next();
+    c.res = new Response(JSON.stringify({ error: "That file is not available on this screen. Open it on your own phone or computer." }), { status: 404, headers: { "content-type": "application/json", "cache-control": "private, no-store" } });
+  });
 });

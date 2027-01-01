@@ -240,6 +240,7 @@ app.use("/api/media/*", roomScreenLists);
 app.use("/api/continue/*", roomScreenLists);
 app.use("/api/search", roomScreenLists);
 app.use("/api/library", roomScreenLists);
+app.use("/api/files", roomScreenLists);
 app.use("/api/library/*", roomScreenLists);
 app.use("/api/files/:id", roomScreenFile);
 app.use("/api/files/:id/*", roomScreenFile);

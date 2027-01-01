@@ -3,7 +3,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { mediaItems, mediaSources, sessions } from "@/db/schema";
+import { attachments, mediaItems, mediaSources, sessions } from "@/db/schema";
 import { createDevice } from "@/lib/devices";
 import { putStamp } from "@/lib/filter/stamps";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
@@ -52,7 +52,8 @@ test("a blocked saved copy is not played or described through the file routes", 
   for (const path of [`/api/files/${fileId}/content`, `/api/files/${fileId}`, `/api/files/${fileId}/thumb?w=320`]) {
     expect(`${path} ${(await h.child.client.get(path)).status}`).toBe(`${path} 404`);
   }
-  expect(JSON.stringify(await (await h.child.client.get("/api/library")).json())).not.toContain(fileId);
+  for (const path of ["/api/library", "/api/files"]) expect(await (await h.child.client.get(path)).text()).not.toContain(fileId);
+  expect(await (await h.child.client.get("/api/library/summary")).json()).toMatchObject({ items: 0 });
 });
 
 test("a saved copy whose item was removed stays closed to a child", async () => {
@@ -73,19 +74,22 @@ test("search and the item list hold back a blocked title", async () => {
   for (const path of ["/api/media/search?q=Garden", "/api/media/items?kind=video", "/api/search?q=Garden"]) {
     expect(`${path} ${(await (await h.child.client.get(path)).text()).includes(row.id)}`).toBe(`${path} false`);
   }
+  expect(await (await h.child.client.get("/api/media/items?kind=video&q=Garden")).json()).toMatchObject({ total: 0 });
 });
 
 test("a shared screen gets no saved web video from search, lists or the file routes", async () => {
   const h = await household();
   const { row, fileId } = await saved(h, h.ownerId);
   const tv = await onTv(h.ownerId, "correcthorse");
-  for (const path of ["/api/media/search?q=Garden", "/api/media/items?kind=video", "/api/search?q=Garden", "/api/library"]) {
+  for (const path of ["/api/media/search?q=Garden", "/api/media/items?kind=video", "/api/search?q=Garden", "/api/library", "/api/files"]) {
     const body = await (await tv.get(path)).text();
     expect(`${path} ${body.includes(row.id) || body.includes(fileId)}`).toBe(`${path} false`);
   }
   for (const path of [`/api/files/${fileId}/content`, `/api/files/${fileId}`, `/api/files/${fileId}/thumb?w=320`]) {
     expect(`${path} ${(await tv.get(path)).status}`).toBe(`${path} 404`);
   }
+  expect((await tv.delete(`/api/files/${fileId}`)).status).toBe(404);
+  expect(db.select().from(attachments).where(eq(attachments.id, fileId)).get()?.deletedAt).toBeNull();
 });
 
 test("a teen held to the approved list, allowlist mode off, does not list a shared web video the gate would refuse", async () => {
