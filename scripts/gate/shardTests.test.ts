@@ -709,3 +709,23 @@ describe("check.sh worker counts match the watcher", () => {
     expect(read("check.sh")).toContain('MAIPAI_GATE_MIN_SHARDS="${MAIPAI_GATE_MIN_SHARDS:-8}"');
   });
 });
+
+// GATE-SPEED-03 (2027-01-01): no test file a session waits on takes over a minute; a slower one is named in the slow lane with a reason.
+describe("slow lane", () => {
+  const fs = require("node:fs") as typeof import("node:fs");
+  const path = require("node:path") as typeof import("node:path");
+  const ledger = JSON.parse(fs.readFileSync(path.join(import.meta.dir, "flakes.json"), "utf8"));
+  const timings = JSON.parse(fs.readFileSync(path.join(import.meta.dir, "test-timings.json"), "utf8"));
+  test("every recorded file over the cap is in the slow lane", () => {
+    const { overCapFiles, MAX_FILE_SECONDS } = require("./shardTests") as typeof import("./shardTests");
+    expect(MAX_FILE_SECONDS).toBe(60);
+    expect(overCapFiles(timings, ledger)).toEqual([]);
+  });
+  test("a file over the cap that is not listed is reported by name", () => {
+    const { overCapFiles } = require("./shardTests") as typeof import("./shardTests");
+    expect(overCapFiles({ backend: { "tests/a.test.ts": 61, "tests/b.test.ts": 600, "tests/c.test.ts": 59 } }, { slow: { backend: [{ file: "tests/b.test.ts" }] } })).toEqual(["backend/tests/a.test.ts 61 s"]);
+  });
+  test("the watcher and the nightly run still run the slow lane", () => {
+    for (const name of ["watcher.sh", "nightly-stable.sh"]) expect(fs.readFileSync(path.join(import.meta.dir, "..", name), "utf8")).toContain("MAIPAI_GATE_INCLUDE_SLOW=1");
+  });
+});
