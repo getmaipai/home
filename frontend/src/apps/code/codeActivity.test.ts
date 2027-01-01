@@ -14,17 +14,17 @@ test("S5 a running session reads Working with the minutes and seconds since the 
   expect(line).toBe("Working 2:40");
 });
 
-test("S5 a finished session reads turns, tokens and time, then how long ago it was active", () => {
+test("S5 a finished session reads turns and tokens, then how long ago it was active", () => {
   const messages: CodeMessage[] = [];
   for (let i = 0; i < 12; i++) messages.push(user(i * 3 + 1, i * 0.5), agent(i * 3 + 2, i * 0.5 + 0.2), usage(i * 3 + 3, i * 0.5 + 0.3, 3000, 1000));
   messages.push(agent(99, 6));
   const line = activityLine({ messages, running: false, now: Date.parse(at(9)), lastActivityAt: at(6) });
-  expect(line).toBe("12 turns, 48k tokens, 6 min · Active 3 min ago");
+  expect(line).toBe("12 turns, 48k tokens · Active 3 min ago");
 });
 
 test("S5 leaves out tokens when no usage arrived and never invents cost", () => {
   const line = activityLine({ messages: [user(1, 0), agent(2, 1)], running: false, now: Date.parse(at(1)) + 30_000, lastActivityAt: at(1) });
-  expect(line).toBe("1 turn, 1 min · Active just now");
+  expect(line).toBe("1 turn · Active just now");
   expect(line).not.toContain("$");
 });
 

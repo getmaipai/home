@@ -222,13 +222,14 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   }
 
   const useStandard = waiting?.offers_standard ? [{ label: i18n._({ id: "Use Standard for this message", message: "Use Standard for this message" }), onSelect: () => void run(() => codeApi.useStandard(id, waiting.turn_id), i18n._({ id: "That message is not waiting for Max any more.", message: "That message is not waiting for Max any more." })) }] : [];
-  const statusLine = waiting?.line ?? (session.state === "needs_you" ? waitingWords() : stateWord(session.state));
+  // PREP-61: the chat view of a coding session says nothing when it is at rest: no "Ready" and no facts line (the Working clock stays).
+  const statusLine = waiting?.line ?? (session.state === "needs_you" ? waitingWords() : embedded && session.state === "idle" ? "" : stateWord(session.state));
   // One readiness state, one notice (useCodeReadiness): starting, not ready and paused speak through the composer notice alone; the free-slot line shows only while Coding is ready.
   const waitReason = (waiting as { reason?: string } | null)?.reason ?? "";
   const freeSlot = readiness.state === "ready" && waiting !== null && (!waiting.line || /^coding\..*sessions$/.test(waitReason));
   const quietNotices = [...notices.map((n) => n.text), ...(freeSlot ? [freeSlotWords()] : [])];
   // S5: only the newest page of a long transcript is loaded, so its counts would be too small; the line then says only when the session was last active.
-  const activity = activityLine({ messages: own, running: busyNow, state: session.state, now: busyNow ? now : Date.now(), lastActivityAt: session.last_activity_at, partial: messages.data?.hasEarlier === true });
+  const activity = embedded && !busyNow ? null : activityLine({ messages: own, running: busyNow, state: session.state, now: busyNow ? now : Date.now(), lastActivityAt: session.last_activity_at, partial: messages.data?.hasEarlier === true });
   const [first, ...rest] = tabs;
   const pane = <RightPane open={paneOpen} onOpenChange={setPaneOpen} pinned={phone ? false : pinned} onPinnedChange={setPinned} companionTab={first!} tabs={rest} activeTab={paneTab} onActiveTabChange={setPaneTab} avatar={null} pinLabel={i18n._({ id: "Keep open", message: "Keep open" })} closeLabel={i18n._({ id: "Close", message: "Close" })} label={i18n._({ id: "Session details", message: "Session details" })} />;
 

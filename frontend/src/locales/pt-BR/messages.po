@@ -760,16 +760,6 @@ msgid "{greeting}. Here is your household today."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:24
-msgid "{h} h"
-msgstr "{h} h"
-
-#. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:24
-msgid "{h} h {m} min"
-msgstr "{h} h {m} min"
-
-#. js-lingui-explicit-id
 #: src/apps/reminders/ComingUpRow.tsx:35
 #: src/apps/reminders/ComingUpRow.tsx:36
 msgid "{hourMinute} {dayPeriod}, once, {text}"
@@ -1084,7 +1074,6 @@ msgid "{n} h"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:22
 #: src/shell/pages/status/statusHistoryFormat.ts:11
 #: src/shell/pages/status/statusHistoryFormat.ts:36
 msgid "{n} min"
@@ -1113,7 +1102,7 @@ msgid "{n} tokens"
 msgstr "{n} tokens"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:51
+#: src/apps/code/codeActivity.ts:43
 msgid "{n} turns"
 msgstr "{n} turnos"
 
@@ -2030,7 +2019,7 @@ msgid "1 step"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:51
+#: src/apps/code/codeActivity.ts:43
 msgid "1 turn"
 msgstr "1 turno"
 
@@ -3032,32 +3021,32 @@ msgid "Active"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:34
+#: src/apps/code/codeActivity.ts:27
 msgid "Active {n} days ago"
 msgstr "Ativo há {n} dias"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:32
+#: src/apps/code/codeActivity.ts:25
 msgid "Active {n} hours ago"
 msgstr "Ativo há {n} horas"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:30
+#: src/apps/code/codeActivity.ts:23
 msgid "Active {n} min ago"
 msgstr "Ativo há {n} min"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:34
+#: src/apps/code/codeActivity.ts:27
 msgid "Active 1 day ago"
 msgstr "Ativo há 1 dia"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:32
+#: src/apps/code/codeActivity.ts:25
 msgid "Active 1 hour ago"
 msgstr "Ativo há 1 hora"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:29
+#: src/apps/code/codeActivity.ts:22
 msgid "Active just now"
 msgstr "Ativo agora mesmo"
 
@@ -7360,7 +7349,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:46
-#: src/apps/code/SessionView.tsx:243
+#: src/apps/code/SessionView.tsx:244
 #: src/apps/code/useCodingPanel.tsx:55
 msgid "Changes"
 msgstr ""
@@ -7464,7 +7453,7 @@ msgid "setting.tts.voice_id.option_label.charles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:246
+#: src/apps/code/SessionView.tsx:247
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/AmbientCompanionPane.tsx:395
@@ -9101,7 +9090,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeRewind.tsx:114
-#: src/apps/code/SessionView.tsx:233
+#: src/apps/code/SessionView.tsx:234
 #: src/apps/people/CareCards.tsx:128
 #: src/apps/scheduled/PersonalWatchRows.tsx:101
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
@@ -11494,7 +11483,7 @@ msgid "Could not restore this chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:282
+#: src/apps/code/SessionView.tsx:283
 msgid "Could not resume. Try again."
 msgstr ""
 
@@ -11504,7 +11493,7 @@ msgid "Could not retry this session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:269
+#: src/apps/code/SessionView.tsx:270
 msgid "Could not retry. Try again."
 msgstr ""
 
@@ -11785,7 +11774,7 @@ msgid "Could not search your network for a robot."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:279
+#: src/apps/code/SessionView.tsx:280
 msgid "Could not send that message now. Try again."
 msgstr ""
 
@@ -11812,7 +11801,7 @@ msgid "Could not send the Bark test."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:275
+#: src/apps/code/SessionView.tsx:276
 msgid "Could not send your answer. Try again."
 msgstr ""
 
@@ -11932,8 +11921,8 @@ msgid "Could not stop the training. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:240
-#: src/apps/code/SessionView.tsx:264
+#: src/apps/code/SessionView.tsx:241
+#: src/apps/code/SessionView.tsx:265
 msgid "Could not stop. Try again."
 msgstr ""
 
@@ -11958,7 +11947,7 @@ msgid "Could not test the connection."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:241
+#: src/apps/code/SessionView.tsx:242
 msgid "Could not unarchive this session. Try again."
 msgstr ""
 
@@ -20755,7 +20744,7 @@ msgid "Keep network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:233
+#: src/apps/code/SessionView.tsx:234
 msgid "Keep open"
 msgstr ""
 
@@ -22064,7 +22053,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:499
-#: src/apps/code/SessionView.tsx:251
+#: src/apps/code/SessionView.tsx:252
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
 #: src/shell/ChatWorkspaceControls.tsx:64
@@ -24597,7 +24586,7 @@ msgid "setting.access.tier.max.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:252
+#: src/apps/code/SessionView.tsx:253
 #: src/shell/ChatWorkspaceControls.tsx:71
 msgid "Max from the next message"
 msgstr ""
@@ -24872,7 +24861,7 @@ msgid "Message"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:267
+#: src/apps/code/SessionView.tsx:268
 msgid "Message {n} is waiting"
 msgstr ""
 
@@ -36699,7 +36688,7 @@ msgid "Service, e.g. turn_off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:233
+#: src/apps/code/SessionView.tsx:234
 msgid "Session details"
 msgstr ""
 
@@ -39809,7 +39798,7 @@ msgstr ""
 #: src/apps/chat/chatCodeCards.tsx:125
 #: src/apps/chat/guidedSessionChip.tsx:71
 #: src/apps/clock/StopwatchTab.tsx:66
-#: src/apps/code/SessionView.tsx:240
+#: src/apps/code/SessionView.tsx:241
 #: src/apps/reminders/ErrandTaskPage.tsx:65
 #: src/apps/settings/PronunciationsEditor.tsx:68
 #: src/apps/settings/StackChanInstallDialog.tsx:146
@@ -40988,7 +40977,7 @@ msgid "Tempo in beats per minute"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:247
+#: src/apps/code/SessionView.tsx:248
 #: src/apps/code/TerminalPane.tsx:65
 #: src/shell/ChatWorkspaceTabs.tsx:33
 msgid "Terminal"
@@ -41483,7 +41472,7 @@ msgid "That message is no longer available. This chat is open at the end."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:278
+#: src/apps/code/SessionView.tsx:279
 msgid "That message is not waiting any more."
 msgstr ""
 
@@ -45466,7 +45455,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:123
-#: src/apps/code/SessionView.tsx:241
+#: src/apps/code/SessionView.tsx:242
 msgid "Unarchive"
 msgstr ""
 
@@ -46669,7 +46658,7 @@ msgid "setting.companion.language.tutor.option_label.vi"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:245
+#: src/apps/code/SessionView.tsx:246
 #: src/shell/pages/CompanionsPage.tsx:334
 #: src/shell/pages/FilesPage.tsx:453
 msgid "View"
@@ -48249,7 +48238,7 @@ msgid "Who can control what"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:270
+#: src/apps/code/SessionView.tsx:271
 msgid "Who can fix this: {who}."
 msgstr ""
 
@@ -48605,7 +48594,7 @@ msgid "Working"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeActivity.ts:45
+#: src/apps/code/codeActivity.ts:38
 msgid "Working {time}"
 msgstr "Trabalhando {time}"
 

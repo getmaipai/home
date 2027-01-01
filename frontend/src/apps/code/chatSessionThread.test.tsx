@@ -51,6 +51,14 @@ describe("the chat view of a coding conversation", () => {
     await waitFor(() => expect(document.body.textContent).toContain("Why do links break?"));
     expect(document.body.textContent).not.toContain("copy of the work");
   });
+  test("PREP-61: a finished session shows no facts line and no Ready word in chat", async () => {
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('[data-slot="code-runs-in"]')).toBeTruthy());
+    expect(document.querySelector('[data-slot="code-activity"]')).toBeNull();
+    expect(document.body.textContent).not.toContain("Active ");
+    expect(document.body.textContent).not.toContain("Ready");
+  });
   test("the thread has no old workspace cards (needs-you card, Running elsewhere, Stop all)", async () => {
     open();
     await waitFor(() => expect(document.querySelector('[data-slot="tool-group-burst"]')).toBeTruthy());
