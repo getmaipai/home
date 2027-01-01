@@ -37,6 +37,8 @@ export interface WebVideo {
   description?: string | null;
   /** The stored rating; null or absent is Unrated. */
   rating?: ContentRating | null;
+  durationS?: number | null;
+  short?: boolean;
 }
 
 /** Who is looking. `person` null is an unknown speaker; `surfaceBand` is the turn's or screen's own band, which can only tighten. */
@@ -93,7 +95,7 @@ type Restriction = "approved" | "strict" | "unfiltered";
 const asRestriction = (value: unknown): Restriction => (value === "strict" || value === "unfiltered" ? value : "approved");
 
 /** A person's own YouTube setting, at the band they are held to (a guest's is the band their controls give). */
-function layered(key: string, person: PersonRow, pass: Pass): unknown {
+export function layeredWebSetting(key: string, person: PersonRow, pass: Pass = passForPerson(person)): unknown {
   const def = getRegistryKey(key);
   return def ? resolveLayeredScalar(def, person.id, pass.band).value : undefined;
 }
@@ -101,7 +103,7 @@ function layered(key: string, person: PersonRow, pass: Pass): unknown {
 /** Every guest takes the household's one guest setting, approved unless an admin loosens it, whatever controls the guest has.
  * A value that cannot be read is approved. */
 function restrictionOf(person: PersonRow, pass: Pass): Restriction {
-  return asRestriction(isGuestRole(person.role) ? getHouseholdSettingValue("youtube.guest_restriction") : layered("youtube.restriction", person, pass));
+  return asRestriction(isGuestRole(person.role) ? getHouseholdSettingValue("youtube.guest_restriction") : layeredWebSetting("youtube.restriction", person, pass));
 }
 
 /** The one decision, built once per request or list. */
@@ -110,21 +112,54 @@ function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   if (!person) return () => false;
   const pass = passForPerson(person);
   const ceiling = pass.ceiling.web;
-  const unratedAllowed = pass.unrated.has("web") || (!isGuestRole(person.role) && layered("youtube.allow_unrated", person, pass) === true);
+  const unratedAllowed = pass.unrated.has("web") || (!isGuestRole(person.role) && layeredWebSetting("youtube.allow_unrated", person, pass) === true);
   const minor = !isAdultBand(pass.band);
   const approvedOnly = restrictionOf(person, pass) === "approved";
   const approved = approvedOnly ? approvedFor(person) : null;
+  const hiddenChannels = textList(layeredWebSetting("youtube.hidden_channels", person, pass));
+  const hiddenKeywords = [...textList(layeredWebSetting("youtube.hidden_keywords", person, pass))];
+  const shorts = layeredWebSetting("youtube.no_shorts", person, pass) !== true;
   return (video) => {
     // The stored rating applies to everyone: Prohibited is over every ceiling. At X this is the only question (C2).
     if (!stampAllowed(video.rating ?? null, ceiling, unratedAllowed)) return false;
     if (approved && !approved.videos.has(video.videoId) && !(video.channelId && approved.channels.has(video.channelId))) return false;
+    if ((video.channelId && hiddenChannels.has(normalize(video.channelId))) || (video.channelTitle && hiddenChannels.has(normalize(video.channelTitle)))) return false;
+    if (hiddenKeywords.some((word) => phraseIn([video.title, video.channelTitle, video.description].filter(Boolean).join(" "), word))) return false;
+    if (!shorts && (video.short === true || (typeof video.durationS === "number" && video.durationS <= 60))) return false;
     return !minor || !trips([video.title, video.channelTitle, video.description].filter(Boolean).join(". "));
   };
+}
+
+const normalize = (value: string) => value.trim().toLocaleLowerCase();
+function textList(value: unknown): Set<string> {
+  if (typeof value !== "string") return new Set();
+  return new Set(value.split(/[\n,;]+/).map(normalize).filter(Boolean));
+}
+function phraseIn(text: string, phrase: string): boolean {
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}_])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[^\\p{L}\\p{N}_])`, "iu").test(text);
+}
+
+export function watchFlags(viewer: WebViewer): { autoplay: boolean; shorts: boolean; suggestions: boolean } {
+  const person = personFor(viewer);
+  if (!person) return { autoplay: false, shorts: false, suggestions: false };
+  const pass = passForPerson(person);
+  const off = (key: string) => layeredWebSetting(`youtube.${key}`, person, pass) === true;
+  return { autoplay: !off("no_autoplay"), shorts: !off("no_shorts"), suggestions: !off("no_suggestions") };
 }
 
 /** The C5 list filter: every list of web videos leaves the server through this. A dropped row is not mentioned (C10). */
 export function filterWebVideos<T extends WebVideo>(viewer: WebViewer, rows: readonly T[]): T[] {
   return rows.filter(judgeFor(viewer));
+}
+
+/** A channel or playlist row has no rating of its own: an approved-only person sees it only when its channel is approved, and a
+ * minor never sees a title the content words trip. */
+export function webCollectionAllowed(viewer: WebViewer, row: { channelId: string | null; title: string }): boolean {
+  const person = personFor(viewer);
+  if (!person) return false;
+  const pass = passForPerson(person);
+  if (restrictionOf(person, pass) === "approved" && !(row.channelId && approvedFor(person).channels.has(row.channelId))) return false;
+  return isAdultBand(pass.band) || !trips(row.title);
 }
 
 /** The safe mode a search is asked with: off only for a person whose YouTube setting is unfiltered and whose ceiling is X. The
@@ -145,7 +180,7 @@ const GUARD = Symbol.for("maipai.webVideoGuard");
 export const isWebVideoGuard = (handler: unknown): boolean => typeof handler === "function" && GUARD in handler;
 
 /** A screen the whole room sees: its viewer is whoever is in front of it, not the person its session names. */
-function onSharedScreen(deviceId: string | undefined): boolean {
+export function onSharedScreen(deviceId: string | undefined): boolean {
   const kind = deviceId ? getDeviceById(deviceId)?.kind : undefined;
   return kind === "tv" || kind === "pod";
 }
@@ -174,6 +209,39 @@ export function webVideoGuard(lookup: WebVideoLookup) {
   return Object.assign(guard, { [GUARD]: true });
 }
 
+/** YT-WATCH-01 page entry point. Uses the route guard's exact judgement and also blocks shared screens and disabled YouTube
+ * before creating any Stack session. Returns null for the empty state. */
+export async function webWatchEntry(person: PersonRow, deviceId: string | undefined, videoId: string, lookup: WebVideoLookup): Promise<WebVideo | null> {
+  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId)) return null;
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  const found = await lookup(videoId, person);
+  const known = found && found.videoId === videoId ? found : null;
+  const viewer = personFor({ person, shared: false });
+  if (!viewer || (!known && !isAdultBand(audienceBand(viewer)))) return null;
+  const video = known ?? { videoId, channelId: null, title: "" };
+  if (!judgeFor({ person })(video) || mediaTimeUpRefusal(person)) return null;
+  return video;
+}
+
+/** A signed playback address is a bearer capability for players that cannot send Home's cookie (Apple TV). `resolve` verifies the
+ * signature and its binding; this then repeats the ordinary judgement on every request, as `webVideoGuard` does. */
+export function signedWebVideoGuard(
+  lookup: WebVideoLookup,
+  resolve: (token: string, videoId: string) => Promise<{ person: PersonRow; deviceId: string | null } | null>,
+) {
+  const inner = webVideoGuard(lookup);
+  const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
+    const videoId = c.req.param("videoId") ?? "";
+    if (getHouseholdSettingValue("youtube.enabled") !== true) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    const capability = await resolve(c.req.param("token") ?? "", videoId);
+    if (!capability) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    c.set("person", capability.person);
+    if (capability.deviceId) c.set("deviceId", capability.deviceId);
+    return inner(c, next);
+  });
+  return Object.assign(guard, { [GUARD]: true });
+}
+
 /** The operations that turn an id into bytes or a URL. A route file gives the handlers; the paths and the guard are fixed here. */
 export const WEB_VIDEO_OPERATIONS = {
   stream: { method: "GET", path: "/video/:videoId/stream" },
@@ -182,6 +250,13 @@ export const WEB_VIDEO_OPERATIONS = {
   save: { method: "POST", path: "/video/:videoId/save" },
   export: { method: "POST", path: "/video/:videoId/export" },
 } as const;
+
+export function webVideoExportRoute(lookup: WebVideoLookup, handler: Handler<WebVideoEnv>, formats: Handler<WebVideoEnv>): Hono<WebVideoEnv> {
+  const router = new Hono<WebVideoEnv>();
+  router.post("/video/:videoId/export", requireAuth, webVideoGuard(lookup), handler);
+  router.get("/video/:videoId/export/formats", requireAuth, webVideoGuard(lookup), formats);
+  return router;
+}
 
 export type WebVideoOperation = keyof typeof WEB_VIDEO_OPERATIONS;
 

@@ -150,6 +150,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/voiceover.json` | video | Voiceover |
 | `backend/packages/video/pages/watch-later.json` | video | Watch later |
 | `backend/packages/video/pages/watch.json` | video | Watch |
+| `backend/packages/video/pages/youtube-channel.json` | video | Channel |
+| `backend/packages/video/pages/youtube-home.json` | video | YouTube |
+| `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
+| `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
+| `backend/packages/video/pages/youtube-video.json` | video | Video |
+| `backend/packages/video/pages/youtube-watch.json` | video | Watch YouTube |
+| `backend/packages/video/pages/youtube.json` | video | From YouTube |
 | `backend/packages/weather/pages/index.json` | weather | Weather |
 
 ## Frontend screens and components (frontend/src)
@@ -1419,6 +1426,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/libraryUpload.ts` | MAX_LIBRARY_UPLOAD_BYTES |
 | `backend/src/lib/libraryUploadStream.ts` | LIBRARY_CHUNK_BYTES, UploadError, __setLibraryUploadCapForTests, assertLibraryUploadAllowed, beginLibraryUpload, appendLibraryUpload |
 | `backend/src/lib/linkedCompanionsMigration.ts` | recordLastMigration, readLastMigration, migrateForksToLinks |
+| `backend/src/lib/linkedVideoScreen.ts` | accountRows |
 | `backend/src/lib/listActionNames.ts` | LIST_ACTIONS |
 | `backend/src/lib/listActions.ts` | PARENT_CAN_DO_THAT, runListAction |
 | `backend/src/lib/listAisles.ts` | AISLES, __setAisleCompleterForTests, sortAisles, queueAisleSort |
@@ -1426,6 +1434,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/listResolver.ts` | similarity, fuzzy, visibleListById, resolveList, resolveItems, isListPronoun |
 | `backend/src/lib/lists.ts` | canSeeList, listLists, getList, shareList, createList, findOrCreateStandingList |
 | `backend/src/lib/liveDataGuard.ts` | liveDataRefusal |
+| `backend/src/lib/liveVideoHosts.ts` | isLiveVideoHost |
 | `backend/src/lib/liveView.ts` | LIVE_VIEW_MAX_MS, LIVE_VIEW_ATTACH_GRACE_MS, LIVE_VIEW_MAX_FRAME_BYTES, liveViewAdmits, getLiveView, startLiveView |
 | `backend/src/lib/llm.ts` | PERSON_TURN_BUDGET, EPHEMERAL_TURN_BUDGET, personWithinTurnBudget, personWithinEphemeralBudget, toToolDefinition, toolDefinitionsFor |
 | `backend/src/lib/llmSampling.ts` | chatSamplingOf |
@@ -1488,12 +1497,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/brief/schema.ts` | BRIEF_VERSION, BRIEF_SURFACES, FIELD_SOURCES, BriefLane, Pace, Field |
 | `backend/src/lib/media/brief/thinness.ts` | ASPECTS, scoreThinness |
 | `backend/src/lib/media/brief/verify.ts` | verifyBrief, retryNote, isIdempotent |
+| `backend/src/lib/media/byteMeter.ts` | meterYoutubeBody |
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
 | `backend/src/lib/media/detailAuto.ts` | MAX_AUTO_DETAILS, inferScene, autoDetails |
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
 | `backend/src/lib/media/editToolTiles.ts` | EDIT_TOOL_ROWS |
 | `backend/src/lib/media/familyPicks.ts` | listPicks, addPick, togglePickVote |
-| `backend/src/lib/media/fetchedFiles.ts` | createFetchedFile, createFetchedFileFromResponse, removeFetchedFile |
+| `backend/src/lib/media/fetchedFiles.ts` | createFetchedFile, createFetchedFileFromResponse, createFetchedFileFromPath, removeFetchedFile |
 | `backend/src/lib/media/heal.ts` | healMadeSources |
 | `backend/src/lib/media/ingest.ts` | fingerprintOf, isSpokenGenre, bookPathHints, draftsForDirectory, folderFingerprint |
 | `backend/src/lib/media/items.ts` | KINDS, visibleSourceIds, listItems, linkedItems, itemDetail, listGroups |
@@ -1557,9 +1567,19 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
-| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, filterWebVideos, webVideoSearchMode, isWebVideoGuard, webVideoGuard, WEB_VIDEO_OPERATIONS |
+| `backend/src/lib/media/webVideos.ts` | webVideoOf, webVideoOfItem, lookupWebVideo, lookupWebVideoItem, storedItemIsYoutube, storedWebVideo |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, layeredWebSetting, watchFlags, filterWebVideos, webCollectionAllowed, webVideoSearchMode |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
+| `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
+| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, youtubeEnabled, markNotInterested, homeLevels |
+| `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
+| `backend/src/lib/media/youtubeExtras.ts` | parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles, cleanDescription |
+| `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
+| `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
+| `backend/src/lib/media/youtubePlaylists.ts` | allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
+| `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
+| `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |
 | `backend/src/lib/mediaOps/chatSchema.ts` | editPictureSpec, generateImageSchema |
 | `backend/src/lib/mediaOps/clearerLevels.ts` | CLEARER_LEVELS, CLEARER_VIDEO_LEVELS |
@@ -2120,6 +2140,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/serverConfig.ts` | SERVER_IDLE_TIMEOUT_SECONDS |
 | `backend/src/lib/serverRebind.ts` | rebindWithRetry |
 | `backend/src/lib/serviceComponent.ts` | serviceId, serviceComponent |
+| `backend/src/lib/serviceGate.ts` | declaredServiceHost, checkServiceWall, recordServiceWallOutcome, __resetServiceGateForTests |
 | `backend/src/lib/serviceHealth.ts` | classifyServiceOutcome, recordServiceOutcome, serviceState, serviceDetail, serviceDiagnostics, reconcileServiceBlockIssues |
 | `backend/src/lib/session.ts` | generateSessionToken, hashSessionToken, sessionExpiresAt, sessionSignInSource, pruneExpiredSessions, issueSession |
 | `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, SHARE_FREE_BUSY_KEY, mayShareFreeBusy, sharesFreeBusy |
@@ -2171,7 +2192,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/spokenArg.ts` | wantsSpoken |
 | `backend/src/lib/spokenText.ts` | sayCode, toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
-| `backend/src/lib/stack/browserAgent.ts` | BrowserAgentError, isLiveVideoHost, createBrowserAgent, stackBrowserHttp |
+| `backend/src/lib/stack/browserAgent.ts` | BrowserAgentError, createBrowserAgent, stackBrowserHttp |
 | `backend/src/lib/stack/browserEvents.ts` | BrowserNeedsPersonSchema, browserEventFrom, rememberBrowserSessionPerson, browserSessionPerson, forgetBrowserSessionPerson, __resetBrowserOwnersForTests |
 | `backend/src/lib/stack/browserNeedsYou.ts` | BROWSER_SCREEN_ID, applyBrowserNeedsPerson, startBrowserNeedsYouSync |
 | `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, PAGE_IS_DATA, safeBrowserAction, browserToolSpec |
@@ -2411,7 +2432,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/firstPictureHarmony.ts` | HARMONY_PROMPT, ringMask, harmonize, realHarmonize |
 | `backend/src/lib/videos/frameCheck.ts` | CLIP_RULES, CLIP_FINDING_WORDS, clipFindingLine, evaluateClipSeries, clipWeight, keepBetter |
 | `backend/src/lib/videos/frameToPicture.ts` | FRAME_TO_PICTURE_TOOL_ID, frameToPictureArgs, frameToPictureToolSpec, frameToPictureFailed, runFrameToPicture |
-| `backend/src/lib/videos/history.ts` | removeFromHistory |
+| `backend/src/lib/videos/history.ts` | removeFromHistory, youtubeHistory, clearYoutubeHistory |
 | `backend/src/lib/videos/ingredientsAdapter.ts` | INGREDIENTS_NAME, INGREDIENTS_LIBRARY_NAME, INGREDIENTS_FILE, INGREDIENTS_BYTES, INGREDIENTS_REPO, INGREDIENTS_URL |
 | `backend/src/lib/videos/jobs.ts` | referencePercent, __setClipCheckForTests, VIDEO_FAILED_PREFIX, MEMORY_CANCELLED_CODE, plainVideoFailure, persistWorkflowVideoJob |
 | `backend/src/lib/videos/librarySort.ts` | LIBRARY_SORT_KEY, savedLibrarySort, librarySortFor |
@@ -2524,4 +2545,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/writingFormats.ts` | WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, writingFormatsFor, writingFormatsAvailable, writingFormatToolSpec |
 | `backend/src/lib/wyoming.ts` | encodeWyomingMessage, WyomingFramer, readWavPcm |
 | `backend/src/lib/wyomingServer.ts` | startWyomingServer |
+| `backend/src/lib/youtubeAccount.ts` | NoLinkInProgress, youtubeAccountStatus, pendingYouTubeLink, startYouTubeLink, pollYouTubeLink, forgetYouTubeAccount |
+| `backend/src/lib/youtubeSync.ts` | ACCOUNT_LISTS, PUSH_ACTIONS, syncYouTubeAccount, youtubeSyncStatus, enqueueYouTubePush |
 | `backend/src/lib/zip.ts` | zipStore |

@@ -7,6 +7,8 @@ import type { PersonRow } from "@/types";
 import { passFor } from "@/lib/filter/pass";
 import { MEDIA_ALLOWLIST_KEY } from "@/settings/mediaKeys";
 import { bandAllows, mediaBandOf } from "./band";
+import { filterWebVideos } from "./webWatch";
+import { webVideoOfItem } from "./webVideos";
 import { itemFromRow, sourceFromRow, type MediaItem, type MediaSource } from "./model";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { mediaItemLocked } from "@/lib/adultLock";
@@ -69,6 +71,9 @@ export function readableItem(actor: PersonRow, id: string, stamps?: ReadonlyMap<
   try {
     const item = itemFromRow(row);
     if (!bandAllows(actor, item) || mediaItemLocked(actor, item)) return null;
+    // YT-GATE-01: a saved web video also has an item id; the generic routes answer it only when the web video gate would.
+    const web = webVideoOfItem(item);
+    if (web && filterWebVideos({ person: actor }, [web]).length === 0) return null;
     const ceiling = ceilingFor(audienceBand(actor));
     if (ceiling < 4 && !stampAllowed(stamps?.get(id) ?? getStamp("media_item", id), ceiling)) return null;
     return item;

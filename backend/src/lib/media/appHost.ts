@@ -53,6 +53,8 @@ import type { Result } from "@/lib/result";
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { storedRatingFilter, type StoredStamp } from "@/lib/filter/stamps";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { filterWebVideos } from "./webWatch";
+import { webVideoOfItem } from "./webVideos";
 
 export type MediaKind = MediaItem["kind"];
 type ProductionSourceGate = (person: PersonRow, productionId: string) => boolean;
@@ -354,8 +356,12 @@ export function rowOf(item: MediaItem, context: RowContext): MediaRow {
 }
 
 export function rowsOf(person: PersonRow, items: readonly MediaItem[]): MediaRow[] {
-  const context = contextFor(person, items);
-  return items.map((item) => rowOf(item, context));
+  const visible = items.filter((item) => {
+    const web = webVideoOfItem(item);
+    return !web || filterWebVideos({ person }, [web]).length > 0;
+  });
+  const context = contextFor(person, visible);
+  return visible.map((item) => rowOf(item, context));
 }
 
 /** Items in the order of `ids`, the ones this person may read in this app. */
@@ -394,6 +400,8 @@ export const collectionIds = (person: PersonRow, kind: "liked" | "watch_later" |
 // ---- the data ids ---------------------------------------------------------------------------------------------------------------
 
 export interface DataParams {
+  /** YouTube lists: the next-page token of the last row shown. */
+  after?: string;
   /** HANDOFF-01: the screen asking, so `continue-here` never offers it what it is itself playing. */
   screen?: string;
   id?: string;
@@ -741,11 +749,15 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
     case "history":
       return rowsOf(person, itemsInOrder(person, appId, recentProgress(person.id, 120).map((progress) => progress.media_id), 60));
     case "library": {
+      // A scoped read belongs to a registered hook (the saved web video lists), and is empty without one.
+      if (appId === "video" && params.scope?.startsWith("youtube-")) return hookRows(person, appId, dataId, params);
       const where = params.channel ? eq(mediaItems.subtitle, params.channel) : undefined;
       const items = queryItems(person, appId, { where, limit: Math.max(limit, 100), order: [sql`lower(coalesce(${mediaItems.subtitle}, ''))`, sql`lower(${mediaItems.title})`] });
       return rowsOf(person, items);
     }
     case "channels": {
+      // MEDIA-ONLINE-01: a scoped read of this id belongs to a registered hook (the manifest holds 16 data ids and Video is full).
+      if (params.scope) return hookRows(person, appId, dataId, params);
       const items = queryItems(person, appId, { limit: 500 });
       const names = [...new Set(items.map((item) => item.subtitle).filter((name): name is string => !!name))].sort((a, b) => a.localeCompare(b));
       return { as_of: new Date().toISOString(), rows: names.map((name) => ({ id: name, label: name })) };
@@ -779,12 +791,16 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       return actionRows(person, item) as never;
     }
     default:
-      for (const hook of appDataHooks.get(appId) ?? []) {
-        const rows = hook(person, dataId, params) as MediaRow[] | null | undefined;
-        if (rows != null) return rows;
-      }
-      return null;
+      return hookRows(person, appId, dataId, params);
   }
+}
+
+function hookRows(person: PersonRow, appId: MediaAppId, dataId: string, params: DataParams): MediaRow[] | null {
+  for (const hook of appDataHooks.get(appId) ?? []) {
+    const rows = hook(person, dataId, params) as MediaRow[] | null | undefined;
+    if (rows != null) return rows;
+  }
+  return null;
 }
 
 /** Page documents use `{field}` as a field lookup. A missing row value must never

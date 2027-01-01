@@ -18,6 +18,9 @@ import { IMAGE_TYPES } from "./kinds";
 import { readEmbeddedCover } from "./parsers/audioTags";
 import { readEpubCover } from "./parsers/epub";
 import { extensionOf } from "./parsers/text";
+import { meterYoutubeBody } from "./byteMeter";
+import { webVideoOf } from "./webVideos";
+import { mediaTimeUpRefusal } from "./watchTime";
 
 const BASE_HEADERS = { "accept-ranges": "bytes", "x-content-type-options": "nosniff", "cache-control": "private, no-store" } as const;
 
@@ -136,18 +139,25 @@ async function verifiedFetchedBlob(id: string) {
 
 export type ServeResult = Response | { error: string; status: 404 | 422 };
 
-export async function serveItemBytes(actor: PersonRow, item: MediaItem, rangeHeader: string | undefined): Promise<ServeResult> {
+export async function serveItemBytes(actor: PersonRow, item: MediaItem, rangeHeader: string | undefined, method = "GET"): Promise<ServeResult> {
   const gated = readableItem(actor, item.id);
   if (!gated) return { error: "This item is not available. Open your library and choose an available item.", status: 404 };
   item = gated;
+  const youtube = webVideoOf({ id: item.id, external: item.external ? JSON.stringify(item.external) : null, externalId: item.external?.id ?? null,
+    title: item.title, subtitle: item.subtitle, description: item.description, durationS: item.duration_s } as never);
+  if (youtube) {
+    const refusal = mediaTimeUpRefusal(actor);
+    if (refusal) return new Response(JSON.stringify(refusal), { status: 403, headers: { "content-type": "application/json" } });
+  }
+  const meter = (response: Response, size: number | null) => youtube ? meterYoutubeBody(response, actor, size, item.duration_s, method) : response;
   const location = item.location as { file_id?: string; root_id?: string; path?: string; url?: string };
   if (location.file_id) {
     const fetched = await verifiedFetchedBlob(location.file_id);
-    if (fetched) return serveBytes(fetched.file, item.media_type, rangeHeader);
+    if (fetched) return meter(serveBytes(fetched.file, item.media_type, rangeHeader), fetched.file.size);
     const read = readAttachment(actor, location.file_id);
     if (!read.ok) return { error: "That file is not available to you.", status: 404 };
     const blob = new Blob([read.value.bytes as never]);
-    return serveBytes(blob as never, item.media_type, rangeHeader);
+    return meter(serveBytes(blob as never, item.media_type, rangeHeader), blob.size);
   }
   if (location.root_id && location.path !== undefined) {
     const abs = resolveUnderRoot(item.source_id, location.path);
@@ -156,7 +166,7 @@ export async function serveItemBytes(actor: PersonRow, item: MediaItem, rangeHea
     try { info = statSync(abs); } catch { return { error: "This file is not available right now.", status: 404 }; }
     if (info.isDirectory()) return { error: "This audiobook is a folder of parts. Play its parts one by one.", status: 422 };
     const file = Bun.file(abs);
-    return serveBytes(file, item.media_type, rangeHeader);
+    return meter(serveBytes(file, item.media_type, rangeHeader), info.size);
   }
   return { error: "This item is not saved on this computer yet.", status: 404 };
 }

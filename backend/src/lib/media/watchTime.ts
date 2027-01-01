@@ -1,7 +1,7 @@
 // MEDIA-KID-01: the one daily media budget, private to the asking person. Totals and sample cursors survive restarts.
 import { and, asc, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { mediaWatchDays, mediaWatchSessions } from "@/db/schema";
+import { mediaWatchDays, mediaWatchSessions, mediaItems } from "@/db/schema";
 import { dailyMinutesAllowed } from "@/lib/allowance";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { trigger } from "@/lib/notifications";
@@ -80,6 +80,10 @@ function addSeconds(personId: string, day: string, seconds: number, audio: boole
  * slack is a seek and only the wall-clock part counts, capped at the 10-second cadence plus slack; no forward movement counts nothing.
  */
 export function meterProgress(person: PersonRow, item: Pick<MediaItem, "id" | "kind">, write: ProgressWrite, now: Date, meterKey = "-"): MediaBudget {
+  if (item.kind === "video") {
+    const external = db.select({ external: mediaItems.external }).from(mediaItems).where(eq(mediaItems.id, item.id)).get()?.external;
+    try { if (external && (JSON.parse(external) as { extractor?: unknown }).extractor === "youtube") return mediaBudget(person.id, now); } catch { /* keep the ordinary video meter */ }
+  }
   db.transaction(() => {
     const sessionKey = JSON.stringify([meterKey, item.id]);
     const previous = db.select().from(mediaWatchSessions).where(and(eq(mediaWatchSessions.personId, person.id), eq(mediaWatchSessions.sessionKey, sessionKey))).get();
@@ -129,6 +133,22 @@ export function meterProgress(person: PersonRow, item: Pick<MediaItem, "id" | "k
     if (claimed.length) void trigger("media_time_up", { name: person.displayName }, { subjectPersonId: person.id }).catch(() => { /* A notification failure never loses a saved place. */ });
   }
   return budget;
+}
+
+/** Adds bytes actually pulled from a stored YouTube file to the same daily allowance as progress ticks. */
+export function addStreamSeconds(person: PersonRow, seconds: number, now = new Date()): MediaBudget {
+  if (!Number.isFinite(seconds) || seconds <= 0) return mediaBudget(person.id, now);
+  let remaining = seconds;
+  let cursor = now.getTime() - seconds * 1000;
+  while (remaining > 0) {
+    const date = new Date(cursor);
+    const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+    const span = Math.min(remaining, Math.max(0.001, (midnight - cursor) / 1000));
+    addSeconds(person.id, mediaDay(date), span, false);
+    cursor += span * 1000;
+    remaining -= span;
+  }
+  return mediaBudget(person.id, now);
 }
 
 /** The refusal for content bytes. Budget exhaustion is otherwise only reported in progress responses, so a child could open the

@@ -2,6 +2,9 @@
 // `POST /:id/data/:dataId` in routes/plugins.ts (app.ts mounts it first). It answers only an installed, visible media app: for any other
 // package, or an id it does not know, it passes on, so the generic route (and its 404) still decide. The rules live in
 // lib/media/appHost.ts; this file is the wire.
+import { mayHaveExternalCredential } from "@/lib/codingAccounts";
+import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink } from "@/lib/youtubeAccount";
+import { syncYouTubeAccount } from "@/lib/youtubeSync";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -19,6 +22,8 @@ import type { Context } from "hono";
 import { hashSessionToken } from "@/lib/session";
 import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
+import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
+import { BROWSE_SCOPES, markNotInterested, setHomeLevel, youtubeBrowseRows } from "@/lib/media/youtubeBrowse";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
@@ -70,6 +75,16 @@ import { requestRealign } from "@/lib/music/libraryAlign";
 import { previewEpisodeView, previewPodcastFeed } from "@/lib/media/podcasts";
 import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveProgress, setListed, setWatchlist, changeVideoCreationShare, changeMusicCreationShare, MEDIA_APP_IDS, itemViewFor, madeFileFor, type DataParams, type MediaAppId } from "@/lib/media/appHost";
 
+import { catchUp, createFollow, pausePersonFollows, removeFollow, saveNow, startSave, updateFollow, mediaFetchResponse } from "@/lib/media/youtubeSaved";
+import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
+import { onSharedScreen, watchFlags, webVideoExportRoute } from "@/lib/media/webWatch";
+import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
+import { serveBytes } from "@/lib/media/serve";
+import { isAdultBand, audienceBand } from "@/lib/audience";
+import { lookupWebVideoItem } from "@/lib/media/webVideos";
+import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
+import { meterYoutubeBody } from "@/lib/media/byteMeter";
+
 type Body = Record<string, unknown>;
 
 /** VIDEO-STUDIO-07: Another take and Make it Max on a clip the Studio exported. */
@@ -104,6 +119,7 @@ function paramsOf(body: Body): DataParams {
     favorites: body.favorites === true || body.favorites === "true",
     hidden: body.hidden === true || body.hidden === "true",
     limit: coerceNumber(body.limit),
+    after: typeof body.after === "string" && body.after !== "" ? body.after.slice(0, 4000) : undefined,
   };
 }
 
@@ -117,7 +133,49 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/not-interested"] : [])]);
+  if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
+  if (appId === "video") {
+    const exportRoutes = webVideoExportRoute(lookupWebVideo, async (c) => {
+      const person = c.get("person");
+      if (person.role === "guest" || !isAdultBand(audienceBand(person)) || onSharedScreen(c.get("deviceId"))) return c.json({ error: "Video export is available to adults on a private screen." }, 403);
+      const body = await jsonBody(c);
+      const quality = body.quality;
+      if (!(quality === "360" || quality === "480" || quality === "720" || quality === "1080")) return c.json({ error: "Choose 360, 480, 720, or 1080 quality." }, 400);
+      try {
+        return await mediaFetchResponse({ url: `https://www.youtube.com/watch?v=${c.req.param("videoId")}`, kind: "video", quality, playlist: false, person_initiated: true }, async (entries) => {
+          const entry = entries.find((candidate) => candidate.id === c.req.param("videoId"));
+          if (!entry?.path) throw new Error("Home could not find the exported video file. Try again later.");
+          const file = Bun.file(entry.path);
+          const extension = entry.ext === "webm" ? "webm" : "mp4";
+          const response = serveBytes(file, entry.ext === "webm" ? "video/webm" : "video/mp4", c.req.header("Range"), { headers: { "content-disposition": `attachment; filename="youtube-${c.req.param("videoId")}.${extension}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+          return meterYoutubeBody(response, person, file.size, c.get("webVideo").durationS ?? null);
+        });
+      } catch (error) {
+        return c.json({ error: error instanceof Error ? error.message : "The video could not be exported. Try again later." }, 502);
+      }
+    }, (c) => c.json({ qualities: ["360", "480", "720", "1080"] }, 200));
+    routes.route("/", exportRoutes);
+  }
+
+  // A screen the whole room sees gets no one's saved web videos.
+  if (appId === "video") routes.post("/data/library", requireAuth, async (c, next) => {
+    const body = await jsonBody(c);
+    if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+    return next();
+  });
+  // MEDIA-ONLINE-01: a screen the whole room sees gets no one's save targets or follow list.
+  if (appId === "video") routes.post("/data/channels", requireAuth, async (c, next) => {
+    const body = await jsonBody(c);
+    if (body.scope === "youtube-watch") {
+      const person = c.get("person");
+      const { youtubeWatchData } = await import("@/routes/youtube");
+      const row = await youtubeWatchData(person, c.get("deviceId") as string | undefined, typeof body.id === "string" ? body.id : "", coerceNumber(body.height), coerceNumber(body.t));
+      return c.json(row ?? [], 200);
+    }
+    if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+    return next();
+  });
 
   if (appId === "audio") {
     const radio = radioRoutes();
@@ -211,8 +269,21 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       try { address = decodeURIComponent(address); } catch { /* keep as given */ }
       await previewPodcastFeed(person, address);
     }
-    const value = mediaAppData(person, appId, c.req.param("dataId"), dataParams);
+    // The YouTube browse scopes ask the Stack, so they are the one read here that waits.
+    const value = appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
+      ? await youtubeBrowseRows(person, dataParams, c.get("deviceId"))
+      : mediaAppData(person, appId, c.req.param("dataId"), dataParams);
     if (value === null) return next();
+    if (appId === "video" && onSharedScreen(c.get("deviceId"))) {
+      const hideYoutube = (value: unknown): unknown => {
+        if (Array.isArray(value)) {
+          return value.filter((row) => !row || typeof row !== "object" || typeof (row as { id?: unknown }).id !== "string" || !storedWebVideo(String((row as { id: string }).id))).map(hideYoutube);
+        }
+        if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, hideYoutube(entry)]));
+        return value;
+      };
+      return c.json(hideYoutube(value) as never, 200);
+    }
     return c.json(value as never, 200);
   });
 
@@ -733,6 +804,103 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.post("/recent-searches", requireAuth, async (c) => {
       const body = await jsonBody(c);
       return respond(c, body.op === "clear" ? clearMusicSearches(c.get("person")) : recordMusicSearch(c.get("person"), body));
+    });
+  }
+
+  // MEDIA-ONLINE-01: a package page may only call its own app's routes, so the follow actions live here too.
+  if (appId === "video") {
+    // YT-ACCOUNT-01, YT-SYNC-01: the page's buttons for the person's own linked account (the same functions as /api/accounts/video-link).
+    const ADULTS_ONLY = "Only an adult can link an account. Switch to your own adult profile.";
+    const ownAccount = (c: Context, run: () => Promise<Response>) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      if (!mayHaveExternalCredential(c.get("person"))) return c.json({ error: ADULTS_ONLY }, 403);
+      return run().catch((error) => c.json({ error: error instanceof Error ? error.message : "That did not work. Try again." }, 503));
+    };
+    routes.post("/account/link", requireAuth, (c) => ownAccount(c, async () => { await startYouTubeLink(c.get("person").id); return c.json({ ok: true as const }, 200); }));
+    routes.post("/account/poll", requireAuth, (c) => ownAccount(c, async () => {
+      const { status } = await pollYouTubeLink(c.get("person").id);
+      if (status === "linked") return c.json({ ok: true as const }, 200);
+      const said = { pending: "Not done yet. Type the code at the web address, then press this again.", slow_down: "Not done yet. Wait a little, then press this again.", expired: "That code ran out. Link your account again to get a new one.", denied: "The link was turned down. Link your account again to start over." }[status];
+      return c.json({ error: said }, 409);
+    }));
+    routes.post("/account/sync", requireAuth, (c) => ownAccount(c, async () => {
+      const result = await syncYouTubeAccount(c.get("person"));
+      if (result.status === "busy") return c.json({ error: "A check is already running. Try again in a few minutes." }, 409);
+      if (result.status === "relink") return c.json({ error: "The link stopped working. Link your account again." }, 409);
+      return c.json({ ok: true as const }, 200);
+    }));
+    // No age gate: anyone may remove their own stored link.
+    routes.delete("/account", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const revoked = await forgetYouTubeAccount(c.get("person").id);
+      return revoked ? c.json({ ok: true as const }, 200) : c.json({ error: "Home removed the link, but could not tell Google. Remove MaiPai on your Google account's security page." }, 502);
+    });
+    routes.post("/follows", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "Paste a YouTube link first." }, 400);
+      const result = createFollow(c.get("person"), body.data);
+      if (!result.ok) return refuseWith(c, result);
+      startSave(result.source.id);
+      return c.json({ ok: true as const, id: result.source.id }, 202);
+    });
+    routes.patch("/follows/:id", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowPatch.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "That change was not understood. Reload the page and try again." }, 400);
+      const result = updateFollow(c.get("person"), c.req.param("id"), body.data);
+      if (!result.ok) return refuseWith(c, result);
+      setHomeLevel(c.get("person").id, c.req.param("id"), body.data.home);
+      return c.json({ ok: true as const }, 200);
+    });
+    routes.post("/not-interested", requireAuth, async (c) => {
+      const body = await jsonBody(c);
+      const done = markNotInterested(c.get("person"), typeof body.id === "string" ? body.id : "", onSharedScreen(c.get("deviceId")));
+      return done ? c.json({ ok: true as const }, 200) : c.json({ error: "That video is not available. Open it from a list again." }, 404);
+    });
+    routes.delete("/follows/:id", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const result = removeFollow(c.get("person"), c.req.param("id"));
+      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+    });
+    routes.post("/follows/:id/save-now", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowCountBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "Choose between 1 and 10 videos." }, 400);
+      const result = saveNow(c.get("person"), c.req.param("id"), body.data.count);
+      return result.ok ? c.json({ ok: true as const }, 202) : refuseWith(c, result);
+    });
+    routes.post("/follows/:id/catch-up", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowCountBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "Choose between 1 and 10 videos." }, 400);
+      const result = catchUp(c.get("person"), c.req.param("id"), body.data.count);
+      return result.ok ? c.json({ ok: true as const }, 202) : refuseWith(c, result);
+    });
+    routes.post("/follows/pause", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowPauseBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "That change was not understood. Reload the page and try again." }, 400);
+      const result = pausePersonFollows(c.get("person"), body.data.person_id, body.data.paused);
+      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+    });
+    routes.post("/follows/import", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = await jsonBody(c);
+      const format = body.format === "opml" ? "opml" : body.format === undefined || body.format === "csv" ? "csv" : null;
+      if (!format || typeof body.text !== "string") return c.json({ error: "Choose CSV or OPML and provide the file text." }, 400);
+      const result = importFollows(c.get("person"), format, body.text);
+      return result.ok ? c.json(result, 200) : refuseWith(c, result);
+    });
+    routes.get("/follows/export.opml", requireAuth, (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const value = exportFollows(c.get("person"), "opml");
+      return value === null ? c.json({ error: "An adult can export followed channels." }, 403) : c.body(value, 200, { "content-type": "text/x-opml; charset=utf-8", "content-disposition": "attachment; filename=\"youtube-follows.opml\"" });
+    });
+    routes.get("/follows/export.feeds", requireAuth, (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const value = exportFollows(c.get("person"), "feeds");
+      return value === null ? c.json({ error: "An adult can export followed channels." }, 403) : c.body(value, 200, { "content-type": "text/plain; charset=utf-8", "content-disposition": "attachment; filename=\"youtube-follows.txt\"" });
     });
   }
 

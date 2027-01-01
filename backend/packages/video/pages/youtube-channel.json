@@ -1,0 +1,181 @@
+{
+  "type": "page",
+  "id": "youtube-channel",
+  "title": "Channel",
+  "body": [
+    {
+      "type": "tabs",
+      "state": "tab",
+      "tabs": [
+        {
+          "id": "videos",
+          "label": "Videos",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Videos",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channel",
+                  "id": "$state.id",
+                  "filter": "videos"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{author}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "variant": "plain",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/{page}",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
+              },
+              "layout": "grid"
+            }
+          ]
+        },
+        {
+          "id": "shorts",
+          "label": "Shorts",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Shorts",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channel",
+                  "id": "$state.id",
+                  "filter": "shorts"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{author}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "variant": "plain",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/{page}",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
+              },
+              "layout": "grid"
+            }
+          ]
+        },
+        {
+          "id": "live",
+          "label": "Live",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Live",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channel",
+                  "id": "$state.id",
+                  "filter": "live"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{author}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "variant": "plain",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/{page}",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
+              },
+              "layout": "grid"
+            }
+          ]
+        },
+        {
+          "id": "playlists",
+          "label": "Playlists",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Playlists",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channel",
+                  "id": "$state.id",
+                  "filter": "playlists"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{author}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "variant": "plain",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/{page}",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "Nothing to show here."
+              },
+              "paging": {
+                "page_size": 10
+              },
+              "layout": "grid"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
