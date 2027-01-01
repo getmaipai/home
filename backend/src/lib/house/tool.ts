@@ -18,7 +18,7 @@ import { loadHouseRegistries } from "./cache";
 import type { HouseArea, HouseEntity, HouseKind } from "./registry";
 import { canRestartServer, houseAccess, visibleEntities, type EffectivePermission, type HouseActor, type HouseBand } from "./access";
 import type { HouseDevice } from "./deviceAccess";
-import { matchRoom, pickLooseTargets } from "./looseName";
+import { matchRoom, pickLooseTargets, roomQuestion } from "./looseName";
 import { parseSentenceWithHomeAssistant, type ParseResult } from "./haParse";
 import { botRoomFor } from "./deviceTurn";
 import { voiceGuard, type createVoiceGuard } from "./voiceGuard";
@@ -162,6 +162,7 @@ export function houseToolSpec(ctx: { visible: HouseEntity[]; areas: HouseArea[];
     id: HOUSE_TOOL_ID,
     description: "Find visible home devices and scenes or control devices you are allowed to use. Always pass targets, a list of {area, name, kind}, for example {\"action\":\"turn_on\",\"targets\":[{\"area\":\"Kitchen\",\"name\":\"Ceiling\"}]}. Use action find with an area to see what is there, and action history with a device name to ask when it was last opened, on or unlocked."
       + (ctx.bot ? " For a lock or a garage door the call first comes back with a yes or no question: ask it, and after the person says yes call again with the same arguments and confirm true. Never ask anyone to repeat a code and never say one." : "")
+      + (ctx.bot ? " Give a room only when the person said that room. With no room said, leave area out: the robot acts in its own room. Never pick a room yourself." : "")
       + (ctx.bot ? " If you asked which room you are in and the person answered, call action set_room with targets [{area: the room they said}]. When a call comes back with a question, ask the person that question in the same words." : "")
       + (schedules ? " For a device or scene at a later time or on a repeat use action schedule with do (turn_on, turn_off, set_brightness or activate) and when ({time:\"HH:MM\", days:[1..7]} or {once_at:ISO time}); list_schedules shows the speaker's own; cancel_schedule takes targets. Reminders and timers use remind and timer." : ""),
     args: { type: "object", required: schedules ? ["action"] : ["action", "targets"], properties: {
@@ -343,7 +344,9 @@ function highRiskForUnattended(plan: HouseCallPlan, registry: { entities: HouseE
     || (entity.kind === "scene" && (entity.sceneMembers === null || entity.sceneMembers.some((id) => registry.entities.some((item) => item.id === id && (item.instance ?? "default") === (entity.instance ?? "default") && (!!item.sensitive || ["lock", "alarm", "cover", "camera"].includes(item.kind)))))));
 }
 
-export async function runHouseTool({ actor, band: bandIn, args, callId, tainted = false, approved = false, unattended, deps = {}, device, turnId }: { /** SHB-03: the turn this call belongs to; a spoken yes only counts in a later turn than its question. */ turnId?: string; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; unattended?: HouseUnattended; deps?: HouseToolDeps; device?: HouseDevice | null }): Promise<ToolExecutionOutcome> {
+/** SHB-13: the actions that change a device. On a bot these stay in the room the person named or the bot's own room. */
+const BOT_ROOM_ACTIONS = new Set(["turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "set_temperature", "open", "close", "lock", "unlock"]);
+export async function runHouseTool({ actor, band: bandIn, args, callId, tainted = false, approved = false, unattended, deps = {}, device, turnId, heard }: { /** SHB-13: the words this turn heard. On a bot they are used for one check only: whether the room in the call was really said. Never stored or logged. */ heard?: string; /** SHB-03: the turn this call belongs to; a spoken yes only counts in a later turn than its question. */ turnId?: string; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; callId: string; tainted?: boolean; approved?: boolean; unattended?: HouseUnattended; deps?: HouseToolDeps; device?: HouseDevice | null }): Promise<ToolExecutionOutcome> {
   // On a bot an unrecognized speaker has no id: the audit row and the undo receipt go to the person the bot is assigned to.
   const personId = actor.id ?? device?.ownerId ?? "";
   // Rule 6a: a schedule action records its name only. The device names, instance and time stay out of every outcome, refusal and trace.
@@ -358,6 +361,26 @@ export async function runHouseTool({ actor, band: bandIn, args, callId, tainted 
   const permissions = (deps.permissionsOf ?? effectivePermissions)(personId);
   const mode = brakeModeOf((deps.brakeMode ?? (() => getHouseholdSettingValue("tools.house.mode")))());
   const planFor = (callArgs: Record<string, unknown>, voiceOk = false) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, voiceOk, registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
+  if (device && heard !== undefined && args.confirm !== true && BOT_ROOM_ACTIONS.has(String(args.action)) && Array.isArray(args.targets)) {
+    // SHB-13 (found on the live hub): a bot changes things only in the room the person named, or else in its own room. The model
+    // sometimes fills in a room nobody said, and the same name ("ceiling light") is in many rooms. A room in the call counts only
+    // when its name is in the words heard; a device whose name is the only one of its kind in the house needs no room at all.
+    const own = matchRoom((deps.botRoom ?? botRoomFor(device.id)).get() ?? "", registry.areas);
+    const said = ` ${normalize(heard.replace(/[^\p{L}\p{N}\s]/gu, " "))} `;
+    const wasSaid = (area: string): boolean => { const found = matchRoom(area, registry.areas); return [area, found?.name ?? "", ...((found as { aliases?: string[] } | null)?.aliases ?? [])].some((label) => label.trim() !== "" && said.includes(` ${normalize(label.replace(/[^\p{L}\p{N}\s]/gu, " "))} `)); };
+    const usable = visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device });
+    const next: Array<Record<string, unknown>> = [];
+    for (const target of args.targets as Array<Record<string, unknown>>) {
+      const area = typeof target.area === "string" ? target.area.trim() : "";
+      const name = typeof target.name === "string" ? target.name.trim() : "";
+      if (area && wasSaid(area)) { next.push(target); continue; }
+      const { area: _unsaid, ...rest } = target;
+      if (name && usable.filter((entity) => normalize(entity.name) === normalize(name)).length === 1) { next.push(rest); continue; }
+      if (!own) return fail(callId, recorded, roomQuestion(), "failed", false, "found_nothing");
+      next.push({ ...rest, area: own.name });
+    }
+    args = { ...args, targets: next };
+  }
   let plan = planFor(args);
   if (device) {
     // SHB-08 (docs/design/smart-home-bots-and-cameras-2026-12-31.md, "Loose names"). The sentence is built from the tool's own arguments,

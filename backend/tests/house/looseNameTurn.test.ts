@@ -130,3 +130,54 @@ describe("SHB-12: a bot says which device it changed", () => {
     expect(text(await x.say({ action: "turn_off", targets: [{ area: "Office" }] }))).toContain("Turned off 2 lights in Office.");
   });
 });
+
+// SHB-13: found on the live hub. "Ceiling light" is in many rooms; the robot changed one in a room nobody named.
+describe("SHB-13: a bot changes things only in the room that was said, or its own room", () => {
+  const officeCeiling = light("light.office_ceiling", "office", "Ceiling Light");
+  const kitchenCeiling = light("light.kitchen_ceiling", "kitchen", "Ceiling Light");
+  const kitchenPantry = light("light.kitchen_pantry", "kitchen", "Pantry");
+  const all = [officeCeiling, kitchenCeiling, kitchenPantry];
+  function heardSetup(room: string | null) {
+    const performed: string[] = []; let current = room;
+    const deps: HouseToolDeps = {
+      loadRegistry: async () => ({ ok: true, areas, entities: all }), permissionsOf: () => [], brakeMode: () => "do",
+      perform: async (entity) => { performed.push(entity.id); return { ok: true, before: { state: "on", brightness: null, rgb: null, percentage: null, temperature: null }, after: { state: "off", brightness: null, rgb: null, percentage: null, temperature: null }, undo: { name: "turn_on" } }; },
+      audit: () => undefined, undo: () => ({ id: "undo-1", expiresAt: new Date().toISOString() }),
+      parseSentence: async () => ({ ok: false }), botRoom: { get: () => current, set: (name) => { current = name; } },
+    };
+    const say = (heard: string, args: Record<string, unknown>) => runHouseTool({ actor: nobody, band: "child", args, callId: "call-room", deps, device: bot, heard });
+    return { say, performed };
+  }
+  test("a room the model made up is dropped: the light in the robot's own room changes, and only that one", async () => {
+    const x = heardSetup("Office");
+    const out = await x.say("turn off the ceiling light", { action: "turn_off", targets: [{ name: "Ceiling Light", area: "Kitchen" }] });
+    expect(x.performed).toEqual(["light.office_ceiling"]);
+    expect(text(out)).toContain("Turned off the Ceiling Light in Office.");
+  });
+  test("no room in the call and the name in two rooms: the robot's own room, never both", async () => {
+    const x = heardSetup("Office");
+    await x.say("turn off the ceiling light", { action: "turn_off", targets: [{ name: "Ceiling Light" }] });
+    expect(x.performed).toEqual(["light.office_ceiling"]);
+  });
+  test("a room the person said is honored from anywhere", async () => {
+    const x = heardSetup("Office");
+    await x.say("Turn off the kitchen ceiling light, please.", { action: "turn_off", targets: [{ name: "Ceiling Light", area: "Kitchen" }] });
+    expect(x.performed).toEqual(["light.kitchen_ceiling"]);
+  });
+  test("\"the lights\" with a made-up room means the robot's own room, not a whole other room", async () => {
+    const x = heardSetup("Office");
+    await x.say("turn off the lights", { action: "turn_off", targets: [{ kind: "light", area: "Kitchen" }] });
+    expect(x.performed).toEqual(["light.office_ceiling"]);
+  });
+  test("a name that is the only one in the house needs no room", async () => {
+    const x = heardSetup("Office");
+    await x.say("turn off the pantry", { action: "turn_off", targets: [{ name: "Pantry", area: "Office" }] });
+    expect(x.performed).toEqual(["light.kitchen_pantry"]);
+  });
+  test("with no room known the robot asks which room it is in and changes nothing", async () => {
+    const x = heardSetup(null);
+    const out = await x.say("turn off the ceiling light", { action: "turn_off", targets: [{ name: "Ceiling Light", area: "Kitchen" }] });
+    expect(text(out)).toContain("Which room am I in?");
+    expect(x.performed).toEqual([]);
+  });
+});
