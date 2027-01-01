@@ -1283,7 +1283,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/connectHooks.ts` | onHouseConnected, emitHouseConnected, __clearHouseConnectHooksForTests, onScheduleRecheck, emitScheduleRecheck, __clearScheduleRechecksForTests |
 | `backend/src/lib/house/connection.ts` | houseLanFetch, houseInstanceLanFetch, houseAnyConnected |
 | `backend/src/lib/house/deviceAccess.ts` | deviceAccess, visibleToDevice |
-| `backend/src/lib/house/deviceTurn.ts` | houseDeviceForTurn, houseBotForTurn, houseOfferFor, botRoomFor |
+| `backend/src/lib/house/deviceTurn.ts` | houseDeviceForTurn, houseBotForTurn, houseOfferFor, houseRunReadOutside, botRoomFor |
 | `backend/src/lib/house/floor.ts` | houseFloor |
 | `backend/src/lib/house/haParse.ts` | parseSentenceWithHomeAssistant |
 | `backend/src/lib/house/history.ts` | fetchEntityHistory |

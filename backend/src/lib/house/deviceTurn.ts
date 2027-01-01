@@ -1,4 +1,5 @@
 // SHB-02 part 2 (rule 0): on a robot turn the house tool follows the permissions an admin gave that bot, whoever speaks.
+import { runTaint } from "@/lib/accounts/taint";
 import { db } from "@/db";
 import { devices, people } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -54,6 +55,17 @@ export function houseOfferFor(input: { bare: boolean; spoken: boolean; surfaceCl
   const spoken = input.spoken || input.surfaceClass !== "written";
   return !spoken || OWN_VOICE_SURFACES.has(input.surface) ? "person" : "none";
 }
+/** SHB-30 (owner decision 2027-01-01, "Judge each request on its own"): whether this house call counts as a run that read outside
+ * content. For a person it is as before: what this run read, or the mark stored on the conversation. On a bot the stored mark is
+ * not used, because it is never cleared and one web search made the bot refuse every device from then on (seen on the live hub);
+ * only what this same request read counts: a web search result, a web page or account content. Words picked up from the room do
+ * not count here. A request that itself searched the web still cannot change a device. */
+const BOT_OUTSIDE_SOURCES = new Set(["search_result", "page", "account"]);
+export function houseRunReadOutside(input: { bot: boolean; context: readonly { source: string }[]; stored?: { untrusted: boolean; private: boolean } | undefined }): boolean {
+  if (input.bot) return input.context.some((item) => BOT_OUTSIDE_SOURCES.has(item.source));
+  return runTaint(input.context, input.stored).untrusted;
+}
+
 /** SHB-08: the room a bot was told it is in. It is the device row's own area field, so every surface that names the bot's place agrees. */
 export function botRoomFor(deviceId: string | undefined): { get: () => string | null; set: (name: string) => void } {
   return {
