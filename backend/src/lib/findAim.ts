@@ -55,4 +55,7 @@ export async function aimedPicture(deviceId: string, yawDeg: number, now = Date.
   return "jpeg" in result ? result : null;
 }
 
+/** True while this bot is connected and can be asked for an aimed picture. */
+export function canAim(deviceId: string): boolean { return aimers.has(deviceId); }
+
 export function __resetAimersForTests(): void { aimers.clear(); }

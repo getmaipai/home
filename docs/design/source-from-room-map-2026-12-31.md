@@ -123,14 +123,14 @@ The look-around uses the `aim` command every body already answers, so nothing ch
 
 In the same live test the owner said "go to sleep" inside the open conversation. With no map and no direction on the line, the television's talk counted as nearby unanswered speech, the judge was unsure, and the line was set aside: the bot could not be sent to sleep by voice. A sleep request is one of four fixed phrasings. On a live line it now passes the gate without the judge (`sleepAsked` in `duplexDeps.ts`, reason `sleep_request`), unless the line's source is `screen` or `own_voice`, or the bot's sleep-on-request setting is off. A missing map never makes this worse: `unknown` passes.
 
-### A map that cannot heal while a screen plays (open)
+### A map that cannot heal while a screen plays
 
-Found live on 2027-01-01, not built. The bot's own look-around stops the moment anyone speaks, and a television counts as someone, so in a room with a screen on it sends zero to three pictures and the map stays missing. Head moves that time out end the same way, silently. Two slices remain:
+Found live on 2027-01-01. R4 is built; R5 is open. The bot's own look-around stops the moment anyone speaks, and a television counts as someone, so in a room with a screen on it sends zero to three pictures and the map stays missing. Head moves that time out end the same way, silently. Two slices:
 
 | Slice | Where | What |
 |---|---|---|
-| R4 | Home | When a connected bot has no room, or an unchecked one, Home runs the look-around itself through the `aim` command and feeds the pictures to the survey it already has. Home knows each line's source, so only a line the gate answers stops it. It is a look nobody asked for: rule I9's limits apply (camera on all the time, an adult household member's bot, not in quiet hours, not held). |
-| R5 | `bot-host` in commons, then each body | The bot's own look-around stops only for a wake or an answered line, and three head moves that time out are reported to Home as a fault on the bot's health, not as an empty survey. |
+| R4 (built) | Home, `robotRoomLook.ts` | When a connected bot has no room, or an unchecked one, and a line is heard that the bot does not answer, Home runs the look-around itself: five aimed pictures (0, 60 right, 60 left, 110 right, 110 left) fed to the survey it already has. Home knows each line's source, so only a line the bot answers stops it; what was taken is then dropped. A room Home has never seen takes two looks that agree, the second a minute after the first; after that, one try per bot in ten minutes. It is a look nobody asked for: rule I9's limits apply (camera on all the time, an adult household member's bot, not in quiet hours, and a held bot refuses the aim). |
+| R5 (open) | `bot-host` in commons, then each body | The bot's own look-around stops only for a wake or an answered line, and three head moves that time out are reported to Home as a fault on the bot's health, not as an empty survey. |
 
 ## The turn record
 

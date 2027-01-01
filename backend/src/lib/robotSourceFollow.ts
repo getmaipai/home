@@ -1,6 +1,6 @@
 // What follows from a heard line's source label, beyond answering it or not (docs/design/source-from-room-map-2026-12-31.md): a line
 // from a screen marks media as heard for that bot, and a bearing that keeps talking with no screen on the map earns one aimed look so
-// the map can learn what is there. The label itself is decided in robotSourceLabel.ts; nothing here decides a source.
+// the map can learn what is there. A bot with no room map at all gets a whole look-around instead (robotRoomLook.ts). The label itself is decided in robotSourceLabel.ts; nothing here decides a source.
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
@@ -12,6 +12,7 @@ import { noteMediaSound } from "@/lib/perception/mediaDialogue";
 import { reactionFollowingOn } from "@/lib/perception/reactionListening";
 import { noteOrdinaryPicture } from "@/lib/placeSighting";
 import { robotQuiet } from "@/lib/robotQuiet";
+import { lookAroundRoom, roomLookDue, stopRoomLook } from "@/lib/robotRoomLook";
 import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
 import { robotVisionMode } from "@/lib/robotVision";
 
@@ -29,8 +30,11 @@ export function afterSourceLine(deviceId: string, label: SourceLabel, answered: 
   try {
     // Rule I1: only a bot that follows reactions and listens all the time keeps anything about what a screen says.
     if (label.source === "screen" && reactionFollowingOn(deviceId)) noteMediaSound(deviceId, "music_tv", now);
+    if (answered) stopRoomLook(deviceId);
     // An answered line means the bot is about to speak and face the person: no look then.
     if (answered || label.source === "person" || label.source === "own_voice" || !freshLookAllowed(deviceId, now)) return;
+    // No room map at all comes first: talk the bot does not answer is the moment to learn the room, whatever is talking.
+    if (roomLookDue(deviceId, now)) { void lookAroundRoom(deviceId, now).catch(() => undefined); return; }
     const yawDeg = sourceLabelerFor(deviceId).freshLookDue(now);
     if (yawDeg === null) return;
     void aimedPicture(deviceId, yawDeg, now).then((result) => (result ? noteOrdinaryPicture(deviceId, result.jpeg, result.pose, { deliberate: true }) : undefined)).catch(() => undefined);
