@@ -29,6 +29,8 @@ export const APP_CATALOG: readonly AppEntry[] = [
   { to: "/reminders", icon: "layout-list", label: "Reminders", description: "Alarms, timers and things to remember.", category: "Everyday", keywords: ["alarm", "timer", "to do", "list", "remind"] },
   // ACTIVITY-PAGE-01: the viewer's own jobs and status messages across apps (RULES.md S6, the Activity row). A guest has no entry.
   { to: "/activity", icon: "activity", label: "Activity", description: "What is being made, what finished and what needs a look.", category: "Everyday", keywords: ["jobs", "progress", "making", "status", "finished", "videos", "pictures", "songs", "history"] },
+  // SHB-24: the House page had a route and a page but no entry here, so it could not be found in All apps, searched or pinned to the menu.
+  { to: "/house", icon: "house", label: "House", description: "Lights, switches, locks and cameras from Home Assistant.", category: "Everyday", keywords: ["smart home", "home assistant", "lights", "switches", "locks", "cameras", "devices", "rooms", "thermostat"] },
   // MONEY-02: the person's own budgets.
   { to: "/money", icon: "layout-list", label: "Money", description: "Your monthly budgets, kept on your hub.", category: "Everyday", keywords: ["budget", "budgets", "spending", "expense"] },
   // CAL-SCREEN-01: the person's own linked calendar.
@@ -101,7 +103,7 @@ export function effectivePinnedRoutes(saved: readonly string[], defaults: readon
 
 /** The rail's fixed places are Home, Search, Chat, Media, Library and Family (Jesse, 2026-10-30). Every other app is the person's to
  * star, built-in or package: these built-ins are pinnable, and only Activity starts pinned (the menu is kept short; Reminders and Clock are under All apps) until the person chooses. */
-export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity", "/scheduled", "/browser", "/memory"];
+export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity", "/scheduled", "/browser", "/memory", "/house"];
 export const DEFAULT_BUILTIN_PINS: readonly string[] = ["/activity"];
 export const isPinnableApp = (to: string): boolean => to.startsWith("/apps/") || PINNABLE_BUILTIN_ROUTES.includes(to);
 
