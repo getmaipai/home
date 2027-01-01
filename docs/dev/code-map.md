@@ -1817,7 +1817,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/sharedLook.ts` | SHARED_LOOK_TTL_MS, noteSharedLook, labelSharedLook, sharedLookLine, sharedLookLineFor, clearSharedLook |
 | `backend/src/lib/perception/speakerNow.ts` | metSpeakerFor |
 | `backend/src/lib/perception/speakerRegistry.ts` | noteSpeaker, speakerNow, speakerContextLine |
-| `backend/src/lib/perception/speakingMouth.ts` | speakingFace, noteMouth, noteVoice |
+| `backend/src/lib/perception/speakingMouth.ts` | speakingFaces, noteMouth, noteVoice |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
 | `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, MARK_FACT, rememberedMarks |
 | `backend/src/lib/perception/walkInRules.ts` | WATCHES, asked, mayWatchWalkIns, addWalkInWatch, removeWalkInWatch |
