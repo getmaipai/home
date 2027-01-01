@@ -5,9 +5,10 @@ import { mediaProgress } from "@/db/schema";
 import { putStamp } from "@/lib/filter/stamps";
 import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { household, savedVideo } from "./fixture";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); setHouseholdSettingValue("youtube.enabled", true); });
 const rating = { level: "G" as const, source: "worked_out" as const, rater: "fixture", rater_version: 1, rated_at: "2027-01-01T00:00:00.000Z" };
 function progress(personId: string, mediaId: string, id: string) { db.insert(mediaProgress).values({ id, personId, mediaId, position: JSON.stringify({ seconds: 31 }), durationS: 100, updatedAt: "2027-01-01T12:00:00.000Z", hlc: "1:0:fixture", provenance: "test" }).run(); }
 

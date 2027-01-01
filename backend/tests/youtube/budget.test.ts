@@ -6,9 +6,10 @@ import { putStamp } from "@/lib/filter/stamps";
 import { addStreamSeconds, mediaBudget, mediaTimeUpRefusal, meterProgress } from "@/lib/media/watchTime";
 import { meterYoutubeBody } from "@/lib/media/byteMeter";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { household, savedVideo } from "./fixture";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); setHouseholdSettingValue("youtube.enabled", true); });
 const rating = { level: "G" as const, source: "worked_out" as const, rater: "fixture", rater_version: 1, rated_at: "2027-01-01T00:00:00.000Z" };
 
 test("stream bytes count for adults too; HEAD and YouTube progress count nothing", async () => {

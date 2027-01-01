@@ -2,13 +2,14 @@ import { beforeEach, expect, test } from "bun:test";
 import { app } from "@/app";
 import { db } from "@/db";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { household, savedVideo } from "./fixture";
 import { putStamp } from "@/lib/filter/stamps";
 import { filterWebVideos, watchFlags } from "@/lib/media/webWatch";
 import { webVideoOf } from "@/lib/media/webVideos";
 import { mediaItems } from "@/db/schema";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); setHouseholdSettingValue("youtube.enabled", true); });
 const rating = { level: "G" as const, source: "worked_out" as const, rater: "fixture", rater_version: 1, rated_at: "2027-01-01T00:00:00.000Z" };
 
 test("children and teens cannot write YouTube filters; an admin can", async () => {

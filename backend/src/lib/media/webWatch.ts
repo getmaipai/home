@@ -188,6 +188,11 @@ export function onSharedScreen(deviceId: string | undefined): boolean {
   return kind === "tv" || kind === "pod";
 }
 
+/** The Video app's own access check. Loaded when asked: the app host imports this file, so a top-level import is a cycle. */
+async function videoAppAllowed(person: PersonRow): Promise<boolean> {
+  return (await import("./appHost")).mediaAppAllowed(person, "video");
+}
+
 /** The route guard: runs after `requireAuth`, reads `:videoId`, and sets `webVideo` only when this viewer may have it. An adult
  * whose server record is missing still passes (unfiltered); anyone else does not. */
 export function webVideoGuard(lookup: WebVideoLookup) {
@@ -195,6 +200,8 @@ export function webVideoGuard(lookup: WebVideoLookup) {
     const videoId = c.req.param("videoId") ?? "";
     if (!VIDEO_ID.test(videoId)) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const person = c.get("person");
+    // The Video app's own access grant: a person refused the app is refused every id route, signed addresses included.
+    if (!(await videoAppAllowed(person))) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const shared = onSharedScreen(c.get("deviceId"));
     const found = await lookup(videoId, person);
     const known = found && found.videoId === videoId ? found : null;
@@ -215,7 +222,7 @@ export function webVideoGuard(lookup: WebVideoLookup) {
 /** YT-WATCH-01 page entry point. Uses the route guard's exact judgement and also blocks shared screens and disabled YouTube
  * before creating any Stack session. Returns null for the empty state. */
 export async function webWatchEntry(person: PersonRow, deviceId: string | undefined, videoId: string, lookup: WebVideoLookup): Promise<WebVideo | null> {
-  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId)) return null;
+  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !(await videoAppAllowed(person))) return null;
   if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
   const found = await lookup(videoId, person);
   const known = found && found.videoId === videoId ? found : null;

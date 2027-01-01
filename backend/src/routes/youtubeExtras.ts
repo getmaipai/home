@@ -1,3 +1,4 @@
+import { mediaAppGate } from "@/middleware/mediaAppGate";
 import { and, eq, isNull } from "drizzle-orm";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
@@ -15,7 +16,7 @@ import { webVideoGuard, type WebVideo, type WebVideoEnv } from "@/lib/media/webW
 
 export const youtubeExtrasRoutes = apiRouter();
 
-const exportRoute = createRoute({ method: "post", path: "/export", tags: ["YouTube"], summary: "Export followed YouTube videos", middleware: [requireRole("owner", "admin")], responses: { 200: { content: { "application/json": { schema: z.object({ exported: z.number(), files: z.number() }) } }, description: "Exported saved videos." }, ...errorResponses({ 401: "Not signed in", 403: "Admin only" }) } });
+const exportRoute = createRoute({ method: "post", path: "/export", tags: ["YouTube"], summary: "Export followed YouTube videos", middleware: [requireRole("owner", "admin"), mediaAppGate("video")], responses: { 200: { content: { "application/json": { schema: z.object({ exported: z.number(), files: z.number() }) } }, description: "Exported saved videos." }, ...errorResponses({ 401: "Not signed in", 403: "Admin only" }) } });
 youtubeExtrasRoutes.openapi(exportRoute, async (c) => c.json(await runYouTubeExport(c.get("person")), 200));
 
 function readableSavedItem(videoId: string, person: WebVideoEnv["Variables"]["person"]) {

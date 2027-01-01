@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { db } from "@/db";
 import { mediaItems, mediaSources, people } from "@/db/schema";
 import { __drainBackgroundWorkForTests as drain } from "@/lib/backgroundWork";
@@ -23,7 +24,7 @@ const CHANNEL = `https://www.youtube.com/channel/${CHANNEL_ID}`;
 const VIDEOS = ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"];
 const LINK = `https://youtu.be/${VIDEOS[0]}`;
 
-beforeEach(() => { resetDb(); __setStackClientForTests(null); });
+beforeEach(() => { resetDb(); __setStackClientForTests(null); setHouseholdSettingValue("youtube.enabled", true); });
 
 async function household() {
   const owner = new TestClient();

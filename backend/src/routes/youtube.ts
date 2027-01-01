@@ -23,6 +23,8 @@ import {
   webWatchEntry,
   webVideoGuard,
 } from "@/lib/media/webWatch";
+import { meterYoutubeBody } from "@/lib/media/byteMeter";
+import { addStreamSeconds } from "@/lib/media/watchTime";
 import { resolveLayeredScalar } from "@/lib/layeredScalar";
 import { getRegistryKey } from "@/lib/settingsRegistry";
 import { passForPerson } from "@/lib/filter/pass";
@@ -75,11 +77,14 @@ const sessions = new Map<
     device: string | null;
     tracks: Track[];
     height: number;
+    duration: number | null;
+    /** Seconds pulled per stream kind, and how much of that has been counted: picture plus sound is one viewing. */
+    pulled: { video: number; audio: number; counted: number };
   }
 >();
 const hevcOwners = new Map<
   string,
-  { person: string; video: string; stackId: string; exp: number }
+  { person: string; video: string; stackId: string; exp: number; seconds: Map<string, number> }
 >();
 const watchDataCache = new Map<string, { until: number; value: Record<string, unknown> }>();
 const SESSION_LIMIT = 500;
@@ -192,7 +197,7 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   const id = randomBytes(18).toString("base64url");
   const expiry = Math.min(Date.parse(data.expires_at), Date.now() + 3 * 3600000);
   if (!Number.isFinite(expiry) || expiry <= Date.now()) return null;
-  const s = { video: videoId, stackSession: data.session, exp: expiry, person: person.id, device: device ?? null, tracks, height };
+  const s = { video: videoId, stackSession: data.session, exp: expiry, person: person.id, device: device ?? null, tracks, height, duration: typeof data.duration === "number" ? data.duration : null, pulled: { video: 0, audio: 0, counted: 0 } };
   sessions.set(id, s);
   const address = (kind: string, track = "") => `/api/youtube/video/${s.video}/signed/${encodeURIComponent(signed(id, s.video, person.id, device ?? null, expiry, kind, track))}`;
   const progressItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
@@ -395,6 +400,7 @@ youtubeRelayRoutes.post(
       video: s.video,
       stackId: data.id,
       exp: s.exp,
+      seconds: new Map(),
     });
     while (hevcOwners.size > HEVC_LIMIT) {
       hevcOwners.delete(
@@ -533,7 +539,8 @@ youtubeRelayRoutes.get(
       } finally {
         clearTimeout(timer);
       }
-      return new Response(res.body, {
+      const track = s.tracks.find((t) => t.id === trackId)!;
+      const upstream = new Response(res.body, {
         status: res.status,
         headers: {
           "content-type": res.headers.get("content-type") ??
@@ -547,6 +554,7 @@ youtubeRelayRoutes.get(
           "accept-ranges": "bytes",
         },
       });
+      return res.ok ? meterStream(upstream, person, s, track.kind === "audio" ? "audio" : "video", track.bytes, s.duration) : upstream;
     }
     if (raw === "skips") return skipReply(c, s.video, person);
     if (raw === "subtitle") {
@@ -621,6 +629,11 @@ youtubeRelayRoutes.get(
       let body: ReadableStream<Uint8Array> | string | null = res.body;
       if (file === "index.m3u8") {
         const text = await res.text();
+        let length = 0;
+        for (const line of text.split(/\r?\n/)) {
+          if (line.startsWith("#EXTINF:")) length = Number.parseFloat(line.slice(8)) || 0;
+          else if (line.trim() && !line.startsWith("#")) owner.seconds.set(line.trim().split("/").at(-1)!, length);
+        }
         body = rewriteHevc(
           text,
           (nextFile) =>
@@ -639,7 +652,7 @@ youtubeRelayRoutes.get(
             }`,
         );
       }
-      return new Response(body, {
+      const answer = new Response(body, {
         status: res.status,
         headers: {
           "content-type": res.headers.get("content-type") ??
@@ -649,6 +662,9 @@ youtubeRelayRoutes.get(
           "cache-control": "no-store",
         },
       });
+      return file.endsWith(".m4s")
+        ? meterStream(answer, person, s, "video", Number(res.headers.get("content-length")) || null, owner.seconds.get(file) ?? null)
+        : answer;
     }
     if (raw === "master" || raw === "media") {
       const suffix = raw === "master"
@@ -710,6 +726,16 @@ youtubeRelayRoutes.get(
     return err(c);
   },
 );
+/** The relay's bytes come off the same daily allowance as a saved file's (lib/media/byteMeter.ts). */
+function meterStream(response: Response, person: PersonRow, session: { pulled: { video: number; audio: number; counted: number } }, kind: "video" | "audio", bytes: number | null, seconds: number | null): Response {
+  return meterYoutubeBody(response, person, bytes, seconds, "GET", (more) => {
+    const pulled = session.pulled;
+    pulled[kind] += more;
+    const total = Math.max(pulled.video, pulled.audio);
+    addStreamSeconds(person, total - pulled.counted);
+    pulled.counted = total;
+  });
+}
 function sessionId(token: string) {
   return Buffer.from(token.split(".")[0]!, "base64url").toString().split(
     "|",

@@ -15,11 +15,12 @@ import { __setYouTubeBackgroundUsageForTests } from "@/lib/media/youtubeSaved";
 import { filterWebVideos, webVideoRoutes, WEB_VIDEO_OPERATIONS, type WebVideo } from "@/lib/media/webWatch";
 import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 
 const CHANNEL = "https://www.youtube.com/channel/UCabcdefghijabcdefghij12";
 const IDS = ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc", "ddddddddddd"];
 
-beforeEach(() => { resetDb(); __setStackClientForTests(null); __setTranscriptStackClientForTests(null); __setYouTubeBackgroundUsageForTests(0); });
+beforeEach(() => { resetDb(); __setStackClientForTests(null); __setTranscriptStackClientForTests(null); __setYouTubeBackgroundUsageForTests(0); setHouseholdSettingValue("youtube.enabled", true); });
 
 async function household() {
   const owner = new TestClient();

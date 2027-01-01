@@ -75,7 +75,7 @@ function ensureMedia(personId: string, item: RemoteItem): string {
   if (found) return found.id;
   const id = newMediaItemId();
   const now = stamp();
-  db.insert(mediaItems).values({ id, kind: "video", title: item.title, subtitle: item.channel_title ?? null, sourceId, mediaType: "video/web", playable: "unknown", locUrl: `https://www.youtube.com/watch?v=${item.id}`, locatorKind: "web_video", externalId: item.id, external: JSON.stringify({ video_id: item.id, channel_id: item.channel_id ?? null }), durationS: item.duration_seconds ?? null, bandOk: "adult", advisoryExplicit: false, advisorySource: "unknown", addedAt: now, createdAt: now, hlc: nextHlc(), provenance: provenanceOf(personId) }).run();
+  db.insert(mediaItems).values({ id, kind: "video", title: item.title.trim() || "Saved video", subtitle: item.channel_title ?? null, sourceId, mediaType: "video/web", playable: "unknown", locUrl: `https://www.youtube.com/watch?v=${item.id}`, locatorKind: "none", externalId: item.id, external: JSON.stringify({ extractor: "youtube", id: item.id, url: `https://www.youtube.com/watch?v=${item.id}`, channel_id: item.channel_id ?? null, channel_name: item.channel_title ?? null, published_at: null }), durationS: item.duration_seconds ?? null, bandOk: "adult", advisoryExplicit: false, advisorySource: "platform", addedAt: now, createdAt: now, hlc: nextHlc(), provenance: provenanceOf(personId) }).run();
   return id;
 }
 
@@ -87,7 +87,7 @@ function applySubscriptions(personId: string, items: RemoteItem[], complete: boo
     const url = channelUrl(item.id);
     const follow = db.select().from(mediaSources).where(and(eq(mediaSources.ownerPersonId, personId), eq(mediaSources.url, url), isNull(mediaSources.deletedAt))).get();
     if (follow) continue;
-    db.insert(mediaSources).values({ id: newMediaSourceId(), kind: "channel", scope: "person", ownerPersonId: personId, label: item.title || "Channel", url, rootKinds: JSON.stringify(["video"]), visibleTo: JSON.stringify([personId]), auto: JSON.stringify({ save: "none", keep_latest: null, remove_watched: false, max_per_check: 0, quality_max_height: null }), paused: true, createdAt: stamp(), hlc: nextHlc(), provenance: provenanceOf(personId) }).run();
+    db.insert(mediaSources).values({ id: newMediaSourceId(), kind: "channel", scope: "person", ownerPersonId: personId, label: item.title || "Channel", url, rootKinds: JSON.stringify(["video"]), visibleTo: JSON.stringify([personId]), auto: JSON.stringify({ save: "none", keep_latest: null, remove_watched: false, max_per_check: 1, quality_max_height: null }), paused: true, createdAt: stamp(), hlc: nextHlc(), provenance: provenanceOf(personId) }).run();
   }
   if (!complete) return;
   const present = new Set(channels.map((item) => item.id));

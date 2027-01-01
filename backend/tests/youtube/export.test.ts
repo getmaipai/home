@@ -3,9 +3,10 @@ import { db } from "@/db";
 import { mediaItems } from "@/db/schema";
 import { putStamp } from "@/lib/filter/stamps";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { fakeStack, household, savedVideo, VIDEO } from "./fixture";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); setHouseholdSettingValue("youtube.enabled", true); });
 const rating = { level: "G" as const, source: "worked_out" as const, rater: "fixture", rater_version: 1, rated_at: "2027-01-01T00:00:00.000Z" };
 const url = `/api/plugins/video/video/${VIDEO}/export`;
 

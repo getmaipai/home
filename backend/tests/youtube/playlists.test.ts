@@ -6,11 +6,12 @@ import { putStamp } from "@/lib/filter/stamps";
 import { createCollection, addItem, resolveCollection } from "@/lib/media/collections";
 import { cloneVideoPlaylist, downloadVideoPlaylist, playVideoPlaylist, playlistEntryRows, saveToVideoPlaylist } from "@/lib/videos/playlists";
 import { resetDb } from "../reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { fakeStack, household, savedVideo, VIDEO } from "./fixture";
 import { mediaItems } from "@/db/schema";
 import { __drainBackgroundWorkForTests } from "@/lib/backgroundWork";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); setHouseholdSettingValue("youtube.enabled", true); });
 const rating = { level: "G" as const, source: "worked_out" as const, rater: "fixture", rater_version: 1, rated_at: "2027-01-01T00:00:00.000Z" };
 
 test("shared playlist rows are viewer-specific; YouTube saves to standing lists, clones and shuffled play are gated", async () => {

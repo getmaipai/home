@@ -108,6 +108,7 @@ const errors = new Map<string, string>();
 export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paused">): string {
   if (running.has(row.id)) return "Working on it.";
   if (row.paused) return "Paused.";
+  if (turnedOff()) return "YouTube is turned off. Turn it on in Settings to save videos.";
   if (row.lastStatus === "ok") return "Up to date.";
   if (row.lastStatus === "quiet") return errors.get(row.id) ?? "YouTube asked us to slow down. Home will try again later.";
   if (row.lastStatus === "failed") return errors.get(row.id) ?? "The last try failed. Try again later.";
@@ -171,6 +172,9 @@ export function pausePersonFollows(actor: PersonRow, personId: string, paused: b
   return { ok: true };
 }
 
+/** YouTube turned off stops every download: the scheduled checks, queued saves and a run already under way. */
+const turnedOff = (): boolean => getHouseholdSettingValue("youtube.enabled") !== true;
+
 function currentFollow(id: string): SourceRow | null {
   return liveFollowRows().find((row) => row.id === id) ?? null;
 }
@@ -186,7 +190,7 @@ function runFollowAction(actor: PersonRow, id: string, count: number, mode: "sav
   enqueue(async () => {
     const source = currentFollow(id);
     const follower = personById(source?.ownerPersonId ?? null);
-    if (!source || !follower || source.paused) return;
+    if (!source || !follower || source.paused || turnedOff()) return;
     if (source.kind !== "channel") {
       await runOne(id, true, new Map());
       return;
@@ -334,7 +338,7 @@ function isoDate(value: string | undefined | null): string | null {
 
 async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntry, personInitiated: boolean): Promise<void> {
   const current = currentFollow(source.id);
-  if (!current || current.paused) return;
+  if (!current || current.paused || turnedOff()) return;
   if (!entry.id || !VIDEO_ID.test(entry.id) || archived(source.id, entry.id) || takeHeld(source, entry.id)) return;
   if (!entry.path) throw new Error("Home could not find the saved video file. Try saving it again.");
   const file = await createFetchedFileFromPath(follower, { mediaType: entry.ext === "webm" ? "video/webm" : "video/mp4", mediaSourceId: source.id, note: personInitiated ? "youtube:manual" : "youtube:auto" }, entry.path);
@@ -417,7 +421,7 @@ async function saveNowChannel(source: SourceRow, follower: PersonRow, count: num
   let saved = 0;
   for (const item of feed.items) {
     const current = currentFollow(source.id);
-    if (!current || current.paused || saved >= count) break;
+    if (!current || current.paused || saved >= count || turnedOff()) break;
     if (!VIDEO_ID.test(item.id) || archived(source.id, item.id) || takeHeld(current, item.id)) continue;
     await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rulesOf(current)), playlist: false, person_initiated: true }, async (entries) => {
       if (currentFollow(source.id)?.paused) return;
@@ -516,7 +520,7 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
   const minimum = Math.max(rules.min_duration_s ?? 0, rules.skip_shorts ? 61 : 0);
   let failure: unknown = null;
   for (const item of wanted) {
-    if (currentFollow(source.id)?.paused) return;
+    if (currentFollow(source.id)?.paused || turnedOff()) return;
     if (!personInitiated && backgroundCapReached()) return;
     if (archived(source.id, item.id) || takeHeld(source, item.id)) continue;
     try {
@@ -555,7 +559,7 @@ export function tidyFollow(source: SourceRow, follower: PersonRow): void {
 async function runOne(sourceId: string, personInitiated: boolean, listings: Map<string, Listing>): Promise<boolean> {
   const source = liveFollowRows().find((row) => row.id === sourceId);
   const follower = personById(source?.ownerPersonId ?? null);
-  if (!source || !follower) return true;
+  if (!source || !follower || turnedOff()) return true;
   const mark = (lastStatus: "ok" | "failed" | "quiet", backoffUntil: string | null, sentence?: string) => {
     if (sentence) errors.set(source.id, sentence); else errors.delete(source.id);
     db.update(mediaSources).set({ lastStatus, backoffUntil, lastCheckedAt: now(), failures: lastStatus === "ok" ? 0 : source.failures + 1, hlc: nextHlc() }).where(eq(mediaSources.id, source.id)).run();
@@ -596,6 +600,7 @@ let checkQueued = false;
 
 /** The scheduler's tick: queue every channel (and every pasted link a quiet answer held up) whose interval passed, without holding the scheduler while they run. */
 export function runDueYouTubeChecks(): Promise<unknown> | void {
+  if (turnedOff()) return;
   if (checkQueued) return queue;
   checkQueued = true;
   return enqueue(async () => {
@@ -603,7 +608,7 @@ export function runDueYouTubeChecks(): Promise<unknown> | void {
       const listings = new Map<string, Listing>();
       const due = liveFollowRows().filter((row) => (row.kind === "channel" || row.lastStatus === "quiet") && !row.paused && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000));
       for (const row of due) {
-        if (restingUntil()) return;
+        if (restingUntil() || turnedOff()) return;
         if (!(await runOne(row.id, false, listings))) return;
       }
     } finally {
