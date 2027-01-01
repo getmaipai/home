@@ -89,4 +89,18 @@ Check the **Coding checklist** first. Any row that isn't **Ready** tells you wha
 
 An adult can connect their own account so Home can hand work to Codex. Open **Settings**, **Account**, **Agent accounts**, and tap **Connect** next to Codex. Open the link Home shows, sign in there, and type the code. The row says **Connected** when it is done. Home never asks for your password and never reads the login. Tap **Disconnect** to remove it. Work you send to Codex goes to OpenAI, outside your home.
 
-To hand work to Claude Code, tap **Connect** next to Claude Code on the same page. Tap **Open sign-in page**, sign in to Claude, and copy the code it shows. Paste the code into Home and tap **Finish sign-in**. The row says **Connected** when it is done. Home passes the code to the Claude program and does not keep it. If the code is turned down, tap **Connect** and start again. Work you send to Claude Code goes to Anthropic, outside your home.
+To hand work to Claude Code, tap **Connect** next to Claude Code on the same page. Then follow the three steps in the box:
+
+1. Tap **Open sign-in page** and sign in to Claude. If Claude emails you a 6-digit number, type it on Claude's page, not in Home.
+2. Tap **Authorize** on Claude's page.
+3. Claude shows a long code with a # in it. Copy it, paste it into Home, and tap **Finish sign-in**.
+
+The row says **Connected** when it is done, and **Disconnect** removes the sign-in. Home passes the code to the Claude program and does not keep it. If the code is turned down, tap **Connect** and start again. Work you send to Claude Code goes to Anthropic, outside your home.
+
+## Use an Anthropic API key
+
+You can pay Anthropic for each use instead of using a Claude plan. Make a key in the Anthropic console. Open **Settings**, **Account**, **Agent accounts**, type the key under **Claude API**, and tap **Save key**. Home stores it locked and shows only its first letters. Tap **Remove key** to delete it. Claude API work runs on your home's computer, but your messages and project files go to Anthropic.
+
+## Pick Claude in a chat
+
+If you manage Home, connecting Claude Code turns it on for you. The Claude API, and anyone who does not manage Home, needs it turned on first: **Settings**, **AI and media**, **Coding**, **Outside agents**. In a chat, open the menu left of the send button and pick **Claude** or **Claude API**. Each new chat starts on the local coder again.

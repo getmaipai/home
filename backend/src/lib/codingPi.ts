@@ -94,6 +94,8 @@ export interface CodingPiDeps {
   gatewayUrl: (sessionId?: string) => string | null;
   canMintKeys: () => boolean;
   sessionKey: (input: { personId: string; sessionId: string; tier: Tier }) => Promise<string | null>;
+  /** D3: the same Pi on a provider outside the home, through Home's own Anthropic door (lib/codingClaudeApi.ts). Absent means the local coder. */
+  outside?: { contextTokens: number; maxTokens: number; trouble: (sessionId: string) => CodingTurnError["reason"] | null; clearTrouble: (sessionId: string) => void };
 }
 type Manifest = { pi: string; defaults: string[]; features: Record<string, { tools: string[]; extension?: string }>; baseTools: string[]; guards: string; approval: string };
 const require = createRequire(import.meta.url);
@@ -186,7 +188,8 @@ export const PI_SESSION_DIR = "/tmp/maipai-pi-sessions";
 const sessionDir = (id: string): string => `${PI_SESSION_DIR}/${id}`;
 // Not the config folder itself: every Pi start (the helper's too) moves loose history files found there into its own layout, which lost the conversation.
 const historyDir = (id: string, epoch = 0): string => `${sessionDir(id)}/${epoch === 0 ? "history" : `history-${epoch}`}`;
-export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tier; contextTokens: number; maxTokens: number }): string {
+export function piModelsJson(input: { gatewayUrl: string; key: string; tier: Tier; contextTokens: number; maxTokens: number; anthropic?: boolean }): string {
+  if (input.anthropic) return JSON.stringify({ providers: { maipai: { baseUrl: `${input.gatewayUrl}/anthropic`, apiKey: input.key, api: "anthropic-messages", models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens }] } } });
   return JSON.stringify({ providers: { maipai: { baseUrl: input.gatewayUrl, apiKey: input.key, api: "openai-completions", headers: { "x-maipai-coding-tier": input.tier }, models: [{ id: "coding", name: "Coding", contextWindow: input.contextTokens, maxTokens: input.maxTokens, ...(input.tier === "standard" ? {} : { reasoning: true, compat: { supportsDeveloperRole: false } }) }] } } });
 }
 export { PI_EXTENSION };
@@ -209,7 +212,7 @@ const rowById = (id: string) => db.select().from(codingSessions).where(eq(coding
 const voiceFor = (personId: string): string | null => { const person = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return person ? codingVoiceFor(person) : null; };
 
 export function createPiAgent(deps: CodingPiDeps): CodingAgent {
-  return idleWatched(markLocalCoder(!deps.exec, {
+  return idleWatched(markLocalCoder(!deps.exec && !deps.outside, {
     ready: () => !deps.gatewayUrl() ? "Code sessions are not set up on this home yet: the coding gateway address for sandboxes is missing. Ask an admin to finish the Coding setup in Settings." : !deps.canMintKeys() ? "Code sessions cannot sign in to the coding gateway yet. Try again after the next update." : null,
     async runTurn(input): Promise<CodingTurnResult> {
       const row = rowById(input.sessionId); if (!row) throw new Error("session_missing");
@@ -238,13 +241,14 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
       const { epoch, sinceSeq } = workerHistoryOf(transcript); // CODE-REWIND-02: a rewind, an Undo or a fork starts the worker's own history afresh
       const hasPrior = transcript.filter((m) => m.role === "user" && m.seq > sinceSeq).length > 1;
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
-      const carry = !hasPrior && projectKey ? noteForNewSession(row.personId, projectKey) : null;
-      const maxContext = agentContextTokens(await codingWindow().catch(() => null));
+      const carry = !deps.outside && !hasPrior && projectKey ? noteForNewSession(row.personId, projectKey) : null;
+      const maxContext = deps.outside?.contextTokens ?? agentContextTokens(await codingWindow().catch(() => null));
+      deps.outside?.clearTrouble(row.id);
       const workspace = codingWorkspace(row.personId, row.id);
       const projectNote = deps.exec ? "" : await projectFileNote(workspace); // a paired computer's folder is not on this hub
       let wroteFile = false; let askedPerson = false; let fixRounds = 0; let tests: TestRun | undefined;
       let allowWrites = false; let allowCommands = false; let allowedFor: string | null = null;
-      let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = !deps.exec && isLocalCompactRequest(input.message) ? LOCAL_COMPACT_COMMAND : guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
+      let grants: { tool: string; key: string }[] = []; let asks = 0; let continued = hasPrior; let message = !deps.exec && !deps.outside && isLocalCompactRequest(input.message) ? LOCAL_COMPACT_COMMAND : guardPrompt(carry ? `${carry}\n\n${input.message}` : input.message);
       let inputTokens = 0; let outputTokens = 0; let lastKind: string | null = null; let close = false;
       /** One more approval card for this turn; false once it has had its share. */
       const onCard = (): boolean => asks < maxAsks && ++asks > 0;
@@ -266,8 +270,8 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         const helperOk = row.mode !== "plan" && (row.worker ?? "local") === "local" && !row.parentSessionId && !row.computerFolder && isOutsideAgentAudience(person);
         const tools = [...piTools(row.mode), ...(helperOk ? [HELPER_TOOL] : [])];
         const approval = localApprovalJson({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
-        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id, epoch), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}${projectNote ? `\n${projectNote}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: AGENT_MAX_OUTPUT_TOKENS }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
-        const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec), "pi", message];
+        const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id, epoch), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${!deps.outside && voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}${projectNote ? `\n${projectNote}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: deps.outside?.maxTokens ?? AGENT_MAX_OUTPUT_TOKENS, anthropic: Boolean(deps.outside) }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
+        const argv = ["sh", "-c", withLocalCompact(MODELS_SCRIPT, !deps.exec && !deps.outside), "pi", message];
         let exit: number | null = null; let stderr = ""; let blocked: Blocked | undefined; const helpers: PiHelper[] = []; let buffer = ""; const calls: PiCalls = new Map(); let full = false;
         const closeAsks = openAskRound(row.id, async (ask, signal) => {
           if (row.mode === "plan") return { answer: "deny" };
@@ -285,7 +289,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           if (chunk.stream !== "stdout") { stderr = (stderr + chunk.text).slice(-2000); continue; }
           buffer += chunk.text; let at: number;
           while ((at = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, at).replace(/\r$/, ""); buffer = buffer.slice(at + 1); if (!line.trim()) continue; if (!full) full = fullFolderInLine(line); let raw: unknown; try { raw = JSON.parse(line); } catch { continue; }
-            observeLocal(row.id, raw); { const asked = parsePiHelper(raw); if (asked) helpers.push(asked); } const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; if (event.kind === "file_write") wroteFile = true; if (event.kind === "file_write" || event.kind === "command") tests = undefined; if (event.kind === "question") askedPerson = true; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
+            if (!deps.outside) observeLocal(row.id, raw); { const asked = parsePiHelper(raw); if (asked) helpers.push(asked); } const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; if (event.kind === "file_write") wroteFile = true; if (event.kind === "file_write" || event.kind === "command") tests = undefined; if (event.kind === "question") askedPerson = true; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked;
           }
         }
         if (buffer.trim()) { try { const raw = JSON.parse(buffer); { const asked = parsePiHelper(raw); if (asked) helpers.push(asked); } const mapped = mapPiEvent(raw, calls); for (const event of mapped.events) { if (event.kind !== "project_note") lastKind = event.kind; if (event.kind === "file_write") wroteFile = true; if (event.kind === "file_write" || event.kind === "command") tests = undefined; if (event.kind === "question") askedPerson = true; host.emit(event); } if (mapped.tokens) { inputTokens += mapped.tokens.input; outputTokens += mapped.tokens.output; } blocked ??= mapped.blocked; } catch { /* incomplete final JSON record */ } }
@@ -317,8 +321,10 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           message = `The exact action you requested is now permitted once. Continue the task and do that action: ${blocked.effect === "command" ? `run ${blocked.key}` : `write ${blocked.key}`}.`;
           continue;
         }
+        const refused = deps.outside && (exit !== 0 || lastKind === null) ? deps.outside.trouble(row.id) : null; // Pi can end a refused request with exit 0 and no words
+        if (refused) throw new CodingTurnError(refused);
         if (exit !== 0 && (full || fullFolderInText(stderr))) throw fullFolderError(); // only a round that failed; words in a passing round are just words
-        if (exit !== 0) throw new CodingTurnError(/ECONNREFUSED|fetch failed|ETIMEDOUT|EHOSTUNREACH/.test(stderr) ? "gateway_unreachable" : modelTrouble(row.id) ?? "agent_exit");
+        if (exit !== 0) throw new CodingTurnError(/ECONNREFUSED|fetch failed|ETIMEDOUT|EHOSTUNREACH/.test(stderr) ? "gateway_unreachable" : (deps.outside ? null : modelTrouble(row.id)) ?? "agent_exit");
         // Failing tests after the agent's edits go back to it, a bounded number of times. Never over a question to the person or a refusal.
         if (!close && !askedPerson && !deps.exec && deps.sandbox && row.mode !== "plan" && wroteFile) {
           const started = Date.now();

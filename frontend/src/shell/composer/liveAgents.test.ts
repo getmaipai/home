@@ -5,13 +5,15 @@ const ready = (models: string[], efforts: string[]) => ({ state: "ready" as cons
 const by = (id: string, list: ReturnType<typeof mergeLiveAgents>) => list.find((a) => a.id === id);
 
 describe("S1 pass 2: picker lists come from the programs", () => {
-  test("Codex lists replace the fixture and claude-api is hidden", () => {
+  test("Codex lists replace the fixture; the Claude API is not offered until its key answers", () => {
     const list = mergeLiveAgents(codeAgentFixtures(), { codex: ready(["m1", "m2"], ["low", "high"]) });
     expect(by("codex", list)!.models.map((m) => m.value)).toEqual(["m1", "m2"]);
     expect(by("codex", list)!.models[0]!.label).toBe("M1");
     expect(by("codex", list)!.efforts).toEqual(["low", "high"]);
     expect(by("codex", list)!.defaultModel).toBe("m1");
-    expect(by("claude-api", list)).toBeUndefined();
+    expect(by("claude-api", list)!.confirmed).toBeUndefined();
+    const keyed = mergeLiveAgents(codeAgentFixtures(), { "claude-api": ready(["claude-x"], ["low"]) });
+    expect(by("claude-api", keyed)).toMatchObject({ confirmed: true, ready: true, defaultModel: "claude-x" });
   });
   test("a state other than ready shows the line and no lists", () => {
     const list = mergeLiveAgents(codeAgentFixtures(), { "claude-code": { ...ready([], []), state: "not_signed_in", line: "Sign in on this computer." } });

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1429,
+    "routes": 1434,
     "tables": 203,
     "settings": 417,
     "large_files_backend": 21,
@@ -68,6 +68,12 @@
       "from": 1428,
       "to": 1429,
       "reason": "the route that takes the pasted Claude sign-in code"
+    },
+    {
+      "count": "routes",
+      "from": 1429,
+      "to": 1434,
+      "reason": "the Claude API worker needs its options and choice routes and the Anthropic door at /code/v1/anthropic (messages, count_tokens, and a 404 for the rest)."
     }
   ]
 }

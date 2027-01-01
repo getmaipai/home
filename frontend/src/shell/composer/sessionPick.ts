@@ -1,6 +1,6 @@
 import { codeAgentFixtures, type CodeAgentId, type ComposerChoice, type Effort } from "./composerPick";
 
-const AGENT_OF_KIND: Record<string, CodeAgentId> = { local: "local", claude_code: "claude-code", codex: "codex" };
+const AGENT_OF_KIND: Record<string, CodeAgentId> = { local: "local", claude_code: "claude-code", codex: "codex", claude_api: "claude-api" };
 
 /** The composer pick a live session stands for: its own worker, with the model and effort it runs on (the local coder's level is its tier).
  * Undefined for a session kind the picker does not list (the helper). */

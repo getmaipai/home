@@ -35,20 +35,32 @@ describe("Accounts page (states from the hub, no credentials)", () => {
     const view = open(<AgentAccountsSettings person={sage} />);
     await waitFor(() => expect(view.getAllByText("Connected").length).toBe(2));
     expect(view.container.querySelectorAll('[data-slot="item-group"]').length).toBe(1);
-    expect(titles(view)).toEqual(["Local coder", "Claude Code", "Codex"]);
+    expect(titles(view)).toEqual(["Local coder", "Claude Code", "Codex", "Claude API", "Anthropic API key"]);
     for (const [id, text] of [["local", "Stays in your home"], ["claude-code", "Work goes to Anthropic"], ["codex", "Work goes to OpenAI"]] as const) {
       const row = agentRow(view, id);
       expect([...row.querySelectorAll('[data-slot="item-description"]')].map((el) => el.textContent)).toEqual([text]);
     }
     expect(within(agentRow(view, "local")).getByText("Ready")).toBeTruthy();
-    expect(view.container.querySelector("input, textarea")).toBeNull();
+    expect([...view.container.querySelectorAll("input, textarea")].map((el) => el.id)).toEqual(["claude-api-key"]); // the one thing typed here
   });
 
-  test("the Claude API row is hidden while adding a key is not available", async () => {
+  test("the key is typed, sent once, and the box is empty afterwards", async () => {
+    const sent: { url: string; method: string; body: string }[] = [];
+    const inner = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PUT") sent.push({ url: String(input), method: init.method, body: String(init.body) });
+      return inner(input, init);
+    }) as unknown as typeof fetch;
     const view = open(<AgentAccountsSettings person={sage} />);
-    await waitFor(() => expect(view.getAllByText("Connected").length).toBe(2));
-    expect(view.queryByText("Claude API")).toBeNull();
-    expect(view.queryByRole("button", { name: "Add key" })).toBeNull();
+    const box = await waitFor(() => view.getByLabelText("Anthropic API key") as HTMLInputElement);
+    expect(box.type).toBe("password");
+    fireEvent.change(box, { target: { value: "sk-ant-typed-by-sage" } });
+    fireEvent.click(view.getByRole("button", { name: "Save key" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.url).toContain("/api/code/accounts/anthropic/key");
+    expect(JSON.parse(sent[0]!.body)).toEqual({ key: "sk-ant-typed-by-sage" });
+    expect(box.value).toBe("");
+    expect(view.container.innerHTML).not.toContain("sk-ant-typed-by-sage");
   });
 
   test("a Claude API key that is already set up keeps its row", async () => {
@@ -109,7 +121,7 @@ describe("Connect Codex (PREP-34)", () => {
     expect(row(v).getByRole("button", { name: "Cancel" })).toBeTruthy();
     expect(inset.queryByRole("button", { name: "Cancel" })).toBeNull();
     expect(calls).toContain("POST /api/code/accounts/codex/connect");
-    expect(v.container.querySelector("input, textarea")).toBeNull();
+    expect(box(v)!.querySelector("input, textarea")).toBeNull(); // Codex shows a code; nothing is typed into its box
   });
 
   test("Copy puts the code on the clipboard and says so", async () => {
@@ -237,6 +249,7 @@ describe("Connect Claude Code (paste the code in Home)", () => {
       sent.push({ key: `${method} ${url.pathname}`, body: init?.body ? JSON.parse(String(init.body)) : null });
       if (url.pathname === "/api/code/accounts") return Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_code", kind: "login", state: signIn }] }));
       if (url.pathname.endsWith("/connect/code")) { if (after === "signed_in") signIn = "ready"; return Promise.resolve(Response.json(attempt(after, after === "failed" ? "The code was not accepted. Tap Connect to get a new link." : after === "waiting" ? "That is not the whole code." : null))); }
+      if (method === "DELETE") signIn = "not_set_up";
       if (url.pathname.endsWith("/connect")) return Promise.resolve(Response.json(method === "POST" ? attempt("waiting") : attempt("idle")));
       return Promise.resolve(Response.json({}));
     }) as unknown as typeof fetch;
@@ -256,7 +269,7 @@ describe("Connect Claude Code (paste the code in Home)", () => {
     expect(row(v).getByRole("button", { name: "Cancel" })).toBeTruthy();
     const finish = row(v).getByRole("button", { name: "Finish sign-in" }) as HTMLButtonElement;
     expect(finish.disabled).toBe(true);
-    const input = row(v).getByLabelText("2. Paste the code here") as HTMLInputElement;
+    const input = row(v).getByLabelText("3. Paste the long code") as HTMLInputElement;
     expect(input.getAttribute("autocomplete")).toBe("off");
     fireEvent.change(input, { target: { value: "  abc#def  " } });
     fireEvent.click(finish);
@@ -265,9 +278,29 @@ describe("Connect Claude Code (paste the code in Home)", () => {
     expect(row(v).queryByRole("textbox")).toBeNull();
   });
 
+  test("the emailed number is not a code: the box says where it goes and sends nothing", async () => {
+    const v = await start("signed_in");
+    fireEvent.change(row(v).getByLabelText("3. Paste the long code"), { target: { value: " 123456 " } });
+    expect(row(v).getByText(/That number goes on Claude's own sign-in page/)).toBeTruthy();
+    const finish = row(v).getByRole("button", { name: "Finish sign-in" }) as HTMLButtonElement;
+    expect(finish.disabled).toBe(true);
+    fireEvent.submit(finish.closest("form")!);
+    expect(sent.some((x) => x.key.endsWith("/connect/code"))).toBe(false);
+  });
+
+  test("once connected it says so and can Disconnect, like Codex", async () => {
+    const v = await start("signed_in");
+    fireEvent.change(row(v).getByLabelText("3. Paste the long code"), { target: { value: "abc#def" } });
+    fireEvent.click(row(v).getByRole("button", { name: "Finish sign-in" }));
+    await waitFor(() => expect(row(v).getByText("Sign-in finished. Claude Code is connected.")).toBeTruthy());
+    fireEvent.click(row(v).getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy());
+    expect(sent.some((x) => x.key === "DELETE /api/code/accounts/claude_code/connect")).toBe(true);
+  });
+
   test("a refused code says so and offers Connect again", async () => {
     const v = await start("failed");
-    fireEvent.change(row(v).getByLabelText("2. Paste the code here"), { target: { value: "nope" } });
+    fireEvent.change(row(v).getByLabelText("3. Paste the long code"), { target: { value: "nope" } });
     fireEvent.click(row(v).getByRole("button", { name: "Finish sign-in" }));
     await waitFor(() => expect(row(v).getByText(/code was not accepted/)).toBeTruthy());
     expect(row(v).getByRole("button", { name: "Connect" })).toBeTruthy();
@@ -276,7 +309,7 @@ describe("Connect Claude Code (paste the code in Home)", () => {
 
   test("part of a code keeps the box open and says what was wrong", async () => {
     const v = await start("waiting");
-    fireEvent.change(row(v).getByLabelText("2. Paste the code here"), { target: { value: "abc" } });
+    fireEvent.change(row(v).getByLabelText("3. Paste the long code"), { target: { value: "abc" } });
     fireEvent.click(row(v).getByRole("button", { name: "Finish sign-in" }));
     await waitFor(() => expect(row(v).getByText("That is not the whole code.")).toBeTruthy());
     expect(row(v).getByRole("textbox")).toBeTruthy();

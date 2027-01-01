@@ -1,12 +1,12 @@
 import { i18n } from "@lingui/core";
 import { Fragment, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { getIcon } from "@maipai/ui/src/icons";
-import type { Roster } from "@/lib/api";
+import { ApiError, type Roster } from "@/lib/api";
 import { AGENT_ACCOUNTS, type AgentAccount } from "@/apps/settings/agentList";
 import { codingAccountsApi, type AgentState } from "@/apps/settings/codingAccountsApi";
 import { useAgentSignIn } from "@/apps/settings/useAgentSignIn";
@@ -33,23 +33,46 @@ const destination = (where: AgentAccount["where"]): string =>
 
 export const useAccountStatus = (personId: string) => useQuery({ queryKey: ["coding-accounts", personId], queryFn: codingAccountsApi.status, retry: false });
 
-/** Claude Code's sign-in: the link to Claude, then a box for the code Claude shows. The code leaves the box as it is sent and is kept nowhere. */
+/** Claude Code's sign-in, as the three things that happen: sign in on Claude's page, approve there, paste the long code back. The code leaves
+ *  the box as it is sent and is kept nowhere. A value of digits only is Claude's emailed number, which belongs on Claude's page, so it is not sent. */
 function ClaudeSignIn({ url, hint, send }: { url: string | null; hint: string | null; send: (code: string) => void }) {
   const [code, setCode] = useState("");
+  const emailed = /^[\d\s-]+$/.test(code.trim());
   return (
-    <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); const value = code.trim(); if (value) { setCode(""); send(value); } }}>
-      <ItemTitle>{t("1. Sign in to Claude and copy the code")}</ItemTitle>
+    <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); const value = code.trim(); if (value && !emailed) { setCode(""); send(value); } }}>
+      <ItemTitle>{t("1. Sign in to Claude")}</ItemTitle>
+      <ItemDescription clamp={false}>{t("Open the sign-in page and sign in. If Claude emails you a 6-digit number, type it on Claude's page, not here.")}</ItemDescription>
       {url ? <Button asChild size="sm"><a href={url} target="_blank" rel="noreferrer">{t("Open sign-in page")}</a></Button> : null}
-      <ItemTitle><label htmlFor="claude-sign-in-code">{t("2. Paste the code here")}</label></ItemTitle>
+      <ItemTitle>{t("2. Press Authorize")}</ItemTitle>
+      <ItemDescription clamp={false}>{t("Claude's page asks you to approve the connection.")}</ItemDescription>
+      <ItemTitle><label htmlFor="claude-sign-in-code">{t("3. Paste the long code")}</label></ItemTitle>
+      <ItemDescription clamp={false}>{t("Claude then shows a long code with a # in it. Copy it, paste it here, and press Finish sign-in.")}</ItemDescription>
       <Input id="claude-sign-in-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-      {hint ? <ItemDescription clamp={false} role="status">{hint}</ItemDescription> : null}
-      <Button type="submit" size="sm" disabled={!code.trim()}>{t("Finish sign-in")}</Button>
+      {emailed ? <ItemDescription clamp={false} role="status">{t("That number goes on Claude's own sign-in page. After you approve, copy the long code Claude shows and paste that here.")}</ItemDescription>
+        : hint ? <ItemDescription clamp={false} role="status">{hint}</ItemDescription> : null}
+      <Button type="submit" size="sm" disabled={!code.trim() || emailed}>{t("Finish sign-in")}</Button>
+    </form>
+  );
+}
+
+/** The Claude API key: typed by the person, sent once to the hub, never shown again. The box is emptied as it is sent. */
+function ApiKeyForm({ personId }: { personId: string }) {
+  const [key, setKey] = useState("");
+  const client = useQueryClient();
+  const save = useMutation({ mutationFn: (value: string) => codingAccountsApi.saveKey("anthropic", value), gcTime: 0, onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["coding-accounts", personId] }), client.resetQueries({ queryKey: ["code-worker-options"] })]) });
+  return (
+    <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); const value = key.trim(); if (value) { setKey(""); save.mutate(value); } }}>
+      <ItemTitle><label htmlFor="claude-api-key">{t("Anthropic API key")}</label></ItemTitle>
+      <ItemDescription clamp={false}>{t("Make one in the Anthropic console. Anthropic bills you for each use.")}</ItemDescription>
+      <Input id="claude-api-key" type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+      {save.isError ? <ItemDescription clamp={false} role="status">{save.error instanceof ApiError ? save.error.message : t("That did not work. Check that Home is running, then try again.")}</ItemDescription> : null}
+      <Button type="submit" size="sm" disabled={!key.trim() || save.isPending}>{t("Save key")}</Button>
     </form>
   );
 }
 
 /** Settings > Accounts: the coding agents a person can hand work to, with the state the hub reports. No login is read or stored here; the one thing
- *  typed is Claude Code's sign-in code, sent straight on to the program that asked for it. */
+ *  typed is Claude Code's sign-in code, sent straight on to the program that asked for it, and the Claude API key, sent once to the hub. */
 export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | "display_name"> }) {
   const status = useAccountStatus(person.id);
   const codexState = status.data?.agents.find((a) => a.id === "codex")?.state;
@@ -65,8 +88,10 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
   const claudeChecking = claude.submit.isPending || (claude.view?.state === "starting" && !claude.connect.isPending);
   const claudeOpen = claude.view?.state === "waiting" || claudeChecking;
   const stateOf = (account: AgentAccount): ShownState => status.data?.agents.find((a) => a.id === account.statusId)?.state ?? (status.isPending ? "checking" : "not_checked");
-  // Adding a key is not available, so the Claude API row shows only once a key is already set up.
-  const accounts = AGENT_ACCOUNTS.filter((account) => account.id !== "claude-api" || stateOf(account) === "ready");
+  const client = useQueryClient();
+  const removeKey = useMutation({ mutationFn: () => codingAccountsApi.removeKey("anthropic"), onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["coding-accounts", person.id] }), client.resetQueries({ queryKey: ["code-worker-options"] })]) });
+  const keyHint = status.data?.agents.find((a) => a.id === "claude_api")?.hint;
+  const accounts = AGENT_ACCOUNTS;
   return (
     <section aria-label={t("Coding agents for {name}", { name: person.display_name })} className="flex flex-col gap-3">
       {status.isError ? <p role="status" className="text-supporting text-muted-foreground">{t("Could not load your accounts. Check that Home is running, then reopen this page.")}</p> : null}
@@ -77,6 +102,7 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
           const on = !account.statusId || state === "ready";
           const codexOff = account.id === "codex" && !on;
           const claudeOff = account.id === "claude-code" && !on;
+          const apiKey = account.id === "claude-api";
           return (
             <Fragment key={account.id}>
               {index > 0 ? <ItemSeparator variant="inset" /> : null}
@@ -85,10 +111,14 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
                 <ItemContent>
                   <ItemTitle>{agentName(account)}</ItemTitle>
                   <ItemDescription clamp={false}>{destination(account.where)}</ItemDescription>
+                  {account.id === "claude-code" && on && claude.view?.state === "signed_in" ? <ItemDescription clamp={false} role="status">{t("Sign-in finished. Claude Code is connected.")}</ItemDescription> : null}
+                  {apiKey && on && keyHint ? <ItemDescription clamp={false}>{t("Saved key: {hint}", { hint: keyHint })}</ItemDescription> : null}
                 </ItemContent>
                 <ItemActions>
                   {(account.id !== "codex" && !claudeOff) || on ? <Badge variant={account.statusId && on ? "secondary" : "outline"} tone={account.statusId && on ? "success" : "default"}>{statusLabel(account, state)}</Badge> : null}
+                  {apiKey && on ? <Button variant="outline" size="sm" disabled={removeKey.isPending} onClick={() => removeKey.mutate()}>{t("Remove key")}</Button> : null}
                   {account.id === "codex" && on ? <Button variant="outline" size="sm" disabled={signIn.disconnect.isPending} onClick={() => signIn.disconnect.mutate()}>{t("Disconnect")}</Button> : null}
+                  {account.id === "claude-code" && on ? <Button variant="outline" size="sm" disabled={claude.disconnect.isPending} onClick={() => claude.disconnect.mutate()}>{t("Disconnect")}</Button> : null}
                   {codexOff && !signIn.waiting && state !== "checking" ? <Button variant="outline" size="sm" disabled={signIn.connect.isPending} onClick={() => signIn.connect.mutate()}>{signIn.connect.isPending ? t("Connecting.") : t("Connect")}</Button> : null}
                   {codexOff && signIn.view?.state === "waiting" ? <Button variant="outline" size="sm" disabled={signIn.cancel.isPending} onClick={() => signIn.cancel.mutate()}>{t("Cancel")}</Button> : null}
                   {claudeOff && !claudeOpen && state !== "checking" ? <Button variant="outline" size="sm" disabled={claude.connect.isPending} onClick={() => claude.connect.mutate()}>{claude.connect.isPending ? t("Connecting.") : t("Connect")}</Button> : null}
@@ -115,7 +145,12 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
                     </Item>
                   </ItemFooter>
                 ) : null}
-                {claudeOff && (claudeOpen || claude.message) ? (
+                {apiKey && !on && state !== "checking" ? (
+                  <ItemFooter>
+                    <Item variant="muted" size="sm" data-slot="agent-sign-in"><ItemContent><ApiKeyForm personId={person.id} /></ItemContent></Item>
+                  </ItemFooter>
+                ) : null}
+                {(claudeOff && claudeOpen) || (account.id === "claude-code" && claude.message) ? (
                   <ItemFooter>
                     <Item variant="muted" size="sm" data-slot="agent-sign-in">
                       <ItemContent>

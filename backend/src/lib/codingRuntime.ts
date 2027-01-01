@@ -6,6 +6,7 @@ import { homeToolForTurns, sweepHomeToolSockets } from "@/lib/codingHomeToolSock
 import { endLeftoverRuns, oweLeftoverStops } from "@/lib/codingLocalOrphan";
 import { createReplayAgent, markReplayServing } from "@/lib/codingReplay";
 import { createPiAgent } from "@/lib/codingPi";
+import { createClaudeApiAgent } from "@/lib/codingClaudeApi";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { createCodexHooks, codexChoiceOf, codexInstalledVersion } from "@/lib/codingAcpCodex";
 import { forgetLoginState, recordLimits } from "@/lib/codingAccounts";
@@ -73,6 +74,8 @@ export function startCodingRuntime(): void {
     personOf: (sessionId) => (db.select({ personId: codingSessions.personId }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get()?.personId ?? null),
     mayUseOutside: (personId) => { const who = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined; return !!who && isOutsideAgentAudience(who); },
   })]));
+  // D3: the Claude API is the same Pi in the same sandbox, answered by Anthropic through Home's own door (routes/codeAnthropic.ts).
+  agents["claude-api"] = createClaudeApiAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
   // Outside agents are off until a person sets up their own account in the credentials center (Settings, Accounts); checked at every send.
   setOutsideCredentialCheck(accountsCredentialCheck);
   void primeOutsideLogins().catch(() => undefined);

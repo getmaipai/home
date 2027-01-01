@@ -10,7 +10,7 @@ import { resetWhen } from "@/shell/composer/workerUsage";
 export type HeldAgent = CodeAgentId;
 
 /** A coding session's wire `agent_kind` as the picker names the worker. */
-export const heldAgentOf = (kind: string | null | undefined): HeldAgent => (kind === "codex" ? "codex" : kind?.startsWith("claude") ? "claude-code" : "local");
+export const heldAgentOf = (kind: string | null | undefined): HeldAgent => (kind === "codex" ? "codex" : kind === "claude_api" ? "claude-api" : kind?.startsWith("claude") ? "claude-code" : "local");
 
 /** The line that says why Send is off, or undefined when it is not. `agent` is an open session's worker; without one the person's pick decides. */
 export function useOutHold(codingOn: boolean, agent?: HeldAgent): string | undefined {

@@ -11,7 +11,8 @@ const running = (view: ConnectView | undefined) => view?.state === "starting" ||
 export function useAgentSignIn(personId: string, connected: boolean, agent: SignInAgent = "codex") {
   const client = useQueryClient();
   const key = ["coding-connect", personId, agent];
-  const refresh = () => client.invalidateQueries({ queryKey: ["coding-accounts", personId] });
+  // The composer's picker holds each program's lists: a sign-in or a sign-out changes them at once.
+  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ["coding-accounts", personId] }), client.resetQueries({ queryKey: ["code-worker-options"] })]);
   const attempt = useQuery({
     queryKey: key,
     queryFn: async () => {

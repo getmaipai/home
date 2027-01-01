@@ -8888,6 +8888,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:224
+#: src/apps/code/codeThreadParts.tsx:212
 msgid "Claude API"
 msgstr ""
 
@@ -8908,7 +8909,7 @@ msgid "Claude Code · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeThreadParts.tsx:212
+#: src/apps/code/codeThreadParts.tsx:213
 msgid "Claude Code helper"
 msgstr ""
 

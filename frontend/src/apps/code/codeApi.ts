@@ -10,7 +10,7 @@ export interface CodeSession {
   /** Decision 26: the session that started this one as a helper; the parent's thread shows it as a card. */
   parent_session_id?: string | null;
   /** Decision 26: which worker runs it. */
-  agent_kind?: "local" | "codex" | "claude_code" | "claude_helper";
+  agent_kind?: "local" | "codex" | "claude_code" | "claude_helper" | "claude_api";
   model?: string | null;
   effort?: string | null;
   /** `cenv-pc...` for a session on another computer. */

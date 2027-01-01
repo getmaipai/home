@@ -127,6 +127,8 @@ import { codingAccountsRoutes } from "@/routes/codingAccounts";
 import { codingOutsideAdminRoutes, codingOutsideOwnRoutes } from "@/routes/codingOutsideAdmin";
 import { codingCodexRoutes } from "@/routes/codingCodex";
 import { codingClaudeCodeRoutes } from "@/routes/codingClaudeCode";
+import { codingClaudeApiRoutes } from "@/routes/codingClaudeApi";
+import { codeAnthropicRoutes } from "@/routes/codeAnthropic";
 import { codingProjectsRoutes } from "@/routes/codingProjects";
 import { codingChildrenRoutes } from "@/routes/codingChildren";
 import { codingComputersRoutes } from "@/routes/codingComputers";
@@ -474,6 +476,7 @@ app.route("/api/code/admin/outside", codingOutsideAdminRoutes);
 app.route("/api/code/outside", codingOutsideOwnRoutes);
 app.route("/api/code/workers/codex", codingCodexRoutes);
 app.route("/api/code/workers/claude-code", codingClaudeCodeRoutes);
+app.route("/api/code/workers/claude-api", codingClaudeApiRoutes);
 app.route("/api/code/sessions", codingChildrenRoutes);
 app.route("/api/code/projects", codingProjectsRoutes);
 app.route("/api/code/computers", codingComputersRoutes);
@@ -527,6 +530,8 @@ app.route("/api/updates", updatesRoutes);
 // integrating against it expects verbatim.
 app.route("/", openaiRoutes);
 // CODE-API-01: the coding gateway, under its own prefix so the turn door above is untouched. Personal `code` keys only.
+// D3: the Claude API worker's own door, before the gateway so its chain is its own.
+app.route("/code/v1/anthropic", codeAnthropicRoutes);
 app.route("/code/v1", codeGatewayRoutes);
 
 // Serving the built frontend from this same process (docs/dev.md, the
