@@ -690,3 +690,22 @@ test("a worker names its slow files and their minutes, so a long quiet stretch i
     .toBe("slow, quiet files (expected minutes): tests/accept/posture_care.test.ts 10, tests/accept/b.test.ts 3");
   expect(slowFilesLine(["tests/a.test.ts", "tests/new.test.ts"], timings)).toBeNull();
 });
+
+// GATE-SPEED-02 (2027-01-01): the full check ran the backend suite on 2 workers and the scripts suite on 1, so a session's own
+// `check.sh` took 45 to 80 minutes for tests the watcher finishes in about 12. Both now share the watcher's ceilings and floor.
+describe("check.sh worker counts match the watcher", () => {
+  const read = (name: string) => require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "..", name), "utf8") as string;
+  test("the full check uses the watcher's ceilings and never the old 1 and 2", () => {
+    const check = read("check.sh");
+    const watcher = read("watcher.sh");
+    for (const [leg, n] of [["BACKEND", 10], ["FRONTEND", 12], ["SCRIPTS", 8]] as const) {
+      expect(watcher).toContain(`MAIPAI_WATCH_${leg}_SHARDS:-${n}`);
+      expect(check).toContain(`MAIPAI_GATE_${leg}_SHARDS:-${n}`);
+      expect(check).not.toContain(`MAIPAI_GATE_${leg}_SHARDS:-2`);
+    }
+    expect(check).not.toContain("tests_start scripts scripts . 1");
+  });
+  test("the full check raises the load floor to 8, so a busy host cannot starve it down to two workers", () => {
+    expect(read("check.sh")).toContain('MAIPAI_GATE_MIN_SHARDS="${MAIPAI_GATE_MIN_SHARDS:-8}"');
+  });
+});
