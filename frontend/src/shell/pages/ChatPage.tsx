@@ -2224,7 +2224,7 @@ export function ChatPage({ person }: { person: Roster }) {
               <SheetDescription>{i18n._({ id: "Past conversations", message: "Past conversations" })}</SheetDescription>
             </SheetHeader>
             {/* CHAT-16: not `standalone`: that column is hidden below lg, which left this phone drawer blank. The drawer brings its own provider. */}
-            <SidebarProvider keyboardShortcut={false}>{threadSidebar("next-chat-threads", true)}</SidebarProvider>
+            <SidebarProvider contained keyboardShortcut={false}>{threadSidebar("next-chat-threads", true)}</SidebarProvider>
           </SheetContent>
         </Sheet>
         {/* CANVAS-SHEET-DESKTOP-01 (fixes #183): `open` is gated on

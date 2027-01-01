@@ -955,7 +955,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReconnect.ts` | resumeAfterReconnect |
 | `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
 | `backend/src/lib/codingReplay.ts` | REPLAY_SCRIPT, replayAgentServing, markReplayServing, createReplayAgent |
-| `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayChangesOf |
+| `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayWorkerOffer, replayChangesOf |
 | `backend/src/lib/codingReviewComments.ts` | readReviewComments |
 | `backend/src/lib/codingRewind.ts` | previewRewind, rewindToMessage, undoRewind, forkFromMessage |
 | `backend/src/lib/codingRouting.ts` | SEND_TO_AGENT_LABEL, mayRouteToCode, defaultDecide, forcedRouteOf, routeMessage, appendCompanionAnswer |
