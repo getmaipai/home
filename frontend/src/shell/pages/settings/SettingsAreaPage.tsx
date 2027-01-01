@@ -236,7 +236,8 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       labels={{ columnTitle: "Settings" }}
       trail={activePage ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "") }, ...chain.slice(0, -1).map((step) => ({ label: step.label, href: settingsPath(active?.id, undefined, undefined, step.id) })), { label: activePage.label, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, activePage.id) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : detailId ? [{ label: active?.label ?? area.title, href: pagePath(active?.id ?? "", tab) }, { label: detailName ?? active?.label ?? detailId, ...(subPage ? { href: settingsPath(active?.id, undefined, undefined, detailId) } : {}) }, ...(subPage ? [{ label: subPage.label }] : [])] : undefined}
       contentAs="section"
-      area={area}
+      // A robot's own page has its own rows (Overview, Behavior, Access): the Robots page's rows are not drawn under it.
+      area={detailId && active?.id === "devices" ? { ...area, sections: area.sections.map((section) => section.id === "devices" ? { ...section, pages: section.pages?.filter((page) => page.parent !== "robots") } : section) } : area}
       viewer={viewer}
       registry={registry}
       pageValues={pageValues}

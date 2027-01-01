@@ -82,8 +82,8 @@ const rows = (view: ReturnType<typeof open>) => [...within(column(view)).queryAl
 describe("the settings route", () => {
   test("Devices is only rows that open detail pages", async () => {
     const view = open(makePerson("owner"), "/settings/devices", { robots: true });
-    await waitFor(() => expect(pageRow(view, "Robot password")).toBeTruthy());
-    for (const name of ["Robots", "Computers", "Who is connected", "Robot settings", "Places", "Connectors"]) expect(pageRow(view, name)).toBeTruthy();
+    await waitFor(() => expect(pageRow(view, "Robots")).toBeTruthy());
+    expect(pageRow(view, "Computers")).toBeTruthy();
     expect(view.queryByRole("button", { name: "Add a robot" })).toBeNull();
     fireEvent.click(pageRow(view, "Computers")!);
     await waitFor(() => expect(where(view)).toBe("/settings/devices/computers"));
@@ -189,14 +189,14 @@ describe("the settings route", () => {
   });
 
   test("only an owner or admin sees the Who is connected page; an adult does not", async () => {
-    const adult = open(makePerson("adult"), "/settings/devices");
+    const adult = open(makePerson("adult"), "/settings/connections");
     expect(await adult.findByText("An owner or admin sets this.")).toBeTruthy();
     expect(pageRow(adult, "Who is connected")).toBeNull();
     adult.unmount();
-    const direct = open(makePerson("adult"), "/settings/devices/who-connected");
+    const direct = open(makePerson("adult"), "/settings/connections/who-connected");
     expect(await direct.findByText("An owner or admin sets this.")).toBeTruthy();
     direct.unmount();
-    const admin = open(makePerson("admin"), "/settings/devices");
+    const admin = open(makePerson("admin"), "/settings/connections");
     await waitFor(() => expect(pageRow(admin, "Who is connected")).toBeTruthy());
   });
 
@@ -209,7 +209,17 @@ describe("the settings route", () => {
   test("a robot's page does not draw the Devices menu under it", async () => {
     const view = open(makePerson("owner"), "/settings/devices/d1", { robots: true });
     await view.findByRole("link", { name: "Behavior" });
-    for (const name of ["Robots", "Computers", "Places", "Connectors"]) expect(pageRow(view, name)).toBeNull();
+    for (const name of ["Robots", "Computers", "Robot settings", "Places", "Connectors"]) expect(pageRow(view, name)).toBeNull();
+  });
+
+  test("Robots holds Robot settings, Places and Connectors; Devices lists only Robots and Computers", async () => {
+    const devices = open(makePerson("owner"), "/settings/devices", { robots: true });
+    await waitFor(() => expect(pageRow(devices, "Computers")).not.toBeNull());
+    for (const name of ["Robot settings", "Places", "Connectors", "Robot password", "Who is connected"]) expect(pageRow(devices, name)).toBeNull();
+    devices.unmount();
+    const robots = open(makePerson("owner"), "/settings/devices/robots", { robots: true });
+    for (const name of ["Robot settings", "Places", "Connectors"]) await waitFor(() => expect(pageRow(robots, name)).not.toBeNull());
+    expect(pageRow(robots, "Robot password")).toBeNull();
   });
 
   test("a new settings page opens at its top, not where the last one was scrolled", async () => {

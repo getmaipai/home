@@ -92,19 +92,25 @@ describe("the sections that had no entry draw inside Home settings", () => {
     const section = (id: string) => homeArea().sections.find((candidate) => candidate.id === id)!;
     const views = (id: string) => Object.fromEntries((section(id).pages ?? []).filter((page) => page.view).map((page) => [page.id, page.view]));
     expect(views("ai-media")).toMatchObject({ models: "home.engine_admin", voices: "home.voice_catalog", commands: "home.commands", books: "home.reference_library" });
-    expect(views("devices")).toMatchObject({ robots: "home.devices_admin", computers: "home.computers_admin", "who-connected": "home.agent_admin_status" });
+    expect(views("devices")).toMatchObject({ robots: "home.devices_admin", computers: "home.computers_admin" });
+    expect((section("devices").pages ?? []).filter((page) => !page.parent).map((page) => page.id)).toEqual(["robots", "computers"]);
+    expect(views("connections")).toMatchObject({ "who-connected": "home.agent_admin_status" });
     expect(views("system")).toMatchObject({ developer: "home.routing_stats", "stack-admin": "home.stack_admin_link" });
     expect(section("system").pages?.map((page) => page.id)).toEqual(expect.arrayContaining(["network", "checks", "developer"]));
   });
 
   const cases: Array<[string, string, string, { robots?: boolean }]> = [
-    ["robot passwords", "/settings/devices/robot-password", "Robot password", { robots: true }],
     ["plugin routing stats", "/settings/system/developer", "Plugin routing", {}],
   ];
   test.each(cases)("%s", async (_name, url, heading, home) => {
     const view = open(makePerson("owner"), url, home);
     await waitFor(() => expect(where(view)).toBe(url.split("?")[0]!));
     expect(await view.findByRole("heading", { level: 2, name: heading })).toBeTruthy();
+  });
+
+  test.each([["/settings/devices/robot-password", "/settings/devices/robots"], ["/settings/devices/who-connected", "/settings/connections/who-connected"]])("the old address %s goes to its new place", async (from, to) => {
+    const view = open(makePerson("owner"), from, { robots: true });
+    await waitFor(() => expect(where(view)).toBe(to));
   });
 
   test("the Devices page has no inline add form and the add query opens its dialog", async () => {

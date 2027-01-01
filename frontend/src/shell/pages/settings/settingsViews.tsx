@@ -38,7 +38,6 @@ import { HouseholdRobotsSection } from "@/apps/settings/HouseholdRobotsSection";
 import { PlacesSection } from "@/apps/settings/PlacesSection";
 import { AddRobotSection } from "@/apps/settings/AddRobotSection";
 import { StackChanInstallDialog } from "@/apps/settings/StackChanInstallDialog";
-import { RobotPasswordSection } from "@/apps/settings/RobotPasswordSection";
 import { McpConnectorsSection } from "@/apps/settings/McpConnectorsSection";
 import { RoutingStatsSection } from "@/apps/settings/RoutingStatsSection";
 import { ReferenceLibrarySettings } from "@/apps/settings/ReferenceLibrarySettings";
@@ -166,7 +165,6 @@ function HomeDevicesAdminSettings({ person, detailId, tab }: SettingsViewProps) 
 }
 const HomePlacesSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><PlacesSection /></RobotsGate>;
 const HomeConnectorsSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><McpConnectorsSection /></RobotsGate>;
-const HomeRobotPasswordSettings = ({ person }: SettingsViewProps) => <RobotsGate person={person}><RobotPasswordSection /></RobotsGate>;
 /** The Stack's own connection and notification screens, the pinned kit pages over Home's forwarders; the routes gate every call. */
 function HomeStackConnections({ person }: SettingsViewProps) {
   const client = useMemo(() => createHomeConnectionsClient(), []);
@@ -199,7 +197,6 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.devices_admin": HomeDevicesAdminSettings,
   "home.places_admin": HomePlacesSettings,
   "home.connectors_admin": HomeConnectorsSettings,
-  "home.robot_password_admin": HomeRobotPasswordSettings,
   "home.stack_connections": withStackDown(HomeStackConnections),
   "home.stack_notifications": withStackDown(HomeStackNotifications),
   "home.routing_stats": HomeRoutingStatsSettings,
