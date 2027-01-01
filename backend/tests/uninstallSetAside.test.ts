@@ -104,7 +104,7 @@ describe("data-location.ts describe", () => {
     expect(described.stdout).toContain(`Describing ${root}`);
     expect(described.stdout).toContain("Exists: yes");
     expect(described.stdout).toMatch(/Size: \d+(\.\d+)? (B|KB|MB|GB) across \d+ files?/);
-    expect(described.stdout).toContain("Newest file: 2026-");
+    expect(described.stdout).toContain(`Newest file: ${new Date().getUTCFullYear()}-`);
     expect(described.stdout).toContain(`class records at depth 0 (${root})`);
     expect(described.stdout).toContain(`class keys at depth 1 (${join(root, "keys")})`);
     expect(described.stdout).toContain(`class cloned-voices at depth 2 (${join(root, "voice", "cloned")})`);
