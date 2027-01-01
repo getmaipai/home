@@ -50,6 +50,14 @@ export function diffCounts(diff: string): { additions: number; deletions: number
   return { additions, deletions };
 }
 
+/** The made-up usage readings the demo hub shows for an outside worker, so the usage screens can be looked at with no account. */
+export function replayWorkerOffer(worker: "claude-code" | "codex"): { state: "ready"; line: null; models: never[]; efforts: never[]; current: { model: null; effort: null }; limits: { exhausted: false; windows: { window: string; label: string; used_percent: number; window_minutes: number; resets_at: null }[] } } {
+  const windows = worker === "claude-code"
+    ? [{ window: "seven_day", label: "Weekly", used_percent: 41, window_minutes: 10080, resets_at: null }]
+    : [{ window: "5 hour", label: "5 hour", used_percent: 12, window_minutes: 300, resets_at: null }, { window: "weekly", label: "Weekly", used_percent: 63, window_minutes: 10080, resets_at: null }];
+  return { state: "ready", line: null, models: [], efforts: [], current: { model: null, effort: null }, limits: { exhausted: false, windows } };
+}
+
 /** What the Changes tab reads for a demo session: its files with counts, and their diffs joined. */
 export function replayChangesOf(sessionId: string): { available: boolean; files: { path: string; additions: number; deletions: number; binary: boolean }[]; diff: string; truncated: boolean } {
   const paths = REPLAY_SESSION_FILES[sessionId] ?? [];

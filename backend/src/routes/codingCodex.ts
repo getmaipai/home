@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { isOutsideAgentAudience } from "@/lib/audience";
+import { replayAgentServing } from "@/lib/codingReplay";
+import { replayWorkerOffer } from "@/lib/codingReplayFixtures";
 import { codexChoiceOf, codexChoiceSteps, codexContextLine, codexLimitsFor, readCodexOffer, setCodexChoice } from "@/lib/codingAcpCodex";
 import { contextMeterOf, outsideCredentialReady, outsideSetupLine } from "@/lib/codingOutside";
 import { getSessionRow } from "@/lib/codingSessions";
@@ -41,6 +43,7 @@ const optionsR = createRoute({
 });
 codingCodexRoutes.openapi(optionsR, async (c) => {
   const person = c.get("person");
+  if (replayAgentServing() && isOutsideAgentAudience(person)) return c.json(replayWorkerOffer("codex"), 200);
   // PREP-47: a provider the person set up always answers with a state and a reason; only the age gate and "not set up" are refusals.
   const setup = isOutsideAgentAudience(person) ? await outsideSetupState(person, "codex") : null;
   if (!setup?.setUp) { const no = refusal(person) ?? outsideSetupLine("codex"); logOfferState("codex", "refused", no); return c.json({ error: no }, 403); }
