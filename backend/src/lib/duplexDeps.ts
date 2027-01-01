@@ -1,4 +1,7 @@
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
+import { bodyOfDevice } from "@/lib/robotClips";
+import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
+import { afterSourceLine } from "@/lib/robotSourceFollow";
 import { armHoldingLine, HOLDING_LINE_POOLS } from "@/lib/robotHoldingLine";
 import { resolvePersona } from "@/lib/persona";
 import { noteVoiceActivity } from "@/lib/familyActivity";
@@ -45,7 +48,7 @@ import sharp from "sharp";
 import { recognize, wasFindUnavailable, type RecognizeDeps } from "@/lib/perception/recognize";
 import { randomSuffix } from "@/lib/id";
 import { robotLookToWake } from "@/lib/robotLook";
-import { askForPicture, markRobotSeek, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
+import { askForPicture, markRobotSeek, onPresence, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
@@ -65,10 +68,10 @@ import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
 import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
-import { beginTurnTrace, noteTurnStage, noteTurnWords } from "@/lib/robotTurnTrace";
+import { beginTurnTrace, noteTurnStage, noteTurnWords, setDeviceTurnTrace } from "@/lib/robotTurnTrace";
 import { peopleGateOn } from "@/lib/peopleGate";
 import { isOpenPhrase, isOpenToEveryone, openToEveryone } from "@/lib/openToEveryone";
-import { homeSpeakerEvidence, lookedRecently, summarizeEvidence } from "@/lib/robotSourceEvidence";
+import { homeSpeakerEvidence, lookedRecently, summarizeEvidence, voiceFacePlace } from "@/lib/robotSourceEvidence";
 import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
@@ -163,7 +166,6 @@ function isDigit(char: string | undefined): boolean {
 /** Minimum gap between two prompt cache primes from one duplex session. */
 const WARM_MIN_GAP_MS = 20_000;
 const DUPLEX_SAMPLE_RATE = 16000;
-const FALLBACK_PARTNER_NAME = "Reachy";
 /** A met-at-home match already cleared its own bar; memory asks for a number, and this is the one a cleared match counts as. */
 const MET_MATCH_CONFIDENCE = 0.9;
 /** One embedding per clip: the turn record, the voice verdict and the gate all ask about the same one. */
@@ -185,8 +187,9 @@ async function requestEmbedding(clip: Float32Array): Promise<SpeakerEmbedding | 
     return (await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 })).data ?? null;
   } catch { return null; }
 }
-export function partnerNameFor(actor: PersonRow): string {
-  return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
+/** The companion's name, else the given device name. No body is the default, so a second body keeps its name (plan C5). */
+export function partnerNameFor(actor: PersonRow, deviceName?: string): string {
+  return companionInfo(currentCompanionId(actor))?.name || deviceName || "Robot";
 }
 
 /** One voice engine for the whole hub, so one measured pace: see DuplexDeps.speechPace. */
@@ -306,10 +309,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
   let partners: PartnerState = newState(null);
-  const name = () => partnerNameFor(actor);
+  /** The body table's name for this robot, so a real Reachy answers to "Reachy" whatever it is stored as (plan C5). */
+  const bodyName = (): string | undefined => (robotDeviceId ? bodyOfDevice(robotDeviceId)?.device_name : undefined);
+  const name = () => partnerNameFor(actor, bodyName() ?? robot?.name);
 
   // Talk timing, step 1: one per-robot switch, off by default. Names: the robot's own name and its companion's.
-  const robotNames = () => [...new Set([robot?.name, name()].filter((n): n is string => !!n))];
+  const robotNames = () => [...new Set([robot?.name, name(), bodyName()].filter((n): n is string => !!n))];
   const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: robotNames, judge: opts.judge ?? judgeAddressed, personId: actor.id }) : null;
 
   /** Stores a robot setting a spoken command changed, and sends it to the robot, as the settings page does. */
@@ -398,8 +403,18 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   }
 
   /** ROBOT-TRACE-01: why the line was or was not taken as meant for this robot, as the gate's own reason word. */
-  function noteDecision(traceId: string | null | undefined, verdict: { verdict: string; reason: string } | null): void {
-    if (verdict) noteTurnStage(traceId, verdict.verdict === "answer" ? "addressed" : "not_addressed", { reason: verdict.reason });
+  function noteDecision(traceId: string | null | undefined, verdict: { verdict: string; reason: string; source?: SourceLabel } | null): void {
+    if (!verdict) return;
+    const stage = verdict.verdict === "answer" ? "addressed" as const : "not_addressed" as const;
+    noteTurnStage(traceId, stage, { reason: verdict.reason });
+    if (verdict.source) noteSource(traceId, verdict.source, stage);
+    if (verdict.source && robotDeviceId) afterSourceLine(robotDeviceId, verdict.source, verdict.verdict === "answer");
+  }
+
+  /** The turn record's source tokens: the label and each cue behind it. Tokens only: no bearing, no screen kind, no words (rules A1, I2, P2). */
+  function noteSource(traceId: string | null | undefined, source: SourceLabel, stage: "addressed" | "not_addressed" = "not_addressed"): void {
+    noteTurnStage(traceId, stage, { reason: `src:${source.source}` });
+    for (const cue of source.evidence) noteTurnStage(traceId, stage, { reason: `cue:${cue}` });
   }
 
   /** OVERHEARD-01: who said a kept clip, as far as the hub's own voice matching knows. Nobody matched is strict, like a child. */
@@ -409,14 +424,18 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" } }): GateResult {
     if (!robotDeviceId) return input.overheard ? "drop" : "allow";
     if (input.overheard) return "drop"; // a kept clip is judged only by the async gate, which changes nothing before the outcome stands
-    const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
+    setDeviceTurnTrace(robotDeviceId, input.traceId);
+    // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
+    const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
+    const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
+    const decision = tvDirectionDropForTurn({ source, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
     if (decision.calibration) {
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
-    // A live face at the voice means a person is talking, even when the chip's reading falls on the TV's place: the direction alone must not drop it.
-    const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
-    if (decision.drop && seen?.faceAtVoice !== true) return "drop";
+    const seen = addressed?.on() ? faces : undefined;
+    if (decision.drop) { source.apply?.(); noteDecision(input.traceId, { verdict: "ignore", reason: "source_screen", source }); return { action: "drop", reason: "source_screen" }; }
+    if (!decision.learn || !addressed) source.apply?.();
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (input.overheard && (!decision.learn || !addressed)) return "drop"; // a kept clip is answered only after the addressed judgement
     if (!decision.learn || !addressed) return "allow";
@@ -463,6 +482,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const noteLanguage = (): void => { spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en")); };
     if (!input.overheard) noteLanguage();
     if (!robotDeviceId) return input.overheard ? "drop" : "allow";
+    if (!input.overheard) setDeviceTurnTrace(robotDeviceId, input.traceId);
     if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);
     // The verdict reads the same embedding as the turn record and the gate; whether it asks for one at all is still its own rule.
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE }, {
@@ -473,13 +493,15 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     out.who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(input.evidence, input.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
     if (peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
-    const tvArgs = { speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
+    // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
+    const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
+    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
     // The addressed judge (its own engine slot) starts now, beside the TV judge and the speaker embedding, on a live line the checks above have
     // not dropped. It only reads: nothing is decided, recorded or stored until the decision below, and a TV drop cancels the call.
     let cancelJudge: (() => void) | undefined;
     if (!input.overheard && addressed && parseDemoCommand(input.text, robotNames()) === null) {
       const early = tvDirectionDropForTurn(tvArgs);
-      if (early.learn && (!early.drop || seen?.faceAtVoice === true)) cancelJudge = addressed.prefetch(input.text, input.directionRad);
+      if (early.learn && !early.drop) cancelJudge = addressed.prefetch(input.text, input.directionRad);
     }
     // A kept clip is judged on direction alone, read only: calibration and learning from its words wait for an answered outcome.
     const decision = input.overheard ? tvDirectionDropForTurn(tvArgs) : await automaticTvDirectionDropForTurn(tvArgs);
@@ -488,10 +510,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
-    if (decision.drop) { cancelJudge?.(); return "drop"; }
+    if (decision.drop) { cancelJudge?.(); if (!input.overheard) { source.apply?.(); noteDecision(input.traceId, { verdict: "ignore", reason: "reason" in decision && decision.reason === "content" ? "tv_content" : "source_screen", source }); } return "reason" in decision && decision.reason === "content" ? "drop" : { action: "drop", reason: "source_screen" }; }
+    if (!input.overheard && (!decision.learn || !addressed)) source.apply?.();
     // Everything the line may change (a started task, voice and speaker learning, memory, heard facts) is in `effects`. A live line runs it here.
     // A kept clip (OVERHEARD-01, soft wake word) runs it only after the addressed decision answers it (rule: overheard speech not addressed to
     // the robot is dropped and nothing is stored); until then only the speaker is looked up, with no side effect.
+    // Where the voice came from against where the robot saw faces: it weighs the voice-face link (rules I12 and I13).
+    const faceBearing = faces?.faceAtVoice === true ? "agrees" as const : faces?.noFaceAtVoice === true ? "disagrees" as const : undefined;
+    const voicePlace = voiceFacePlace(input.evidence) ?? undefined;
     const effects = async (): Promise<void> => {
       // CL-FOUNDATION (fast loop): what this live person said is checked at the source and written as evidence in the same step, behind
       // `learning.enabled`. The gate already dropped playback and a TV direction before this point; a missed learning never blocks the turn.
@@ -523,7 +549,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           noteSpeaker(robotDeviceId, who);
           heardSpeakerId = who?.id ?? null;
           lastSpeakerId = heardSpeakerId ?? lastSpeakerId;
-          if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id));
+          if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id, faceBearing, voicePlace));
           if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
         } catch { noteSpeaker(robotDeviceId, null); }
       }
@@ -536,7 +562,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
             hearForMeeting({ text: input.text, embedding: metEmbedding, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null });
             // PERCEPT-50: the voice that just gave its name is also evidence for whose mouth was moving.
             const met = metSpeakerFor(metEmbedding, actor, robotCompanionOf(robotDeviceId)?.id ?? null);
-            if (met) applyLink(noteVoice(robotDeviceId, met.id));
+            if (met) applyLink(noteVoice(robotDeviceId, met.id, faceBearing, voicePlace));
           }
         } catch { /* learning a name never blocks a turn */ }
         // PM-R2: the same line names the one face in front of this robot, when remembering is on for it.
@@ -878,6 +904,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   return {
     ...(robotDeviceId ? { trace: { begin: beginTurnTrace, note: noteTurnStage, keepWords, reply: (id: string, sentence: string) => { if (keepWords(id)) noteTurnWords(id, "reply", sentence); } } } : {}),
     unheardLine: () => unheardLineFor(actor, robotDeviceId ?? null),
+    ...(robotDeviceId ? { onPresence: (listener: (present: boolean) => void) => onPresence(robotDeviceId, listener), keepSaying: () => !!conversationId && conversationInCrisis(conversationId) } : {}),
     ...(ambient ? { ambient } : {}),
     ...(openingOffer ? { openingOffer } : {}),
     ...(openingNotice ? { openingNotice } : {}),
@@ -895,7 +922,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     safetyFirstGate,
     snapshot: () => ({ gate: addressed?.snapshot() ?? null, spoken, floor: JSON.stringify(languageFloor) }),
     onSpeech: noteVoiceActivity,
-    ...(addressed ? { woke: () => addressed.woke() } : {}),
+    ...(addressed ? { woke: (directionRad?: number) => { addressed.woke(directionRad); } } : {}),
     // OVERHEARD-01: a clip the robot kept before a look starts a turn only with the switch on, inside the window, and an addressed judgement to read it.
     ...(robotDeviceId && addressed ? { overheard: { accept: (clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word") => {
       // SOFT-WORD-01: a clip that woke the robot for its name needs robot.wake.soft_word on, not the look-wake switch.

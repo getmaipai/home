@@ -1,3 +1,4 @@
+import { takeCodeFromRobotWords } from "@/lib/house/voiceTurn";
 import { turnLevelFor } from "@/lib/turnMachine/turnLevel";
 import { isMateriallyUnchanged } from "@/lib/schedules/unchangedGate";
 import { isAdultBand, isGuestRole } from "@/lib/audience";
@@ -49,7 +50,7 @@ import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
 import { validateTurnInput, validateContinuationInput, BareModeForbidden, loadAllManifests, commandOpeners, computedPatternMatch, StreamSafetyRefusal, StreamUnavailable, CRISIS_RESOURCES_TEXT, crisisSupportFor, deriveCrisisResources, judgeStatusAtInsert, variedConstantReply, speechTextFor } from "@/lib/turnShared";
 import { acquireTurnLease, type TurnLease } from "@/lib/turnActivity";
 import { trackChatTurn } from "@/lib/jobs/householdQueue";
-import { trackFamilyTurn } from "@/lib/familyActivity";
+import { trackFamilyTurn, trackVoiceTurn } from "@/lib/familyActivity";
 import type { PersonRow } from "@/lib/memoryIngestion";
 import { resolveOrCreateConversation, resolveSupersedes, getPendingAsk, setPendingAsk, takePendingAsk, logTurn, appendTemporaryTurn, insertProvisionalTurn, isTemporaryConversation, type PendingAsk } from "@/lib/conversationHistory";
 import { cardAnswerState } from "@/lib/cardAnswerState";
@@ -1176,6 +1177,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // request or a stale tap acquires nothing), as the old path does.
   __t("preLease");
   const lease = trackFamilyTurn(trackChatTurn(actor.id, acquireTurnLease()));
+  if (state.spoken) trackVoiceTurn(lease); // RV2: coding waits while a spoken turn is answered and heard
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
 // Keep a lifetime error observer so XState cannot rethrow a late failure globally; the waiter still receives in-turn errors.
@@ -1568,6 +1570,8 @@ function resolveRobotPersona(deviceId: string, actor?: import("@/types").PersonR
 
 export async function runTurnNext(actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts = {}): Promise<TurnImmediateResult> {
   text = formSubmitText(text, opts);
+  // SHB-03: a bot's spoken unlock code is checked and masked here, before the model, the turn record or any trace.
+  text = takeCodeFromRobotWords(surface, text, opts.deviceId);
   const begun = await beginTurn(actor, surface, text, opts);
   if (!begun.ok) return begun.result;
   const { state, lease } = begun.value;
@@ -1647,6 +1651,8 @@ async function* drainDeltaQueue(channel: StatusChannel<string>): AsyncGenerator<
  * `finalizedValue` first and never logs a second time. */
 export async function runTurnNextStream(actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts = {}): Promise<TurnStreamResult> {
   text = formSubmitText(text, opts);
+  // SHB-03: a bot's spoken unlock code is checked and masked here, before the model, the turn record or any trace.
+  text = takeCodeFromRobotWords(surface, text, opts.deviceId);
   const begun = await beginTurn(actor, surface, text, opts);
   if (!begun.ok) return begun.result;
   // THIN-0C: anything below that throws before machineDone exists (its

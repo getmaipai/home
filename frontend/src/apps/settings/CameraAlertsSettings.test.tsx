@@ -9,7 +9,7 @@ const asRole = (role: string) => ({ role }) as { role: never };
 
 afterEach(() => { cleanup(); mock.restore(); });
 
-const rule: CameraAlertRule = { id: "alert-rule-delivery", name: "Delivery", enabled: true, cameras: [], match: { kind: "carrier", carriers: ["amazon"] }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: .7, cooldown: { seconds: 600, scope: "camera" }, recipients: ["adult-1"], channels: ["in_app"], wording: "narration" };
+const rule: CameraAlertRule = { id: "alert-rule-delivery", name: "Delivery", enabled: true, rearm_seconds: 600, cameras: [], match: { kind: "carrier", carriers: ["amazon"] }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: .7, cooldown: { seconds: 600, scope: "camera" }, recipients: ["adult-1"], channels: ["in_app"], wording: "narration" };
 const person = { id: "adult-1", display_name: "Alex", role: "adult", age_band: "adult" } as never;
 
 describe("CameraAlertsSettings", () => {

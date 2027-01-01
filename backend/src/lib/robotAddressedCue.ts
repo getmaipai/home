@@ -58,20 +58,3 @@ export function robotCue(cue: RobotCueName, bearingRad?: number): RobotCueMessag
   }
   return message;
 }
-
-export function isRobotMoodCueMessage(value: unknown): value is RobotMoodCueMessage {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  return candidate.type === "cue" && candidate.cue === "mood" && typeof candidate.mood === "string" && REPLY_MOODS.includes(candidate.mood);
-}
-
-export function isRobotCueMessage(value: unknown): value is RobotCueMessage {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  if (candidate.type !== "cue") return false;
-  if (typeof candidate.cue !== "string") return false;
-  if (!ROBOT_CUES.includes(candidate.cue as RobotCueName)) return false;
-  const bearing = candidate.bearing_rad;
-  if (bearing === undefined) return true;
-  return typeof bearing === "number" && Number.isFinite(bearing);
-}

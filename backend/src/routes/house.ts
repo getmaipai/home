@@ -1,3 +1,4 @@
+import { frigateCameraEntities, listFrigateCameras } from "@/lib/perception/frigateCameras";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
@@ -95,6 +96,9 @@ houseRoutes.openapi(adminRegistryRoute, async (c) => {
   const rooms = areas.map((area) => ({ id: area.id, name: area.name, entities: entities.filter((entity) => entity.area === area.id).map((entity) => ({ id: entity.id, name: entity.name, kind: entity.kind, sensitive: entity.sensitive })) }));
   const unassigned = entities.filter((entity) => !entity.area).map((entity) => ({ id: entity.id, name: entity.name, kind: entity.kind, sensitive: entity.sensitive }));
   if (unassigned.length) rooms.push({ id: "other", name: "Other", entities: unassigned });
+  // SHB-09: cameras can come from Frigate too; they are listed so a robot can be given them by name. A Frigate that does not answer adds nothing.
+  const frigate = frigateCameraEntities(await listFrigateCameras().catch(() => [] as string[]), entities).map((entity) => ({ id: entity.id, name: entity.name, kind: entity.kind, sensitive: entity.sensitive }));
+  if (frigate.length) rooms.push({ id: "frigate", name: "Frigate cameras", entities: frigate });
   const people = listActivePeople().filter((person) => person.role !== "guest" && person.role !== "unknown").map((person) => ({ id: person.id, name: person.displayName, role: person.role }));
   return c.json({ rooms, people }, 200);
 });

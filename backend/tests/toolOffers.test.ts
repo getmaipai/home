@@ -83,7 +83,18 @@ describe("TOOL-OFFER-01 manifest-derived tool offers", () => {
     expect(toolOfferLabel(showImages!, "enabled")).toBe("not offered: answerImagesAllowed");
   });
 
-  test("house is conditional on its gate and is the first studio shrink candidate", () => {
+  // SHB-17: found on the live hub. An owner's chat with pictures, music, mail, the browser and the calendar ready had no house tool,
+  // so "turn off the upstairs hallway light" became a web search.
+  test("house keeps its place in a full owner chat: the studio and service tools give way first", () => {
+    const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");
+    // Pictures and the music tools ready, plus house, uptime and the browser: two past the cap of 16.
+    const busy = withTurnToolGates(base, true, true, false, true, true, false, true, false, null, true, true, false, false, true, true, false, false, false, false, false, false, false, false, false, true, false);
+    expect(busy.tools_offered).toContain("house");
+    expect(busy.tools_offered).toContain("generate_music");
+    expect(busy.tools_offered.length).toBeLessThanOrEqual(base.max_tools ?? 0);
+  });
+
+  test("house is conditional on its gate and gives way when it is the only tool past the cap", () => {
     const house = REGISTERED_TOOLS.find((tool) => tool.id === "house")!;
     expect(house.offer).toEqual({ mode: "conditional", gate: "houseAllowed", bench_row: "house-tool", priority: 4 });
     const base = resolveTurnBudget("qwen3-8b-instruct-q4-k-m", "adult");

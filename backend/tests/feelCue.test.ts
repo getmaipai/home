@@ -6,7 +6,7 @@ import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetStackEngineForTests } from "@/lib/stackEngine";
 import { __resetCuesForTests, COMPANION_CUES } from "@/lib/companionCue";
-import { ROBOT_CUES, isRobotCueMessage, robotCue } from "@/lib/robotAddressedCue";
+import { ROBOT_CUES, robotCue } from "@/lib/robotAddressedCue";
 import { IDENTITY_HEADERS } from "./stackFixture";
 
 // FEEL-9: one turn raises one named cue on the stream, the same name a robot body performs, and never two inside the 3 s gap.
@@ -79,7 +79,5 @@ describe("FEEL-9 one cue for body and avatar", () => {
 
   test("every cue a turn can raise is one the robot body also performs", () => {
     for (const cue of ROBOT_CUES) expect(COMPANION_CUES).toContain(cue);
-    expect(isRobotCueMessage(robotCue("notice"))).toBe(true);
-    expect(isRobotCueMessage(robotCue("offer"))).toBe(true);
   });
 });

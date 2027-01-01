@@ -1,10 +1,10 @@
 {
   "id": "look_camera",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "plugin",
   "category": "Utilities",
   "display": "Look through a camera",
-  "description": "Look through a camera an admin added and say what is there.",
+  "description": "Look through a camera or every camera in an area, or set an alert for a car or a person there.",
   "offer": {
     "mode": "conditional",
     "gate": "lookCameraAllowed",
@@ -20,6 +20,10 @@
       "look through the garage camera",
       "check the driveway camera for me",
       "is anyone at the front door camera",
+      "is anyone in the driveway",
+      "tell me when a car pulls into the driveway",
+      "let me know when someone is in the back yard",
+      "stop the driveway alert",
       "what does the backyard camera see right now",
       "look through the kitchen camera and describe it"
     ],
@@ -29,6 +33,9 @@
     "type": "object",
     "properties": {
       "camera": { "type": "string" },
+      "area": { "type": "string" },
+      "alert": { "type": "string", "enum": ["car", "person", "list", "off"] },
+      "say_on_robot": { "type": "boolean" },
       "move": { "type": "string", "enum": ["left", "right", "up", "down", "zoom_in", "zoom_out"] }
     },
     "additionalProperties": false

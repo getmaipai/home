@@ -23,6 +23,9 @@ import { resolveWeatherPlace } from "@/lib/places";
 import { runTaint } from "@/lib/accounts/taint";
 import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
+import { houseBotForTurn } from "@/lib/house/deviceTurn";
+import { lookCameraWide } from "@/lib/perception/lookCameraWide";
+import { askAlertForTurn } from "@/lib/perception/alertAskTurn";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { PAPERLESS_TOOL_ID, runPaperlessTool } from "@/lib/paperless/tool";
@@ -242,7 +245,8 @@ import { whoIsThatAllowed } from "@/lib/perception/whoIsThatGate";
 import { identifyThingAllowed, identifyThingInChat } from "@/lib/identifyThing";
 import { investigateScreenAllowed } from "@/lib/investigateScreenGate";
 import { investigateInChat } from "@/lib/investigateScreen";
-import { describePictureBytes } from "@/lib/chatPictures";
+import { askPictureBytes } from "@/lib/chatPictures";
+import { backgroundLine, readSceneWords, SCENE_QUESTION, SCENE_SYSTEM } from "@/lib/sceneWords";
 import { callConnectorTool, approvedConnectorTools } from "@/lib/mcp/registry";
 import { markConversationTaint } from "@/lib/accounts/taintConversation";
 
@@ -566,6 +570,36 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     if (tool === "look_camera") {
+      // SHB-06: the same camera tool takes an adult's own alert request (a car arriving, a person somewhere), in writing only.
+      if (typeof args.alert === "string" && args.alert.trim()) {
+        const alertBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+        let asked: { text: string; ok: boolean };
+        try {
+          asked = await askAlertForTurn({ actor: state.actor, band: alertBand, surface: state.surface, spoken: (state.planBasis?.surfaceClass ?? "spoken") !== "written", alert: args.alert.trim(), ...(typeof args.area === "string" && args.area.trim() ? { place: args.area.trim() } : {}), ...(args.say_on_robot === true ? { speak: true } : {}) });
+        } catch { asked = { text: "I could not set that up just now. Ask again in a moment.", ok: false }; }
+        outcomes.push(outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text: asked.text }, data: { alert: asked.ok }, actions: [] }, durationMs: 0 }));
+        toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: asked.text } });
+        return;
+      }
+      // SHB-04: a look across an area, and every look on a bot that holds its own lists, takes the wide path.
+      const lookBot = houseBotForTurn({ surface: state.surface, deviceId: state.deviceId });
+      const lookArea = typeof args.area === "string" ? args.area.trim() : "";
+      if (lookBot || lookArea) {
+        const wideBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+        let wide: { text: string; failed: boolean; cameras: string[] };
+        try {
+          wide = !lookBot && !lookCameraAllowed(state.actor, wideBand)
+            ? { text: "Only an adult can look through a camera. Have an adult ask instead.", failed: false, cameras: [] }
+            : await lookCameraWide({ actor: state.actor, bot: lookBot, ...(lookArea ? { area: lookArea } : {}), ...(typeof args.camera === "string" ? { camera: args.camera } : {}), ...(typeof args.move === "string" && args.move.trim() ? { move: args.move } : {}) });
+        } catch {
+          wide = { text: "I could not reach the cameras just now. Check the Home Assistant connection and ask again.", failed: true, cameras: [] };
+        }
+        outcomes.push(wide.failed
+          ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "camera_unreachable", failureKind: "unavailable", userMessage: wide.text, durationMs: 0 })
+          : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text: wide.text }, data: { cameras: wide.cameras }, actions: [] }, durationMs: 0 }));
+        toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: wide.failed ? { text: wide.text, error_code: "unavailable" } : { text: wide.text } });
+        return;
+      }
       const asked = typeof args.camera === "string" ? args.camera.trim() : "";
       const cameras = listCameras();
       const chosen = asked && cameras.includes(asked) ? asked : cameras.length === 1 ? cameras[0] : "";
@@ -586,8 +620,11 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
             else {
               const bytes = taken.value.bytes;
               const mediaType = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes.slice(0, 4).join(" ") === "231 119 80 114" ? "image/webp" : "image/jpeg";
-              const described = await describePictureBytes(bytes, mediaType);
-              text = described ?? `I have a picture from ${chosen} but no description of it right now.`;
+              // RV5: an added camera is told the same way as a robot's: the people and what they are doing first, the rest as background.
+              const said = await askPictureBytes(bytes, mediaType, SCENE_SYSTEM, `${SCENE_QUESTION} Put any writing you can read in BACKGROUND.`);
+              const words = said ? readSceneWords(said) : null;
+              const described = words ? [words.main, backgroundLine(words.background)].filter(Boolean).join("\n") : "";
+              text = described || `I have a picture from ${chosen} but no description of it right now.`;
             }
           }
         }
@@ -852,7 +889,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
 
     if (tool === HOUSE_TOOL_ID) {
       const tainted = runTaint(state.context, state.conversationTaint).untrusted;
-      const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") || wasGranted(state, callId), ...(state.background ? { unattended: {} } : {}) });
+      const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") || wasGranted(state, callId), device: houseBotForTurn({ surface: state.surface, deviceId: state.deviceId }), turnId: state.turnId, heard: state.utterance, ...(state.background ? { unattended: {} } : {}) });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {
         toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });

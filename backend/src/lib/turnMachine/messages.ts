@@ -17,6 +17,7 @@
 // message, and the comment block in this file describing that placement:
 // the plan line remains, but all volatile content now leads the final
 // user message so templates that drop later system messages still receive it.
+import { BACKGROUND_GUIDANCE, BACKGROUND_LINE_LABEL } from "@/lib/sceneWords";
 import { STANDING_PREFIX } from "@/lib/memoryProfile";
 import type { ContextItem } from "./contract";
 import { renderProfileCardLine } from "@/lib/memoryProfile";
@@ -344,7 +345,9 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
   const dropped = [...selection.dropped];
   droppedSink?.({ act: intent.act, surface: intent.surface, base: baseTokens, budget: sized.budget, dropped: dropped.map((d) => `${d.id}:${d.reason}`) });
   const camera = volatile.some((item) => item.source === "camera" && keptItem(item));
-  if (camera) candidates.push({ id: cameraRules.id, text: CAMERA_GUIDANCE, module: cameraRules });
+  // RV5: a look that carries a background also carries the line that says when to use it.
+  const cameraGuidance = volatile.some((item) => item.id === "robot-scene" && keptItem(item) && item.text.includes(BACKGROUND_LINE_LABEL)) ? `${CAMERA_GUIDANCE} ${BACKGROUND_GUIDANCE}` : CAMERA_GUIDANCE;
+  if (camera) candidates.push({ id: cameraRules.id, text: cameraGuidance, module: cameraRules });
 
   // The window already alternates user/assistant/tool roles correctly
   // (buildConversationWindow()'s own job); this machine never rebuilds
@@ -396,7 +399,7 @@ export function assembleTurnPrompt(context: readonly ContextItem[], utterance: s
     // SELF-01: the self facts are the only source for claims about yourself; the instruction sits outside the data wrapper.
     if (selection.kept.has("self-report-rules")) { addBlock("self-report-rules", "turn", SELF_REPORT_RULES); userContent += `\n\n${SELF_REPORT_RULES}`; }
     // ROBOT-VISION-01: the guidance for the camera block sits here, outside the untrusted data wrapper, so it is read as an instruction.
-    if (camera) { addBlock("camera-guidance", "turn", CAMERA_GUIDANCE); userContent += `\n\n${CAMERA_GUIDANCE}`; }
+    if (camera) { addBlock("camera-guidance", "turn", cameraGuidance); userContent += `\n\n${cameraGuidance}`; }
     // DUPLEX-06: the guidance sits outside the data wrapper too, so it is read as an instruction.
     if (context.some((item) => item.source === "interrupted")) addBlock("interrupted-guidance", "turn", INTERRUPTED_GUIDANCE);
     if (context.some((item) => item.source === "interrupted")) userContent += "\n\nAbout the part of your last reply the person did not hear: they cut in while you were speaking it. First decide which ONE case their words are, then follow only that case, and always say something. STOP: they asked you to stop, said goodbye or turned the subject down. Answer them and do not go back to what you were saying. SKIP: they want you to get to the point or move on. Give only the point or the next step, in one sentence, and do not repeat what they heard. FIX: they corrected you or gave new facts. Give a new, shorter answer and do not finish the old one. ABOUT: they asked about what you were saying. Answer in one short sentence, then carry on with your reply from where they stopped hearing it, in your own words. OTHER: they asked or said something unrelated. Answer only that, then add one statement (not a question) that you can finish what you were saying. Never repeat what they already heard.";

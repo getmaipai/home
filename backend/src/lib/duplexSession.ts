@@ -188,7 +188,7 @@ export function isNamedLookRequest(text: string): boolean {
       || /\bface\s+(the|a|an|my|our)\s+[\p{L}][\p{L}'-]*/u.test(line));
 }
 
-function addressesRobot(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
+function addressesRobot(text: string, names: string[] = []): boolean {
   const line = text.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
   return names.some((name) => {
     const called = name.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").trim();
@@ -223,9 +223,6 @@ const SLEEP_LEAD_INS = [
 /** Words that may close a sleep request without changing what it asks for. */
 const SLEEP_TAIL_WORDS = ["for me", "now", "please", "then"];
 
-/** The robot's name when the session does not say what it is called. */
-const DEFAULT_SLEEP_NAMES = ["reachy"];
-
 /** The bare requests a sleep request has to reduce to, once lead-ins come off. */
 const SLEEP_CORES = new Set(["go to sleep", "go back to sleep", "good night", "goodnight"]);
 
@@ -249,8 +246,8 @@ function leadingPhraseLength(words: string[], phrases: string[]): number {
  * off either end in every spelling the addressed gate accepts (nameVariants),
  * so "Richie, go to sleep." sleeps the robot the gate already knows it is for.
  */
-export function isSleepRequest(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
-  const called = nameVariants(names.length > 0 ? names : DEFAULT_SLEEP_NAMES, text);
+export function isSleepRequest(text: string, names: string[] = []): boolean {
+  const called = nameVariants(names, text);
   const leads = byLength([...SLEEP_LEAD_INS, ...called]);
   // Trailing phrases written backwards, so they can match from the last word in.
   const tails = byLength([...SLEEP_TAIL_WORDS, ...called].map((phrase) => phrase.split(" ").reverse().join(" ")));
@@ -292,6 +289,10 @@ export type DuplexDeps = {
     keepWords?(traceId: string): boolean;
     reply?(id: string, sentence: string): void;
   };
+  /** Hears whether a person is in each picture the robot sends. Returns the unsubscribe. */
+  onPresence?(listener: (present: boolean) => void): () => void;
+  /** True while a reply must be heard out whoever is in view (a crisis in this conversation). */
+  keepSaying?(): boolean;
   /** PERCEPT-60: listens to the same frames for sounds that are not speech; each one it reports may make the robot glance toward it. */
   ambient?: { push(pcm: Int16Array): void; onSound(callback: (event: { class: string }) => void): void; close(): void };
   transcribe: {
@@ -299,7 +300,7 @@ export type DuplexDeps = {
   };
   reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: DuplexReplyOptions): AsyncIterable<string>;
   /** The robot says a person just woke it: the first line after that needs no name. */
-  woke?(): void;
+  woke?(directionRad?: number): void;
   /** Look to wake: the robot saw somebody hold a look at it. Counts as `woke` when the robot's settings allow it. */
   stareWoke?(): void;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
@@ -339,7 +340,7 @@ export type DuplexDeps = {
   takeTurns?(): boolean;
   /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
   sleepAfterGoodbye?: boolean;
-  /** What the robot is called, for peeling its name off a sleep request. Defaults to "reachy". */
+  /** What the robot is called, for peeling its name off a sleep request. None means no name is peeled. */
   sleepNames?: () => string[];
   /** A robot that obeys spoken commands: the exact command a line is, with the one line to say and what its body gets. Null for every other line. */
   robotCommand?(text: string): RobotCommandOutcome | null;
@@ -1598,6 +1599,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     closed = true;
     if (replyStamps && replyStamps.sent === undefined) finishTurn(replyStamps, "error", "closed_mid_turn"); // the hub restarted or the robot left before the answer played
     try { deps.ambient?.close(); } catch { /* nothing to do */ }
+    offPresence?.();
     void closeIterator(speechIterator).then(() => undefined);
     void closeIterator(replyIterator).then(() => undefined);
     if (speechCancel) void speechCancel().catch(() => undefined);
@@ -1606,6 +1608,28 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     speechCancel = null;
     if (replyTask) void replyTask.catch(() => undefined);
   }
+
+  // Stop talking when the listener leaves: the reply trails off (held, then handed to the next turn like any cut reply) and picks up if
+  // somebody is back in the picture. A goodbye before sleep and a crisis reply are said to the end.
+  let personSeen = false;
+  let trailedForLeaving = false;
+  const offPresence = deps.onPresence?.((present) => {
+    if (closed) return;
+    if (present) {
+      personSeen = true;
+      if (trailedForLeaving && paused) resumeReply();
+      trailedForLeaving = false;
+      return;
+    }
+    const wasSeen = personSeen;
+    personSeen = false;
+    if (!wasSeen || paused || !replyPlayingOrGenerating() || sleepGeneration === generation || deps.keepSaying?.() === true) return;
+    trailedForLeaving = true;
+    paused = true;
+    pausedAt = deps.now();
+    note(replyTrace, "cut", { reason: "listener_left" });
+    send({ type: "flush", generation: wire, fade_ms: 200 });
+  });
 
   deps.ambient?.onSound((event) => {
     if (closed) return;

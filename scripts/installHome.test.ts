@@ -738,3 +738,24 @@ MAIPAI_STACK_PORT_WAIT_S=${opts.waitS ?? "3"} MAIPAI_STACK_PORT_POLL_S=0.1 STACK
     expect(choose({ prev: "8770", held: ["8770"], waitS: "1" })).toBe("8771");
   });
 });
+
+describe("a ship keeps the robot gateway and waits for the old Stack (SHIP-FAST-02)", () => {
+  const script = join(import.meta.dir, "install.sh");
+
+  test("an upgrade neither deletes nor walks the gateway folder, so an unchanged pin is not reinstalled", () => {
+    const text = readFileSync(script, "utf8");
+    expect(text).toMatch(/--exclude=\/\.bot-host /);
+    expect(text).toMatch(/case "\$\(basename "\$entry"\)" in [^)]*\|\.bot-host\|/);
+  });
+
+  test("the wait ends as soon as launchd no longer knows the Stack, and gives up after the limit", () => {
+    const wait = (stub: string, limit: string) =>
+      Bun.spawnSync(["bash", "-c", `source "${script}"; sleep() { :; }; ${stub}; wait_stack_unloaded darwin marlow; echo "calls=$n"`], {
+        env: { ...process.env, MAIPAI_STACK_UNLOAD_WAIT: limit },
+      }).stdout.toString();
+    expect(wait("n=0; run_as_console_user() { n=$((n + 1)); [ $n -lt 3 ]; }", "20")).toContain("calls=3");
+    const stuck = wait("n=0; run_as_console_user() { n=$((n + 1)); return 0; }", "4");
+    expect(stuck).toContain("calls=4");
+    expect(stuck).toContain("still loaded after 4 seconds");
+  });
+});

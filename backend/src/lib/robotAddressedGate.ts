@@ -3,9 +3,10 @@
 // has, bounds the judge call, and logs one line per decision with no words in it. Step 2 adds what the robot saw while the line was
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 // Step 3 runs each decision through the offer state and returns the body cues.
+import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
 import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine } from "@/lib/robotAddressed";
-import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
+import type { EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { decideSoftWord, softWordLevel, softWordOn } from "@/lib/robotSoftWord";
 import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
@@ -51,6 +52,8 @@ export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the r
 /** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
 export type GateDecision = AddressedDecision & {
   answerText?: string; cues?: RobotCueMessage[]; offer?: OfferLineResult["reason"];
+  /** What the line was taken to come from (lib/robotSourceLabel.ts), for the turn record. */
+  source?: SourceLabel;
   /**
    * A kept clip is judged without changing anything (SOFT-WORD-01 review, round 4): no voice print learned, no empty place marked, nothing recorded,
    * labelled, remembered or held. A verdict that is not "ignore" carries what it would change; the caller runs it only when the clip's final outcome
@@ -68,7 +71,8 @@ export interface AddressedGate {
   /** Duplex speed: the words at the edge of a pause. Starts the judge call early; decide() uses its answer only for the same context. Nothing is decided, recorded or stored here. Returns a cancel for that call, for a line dropped before decide(). */
   prefetch(text: string, directionRad?: number): (() => void) | undefined;
   /** A person just woke the robot (wake word or antenna): the next line is for it, name or no name. */
-  woke(): void;
+  /** A wake word or antenna press; `directionRad` is where the wake word was said, in the same frame as a line's direction. */
+  woke(directionRad?: number): void;
   /** True until that first line is decided or the window runs out. */
   wokePending(): boolean;
   robotReplying(): void;
@@ -84,8 +88,9 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   const log = options.log ?? ((line: string) => console.info(line));
   const timeoutMs = options.judgeTimeoutMs ?? ADDRESSED_JUDGE_TIMEOUT_MS;
   const recent: RecentLine[] = [];
-  // One tally of directions found empty for the whole session, so two short lines in a row can add up.
-  const empty = makeEmptyDirections();
+  // What each line came from is decided in one place for the whole bot (lib/robotSourceLabel.ts); the gate only reads it.
+  const labeler = sourceLabelerFor(options.deviceId);
+  const sources = new WeakMap<AddressedInput, SourceLabel>();
   let answeredDirectionRad: number | undefined;
   let replyStartedAt: number | null = null;
   let wokeAt: number | null = null;
@@ -137,9 +142,17 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
 
   const wokePending = (): boolean => wokeAt !== null && now() - wokeAt < WOKE_WINDOW_MS;
 
-  /** The wake hands the floor to the first line. A dismissal still ends it, and a place already marked as a loudspeaker keeps the usual rules. */
+  /** The wake hands the floor to the first line a person says. A dismissal still ends it. What the line came from is the source label's call:
+   * a screen, the bot's own voice, or an unexplained sound away from where the wake word was said is passed over, unjudged, and the floor stays
+   * open for the person. A line with no direction at all gets the floor, as before. */
   const decideWoke = (input: AddressedInput): AddressedDecision | null => {
-    if (!wokePending() || input.loudspeakerSuspected === true || isDismissal(input.text, input.names)) return null;
+    if (!wokePending() || isDismissal(input.text, input.names)) return null;
+    const source = sources.get(input);
+    // A name said from a place marked as a loudspeaker keeps the usual rules (an offer, not silence).
+    if (source?.source === "screen") return nameUse(input.text, input.names) === "none" ? { verdict: "ignore", reason: "source_screen" } : null;
+    if (source?.source === "own_voice") return { verdict: "ignore", reason: "source_own_voice" };
+    // Away from where the wake word was said: an unexplained sound is passed over; a person seen there is judged like any other line.
+    if (source?.evidence.includes("away_from_wake")) return source.source === "unknown" ? { verdict: "ignore", reason: "source_unknown" } : null;
     const words = input.text.toLowerCase().split(/[^a-z']+/).filter(Boolean);
     // "Hey Reachy" caught on its own is the wake itself: leave the wake for the remark that follows.
     const rest = words.filter((word) => !WAKE_PHRASE_WORDS.has(word));
@@ -196,27 +209,31 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (typeof input.directionRad === "number") built.directionRad = input.directionRad;
     if (input.overheard) built.overheard = { secondsBeforeLook: input.overheard.secondsBeforeLook, speakerKnown: input.overheard.speakerKnown, speakerAdult: input.overheard.speakerAdult, ...(input.overheard.woke ? { woke: input.overheard.woke } : {}) };
     if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;
-    if (input.evidence !== undefined && input.evidence.samples > 0) {
-      if (deferred) { const seen = input.evidence; const at = input.directionRad; deferred.push(() => empty.note(at, seen)); } else empty.note(input.directionRad, input.evidence);
-      if (input.evidence.faceAtVoice) built.faceAtVoice = true;
-      if (input.evidence.looked) built.looked = true;
-      if (input.evidence.noFaceAtVoice) built.noFaceAtVoice = true;
-      if (input.evidence.faceElsewhere) built.faceElsewhere = true;
-      // A face verified at the voice in a mixed line is a person; the marked place beside it is the loudspeaker, not this line's source.
-      if (empty.suspected(input.directionRad) && input.evidence.mixed !== true) built.loudspeakerSuspected = true;
+    const seen = input.evidence !== undefined && input.evidence.samples > 0 ? input.evidence : undefined;
+    const labeled = labeler.label({ directionRad: input.directionRad, ...(seen ? { evidence: seen } : {}), ...(seen === undefined && typeof input.faceAtVoice === "boolean" ? { faceAtVoice: input.faceAtVoice } : {}), wakeOpen: wokePending(), nowMs: built.nowMs, readOnly: deferred !== undefined });
+    if (deferred && labeled.apply) deferred.push(labeled.apply);
+    const { apply: _apply, ...first } = labeled;
+    let source: SourceLabel = first;
+    if (seen) {
+      if (seen.faceAtVoice) built.faceAtVoice = true;
+      if (seen.looked) built.looked = true;
+      if (seen.noFaceAtVoice) built.noFaceAtVoice = true;
+      if (seen.faceElsewhere) built.faceElsewhere = true;
     } else if (typeof input.faceAtVoice === "boolean") {
       built.faceAtVoice = input.faceAtVoice;
     }
     if (input.voicePrint && input.voicePrint.length > 0) {
-      // Order of evidence is kept: a face at the voice, then the empty-place marks, then this cue. A learned media voice marks the line as a
-      // loudspeaker unless a face is at the voice; a voice heard with a face at it before counts as a person's. Neither is a name.
-      const heardSeen = { faceAtVoice: built.faceAtVoice === true, loudspeaker: built.loudspeakerSuspected === true || built.noFaceAtVoice === true };
+      // A voice heard with a face at it before counts as a person's; a learned media voice is a cue for a screen. Neither is a name, and
+      // what they mean for the line's source is the label's call.
+      const heardSeen = { faceAtVoice: built.faceAtVoice === true, loudspeaker: source.source === "screen" || built.noFaceAtVoice === true };
       const print = input.voicePrint;
       const kind = deferred ? heardBeforeFor(options.deviceId).peek(print, heardSeen, built.nowMs) : heardBeforeFor(options.deviceId).observe(print, heardSeen, built.nowMs);
       if (deferred) deferred.push(() => { heardBeforeFor(options.deviceId).observe(print, heardSeen, built.nowMs); });
-      if (kind === "media" && built.faceAtVoice !== true) built.loudspeakerSuspected = true;
-      if (kind === "person" && built.loudspeakerSuspected !== true) built.knownVoice = true;
+      source = labeler.withVoice(source, kind);
+      if (kind === "person" && source.source !== "screen") built.knownVoice = true;
     }
+    if (source.source === "screen") built.loudspeakerSuspected = true;
+    sources.set(built, source);
     return built;
   };
 
@@ -236,6 +253,8 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (typeof input.directionRad === "number") line.directionRad = input.directionRad;
     const outcome = offers.onLine(line);
     const final: GateDecision = { ...decision, offer: outcome.reason };
+    const source = sources.get(addressedInput);
+    if (source) final.source = source;
     if (outcome.action === "answer" && outcome.accepted) {
       final.verdict = "answer";
       final.answerText = outcome.texts.join(" ");
@@ -267,6 +286,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     pushRecent(heard);
     if (addressedInput.noFaceAtVoice !== true) noteRoomLine(options.deviceId, { atMs: addressedInput.nowMs, toRobot: final.verdict === "answer", ...(typeof input.directionRad === "number" ? { directionRad: input.directionRad } : {}) });
     if (final.verdict === "answer") answeredDirectionRad = input.directionRad;
+    if (final.verdict === "answer") labeler.answered(input.directionRad, now());
     if (final.closeWindow) closeFollowUp(options.deviceId);
     const fired = cuesFor(addressedInput);
     try {
@@ -355,8 +375,8 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
         return cancel;
       } catch { dropPrefetch(); return undefined; }
     },
-    snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: empty.entries(), wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
-    woke(): void { wokeAt = now(); },
+    snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: labeler.snapshot().empty, wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
+    woke(directionRad?: number): void { wokeAt = now(); labeler.woke(directionRad, wokeAt); },
     wokePending,
     robotReplying(): void {
       if (!on()) return;

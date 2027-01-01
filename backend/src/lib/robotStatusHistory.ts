@@ -256,8 +256,6 @@ export function noteRobotPulse(deviceId: string, pulse: Pulse, now = Date.now())
   return "taken";
 }
 
-/** What this process remembers from the robot's last pulse and never stores. Null after a restart, until its next full pulse. */
-export function robotPulseNow(deviceId: string): PulseMemory | null { return pulses.get(deviceId) ?? null; }
 
 /** How long without a report before this robot counts as offline. */
 function offlineAfter(deviceId: string, reading: Reading): number {

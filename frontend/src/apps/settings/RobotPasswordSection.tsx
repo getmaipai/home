@@ -1,17 +1,10 @@
 import { i18n } from "@lingui/core";
 import { useEffect, useState } from "react";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Section } from "@maipai/ui/src/primitives/Section";
-import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Button } from "@maipai/ui/src/ui/button";
 import { api, type DeviceInfo } from "@/lib/api";
-import { NO_VENDOR_LOGIN } from "./capabilityLabels";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
-import { Item, ItemContent, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
-import { ItemGroup } from "@maipai/ui/src/dashboard/components/ui/item";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
 import { errorLine } from "@/lib/hubReachability";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { robotPasswordShownDialog } from "./RobotPasswordShown";
@@ -23,10 +16,9 @@ import { robotPasswordShownDialog } from "./RobotPasswordShown";
 // vendor's own published default, which this hub never stores or
 // guesses - but AddRobotSection now embeds this exact row, defaulted
 // open, right after a fresh pairing, so the add flow doesn't consider
-// itself finished until this succeeds. This standalone section (a
-// household-wide list, one row per already-paired robot) is what an
-// admin uses to rotate again later, or to catch a robot that was
-// somehow paired without going through that flow.
+// itself finished until this succeeds. The same row on a robot's own page is
+// what an admin uses to rotate again later, or to catch a robot that
+// was paired without going through that flow.
 export function RobotPasswordRow({
   device,
   defaultOpen = false,
@@ -125,40 +117,4 @@ export function RobotPasswordRow({
       ) : null}
     </div>
   );
-}
-
-export function RobotPasswordSection() {
-  // Household-wide (api.robotDevices(), not api.devices()): Quick Connect
-  // mints a robot's device under whichever admin approved the pairing, so
-  // a different admin still needs to see it here to rotate its password.
-  const devicesQuery = useQuery<DeviceInfo[]>({ queryKey: ["robot-devices"], queryFn: () => api.robotDevices() });
-  // ROBOT-PAIR-02: a body that reports no_vendor_login has no published password to rotate.
-  const robots = (devicesQuery.data ?? []).filter((d) => !d.capabilities.includes(NO_VENDOR_LOGIN));
-
-  if (devicesQuery.isFetching && !devicesQuery.data) return null;
-  if (robots.length === 0) return null;
-
-  return (
-    <Section heading={i18n._({ id: "Robot password", message: "Robot password" })}>
-      <AsyncState
-        data={robots}
-        error={devicesQuery.isError}
-        isFetching={false}
-        onRetry={() => devicesQuery.refetch()}
-        errorMessage={i18n._({ id: "Could not load your robots.", message: "Could not load your robots." })}
-        loadingLabel={i18n._({ id: "Loading", message: "Loading" })}
-      >
-        {(rows) => <PasswordDialogRow devices={rows} />}
-      </AsyncState>
-    </Section>
-  );
-}
-
-function PasswordDialogRow({ devices }: { devices: DeviceInfo[] }) {
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(devices[0]!.id);
-  const statusQueries = useQueries({ queries: devices.map((device) => ({ queryKey: ["robot-password-status", device.id], queryFn: () => api.robotPasswordStatus(device.id) })) });
-  const notSet = statusQueries.some((query) => query.data?.rotated === false);
-  const ready = statusQueries.every((query) => query.data !== undefined);
-  return <><ItemGroup variant="card" aria-label={i18n._({ id: "Robot password", message: "Robot password" })}><Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Robot password", message: "Robot password" })}</ItemTitle></ItemContent><Badge variant={notSet ? "destructive" : "secondary"}>{ready ? (notSet ? i18n._({ id: "Not set", message: "Not set" }) : i18n._({ id: "Set", message: "Set" })) : i18n._({ id: "Checking", message: "Checking" })}</Badge><Button size="lg" variant="outline" onClick={() => setOpen(true)}>{i18n._({ id: "Change", message: "Change" })}</Button></Item></ItemGroup><Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>{i18n._({ id: "Change robot password", message: "Change robot password" })}</DialogTitle><DialogDescription>{i18n._({ id: "Use the password printed in the robot's setup guide.", message: "Use the password printed in the robot's setup guide." })}</DialogDescription></DialogHeader>{devices.length > 1 ? <Select value={selected} onValueChange={setSelected}><SelectTrigger aria-label={i18n._({ id: "Robot", message: "Robot" })}><SelectValue /></SelectTrigger><SelectContent>{devices.map((robot) => <SelectItem key={robot.id} value={robot.id}>{robot.name}</SelectItem>)}</SelectContent></Select> : null}<RobotPasswordRow key={selected} device={devices.find((robot) => robot.id === selected) ?? devices[0]!} defaultOpen /></DialogContent></Dialog></>;
 }

@@ -308,8 +308,59 @@ mark_green() {
   mv -f "$tmp" "$data/green/$sha"
 }
 
+# FAST-TIER-01 (PREP-57/58): a landing gets a quick verdict (scripts/quick-verdict.ts: the tests the new commits can affect, a smoke list and what was
+# red before); the full suite runs nightly (scripts/nightly.sh). MAIPAI_WATCH_TIER=full keeps the old full run; a faked suite counts as full unless
+# the tier is named. A quick pass never writes green/<sha> and never discharges a safety (T2) obligation: the gated ship and T2 still need a full run.
+watch_tier() {
+  [[ -z "${MAIPAI_WATCH_TIER:-}" ]] || { echo "$MAIPAI_WATCH_TIER"; return 0; }
+  [[ -z "${MAIPAI_WATCH_SUITE_CMD:-}" && -f "$checkout/scripts/quick-verdict.ts" ]] && echo quick || echo full
+}
+already_red() { # are all of these failing files in the newest green, flaky or red run, and was that run red?
+  python3 - "$data/runs.jsonl" "$1" <<'PY'
+import json, sys
+last = {}
+try:
+    for line in open(sys.argv[1]):
+        try: run = json.loads(line)
+        except Exception: continue
+        if run.get("result") in ("green", "flaky", "red"): last = run
+except OSError: pass
+now = set(sys.argv[2].split())
+sys.exit(0 if now and last.get("result") == "red" and now <= set(last.get("failing", [])) else 1)
+PY
+}
+quick_mark() { mkdir -p "$data/quick"; atomic_value "$data/quick/$1" "$2"; }
+# The base of the range is the last head whose tests ran (last-verdict, not last-run: a stalled or boot-check-red head ran none); its red files are run again, so an unrelated landing cannot turn a red main green.
+run_quick_suite() {
+  local output="$1" base also=""
+  base="$(cat "$data/last-verdict" 2>/dev/null || true)"
+  [[ -n "$base" ]] && git -C "$checkout" merge-base --is-ancestor "$base" HEAD 2>/dev/null || base=""
+  also="$(python3 - "$data/runs.jsonl" <<'PY'
+import json, sys
+last = {}
+try:
+    for line in open(sys.argv[1]):
+        try: run = json.loads(line)
+        except Exception: continue
+        if run.get("result") in ("green", "flaky", "red"): last = run
+except OSError: pass
+if last.get("result") == "red": print(" ".join(f for f in last.get("failing", []) if "/" in f))
+PY
+)"
+  # The hard cap stops the whole process group, so no test child outlives it; exit 142 says the cap was hit.
+  (cd "$checkout" && exec nice -n "${MAIPAI_WATCH_NICE:-10}" perl -e 'my $max = shift; my $pid = fork // die; if (!$pid) { setpgrp(0, 0); exec @ARGV; die } $SIG{ALRM} = sub { kill "KILL", -$pid; waitpid $pid, 0; exit 142 }; $SIG{TERM} = $SIG{INT} = sub { kill "KILL", -$pid; exit 143 }; alarm $max; waitpid $pid, 0; exit($? >> 8 || ($? & 127 ? 128 + ($? & 127) : 0))' "${MAIPAI_QUICK_MAX_SECONDS:-600}" bun scripts/quick-verdict.ts --root "$checkout" --base "$base" --also "$also") >"$output" 2>&1
+}
+
 run_suite() {
   local output="$1" command="${MAIPAI_WATCH_SUITE_CMD:-}"
+  if [[ "$(watch_tier)" == quick && -z "$command" ]]; then
+    : > "$output"; rm -f "$output.stopped"
+    local rc=0
+    run_quick_suite "$output" || rc=$?
+    # 142 is the alarm: the run hit its hard cap, which the caller records as stalled.
+    (( rc != 142 )) || printf '== leg: quick (exit 124, timed out after %s s)\n' "${MAIPAI_QUICK_MAX_SECONDS:-600}" >> "$output"
+    return "$rc"
+  fi
   if [[ -n "$command" ]]; then
     (cd "$checkout" && bash -c "$command") >"$output" 2>&1
   else
@@ -690,6 +741,8 @@ print(next((str(r["number"]) for r in rows if r.get("title")==t),""))' "$title" 
   fi
 }
 
+# A ship waits for a quick verdict; this says why none is coming, so it does not wait out the five minutes for nothing.
+cannot_answer() { atomic_value "$data/cannot-answer" "$1"; }
 checkout_lock="$data/checkout.lock.d"
 checkout_lock_take() {
   local holder
@@ -774,10 +827,13 @@ run_once_body() {
     source "$hostmem_lib"
     if ! gate_line="$(hostmem_gate "Watcher run" 2>&1)"; then
       echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (memory) at ${head:0:7}: $gate_line" >> "$data/watcher.log"
-      echo "deferred (memory) at ${head:0:7}"; return 0
+      cannot_answer "memory pressure"; echo "deferred (memory) at ${head:0:7}"; return 0
     fi
   fi
-  if ! wait_for_quiet; then return 0; fi
+  # A quick run is a few files at low priority, so it waits seconds for a quiet machine, not minutes.
+  local tick_started; tick_started="$(date +%s)"
+  if [[ "$(watch_tier)" == quick ]]; then MAIPAI_WATCH_QUIET_MAX_SECONDS="${MAIPAI_QUICK_QUIET_SECONDS:-20}" wait_for_quiet || return 0
+  elif ! wait_for_quiet; then return 0; fi
   refresh_now="$(date +%s)"
   last_refresh_fetch="$(cat "$bin/.last-refresh-fetch" 2>/dev/null || true)"
   if [[ ! "$last_refresh_fetch" =~ ^[0-9]+$ ]] || (( refresh_now < last_refresh_fetch || refresh_now - last_refresh_fetch >= refresh_interval )); then
@@ -795,18 +851,18 @@ run_once_body() {
   # (data/checkout-failed holds the last sha that failed) and retried on the next tick, since an index.lock is often transient.
   checkout_failed() {
     local why="$1"
+    cannot_answer "it could not check out the commit"
     if [[ "$(cat "$data/checkout-failed" 2>/dev/null || true)" != "$head" ]]; then
       echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) watcher: could not check out $head: $why; not marking green" >> "$data/watcher.log"
       printf '%s\n' "$head" > "$data/checkout-failed"
     fi
     return 0
   }
-  # STABLE-01: the nightly stable run uses this same checkout; whoever holds the lock has the tree, the other waits for its next tick.
-  checkout_lock_take || { echo "checkout busy (nightly run)"; return 0; }
+  checkout_lock_take || { cannot_answer "its checkout is busy"; echo "checkout busy"; return 0; }
   checkout_error="$(git -C "$checkout" checkout --detach "$head" 2>&1)" || { checkout_failed "$checkout_error"; return 0; }
   checkout_head="$(git -C "$checkout" rev-parse HEAD 2>&1)" || checkout_head=""
   [[ "$checkout_head" == "$head" ]] || { checkout_failed "${checkout_error:-HEAD is $checkout_head}"; return 0; }
-  rm -f "$data/checkout-failed"
+  rm -f "$data/checkout-failed" "$data/cannot-answer"
   install_if_needed
   started="$(date +%s)"; output="$(mktemp "$data/.suite.XXXXXX")"
   if watcher_direct; then
@@ -817,6 +873,7 @@ run_once_body() {
       echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (no heavy-run slot) at $head: the post-landing check did not start; $(tail -n 1 "$output" | cut -c1-200)" >> "$data/watcher.log"
       append_run "$head" unverified "$(( $(date +%s) - started ))" "deferred:no-slot" ""   # no last-run: the next tick tests this head again
       watch_unverified_alert
+      cannot_answer "no heavy-run slot"
       rm -f "$output"
       echo "deferred (no slot) at ${head:0:7}"
       return 0
@@ -826,6 +883,7 @@ run_once_body() {
       note="$data/reds/$head.md"; note_tmp="$(mktemp "$data/reds/.red.XXXXXX")"
       { printf '# Main post-landing check failure: %s\n\n- Main SHA: `%s`\n- Failing: post-landing-check (typecheck or boot check, DIRECT mode)\n\n## Last 60 lines of output\n\n```text\n' "$head" "$head"; tail -n 60 "$output"; printf '\n```\n'; } > "$note_tmp"
       mv -f "$note_tmp" "$note"
+      [[ "$(watch_tier)" != quick ]] || quick_mark "$head" red
       append_run "$head" red "$seconds" "post-landing-check" ""
       atomic_value "$data/last-run" "$head"
       file_issue "Watcher: main red at ${head:0:7}: post-landing-check" "post-landing-check" "$note" || true
@@ -835,16 +893,21 @@ run_once_body() {
       return 0
     fi
   fi
-  if [[ "${MAIPAI_WATCH_NO_LOCK:-}" == 1 ]]; then :
+  local tier; tier="$(watch_tier)"
+  # A quick run takes no gate lock: it is a handful of files and must not wait behind a full gate.
+  if [[ "${MAIPAI_WATCH_NO_LOCK:-}" == 1 || "$tier" == quick ]]; then :
   elif [[ ! -f "$gate_lock" ]]; then
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) gate lock missing at $gate_lock; running watcher suite without it" >> "$data/watcher.log"
   elif bash "$gate_lock" acquire "watcher-$$" main; then watcher_lock_held=1
   else echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) gate lock acquire failed; running watcher suite without it" >> "$data/watcher.log"
   fi
   set +e
-  run_suite "$output"
+  # The 5 minutes a ship waits cover the checkout and boot check too, so the tests get what is left of 270 s (never under 90).
+  local quick_budget=$(( 270 - ($(date +%s) - tick_started) )); (( quick_budget >= 90 )) || quick_budget=90
+  MAIPAI_QUICK_BUDGET_SECONDS="${MAIPAI_QUICK_BUDGET_SECONDS:-$quick_budget}" run_suite "$output"
   rc=$?
   set -e
+  [[ "$tier" != quick ]] || grep '^quick: ' "$output" | cut -c1-600 | while IFS= read -r line; do echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $line (at ${head:0:7})"; done >> "$data/watcher.log" || true
   if (( watcher_lock_held )); then bash "$gate_lock" release "watcher-$$" || true; watcher_lock_held=0; fi
   seconds=$(( $(date +%s) - started ))
   stopped_legs="$(cat -- "$output.stopped" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//')"
@@ -852,6 +915,7 @@ run_once_body() {
   if grep -qE '^== leg: [a-z]+ \(exit 75,' "$output"; then
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (memory) at $head: $(grep -E '^shard: deferred' "$output" | tail -n 1 | sed 's/^shard: deferred (memory): //')" >> "$data/watcher.log"
     rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts"
+    cannot_answer "memory pressure"
     echo "deferred (memory) at ${head:0:7}"
     return 0
   fi
@@ -878,17 +942,29 @@ run_once_body() {
     return 0
   fi
   if (( rc == 0 )); then
-    mark_green "$head"
+    if [[ "$tier" == quick ]]; then quick_mark "$head" green; else mark_green "$head"; t2_discharge "$head" green >/dev/null; fi
+    atomic_value "$data/last-verdict" "$head"
     atomic_value "$data/last-green" "$head"
     atomic_value "$data/last-run" "$head"
     append_run "$head" green "$seconds" "" ""
-    t2_discharge "$head" green >/dev/null
     watch_unverified_alert
     rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts"
     echo "green at ${head:0:7} ($seconds s)"
     return 0
   fi
   files="$(failing_files "$output")"
+  # The ship is waiting: say red now; the isolated reruns below turn it green again if the files were only flaky.
+  [[ "$tier" != quick || -z "$files" ]] || quick_mark "$head" red
+  # A red that is only the last red's files is already noted, filed and with the fixer: rerunning and bisecting it again held back the next verdict.
+  if [[ "$tier" == quick && -n "$files" ]] && already_red "$files"; then
+    append_run "$head" red "$seconds" "$files" ""
+    atomic_value "$data/last-verdict" "$head"
+    atomic_value "$data/last-run" "$head"
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) red at $head: only files already red ($files); no new bisect" >> "$data/watcher.log"
+    rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts"
+    echo "red at ${head:0:7}: already red"
+    return 0
+  fi
   # WATCHER-CRASH-01 (2026-12-08): the runner itself died from a signal (Bun's segmentation fault under memory pressure, exit 139) and no test failed:
   # there is nothing to blame, so this is not a red. Recorded unverified; the next tick tests the head again (no last-run, no marker, no issue).
   if [[ -z "$files" ]] && grep -qE 'Bun has crashed|Segmentation fault|^shard: exit (134|137|139)\b' "$output" "$output.backend" "$output.frontend" "$output.scripts" 2>/dev/null; then
@@ -904,11 +980,11 @@ run_once_body() {
     if file_is_red "$file"; then all_pass=0; red_files="${red_files:+$red_files }$file"; fi
   done
   if [[ -n "$files" && "$all_pass" -eq 1 ]]; then
-    mark_green "$head"
+    if [[ "$tier" == quick ]]; then quick_mark "$head" green; else mark_green "$head"; t2_discharge "$head" flaky >/dev/null; fi
+    atomic_value "$data/last-verdict" "$head"
     atomic_value "$data/last-green" "$head"
     atomic_value "$data/last-run" "$head"
     append_run "$head" flaky "$seconds" "$files" ""
-    t2_discharge "$head" flaky >/dev/null
     watch_unverified_alert
     for file in $files; do file_flake_issue "$file"; done
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) flaky at $head; isolated reruns passed: $files" >> "$data/watcher.log"
@@ -916,6 +992,8 @@ run_once_body() {
     echo "flaky at ${head:0:7}: $files"
     return 0
   fi
+  [[ "$tier" != quick ]] || quick_mark "$head" red
+  [[ -z "$red_files" ]] || atomic_value "$data/last-verdict" "$head"   # no named file: the range is tested again with the next head
   bisect_started="$(date +%s)"
   culprit="$(find_culprit "$head" "$last_green" "$red_files")"
   bisect_budget="${MAIPAI_WATCH_BISECT_MAX_SECONDS:-600}"

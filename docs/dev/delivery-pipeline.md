@@ -35,7 +35,7 @@ Where it ended up (measured on the Studio):
 ## 2. The idea in three rules
 
 1. **Sessions edit, look, commit and push.** One process on the machine, the lander, owns `main`. Session checks may wait for a heavy slot; they do not run unlimited pre-checks in parallel.
-2. **Landing runs a 15 to 60 second static check, not the tests.** Tests run once after landing, on the exact `main` commit, by one watcher. A red names the commit that caused it. Shipping waits for the watcher's green mark, or the owner says so explicitly.
+2. **Landing runs a 15 to 60 second static check, not the tests.** After landing, one watcher runs a quick verdict on the exact `main` commit (section 4b); the full suite runs nightly. A red names the commit that caused it. Shipping waits for the watcher's green mark, or the owner says so explicitly.
 3. **Heavy work uses shared slots, and nobody hand-edits the files everyone conflicts on.** Backlog status lines, regenerated files and pins are written by the lander or `pin.sh`.
    Heavy runs use `gate-lock.sh heavy <name> -- <cmd>` (section 19): three machine-wide slots, oldest waiter first, background priority (`taskpolicy -b`), a bounded 120 s load delay, a hard wait below 25% free memory, and a 3600 s maximum wait. The default memory cap is 8 GB; the guard stops the run's process group if it exceeds the cap. The lander and watcher set `GATE_HEAVY_HELD=1` when they already own the guarded run. `wt.sh reap` also runs `gate-lock.sh reap` (RELIABILITY-PREVENT-09): it stops only a process group that a finished heavy run recorded and left behind, by its recorded group id, and only lists a process over 12 GB or a `data-test/run-*` leftover in a worktree or scratchpad (pid, age, size, worktree) for a person to decide.
 
@@ -112,6 +112,25 @@ All under `<main checkout>/data-scratch/` (git-ignored), unless noted.
 | `ship/ship.lock.d/` | The ship lock (`pid`, `what`): one ship at a time. A second `ship.sh` waits up to `MAIPAI_SHIP_LOCK_WAIT` seconds (900), atomically renames and removes a stale lock whose pid is gone; a pid-less lock older than 120 seconds is stale too. It then re-reads the live tag and does nothing when the live hub already includes its commit. Before stopping anything it waits up to `MAIPAI_SHIP_QUIET_WAIT` seconds (180) for running engine jobs (`/stack/v1/jobs`), then installs anyway and says what it interrupted. |
 | `pipeline-bin/lander.sh`, `watcher.sh` | The copies of the two scripts the daemons actually run (section 8). |
 | Outside the repo | warm checkouts `../home-lander` and `../home-watcher`; `/usr/local/maipai-home-src.git` (root-owned mirror); `/usr/local/libexec/maipai-promote` and its sudoers line; `~/Library/LaunchAgents/com.maipai.lander.plist` and `.watcher.plist`. |
+
+## 4b. Quick verdict and nightly full run
+
+A quick verdict always ends inside 210 s: files that do not fit are listed in `watcher.log` and left to the nightly run. When the watcher cannot answer (memory, no heavy-run slot, checkout) it writes `watch/cannot-answer` and `ship.sh` stops waiting.
+
+The red fixer starts a coder only after two cheap proofs: the failing files fail at the current head, and reverting the culprit turns at least one of them green (when the revert is safe to try).
+
+The 04:00 run has its own checkout, `../home-nightly`, which moves to the current `origin/main` before every run. (FAST-TIER-01)
+
+| Run | When | What it runs | Marker |
+|---|---|---|---|
+| Quick | every new `main` head | `scripts/quick-verdict.ts`: tests the new commits can affect, `scripts/gate/smoke.txt`, and whatever was red last time | `watch/quick/<sha>` (`green` or `red`) |
+| Full | 04:00 nightly, or `bash scripts/nightly.sh run-now` | scripts, backend (`tests` and `src`) and frontend | moves `stable` |
+| Safety (T2) | when a safety surface changed | full backend and frontend, unchanged | `watch/t2-green/<sha>` |
+
+A range of only documents runs nothing and keeps the last verdict. Load-sensitive files are listed under `serial` in `scripts/gate/flakes.json`
+and run one at a time. A quick pass never writes `watch/green/<sha>`, so a gated ship still needs `stable`. The budget is 300 s; a run over it says
+which files were slow. In DIRECT mode `ship.sh` waits up to 5 minutes for the quick verdict and refuses a red one; `--before-green` skips the wait.
+`MAIPAI_WATCH_TIER=full` makes the watcher run everything.
 
 ## 5. Seeing a change
 
@@ -378,7 +397,7 @@ So an express entry waits for the current lander operation (a running safety-sur
 
 **New sessions** start from the landed main: the `wt.sh start` wrapper moves a fresh worktree forward to `refs/pipeline/main` when GitHub's main lags (section 21), which with batching is the normal case for up to five minutes.
 
-**`stable`** (STABLE-01): the last version to pass the required checks, not "known-good". `bash scripts/nightly-stable.sh run` (or `pipeline.sh nightly run`) picks one commit at its start, the newest integrated one, tests it with the full suite in `../home-watcher` under the watcher's checkout lock (`watch/checkout.lock.d`; the watcher skips a tick while the nightly holds it) and a wall clock (`MAIPAI_NIGHTLY_SECONDS` 5400), and only on a full pass fast-forwards the local `stable` ref and GitHub's `stable` branch (never forced). A failure or an unfinished run leaves `stable` and writes `data-scratch/nightly/<date>/report.md`, `latest.md`, `latest.json`. Commits between the last tested one and the chosen one are recorded in `nightly/untested.jsonl` as "untested (superseded)". New work lands during the run. The schedule is off: `pipeline.sh nightly install-service` writes `com.maipai.nightly.plist` (04:00) without loading it; `--load` needs the owner's word; `nightly off` is the kill switch. Gated promotion later ships `stable`, or an explicit owner override recorded with its own status, never as a pass.
+**`stable`** (STABLE-01): the last version to pass the required checks, not "known-good". `bash scripts/nightly-stable.sh run` (or `pipeline.sh nightly run`) picks one commit at its start, the newest integrated one, tests it with the full suite in `../home-nightly` under its own lock (`nightly/checkout.lock.d`, so the watcher keeps giving quick verdicts during the run) and a wall clock (`MAIPAI_NIGHTLY_SECONDS` 5400), and only on a full pass fast-forwards the local `stable` ref and GitHub's `stable` branch (never forced). A failure or an unfinished run leaves `stable` and writes `data-scratch/nightly/<date>/report.md`, `latest.md`, `latest.json`. Commits between the last tested one and the chosen one are recorded in `nightly/untested.jsonl` as "untested (superseded)". New work lands during the run. The schedule is off: `pipeline.sh nightly install-service` writes `com.maipai.nightly.plist` (04:00) without loading it; `--load` needs the owner's word; `nightly off` is the kill switch. Gated promotion later ships `stable`, or an explicit owner override recorded with its own status, never as a pass.
 
 **Guardrail, not a security boundary.** Every session runs as the owner's user, so a session that wants to can still restart the engine or push. The repo's `.claude/settings.json` adds deny rules (push to main, `launchctl bootout|bootstrap|kickstart|kill|load|unload|stop|remove`, `pipeline.sh stack on|off`) and the PreToolUse hook `scripts/hooks/guard-shared.sh`, which denies the same plus `maipai-promote` or `maipai-install` called directly (owner-approved 2026-11-12). The sanctioned paths are untouched: `ship.sh`, `ship-now.sh`, `rush-ship.sh`, the lander and the installer call these from inside their scripts, which the hook never sees. One owner-approved escape exists, for a rollback or a tag install only: `MAIPAI_OWNER_APPROVED=1 sudo -n /usr/local/libexec/maipai-promote --rollback` or `MAIPAI_OWNER_APPROVED=1 sudo -n maipai-install vX.Y.Z`, as that exact command with nothing chained. A session puts the flag in only after the owner said yes in the question wizard for that rollback or that tag. The root helpers are judged by the hook alone (a prefix deny rule cannot express the escape). Real ownership (a separate daemon user, a sudoers line for the ship daemon only) needs the owner's sudo and is not built.
 
@@ -405,7 +424,7 @@ Proof: `scripts/mode.test.ts`.
 
 ## 24. The nightly job (NIGHTLY-01, 2026-11-12)
 
-`bash scripts/nightly.sh run-now | run | status | install-service [--load] | uninstall-service`. It wraps `nightly-stable.sh` (section 22): one fixed commit, the full suite in `../home-watcher`, `stable` ("last version to pass the required checks") moved only on a full pass, new work landing meanwhile.
+`bash scripts/nightly.sh run-now | run | status | install-service [--load] | uninstall-service`. It wraps `nightly-stable.sh` (section 22): one fixed commit, the full suite in `../home-nightly`, `stable` ("last version to pass the required checks") moved only on a full pass, new work landing meanwhile.
 
 - **Schedule: off by default.** `install-service` writes `com.maipai.nightly.plist` (04:00, background priority) and loads nothing; `--load` needs the owner's word. `run-now` is the testing entry and ignores the `data-scratch/nightly/OFF` switch; the scheduled `run` honours it.
 - **Host guard gate.** `nightly-stable.sh run` calls `hostmem_gate` (`scripts/lib/hostmem.sh`) first. Under memory pressure it exits 75 having changed nothing; `nightly.sh` retries every 600 s (`MAIPAI_NIGHTLY_RETRY_SECONDS`) for up to 14400 s (`MAIPAI_NIGHTLY_DEFER_SECONDS`), so a 04:00 start still reports by 08:30. A night that never started is reported `DEFERRED`, never a pass.

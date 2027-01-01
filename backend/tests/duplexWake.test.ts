@@ -100,6 +100,12 @@ describe("a follow-up right after a reply", () => {
     expect(await say({ woke: "wake_word" }, talk, [1.0, 4.0])).toEqual([talk[0]!]);
   });
 
+  test("a wake word said straight ahead: a television to the side does not take the floor, the person's line does", async () => {
+    const lines = ["Tonight the council voted to close the old bridge for repairs", "what is the weather today"];
+    const front = Math.PI / 2;
+    expect(await say({ woke: "wake_word", wake_rad: front }, lines, [front + 0.6, front + 0.05])).toEqual([lines[1]!]);
+  });
+
   test("is not handed to a long remark", async () => {
     const long = "so then she told me that the whole meeting had been moved again to some other day";
     expect(await say({ woke: "wake_word" }, [talk[0]!, long])).toEqual([talk[0]!]);

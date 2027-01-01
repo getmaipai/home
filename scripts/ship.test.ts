@@ -130,6 +130,33 @@ describe("ship pipeline", () => {
       const onGithub = run([sha, "--before-green", "--dry-run"]); expect(onGithub.status).toBe(0);
     } finally { git(main, "update-ref", "-d", "refs/pipeline/main"); }
   }, 60_000);
+  test("FAST-TIER-01: in direct mode a red quick verdict refuses the ship, a green one is named, --before-green skips the wait", () => {
+    const quick = join(watch, "quick"); mkdirSync(quick, { recursive: true });
+    mkdirSync(join(main, "scripts", "lib"), { recursive: true }); copyFileSync(join(import.meta.dir, "lib", "mode.sh"), join(main, "scripts", "lib", "mode.sh"));
+    rmSync(join(watch, "green", sha), { force: true });
+    try {
+      writeFileSync(join(quick, sha), "red\n");
+      const refused = run([sha, "--reinstall"], { MAIPAI_MODE: "direct", MAIPAI_SHIP_VERDICT_SECONDS: "0" });
+      expect(refused.status).toBe(1); expect(refused.stderr).toContain("quick"); expect(refused.stderr).toContain("--before-green");
+      const skipped = run([sha, "--before-green", "--dry-run"], { MAIPAI_MODE: "direct" });
+      expect(skipped.status).toBe(0);
+      writeFileSync(join(quick, sha), "green\n");
+      const dry = run([sha, "--dry-run"], { MAIPAI_MODE: "direct" });
+      expect(dry.status).toBe(0);
+    } finally { rmSync(quick, { recursive: true, force: true }); }
+  });
+  test("NIGHTLY-LOCK-01: a ship does not wait for a watcher that says it cannot answer", () => {
+    mkdirSync(join(main, "scripts", "lib"), { recursive: true }); copyFileSync(join(import.meta.dir, "lib", "mode.sh"), join(main, "scripts", "lib", "mode.sh"));
+    rmSync(join(watch, "green", sha), { force: true });
+    writeFileSync(join(watch, "watcher.pid"), `${process.pid}\n`);
+    writeFileSync(join(watch, "cannot-answer"), "memory pressure\n");
+    try {
+      const out = run([sha, "--reinstall"], { MAIPAI_MODE: "direct", MAIPAI_SHIP_VERDICT_SECONDS: "20" });
+      expect(out.stdout).toContain("the watcher cannot answer now (memory pressure); not waiting");
+      expect(out.stdout).not.toContain("waiting up to");
+      expect(out.status).toBe(0);
+    } finally { rmSync(join(watch, "cannot-answer"), { force: true }); rmSync(join(watch, "watcher.pid"), { force: true }); }
+  }, 60_000);
   test("requires a green marker or records the before-green override", () => {
     const missing = run([sha]); expect(missing.status).toBe(1); expect(missing.stderr).toContain("--before-green");
     mkdirSync(join(watch, "green"), { recursive: true }); writeFileSync(join(watch, "green", sha), "green\n"); const green = run([sha]); if (green.status !== 0) throw new Error(green.stderr + green.stdout); expect(green.status).toBe(0); expect(green.stdout).toContain("shipped:");

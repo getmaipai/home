@@ -1,6 +1,7 @@
 // PERCEPT-43 (rule I7): a camera Home Assistant exposes becomes a source Home may look through. An admin adds entity ids to one household key,
 // an adult asks for a picture, and the bytes come back as an ordinary observation. Nothing is written to disk and nothing is logged: the
 // picture lives only in the caller's hands, so a household that never saves a frame keeps none.
+import { peekFrigateCameras } from "@/lib/perception/frigateCameras";
 import { getHouseholdSettingValue, setHouseholdSettingValue } from "@/lib/settings";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
@@ -47,7 +48,8 @@ export function requireAdultActor(actor: PersonRow): { ok: true } | { ok: false;
 
 /** The `look_camera` offer gate: an adult speaker on an adult turn with at least one camera added. */
 export function lookCameraAllowed(actor: PersonRow, band: AgeBand): boolean {
-  return requireAdultActor(actor).ok && isAdultBand(band) && listCameras().length > 0;
+  // SHB-04: the cameras may come from Home Assistant (the added list) or from Frigate.
+  return requireAdultActor(actor).ok && isAdultBand(band) && (listCameras().length > 0 || peekFrigateCameras().length > 0);
 }
 
 /** Check that an entity id is on this home's camera list. Returns a refusal naming the entity when it is not. */
@@ -104,8 +106,20 @@ export function removeCamera(actor: PersonRow, entityId: string): { ok: true } |
 export async function pictureFrom(actor: PersonRow, entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
   const adultGate = requireAdultActor(actor);
   if (!adultGate.ok) return adultGate;
+  return pictureFromAdded(entityId);
+}
+
+/** One picture from an added camera with no check on who asked. The caller has already decided that: an adult (`pictureFrom`),
+ * or a bot an admin gave this camera (SHB-04, RULES.md rule 0). */
+export async function pictureFromAdded(entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
   const added = requireCameraAdded(entityId);
   if (!added.ok) return added;
+  return pictureFromChosen(entityId);
+}
+
+/** One picture from a camera an admin chose for a bot in its own list (SHB-12, RULES.md rule 0). That choice is the permission:
+ * the camera does not also have to be on the household's list of cameras for people. The caller has checked the bot's list. */
+export async function pictureFromChosen(entityId: string): Promise<{ ok: true; value: Observation } | { ok: false; error: string }> {
   const connection = homeConnection();
   if (!connection.ok) return connection;
 

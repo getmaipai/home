@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { DEFAULT_PICK, agentMentionItems, codeAgentFixtures, composerPlaceholder, composerSlashCommands, getPick, loadPick, pickLabel, readPick, resetPickStore, setPick, writePick } from "@/shell/composer/composerPick";
+import { DEFAULT_PICK, agentMentionItems, codeAgentFixtures, composerPlaceholder, composerSlashCommands, getPick, loadPick, pickLabel, readPick, resetPickStore, setPick, startNewChatPick, writePick } from "@/shell/composer/composerPick";
 
 function memory() {
   const data = new Map<string, string>();
@@ -13,11 +13,22 @@ test("the default is Auto and asks first", () => {
   expect(pickLabel(DEFAULT_PICK.choice, () => "x")).toBe("Auto");
 });
 
-test("the last pick comes back as that person's default", () => {
+// Owner decision 2027-01-01: a light request ran as a web search because Thinking carried over from an older chat.
+test("a new chat starts on the local chat choice, whatever was picked last; the permission mode is kept", () => {
   const store = memory();
   writePick(store, "p1", { choice: { kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" }, permission: "plan" });
-  expect(readPick(store, "p1", true).choice).toEqual({ kind: "code", agent: "codex", model: "gpt-6-luna", effort: "high" });
+  expect(readPick(store, "p1", true)).toEqual({ choice: DEFAULT_PICK.choice, permission: "plan" });
+  writePick(store, "p1", { choice: { kind: "chat", id: "thinking" }, permission: "ask" });
+  expect(readPick(store, "p1", true).choice).toEqual(DEFAULT_PICK.choice);
   expect(readPick(store, "p2", true)).toEqual(DEFAULT_PICK);
+});
+
+test("starting a new chat puts the pick back on the local chat choice", () => {
+  resetPickStore();
+  setPick({ choice: { kind: "chat", id: "thinking" } });
+  startNewChatPick();
+  expect(getPick().choice).toEqual(DEFAULT_PICK.choice);
+  resetPickStore();
 });
 
 test("a person with coding off never gets a Code choice back", () => {

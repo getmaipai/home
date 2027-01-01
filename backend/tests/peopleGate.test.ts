@@ -16,9 +16,21 @@ beforeEach(() => resetDb());
 afterEach(() => { __resetLlmSupervisorForTests(); delete process.env.MAIPAI_LLAMA_SERVER_URL; });
 
 const ev = (over: Record<string, unknown> = {}) => ({ v: 1, t_ns: 3_000_000_000, speech: true, voice_bearing_deg: 5, align_ms: 30, faces: [{ bearing_deg: 6, width_px: 120, age_ms: 30 }], ...over });
+const validV2 = { v: 2, t_ns: 7, speech: true, voice_bearing_deg: 33.33, align_ms: 0, faces: [{ bearing_deg: 10.04, age_ms: 123.5, lip_activity: null, width_px: 120 }], head_yaw_deg: -5, looked: true, bearing_spread_deg: null, beams: [{ bearing_deg: -90, speech_energy: 0, kind: "focused" }, { bearing_deg: 0, speech_energy: 1.25, kind: "free" }, { bearing_deg: 90, speech_energy: 2, kind: "selected" }], mic_levels_dbfs: [-32, -31.5, -40, -39], level_delta_db: 8.5, direct_reverb_ratio_db: -7, mic_coherence: 0.8 };
 
 describe("sourceGateVerdict", () => {
   test("a face in the direction of the voice passes", () => expect(sourceGateVerdict(ev())).toEqual({ pass: true, reason: "live_face" }));
+  test("v2 accepts the commons fixture shape and rejects every out-of-contract variant", () => {
+    expect(sourceGateVerdict(validV2)).toEqual(sourceGateVerdict({ v: 1, t_ns: 7, speech: true, voice_bearing_deg: 33.33, align_ms: 0, faces: [{ bearing_deg: 10.04, age_ms: 123.5, width_px: 120 }], head_yaw_deg: -5, looked: true }));
+    const invalid: unknown[] = [
+      { ...validV2, mic_coherence: 1.01 }, { ...validV2, bearing_spread_deg: 181 }, { ...validV2, level_delta_db: 121 },
+      { ...validV2, direct_reverb_ratio_db: -121 }, { ...validV2, mic_levels_dbfs: [-121] }, { ...validV2, beams: Array(5).fill(validV2.beams[0]) },
+      { ...validV2, faces: [{ ...validV2.faces[0], lip_activity: 1.1 }] }, { ...validV2, mystery: true },
+      { ...validV2, name: "Sage" }, { ...validV2, transcript: "hello" }, { ...validV2, audio: "..." }, { ...validV2, embedding: [0.1] },
+    ];
+    expect(invalid.every((item) => sourceGateVerdict(item).reason === "invalid_evidence")).toBe(true);
+    console.log("evidence-v2-accept: PASS v2_valid=1 v2_invalid_rejected=all v1_unchanged=1");
+  });
   test("no evidence, bad evidence and no speech all drop", () => {
     expect(sourceGateVerdict(undefined).reason).toBe("no_evidence");
     expect(sourceGateVerdict(null).reason).toBe("no_evidence");

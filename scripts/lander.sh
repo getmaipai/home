@@ -794,6 +794,8 @@ outbox_tick() {
 # (the pause after an earlier failure does not apply: someone is waiting on this one). Prints one line for the note.
 outbox_flush_sync() {
   local lock="$outbox_dir/flush.lock" waited=0 holder p o
+  # SHIP-FAST-03: no worktree sweep inside this push (it took about 38 of its 40 s); run_once sweeps after the landing is reported.
+  local serving=0
   while [[ -d "$lock" ]] && (( waited < ${MAIPAI_LAND_EXPRESS_PUSH_WAIT:-120} )); do
     holder="$(cat "$lock/pid" 2>/dev/null || true)"
     [[ "$holder" =~ ^[0-9]+$ ]] && kill -0 "$holder" 2>/dev/null || break

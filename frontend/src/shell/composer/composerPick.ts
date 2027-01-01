@@ -193,11 +193,10 @@ export function readPick(storage: Pick<Storage, "getItem"> | undefined, personId
     const raw = storage?.getItem(KEY(personId));
     if (!raw) return DEFAULT_PICK;
     const parsed = JSON.parse(raw) as Partial<ComposerPickState>;
-    const choice = parsed.choice;
     const permission = parsed.permission !== "full_access" && PERMISSION_MODES.includes(parsed.permission as PermissionMode) ? (parsed.permission as PermissionMode) : "ask";
     const level = !codingOn && isLevel(parsed.level) ? { level: parsed.level } : {};
-    if (choice?.kind === "chat" && (choice.id === "instant" || choice.id === "thinking")) return { choice, permission, ...level };
-    if (choice?.kind === "code" && codingOn && codeAgentFixtures().some((agent) => agent.id === choice.agent && agent.ready)) return { choice, permission };
+    // Owner decision 2027-01-01: every new chat starts on the local chat choice. A pick of Thinking, Claude, Codex or Claude API
+    // holds for the chat it was made in and is not read back; only the permission mode and the level are remembered.
     return { choice: DEFAULT_PICK.choice, permission: codingOn ? permission : "ask", ...level };
   } catch { return DEFAULT_PICK; }
 }
@@ -225,6 +224,8 @@ export function setPick(next: Partial<ComposerPickState>): void {
   if (currentPerson) writePick(storageOf(), currentPerson, current);
   emit();
 }
+/** A new chat starts on the local chat choice, whatever was picked in the last one (owner decision 2027-01-01). */
+export function startNewChatPick(): void { if (current.choice !== DEFAULT_PICK.choice) setPick({ choice: DEFAULT_PICK.choice }); }
 export function resetPickStore(): void { current = DEFAULT_PICK; currentPerson = undefined; menuOpenRequest = 0; emit(); }
 /** `/model` and `/mode` ask the control to open. */
 export function requestMenu(which: "pick" | "permission"): void { menuOpenRequest = which === "pick" ? 1 : 2; emit(); }

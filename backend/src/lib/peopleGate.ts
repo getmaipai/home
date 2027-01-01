@@ -18,7 +18,7 @@ export const GATE_MIN_FACE_PX = 32;
 /** A face last seen longer ago than this is not live. */
 export const GATE_MAX_FACE_AGE_MS = 1500;
 
-export const sourceEvidenceSchema = z.object({
+const sourceEvidenceV1Schema = z.object({
   v: z.literal(1),
   /** End of the speech on the robot's clock. */
   t_ns: z.number().int().nonnegative(),
@@ -37,6 +37,34 @@ export const sourceEvidenceSchema = z.object({
     age_ms: z.number().min(0).max(600_000),
   }).strict()).max(16),
 }).strict();
+const sourceEvidenceV2Schema = z.object({
+  v: z.literal(2),
+  t_ns: z.number().int().nonnegative(),
+  speech: z.boolean(),
+  voice_bearing_deg: z.number().min(-180).max(180).nullable(),
+  align_ms: z.number().min(0).max(60_000),
+  head_yaw_deg: z.number().min(-180).max(180).nullable().optional(),
+  looked: z.boolean().optional(),
+  self_voice: z.boolean().optional(),
+  replay_suspect: z.boolean().optional(),
+  faces: z.array(z.object({
+    bearing_deg: z.number().min(-180).max(180),
+    width_px: z.number().int().min(1).max(10_000).nullable().optional(),
+    age_ms: z.number().min(0).max(600_000),
+    lip_activity: z.number().min(0).max(1).nullable().optional(),
+  }).strict()).max(16),
+  beams: z.array(z.object({
+    bearing_deg: z.number().min(-180).max(180),
+    speech_energy: z.number().nonnegative(),
+    kind: z.enum(["focused", "free", "selected"]),
+  }).strict()).max(4).nullable().optional(),
+  mic_levels_dbfs: z.array(z.number().min(-120).max(0)).max(8).nullable().optional(),
+  bearing_spread_deg: z.number().min(0).max(180).nullable().optional(),
+  level_delta_db: z.number().min(-120).max(120).nullable().optional(),
+  direct_reverb_ratio_db: z.number().min(-120).max(120).nullable().optional(),
+  mic_coherence: z.number().min(0).max(1).nullable().optional(),
+}).strict();
+export const sourceEvidenceSchema = z.union([sourceEvidenceV1Schema, sourceEvidenceV2Schema]);
 export type SourceEvidence = z.infer<typeof sourceEvidenceSchema>;
 
 export type GateReason = "live_face" | "no_evidence" | "invalid_evidence" | "not_speech" | "no_bearing" | "misaligned" | "no_face_in_direction";

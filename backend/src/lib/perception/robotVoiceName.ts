@@ -1,4 +1,4 @@
-// PERCEPT-48 (backlog ROBOT-VOICE-ID-01): name an enrolled, opted-in speaker by voice. This module only names: it returns a personId and a displayName and nothing else. No turn uses the name yet - no route calls it, no greeting or address line reads it - so wiring it into speech is future work, not a promise of this file.
+// PERCEPT-48 (backlog ROBOT-VOICE-ID-01): name an enrolled, opted-in speaker by voice. This module only names: it returns a personId and a displayName and nothing else. The robot voice turn uses it (lib/duplexDeps.ts, proven in tests/accept/voice_enrolled.test.ts).
 import { and, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";

@@ -360,7 +360,7 @@ export interface TurnState {
   effectCheckedText?: string;
   /** HOUSEHOLD-TOOLS-00: the household service tools (lib/household) this turn may offer: role, age and a linked service decided each one. */
   householdAllowed?: readonly string[];
-  houseContext?: { visible: import("@/lib/house/registry").HouseEntity[]; areas: import("@/lib/house/registry").HouseArea[] };
+  houseContext?: { visible: import("@/lib/house/registry").HouseEntity[]; areas: import("@/lib/house/registry").HouseArea[]; bot?: boolean };
   /** MUSIC-LIKE-01: the message holds a maipai://audio/track reference on a turn that may make music; `make_band` is offered only then. */
   musicBandAllowed?: boolean;
   /** MUSIC-STUDIO-EDIT: the made-music object the turn follows ("none": the turn may make a song style but names no object). Decides the make/edit tools. */

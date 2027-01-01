@@ -110,3 +110,36 @@ describe("PERCEPT-44: a look_camera turn moves the camera before it looks", () =
     expect(asked.map((entry) => entry.url)).toEqual(["http://192.0.2.5:8123/api/camera_proxy/camera.hallway"]);
   });
 });
+// SHB-04: one question, every camera in an area, through the real turn path against a fake Home Assistant.
+describe("SHB-04: a look_camera turn with an area looks through every camera there", () => {
+  test("an adult asking about the driveway gets one picture from each driveway camera and none from the patio", async () => {
+    const { __setHouseRegistryCacheDepsForTests, clearHouseRegistry, loadHouseRegistries } = await import("@/lib/house/cache");
+    const { __setPictureDescriberForTests } = await import("@/lib/chatPictures");
+    clearHouseRegistry();
+    const rows = ["street", "gate", "patio"].map((name) => ({ id: `camera.${name}`, name: name.charAt(0).toUpperCase() + name.slice(1), state: "idle", area: name === "patio" ? "yard" : "drive", dc: "", rgb: [], bri: 0, ents: [] }));
+    __setHouseRegistryCacheDepsForTests({ read: (key) => (key === "home.base_url" ? "http://192.168.1.20:8123" : "test-token"), fetch: async (_url, init) => new Response(JSON.parse(String(init.body)).template.includes("states") ? JSON.stringify(rows) : JSON.stringify([{ id: "drive", name: "Driveway" }, { id: "yard", name: "Back Yard" }])) });
+    expect((await loadHouseRegistries()).ok).toBe(true);
+    __setPictureDescriberForTests(async () => "A white car is parked.");
+    for (const name of ["street", "gate", "patio"]) expect(addCamera(people.owner, `camera.${name}`).ok).toBe(true);
+    try {
+      const { value } = await lookTurn("is anyone in the driveway", { area: "driveway" }, "turn-area01");
+      expect(value.reply.text).toBe("The porch light is off.");
+      expect(asked.map((call) => call.url).sort()).toEqual(["http://192.0.2.5:8123/api/camera_proxy/camera.gate", "http://192.0.2.5:8123/api/camera_proxy/camera.street"]);
+    } finally { __setPictureDescriberForTests(null); clearHouseRegistry(); }
+  });
+});
+
+// SHB-06: an adult asks in chat to be told when a car arrives; the request becomes their own rule through the real turn path.
+describe("SHB-06: a look_camera turn with an alert makes the asker's own alert", () => {
+  test("the rule is saved for the asker, watching the place's Frigate cameras", async () => {
+    const { __setFrigateCamerasForTests, __resetFrigateCamerasForTests } = await import("@/lib/perception/frigateCameras");
+    const { listCameraAlertRules } = await import("@/lib/perception/cameraAlertStore");
+    __setFrigateCamerasForTests(["driveway_street", "driveway_gate", "patio"]);
+    expect(addCamera(people.owner, "camera.hallway").ok).toBe(true);
+    try {
+      await lookTurn("tell me when a car pulls into the driveway", { alert: "car", area: "driveway" }, "turn-alert01");
+      expect(listCameraAlertRules()).toMatchObject([{ owner: people.owner.id, recipients: [people.owner.id], cameras: ["source-frigate-driveway-gate", "source-frigate-driveway-street"], wording: "car_entered", channels: ["in_app"] }]);
+      expect(asked).toEqual([]);
+    } finally { __resetFrigateCamerasForTests(); }
+  });
+});

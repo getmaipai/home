@@ -84,6 +84,7 @@ function makeFakes(options: FakeOptions = {}) {
     reply,
     synthesize,
     now: () => clock,
+    sleepNames: () => ["Reachy"], // duplexDeps always says what the robot is called; no name is assumed.
   } as import("@/lib/duplexSession").DuplexDeps;
 
   return {
@@ -137,16 +138,16 @@ describe("sleep request phrasing", () => {
       "GOOD NIGHT",
       "go to sleep?",
     ];
-    for (const text of matches) expect(isSleepRequest(text)).toBe(true);
+    for (const text of matches) expect(isSleepRequest(text, ["Reachy"])).toBe(true);
   });
 
   test("the robot's name as the transcriber spells it still opens or closes a sleep request", () => {
     // Heard on the robot 2026-12-15: "Richie, go to sleep." got a chat reply because only "reachy" was peeled.
     const matches = ["Richie, go to sleep.", "Reechy go to sleep", "hey ritchie, good night", "go to sleep, Richie", "okay Reachie go back to sleep now"];
-    for (const text of matches) expect(isSleepRequest(text)).toBe(true);
+    for (const text of matches) expect(isSleepRequest(text, ["Reachy"])).toBe(true);
     expect(isSleepRequest("Nova, go to sleep.", ["Nova"])).toBe(true);
     expect(isSleepRequest("Richie, go to sleep.", ["Nova"])).toBe(false);
-    expect(isSleepRequest("Richie can't go to sleep")).toBe(false);
+    expect(isSleepRequest("Richie can't go to sleep", ["Reachy"])).toBe(false);
   });
 
   test("ordinary remarks about sleep are left alone", () => {

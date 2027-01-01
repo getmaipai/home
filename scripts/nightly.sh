@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# NIGHTLY-01 (2026-11-12): the nightly job. It wraps scripts/nightly-stable.sh (one fixed commit, the full suite in ../home-watcher under the
-# watcher's checkout lock, `stable` moved only on a full pass) with what the owner asked for:
+# NIGHTLY-01 (2026-11-12): the nightly job. It wraps scripts/nightly-stable.sh (one fixed commit, the full suite in ../home-nightly under its
+# own lock, `stable` moved only on a full pass) with what the owner asked for:
 #   bash scripts/nightly.sh run-now          one run now, for testing (ignores the OFF switch; the schedule is a separate thing)
 #   bash scripts/nightly.sh run              what the LaunchAgent calls at 04:00 (honours data-scratch/nightly/OFF)
 #   bash scripts/nightly.sh status           stable, the last result, the schedule state
@@ -22,6 +22,17 @@ reports="${MAIPAI_REPORTS_DIR:-$main/data-scratch/reports}"
 stable_sh="${MAIPAI_NIGHTLY_STABLE_SH:-$here/nightly-stable.sh}"
 fixer_sh="${MAIPAI_NIGHTLY_FIXER_SH:-$here/nightly-fixer.sh}"
 mkdir -p "$data" "$reports"
+own="${MAIPAI_NIGHTLY_WORKTREE:-$(cd "$main/.." && pwd -P)/home-nightly}"
+own="$(cd "$own" 2>/dev/null && pwd -P || printf '%s' "$own")"
+
+# NIGHTLY-02 (2026-12-31): the scheduled job has a checkout of its own. The main checkout may sit on an old commit, so the schedule runs the
+# copy in ../home-nightly, which moves itself to the current origin/main and starts again from there. The main checkout is never moved.
+refresh_own() {
+  [[ "$here" == "$own/scripts" && -z "${MAIPAI_NIGHTLY_REFRESHED:-}" ]] || return 0
+  GIT_TERMINAL_PROMPT=0 perl -e 'alarm 60; exec @ARGV' git -C "$own" fetch -q origin main 2>/dev/null || echo "nightly: could not fetch; running the newest main already here" >&2
+  git -C "$own" checkout -q --detach origin/main || { echo "nightly.sh: could not move $own to origin/main; running what it has." >&2; return 0; }
+  MAIPAI_NIGHTLY_REFRESHED=1 exec bash "$own/scripts/nightly.sh" "$@"
+}
 
 report() { # report <result> <rc> <log> : write data-scratch/reports/nightly-<date>.md from latest.json and the suite log
   python3 - "$data" "$reports" "$1" "$2" "$3" "$(date +%F)" "$(date -u +%FT%TZ)" <<'PY'
@@ -78,6 +89,9 @@ PY
   report "$result" "$rc" ""
   return "$rc"
 }
+
+case "${1:-status}" in run|run-now) refresh_own "$@" ;; esac
+unset MAIPAI_NIGHTLY_REFRESHED
 
 case "${1:-status}" in
   run-now) run_job 1 ;;

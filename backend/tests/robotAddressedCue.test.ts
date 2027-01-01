@@ -1,6 +1,6 @@
 // Talk timing, step 3: the one small message that tells a robot to perform a silent cue with its body.
 import { describe, expect, test } from "bun:test";
-import { ROBOT_CUES, isRobotCueMessage, robotCue } from "@/lib/robotAddressedCue";
+import { ROBOT_CUES, robotCue } from "@/lib/robotAddressedCue";
 
 describe("building a cue", () => {
   test("the three cues, in one list", () => {
@@ -34,21 +34,5 @@ describe("building a cue", () => {
 
   test("the message is plain JSON with no other field", () => {
     expect(JSON.parse(JSON.stringify(robotCue("offer", 1)))).toEqual({ type: "cue", cue: "offer", bearing_rad: 1 });
-  });
-});
-
-describe("recognizing a cue", () => {
-  test("built messages are recognized", () => {
-    expect(isRobotCueMessage(robotCue("notice", 0.5))).toBe(true);
-    expect(isRobotCueMessage(robotCue("relax"))).toBe(true);
-  });
-
-  test("anything else is not", () => {
-    expect(isRobotCueMessage(null)).toBe(false);
-    expect(isRobotCueMessage("cue")).toBe(false);
-    expect(isRobotCueMessage({ type: "command", name: "sleep" })).toBe(false);
-    expect(isRobotCueMessage({ type: "cue", cue: "wave" })).toBe(false);
-    expect(isRobotCueMessage({ type: "cue", cue: "offer", bearing_rad: "left" })).toBe(false);
-    expect(isRobotCueMessage({ type: "cue", cue: "offer", bearing_rad: Number.NaN })).toBe(false);
   });
 });

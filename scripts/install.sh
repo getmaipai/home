@@ -47,7 +47,7 @@ STACK_REPO="getmaipai/stack"
 # the Chatterbox Turbo voice engine (VOICE-STUDIO-01), voices made from a clip with their own temperature and pitch (VOICES-02) and, from 2026-10-21, the optional Qwen3.6-35B-A3B chat model and a chat-model choice that survives a restart (MODEL-SWITCH-01) and the media job that finishes a companion character's clip (CMEDIA-STACK-01). A bump to this line
 # must be checked against every one of those: an old value silently rebuilds
 # the Stack without them.
-STACK_TAG="725f974f87a0f6df569f05e5e754966d80628dc5"
+STACK_TAG="1d2c7f9bb3f4d5c75b89cb217d8417ae9557dde8"
 # The Stack at STACK_TAG names its Commons packages in backend/package.json as
 # file:../../commons-tags/<package>-<tag>/<package> (core-v0.1.0 and spec-v0.1.136 today). Those
 # names are read from that file after the Stack is fetched (stack_commons_deps), so they cannot
@@ -570,7 +570,7 @@ clear_quarantine_and_sign() {
       local entry
       for entry in "$dir"/* "$dir"/.[!.]*; do
         [ -e "$entry" ] || continue
-        case "$(basename "$entry")" in node_modules|.deno|.coding|.bun|data|data.rolled-back-*|backups|received-backups|upgrade-backups|data-scratch) continue ;; esac
+        case "$(basename "$entry")" in node_modules|.deno|.coding|.bot-host|.bun|data|data.rolled-back-*|backups|received-backups|upgrade-backups|data-scratch) continue ;; esac
         # The Stack folder is skipped only when it stays as it is (STACK_KEEP=yes); a rebuilt Stack is cleared again by install_stack_service.
         [ "$(basename "$entry")" != "stack" ] || [ "${STACK_KEEP:-no}" != "yes" ] || continue
         xattr -dr com.apple.quarantine "$entry" 2>/dev/null || true
@@ -2819,6 +2819,8 @@ commons_archive_sha256() {
     ui-v0.5.1073) printf '%s\n' "7daead4d55cee9e88e446a6a1f9e31a1f53caa9a9e98dc674c3a5cfa1f806dab" ;;
     ui-v0.5.1074) printf '%s\n' "4a0aa9abe77ca9fd6d4d95f45b5eff1bdcbdcebfa1f79122ddc7236d92f67ded" ;;
     ui-v0.5.1075) printf '%s\n' "600605ebb45c2492ccde42b6b5290eb9e9a040b049410782d7f8bb0267b6dd2d" ;;
+    spec-v0.1.649) printf '%s\n' "1cdd1200dddae62edfe5dbaf35f22a6fb9dda3eaea66b3321d56ed8335dcf635" ;;
+    spec-v0.1.651) printf '%s\n' "33bdb5f11ec83b291b477b25e5a3a40ed1070c4a831af951d8692505e151c484" ;;
     *) return 1 ;;
   esac
 }
@@ -3147,6 +3149,19 @@ grant_stack_read_backups() {
   done
 }
 
+# SHIP-FAST-02 (2026-12-31): launchd tears a service down asynchronously, so a fixed two seconds was often too short and the first
+# install-service failed with "Bootstrap failed: 5". Wait until launchd no longer knows the Stack, then go on (bounded).
+wait_stack_unloaded() {
+  local os="$1" stack_user="$2" uid waited=0
+  uid="$(id -u "$stack_user" 2>/dev/null || true)"
+  while [ "$waited" -lt "${MAIPAI_STACK_UNLOAD_WAIT:-20}" ]; do
+    run_as_console_user "$os" "$stack_user" launchctl print "gui/${uid}/com.maipai.stack" >/dev/null 2>&1 || return 0
+    sleep 1
+    waited=$((waited + 1))
+  done
+  log "The old Stack service is still loaded after ${waited} seconds; installing anyway."
+}
+
 install_stack_service() {
   local install_root="$1" bun_bin="$2" os="$3" arch="$4" dry_run="$5"
   local stack_dir="${install_root}/stack"
@@ -3204,7 +3219,7 @@ install_stack_service() {
   # install up to three times before giving up.
   if [ "$os" = "darwin" ]; then
     run_as_console_user "$os" "$stack_user" launchctl bootout "gui/$(id -u "$stack_user" 2>/dev/null)/com.maipai.stack" >/dev/null 2>&1 || true
-    sleep 2
+    wait_stack_unloaded "$os" "$stack_user"
   fi
   local install_attempt=1 install_ok=no
   while [ "$install_attempt" -le 3 ]; do
@@ -3923,7 +3938,7 @@ main() {
     # goes for the Bun runtime, the upgrade copies and the version markers.
     rsync -a --delete \
       --exclude=/data --exclude=/data.rolled-back-* --exclude=/backups --exclude=/received-backups \
-      --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/.coding --exclude=/.coding.failed --exclude=/upgrade-backups \
+      --exclude=/stack --exclude=/.bun --exclude=/.deno --exclude=/.coding --exclude=/.coding.failed --exclude=/.bot-host --exclude=/upgrade-backups \
       --exclude=/node_modules --exclude=/backend/node_modules --exclude=/frontend/node_modules --exclude=/.deps-hash \
       --exclude=/.installed-tag --exclude=/.previous-tag --exclude=/.migrations-started --exclude=/.stack-port-base --exclude=/.port-chosen --exclude=/.install-user \
       --exclude=/.install.lock --exclude=/.upgrade-replaced --exclude=/known-good.jsonl --exclude=/.keeper \

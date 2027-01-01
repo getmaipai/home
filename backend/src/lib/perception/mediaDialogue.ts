@@ -12,6 +12,21 @@ const MEDIA_SOUND = "music_tv";
 
 const words = new Map<string, Array<{ text: string; at: number }>>();
 const markedTurns = new Set<string>();
+const mediaTitles = new Map<string, { name: string; kind: "title" | "series"; at: number; source: string }>();
+
+/** Keeps only a named work and its kind in process memory for a single follow-up window. */
+export function holdMediaTitle(deviceId: string, name: string, kind: "title" | "series", now = Date.now(), source = ""): void {
+  const clean = name.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+  if (clean) mediaTitles.set(deviceId, { name: clean, kind, at: now, source });
+}
+
+export function heldMediaTitle(deviceId: string, now = Date.now(), source?: string): { name: string; kind: "title" | "series" } | null {
+  const held = mediaTitles.get(deviceId);
+  if (!held || now - held.at >= DIALOGUE_KEEP_MS || (source !== undefined && held.source !== source)) { mediaTitles.delete(deviceId); return null; }
+  return { name: held.name, kind: held.kind };
+}
+
+export function dropMediaTitle(deviceId: string): void { mediaTitles.delete(deviceId); }
 
 function fresh(deviceId: string, now: number) {
   const kept = (words.get(deviceId) ?? []).filter((line) => now - line.at < DIALOGUE_KEEP_MS);
@@ -56,6 +71,7 @@ export function __resetMediaDialogueForTests(): void {
   words.clear();
   markedTurns.clear();
   mediaHeardAt.clear();
+  mediaTitles.clear();
 }
 
 export function mediaPlayingNow(deviceId: string, at = Date.now()): boolean {

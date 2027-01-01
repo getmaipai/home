@@ -8,7 +8,7 @@ import { LEDGER_INSTRUCTION, NOTES_WAIT_MS, settledNotes } from "../pageNotes";
 import { anchorBlock, pinEntity } from "../entityPin";
 import { backboneBlock, pickBackbone, readMoreSections, type Backbone } from "../backbone";
 import { ANSWER_WORDS, asksOnPin, fallbackPlan, stageTimeoutMs, analyse, clarifyingQuestion, briefBlock, pinClarifyingQuestion, researchQuestion, filterFindings, ledgerForAnalysis, partsFor, planDataWithin, replyBrief, shouldAsk, understand, type Brief, type ReplyCoverage } from "../researchPipeline";
-import { EVIDENCE_FLOOR_NOTES_WAIT_MS, evidenceThin, researchNoNewRound, NO_WEB_RESULTS_CLAUSE, MEMORY_QUERY_SKIPPED_NOTE, REPEAT_SKIPPED_NOTE, RESEARCH_ANSWER_CLAUSE, continuationInstruction, firstRoundNote, isRepeatQuery, isResearchStyle, markResearch, noteResearchText, researchEvidence, researchCutAt, researchPastCut, researchProgress, resultDigest, shortKeywordQuery, suggestedSearchesNote, writeQueries, writeQueriesChecked, type QueryWriter } from "../research";
+import { actionToolsChosen, toolPickerForTests, EVIDENCE_FLOOR_NOTES_WAIT_MS, evidenceThin, researchNoNewRound, NO_WEB_RESULTS_CLAUSE, MEMORY_QUERY_SKIPPED_NOTE, REPEAT_SKIPPED_NOTE, RESEARCH_ANSWER_CLAUSE, continuationInstruction, firstRoundNote, isRepeatQuery, isResearchStyle, markResearch, noteResearchText, researchEvidence, researchCutAt, researchPastCut, researchProgress, resultDigest, shortKeywordQuery, suggestedSearchesNote, writeQueries, writeQueriesChecked, type QueryWriter } from "../research";
 import { comparePrompt } from "@/lib/promptPrefix";
 import { isAdultBand } from "@/lib/audience";
 import { EMPTY_LENGTH_RETRY_EXTRA_TOKENS } from "@/lib/reasoningReserve";
@@ -52,6 +52,7 @@ import { planLineForTurnMachine } from "@/lib/register";
 import { repeatNotes } from "@/lib/echo";
 import { askAppendFor, NO_ASK_APPEND } from "@/lib/askNames";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
+import { BACKGROUND_GUIDANCE, BACKGROUND_LINE_LABEL } from "@/lib/sceneWords";
 import { contextToMessages, bareMessages, continuationMessages, accountFollowUpMessage } from "../messages";
 import { promptLimitLine } from "@/lib/failureCopy";
 import { thinkingModeFor } from "@/lib/modelCatalog";
@@ -1259,7 +1260,10 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
         : missedKinds.length > 0
           ? `${phrasing}${lookupMissedClause(missedKinds)}`
           : phrasing;
-    const instruction: LlmMessage = { role: "user", content: promptSurfaceClass === "written" ? answering : `${planLineForTurnMachine(state.plan, state.signal, promptSurfaceClass)} ${answering}` };
+    // RV5: an added camera's look that carries a background carries the same rule for it as a robot's, outside the tool result.
+    const looked = phrasedOutcomes.some((o) => o.status === "succeeded" && o.packageId === "look_camera" && o.result?.reply?.text?.includes(BACKGROUND_LINE_LABEL));
+    const guided = looked ? `${answering} ${BACKGROUND_GUIDANCE}` : answering;
+    const instruction: LlmMessage = { role: "user", content: promptSurfaceClass === "written" ? guided : `${planLineForTurnMachine(state.plan, state.signal, promptSurfaceClass)} ${guided}` };
     const history = recovered?.history ?? state.messages;
     messages = phrasedOutcomes.length === 0 ? [...history, instruction] : [...history, assistantMessage, ...resultMessages, instruction];
     if (phrasedOutcomes.length > 0 && searchResultCount > 0) {
@@ -1350,6 +1354,19 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   let firstRoundQueries: string[] = [];
   let briefNote = "";
   if (firstRoundWanted) {
+    // THINK-TOOLS-01: the model may pick an action tool before any research is planned.
+    const picked = await actionToolsChosen<ToolCall>((toolPickerForTests() as ((signal?: AbortSignal) => Promise<readonly ToolCall[] | null>) | undefined) ?? (async (pickSignal) => {
+      const result = await complete("chat", messages, { tools, tool_choice: "auto", max_tokens: 200, temperature: 0, thinking: false, timeoutMs: stageTimeoutMs(200), signal: pickSignal });
+      return result.ok ? result.value.tool_calls ?? [] : null;
+    }), tools.map((tool) => tool.id), signal);
+    if (picked) {
+      state.messages = messages;
+      state.lastTools = tools;
+      // The turn is no longer research: the follow-up round answers plainly and takes no search nudges.
+      state.answerStyle = "instant";
+      markResearch(state, `model chose ${picked.length} tool call(s) that are not a search: research skipped`);
+      return { outcome: { ok: true }, output: { kind: "tool_calls", calls: picked } };
+    }
     // Stage 1: what is this person asking. Stage 2: what data is needed (the sub-questions and the searches that fetch them).
     markResearch(state, "stage 1 understand start");
     const brief: Brief | null = await understand(rq, recentConversation(state.messages), signal);

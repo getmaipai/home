@@ -26,7 +26,7 @@ export function addWalkInWatch(actor: PersonRow, kind: WatchKind = "walk_in"): s
   if (!mayWatchWalkIns(actor)) return null;
   const id = ruleId(kind, actor);
   const { name, cameras, match, channels } = WATCHES[kind];
-  saveCameraAlertRule({ id, name, enabled: true, cameras, match: { kind: match }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: 0.5, cooldown: { seconds: 600, scope: "rule" }, recipients: [actor.id], channels, wording: "narration" });
+  saveCameraAlertRule({ id, name, enabled: true, cameras, match: { kind: match }, zones: [], when: { windows: [], home_mode: "any" }, min_confidence: 0.5, cooldown: { seconds: 600, scope: "rule" }, rearm_seconds: 600, recipients: [actor.id], channels, wording: "narration" });
   return id;
 }
 

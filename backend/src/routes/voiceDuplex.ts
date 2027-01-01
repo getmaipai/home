@@ -14,6 +14,8 @@ import type { PersonRow } from "@/types";
 import { registerClipLink } from "@/lib/music/dialogueClips";
 import { noteDuplexConnection, registerDuplexSocket } from "@/lib/duplexUsage";
 import { OVERHEARD_MAX_CLIP_MS } from "@/settings/robotOverheardKeys";
+import { registerRobotAimer } from "@/lib/findAim";
+import { sourceLabelerFor } from "@/lib/robotSourceLabel";
 import { PerceptionSource } from "@maipai/spec/gen/ts/perception-source.js";
 
 export const voiceDuplexRoutes = apiRouter();
@@ -45,6 +47,8 @@ function describeError(error: unknown): string {
 export function createDuplexSocket(
   deps: DuplexDeps,
   ws: { send(data: string | ArrayBuffer): void; close?(code?: number, reason?: string): void },
+  /** Each direction reading the robot sends, for a caller that keeps where the room's voices are. */
+  onDirection?: (rad: number) => void,
 ): { message(data: string | ArrayBuffer): void; tick(): void; close(): void } {
   let session: DuplexSession | null = null;
   let closed = false;
@@ -113,6 +117,7 @@ export function createDuplexSocket(
         if (parsed === null || typeof parsed !== "object") return;
         const record = parsed as Record<string, unknown>;
         if (record.type === "hello") {
+          sendJson({ type: "session_start", accepts: ["source_evidence_v2"] });
           const geometry = PerceptionSource.shape.geometry.safeParse(record.geometry);
           if (geometry.success && geometry.data) deps.setGeometry?.(geometry.data);
           // SOFT-WORD-01: a robot that woke for its name in a sentence says so; it is not a wake word, the overheard clip that follows is judged.
@@ -125,7 +130,9 @@ export function createDuplexSocket(
           // REPLY-EXPECTED-01: a line the robot said by itself just before this session (an announce). The gate then knows what the
           // person may be answering; a question gets the reply window like any other spoken question.
           if (typeof record.said === "string" && record.said.trim()) robotSaid(record.said);
-          if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.();
+          // `wake_rad`: where the wake word was said, in the frame of a `direction` message. Optional; an older robot sends none.
+          const wakeRad = typeof record.wake_rad === "number" && Number.isFinite(record.wake_rad) && record.wake_rad >= 0 && record.wake_rad <= 2 * Math.PI ? record.wake_rad : undefined;
+          if (record.woke === "wake_word" || record.woke === "antenna") deps.woke?.(record.woke === "wake_word" ? wakeRad : undefined);
           else if (record.woke === "stare") deps.stareWoke?.(); // the setting decides
           return;
         }
@@ -168,7 +175,7 @@ export function createDuplexSocket(
         }
         if (record.type === "direction") {
           const rad = record.rad;
-          if (typeof rad === "number" && Number.isFinite(rad) && rad >= 0 && rad <= 2 * Math.PI) ensureSession().direction(rad);
+          if (typeof rad === "number" && Number.isFinite(rad) && rad >= 0 && rad <= 2 * Math.PI) { ensureSession().direction(rad); onDirection?.(rad); }
           return;
         }
         if (record.type === "evidence") {
@@ -215,12 +222,15 @@ voiceDuplexRoutes.get(
     let handle: ReturnType<typeof createDuplexSocket> | null = null;
     let unlinkClips: (() => void) | null = null;
     let unregister: (() => void) | null = null;
+    let forgetAimer: (() => void) | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     return {
       onOpen(_e, ws) {
         try {
           if (deviceId) { forgetScene(deviceId); noteDuplexConnection(deviceId); }   // a new conversation never sees an earlier one's pictures; FIX-01 counts who still rides this wire
-          handle = createDuplexSocket(deps, ws);
+          handle = createDuplexSocket(deps, ws, deviceId ? (rad) => sourceLabelerFor(deviceId).noteDirection(rad) : undefined);
+          // Home can turn this bot's head for one picture: at a screen a person asked about, or at a voice the room map cannot explain.
+          if (deviceId) forgetAimer = registerRobotAimer(deviceId, (message) => ws.send(JSON.stringify(message)));
           // The handle closes first: frames already in flight from a deleted device are not heard.
           if (deviceId) unregister = registerDuplexSocket(deviceId, () => { handle?.close(); ws.close(4003, "device session revoked"); });
           if (deviceId) unlinkClips = registerClipLink(deviceId, (message) => ws.send(JSON.stringify(message)));
@@ -257,6 +267,7 @@ voiceDuplexRoutes.get(
         timer = null;
         unlinkClips?.();
         unregister?.();
+        forgetAimer?.();
         handle?.close();
         handle = null;
       },

@@ -65,6 +65,9 @@ free). Owner ruling: one checkout, like a library book. Those mechanisms are gon
   it; one session's several jobs share it (a hub is a backend and a Vite). Everyone else waits in a first come, first served queue,
   except Jesse's own work (`--owner` or `MAIPAI_CHECKOUT_OWNER=1`: his clips, manual tests started from the app), which goes first.
   Nobody kills anybody.
+- **One extra short slot (FAST-TIER-04).** A job with a kill limit of 10 minutes or less, or a dev hub (`dev.sh`), may run beside the
+  holder instead of queueing. There is one such slot, never for a full suite (`check.sh`, `shardTests.ts`, the nightly run) or a
+  whole-machine job, and only while the host memory check is healthy.
 - **Taken automatically, no way around it:** everything run through `scripts/jobs/job.sh` takes the checkout first and returns it when
   the job ends: `dev.sh` (backend and Vite, `--type server`, 24 h, workbench 30 d), `bash scripts/wt.sh check`, every `shardTests.ts`
   run (`--type test`, 90 min), and `lease.sh run` (engine jobs: `lease.sh run --kind video -- <command>`). A job started inside a

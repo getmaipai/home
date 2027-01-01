@@ -10,7 +10,7 @@ import { nextHlc } from "@/lib/hlc";
 import { resetDb } from "./reset-db";
 
 const network = JSON.parse(readFileSync(join(import.meta.dir, "../node_modules/@maipai/spec/vocab/robot-network.json"), "utf8")) as {
-  routes: Array<{ method: string; path: string; grant: string }>;
+  routes: Array<{ method: string; path: string; grant: string; pairingGroup?: string }>;
 };
 const migration = readFileSync(join(import.meta.dir, "../src/db/migrations/0268_robot_capability_scope.sql"), "utf8");
 const backfill = readFileSync(join(import.meta.dir, "../src/db/migrations/0270_robot_capability_backfill.sql"), "utf8");
@@ -21,7 +21,8 @@ describe("robot capability scope", () => {
   test("every StackChan route in the spec vocabulary (28 at first, more as the spec grows) is reachable with its migrated capabilities", () => {
     const capabilities = ["mic", "speaker", "screen", "camera"];
     expect(network.routes.length).toBeGreaterThanOrEqual(28);
-    for (const route of network.routes) {
+    // Pairing and enrollment routes are admitted by their own rules, never by a robot session.
+    for (const route of network.routes.filter((r) => r.pairingGroup !== "pairing" && r.pairingGroup !== "enrollment")) {
       const path = route.path.replace(/\/\?$/, "").replace(/\/$/, "").replace(/\(\?:\/app\.bin\)\?/, "").replace(/\[A-Za-z0-9_-\]\{1,64\}/, "survey-1").replace("(frame|finish)", "frame");
       expect(robotSessionMayReach(route.method, path, capabilities), `${route.method} ${route.path}`).toBe(true);
     }

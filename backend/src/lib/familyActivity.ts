@@ -61,11 +61,34 @@ export function noteVoiceActivity(holdMs: number = VOICE_HOLD_MS): void {
     active = Math.max(0, active - 1);
     write();
     if (active === 0 && timer) { clearInterval(timer); timer = null; }
+    tellIfVoiceIdle();
   }, holdMs);
   voiceTimer.unref?.();
+}
+
+let spokenTurns = 0;
+const idleListeners = new Set<() => void>();
+const tellIfVoiceIdle = (): void => { if (!voiceLive()) for (const listener of idleListeners) listener(); };
+
+/** RV2: someone spoke within the voice hold, or a spoken turn is still being answered. Coding requests wait while this is true (lib/codeGate.ts). */
+export const voiceLive = (): boolean => voiceTimer !== null || spokenTurns > 0;
+
+/** RV2: runs `listener` each time the last live voice turn ends. */
+export function onVoiceIdle(listener: () => void): void { idleListeners.add(listener); }
+
+/** RV2: marks one spoken turn as live until its lease is released (once), then for `holdAfterMs` more, while the reply is still being heard. Returns the same lease. */
+export function trackVoiceTurn<T extends { release(): void }>(lease: T, holdAfterMs: number = VOICE_HOLD_MS): T {
+  spokenTurns += 1;
+  const release = lease.release.bind(lease);
+  let counted = true;
+  lease.release = () => {
+    if (counted) { counted = false; spokenTurns = Math.max(0, spokenTurns - 1); noteVoiceActivity(holdAfterMs); }
+    release();
+  };
+  return lease;
 }
 
 /** For the health facts (lib/shipHealth.ts): the claim file sits in a folder only the service account reads. */
 export const familyActiveCount = (): number => active;
 
-export function __resetFamilyActivityForTests(): void { active = 0; lastActiveAt = 0; if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; } if (timer) { clearInterval(timer); timer = null; } }
+export function __resetFamilyActivityForTests(): void { active = 0; lastActiveAt = 0; spokenTurns = 0; if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; } if (timer) { clearInterval(timer); timer = null; } }

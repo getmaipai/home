@@ -107,7 +107,28 @@ describe("nightly.sh", () => {
     expect(r.status).toBe(0);
     expect(r.out).toContain("not loaded");
     const plist = readFileSync(join(agents, "com.maipai.nightly.plist")).toString("latin1");
-    expect(plist).toContain("nightly.sh");
+    expect(plist).toContain("home-nightly/scripts/nightly.sh");
     expect(existsSync(ctl)).toBe(false);
+  }, 60_000);
+
+  test("the scheduled copy runs the current origin/main from its own checkout and leaves the main checkout where it was", () => {
+    const own = join(scratch, "own-nightly");
+    git(main, "add", "-A");
+    git(main, "commit", "-qm", "scripts under test");
+    git(main, "push", "-q", "origin", "HEAD:main");
+    git(main, "worktree", "add", "-q", "--detach", own, "HEAD");
+    const stale = git(own, "rev-parse", "HEAD");
+    const marker = join(main, "scripts", "nightly-marker");
+    writeFileSync(marker, "current\n");
+    git(main, "add", "-A");
+    git(main, "commit", "-qm", "newer main");
+    git(main, "push", "-q", "origin", "HEAD:main");
+    git(main, "update-ref", "refs/pipeline/main", git(main, "rev-parse", "HEAD"));
+    const mainHead = git(main, "rev-parse", "HEAD");
+    const r = Bun.spawnSync(["bash", join(own, "scripts", "nightly.sh"), "run-now"], { cwd: own, env: { ...env, MAIPAI_NIGHTLY_SUITE_CMD: "true", MAIPAI_NIGHTLY_WORKTREE: own } as Record<string, string>, stdout: "pipe", stderr: "pipe" });
+    expect(r.exitCode).toBe(0);
+    expect(git(own, "rev-parse", "HEAD")).not.toBe(stale);
+    expect(git(own, "rev-parse", "HEAD")).toBe(mainHead);
+    expect(git(main, "rev-parse", "HEAD")).toBe(mainHead);
   }, 60_000);
 });

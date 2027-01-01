@@ -119,8 +119,8 @@ function spokenMinutes(text: string): number | null {
 }
 
 /** The one command a remark is, or null. Pure; never touches the robot. */
-export function parseRobotCommand(text: string, names: string[] = ["reachy"]): ParsedRobotCommand | null {
-  const called = nameVariants(names.length > 0 ? names : ["reachy"], text);
+export function parseRobotCommand(text: string, names: string[] = []): ParsedRobotCommand | null {
+  const called = nameVariants(names, text);
   const leads = byLength([...LEAD_INS, ...called]);
   const tails = byLength([...TAILS, ...called].map((p) => p.split(" ").reverse().join(" ")));
   let words = text

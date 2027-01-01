@@ -338,7 +338,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotCards.tsx` | fetchFamilyBots, familyBotsQueryKey, RobotCards |
 | `frontend/src/apps/settings/RobotCompanionChoices.tsx` | RobotCompanionChoices |
 | `frontend/src/apps/settings/RobotDevTools.tsx` | RobotDevTools |
-| `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow, RobotPasswordSection |
+| `frontend/src/apps/settings/RobotHouseAccess.tsx` | RobotHouseAccess |
+| `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow |
 | `frontend/src/apps/settings/RobotPasswordShown.tsx` | robotPasswordShownDialog, ShowRobotPassword |
 | `frontend/src/apps/settings/RobotSelfTests.tsx` | RobotSelfTests |
 | `frontend/src/apps/settings/RobotStatusHistory.tsx` | powerLine, positionLine, RobotStatusHistory |
@@ -772,7 +773,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/assistantName.ts` | ASSISTANT_NAME_MAX, assistantNameFor |
 | `backend/src/lib/assistantStreamWire.ts` | createAssistantStreamSink |
 | `backend/src/lib/attachments.ts` | checkAttachmentCapacity, attachmentFilePath, storedFileIntact, toRecord, createAttachment, storeFile |
-| `backend/src/lib/attentiveListening.ts` | NEAR_M, FAR_M, decideAttention, attentionFaceSeenAt, recentRobotTurnAt, noteRobotTurn |
+| `backend/src/lib/attentiveListening.ts` | NEAR_M, NEAR_LEAVE_M, FAR_M, FAR_LEAVE_M, decideAttention, attentionFaceSeenAt |
 | `backend/src/lib/attentiveRanking.ts` | rankHeard |
 | `backend/src/lib/audience.ts` | audienceBand, isAdultBand, stricterBand, isChildBand, isTeenBand, isMinorBand |
 | `backend/src/lib/backgroundPriority.ts` | atBackgroundPriority |
@@ -1134,6 +1135,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/elementsDetail.ts` | entryFor, elementFacts, elementPictures, elementFilms, elementActions, elementEditRows |
 | `backend/src/lib/elementsMake.ts` | ELEMENT_WORDS_MAX, elementPrompt, elementWordsOf, makeElementFromWords |
 | `backend/src/lib/emergencyKit.ts` | generateEmergencyKit |
+| `backend/src/lib/engagementScore.ts` | ENGAGED_SCORE, noteEngagement, clearEngagement |
 | `backend/src/lib/engineAutotune.ts` | autotuneContextSize, resolveLaunchFlags, launchFlagsToArgs |
 | `backend/src/lib/engineBoot.ts` | engineWarmupsForStackRoles |
 | `backend/src/lib/engineCatalog.ts` | ENGINE_BINARIES, ENGINE_READY_MARKER, selectEngineBinary |
@@ -1155,7 +1157,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/faceTiming.ts` | summarizeFaceMs, noteFacePassMs, __resetFaceTimingForTests |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |
-| `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, familyActiveCount, __resetFamilyActivityForTests |
+| `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, voiceLive, onVoiceIdle |
 | `backend/src/lib/familyBirthdays.ts` | familyBirthdaysLine |
 | `backend/src/lib/favicons.ts` | pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests, __setFaviconFetchForTests |
 | `backend/src/lib/featureLevels.ts` | featureLevel, featurePin, qualityOfLevel, setFeatureLevelSnapshot, __resetFeatureLevelsForTests, oldBoostFeatures |
@@ -1221,7 +1223,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/filter/stamps.ts` | __setStoredRaterVersionForTests, putStamp, getStamp, getStamps, levelFor, allowedIds |
 | `backend/src/lib/filter/surfaceActor.ts` | surfaceActor |
 | `backend/src/lib/filter/textGate.ts` | checkText, checkReply |
-| `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver |
+| `backend/src/lib/findAim.ts` | robotBearingOffset, setRobotBearingOffset, waitForFindPicture, deliver, registerRobotAimer, aimedPicture |
 | `backend/src/lib/findCapture.ts` | armFindCapture, disarmFindCapture, findCaptureArmed, captureFindFrame |
 | `backend/src/lib/findThing.ts` | DETECTABLE, parseFindTarget, directionOf, findThing, parsePersonSearch |
 | `backend/src/lib/fitWording.ts` | fitWording, fitUnavailableWording, fitNoStackWording, fitNotFoundWording, waitedForRoomLine |
@@ -1278,14 +1280,20 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/cache.ts` | peekHouseRegistry, warmHouseRegistry, loadHouseRegistry, peekHouseRegistries, warmHouseRegistries, loadHouseRegistries |
 | `backend/src/lib/house/connectHooks.ts` | onHouseConnected, emitHouseConnected, __clearHouseConnectHooksForTests, onScheduleRecheck, emitScheduleRecheck, __clearScheduleRechecksForTests |
 | `backend/src/lib/house/connection.ts` | houseLanFetch, houseInstanceLanFetch, houseAnyConnected |
+| `backend/src/lib/house/deviceAccess.ts` | deviceAccess, visibleToDevice |
+| `backend/src/lib/house/deviceTurn.ts` | houseDeviceForTurn, houseBotForTurn, houseOfferFor, botRoomFor |
 | `backend/src/lib/house/floor.ts` | houseFloor |
+| `backend/src/lib/house/haParse.ts` | parseSentenceWithHomeAssistant |
 | `backend/src/lib/house/history.ts` | fetchEntityHistory |
 | `backend/src/lib/house/ids.ts` | HOUSE_TOOL_ID |
+| `backend/src/lib/house/looseName.ts` | roomQuestion, matchRoom, pickLooseTargets |
 | `backend/src/lib/house/readBack.ts` | READ_BACK_RETRY_MS, canReadBack, lineFor, performWithReadBack |
 | `backend/src/lib/house/registry.ts` | classify, CLOUD_INTEGRATIONS, fetchHouseRegistry |
 | `backend/src/lib/house/scheduleTool.ts` | SCHEDULE_ACTIONS, isScheduleAction, SCHEDULE_DO, whenShape, canUseSchedules, describeWhen |
 | `backend/src/lib/house/tool.ts` | safeHouseAction, HOUSE_ACTIONS, normalizeHouseArgs, houseToolSpec, visibleInstances, visibleHouseEntities |
 | `backend/src/lib/house/undoRunner.ts` | undoDataIsSafe, houseUndoRunner |
+| `backend/src/lib/house/voiceGuard.ts` | CODE_MASK, validUnlockCode, hashUnlockCode, isUnlockHash, unlockCodeMatches, takeSpokenCodes |
+| `backend/src/lib/house/voiceTurn.ts` | UNLOCK_ON_KEY, UNLOCK_CODE_KEY, unlockByVoiceReady, takeCodeFromRobotWords, __resetVoiceTurnForTests, maskHeardCodes |
 | `backend/src/lib/house/widgetTiles.ts` | DEVICE_TILE_LIMIT, deviceTiles, deviceTilesFor |
 | `backend/src/lib/household/cameraEvents.ts` | CAMERA_TOOL_ID, CAMERA_ACTIONS, CAMERA_QUERY_BUDGET, __setCameraDepsForTests, __resetCameraFeaturesForTests, refreshCameraFeatures |
 | `backend/src/lib/household/familyFiles.ts` | FILES_TOOL_ID, FILES_ACTIONS, FILES_QUERY_BUDGET, FILES_ALWAYS_EXCLUDED, __setFilesDepsForTests, folderSegments |
@@ -1353,7 +1361,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/internetProbe.ts` | classifyInternetFailures, probeInternet, runConfiguredInternetProbe, __resetInternetProbeForTests |
 | `backend/src/lib/interruptScore.ts` | interruptScore |
 | `backend/src/lib/interruptedReply.ts` | CUT_IN_STREAK, SHORT_TURNS_AFTER_CUT_INS, shorterAfterCutIns, noteInterruptedReply, takeInterruptedReply, heardInterruptedReply |
-| `backend/src/lib/investigateScreen.ts` | withoutHousehold, investigate, defaultDeps, investigateInChat |
+| `backend/src/lib/investigateScreen.ts` | titleEvidence, withoutHousehold, investigate, defaultDeps, investigateInChat, titleAnswer |
 | `backend/src/lib/investigateScreenGate.ts` | investigateScreenAllowed |
 | `backend/src/lib/isReadOnlyTool.ts` | isReadOnlyTool |
 | `backend/src/lib/issueStillTrue.ts` | issueStillTrue |
@@ -1747,6 +1755,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pendingLogin.ts` | issuePendingLogin, consumePendingLogin, getPendingLoginPerson, __resetPendingLoginsForTests, __pendingLoginTtlForTests |
 | `backend/src/lib/peopleGate.ts` | GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_ALIGN_MS, GATE_MIN_FACE_PX, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema, sourceGateVerdict |
 | `backend/src/lib/perception/actionWindow.ts` | WINDOW_MS, createActionWindow |
+| `backend/src/lib/perception/alertAsk.ts` | ALERT_LINES, alertLine, alertPlace, askedAlertId, askedAlertRule, askAlert |
+| `backend/src/lib/perception/alertAskTurn.ts` | homeAskAlertDeps, askAlertForTurn |
+| `backend/src/lib/perception/alertRepeat.ts` | createRepeatGuard |
 | `backend/src/lib/perception/alertRules.ts` | evaluate |
 | `backend/src/lib/perception/arrivals.ts` | noteFaces, markGreeted, __resetArrivalsForTests |
 | `backend/src/lib/perception/cameraAlertStore.ts` | listCameraAlertRules, getCameraAlertRule, saveCameraAlertRule, deleteCameraAlertRule |
@@ -1760,8 +1771,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/faceInView.ts` | noteUnnamedInView, unnamedInView, forgetFacesInView |
 | `backend/src/lib/perception/factCorrection.ts` | parseCorrection, correctHeardFact |
 | `backend/src/lib/perception/focusPhone.ts` | onFocusLook |
+| `backend/src/lib/perception/frigateCameras.ts` | __resetFrigateCamerasForTests, __setFrigateCamerasForTests, frigateSlug, frigateEntityId, listFrigateCameras, peekFrigateCameras |
 | `backend/src/lib/perception/frigateEvents.ts` | FRIGATE_NOTICE_TEXT, createFrigateNotices |
-| `backend/src/lib/perception/frigateMqtt.ts` | deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings, __setRecentFrigateRecognitionsForTests, recentFrigateRecognitions |
+| `backend/src/lib/perception/frigateMqtt.ts` | __resetCameraAlertRepeatsForTests, seedCameraAlertRepeats, deliverRecognitionToCameraAlerts, frigateIngestStatus, createFrigateIngest, startFrigateIngestFromSettings |
 | `backend/src/lib/perception/frigateSession.ts` | createFrigateSession |
 | `backend/src/lib/perception/greetOnArrival.ts` | greetingMode, greetArrivals, greetStrangers, __resetStrangersForTests |
 | `backend/src/lib/perception/greetingLine.ts` | SEEN_RECENTLY_MS, greetingLine, __resetGreetingLinesForTests |
@@ -1775,8 +1787,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/linkVoiceFace.ts` | newLinkState, observeSpeech, linkedFace |
 | `backend/src/lib/perception/logoMark.ts` | cropMark, describeMark, matchMark |
 | `backend/src/lib/perception/logoMemory.ts` | identifyLogo, teachLogo |
+| `backend/src/lib/perception/lookArea.ts` | camerasForArea, lookAcross |
+| `backend/src/lib/perception/lookCameraWide.ts` | BOT_LOOK_SYSTEM, botCameras, lookCameraWide |
 | `backend/src/lib/perception/lookQuestion.ts` | LOOK_QUESTION_NOTE |
-| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, sweepMediaWords, keepMediaWords, mediaWords, dropMediaWords |
+| `backend/src/lib/perception/mediaDialogue.ts` | DIALOGUE_KEEP_MS, MEDIA_PLAYING_MS, holdMediaTitle, heldMediaTitle, dropMediaTitle, sweepMediaWords |
 | `backend/src/lib/perception/meetVoice.ts` | MET_VOICE_MODEL_ID, LEARN_AT_HOME_KEY, createGuest, householdNames, metVoiceStore, hearForMeeting |
 | `backend/src/lib/perception/metAtHome.ts` | MET_EXPIRY_MS, createMetAtHome |
 | `backend/src/lib/perception/nameFromSpeech.ts` | hearIntroduction |
@@ -1803,7 +1817,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/sharedLook.ts` | SHARED_LOOK_TTL_MS, noteSharedLook, labelSharedLook, sharedLookLine, sharedLookLineFor, clearSharedLook |
 | `backend/src/lib/perception/speakerNow.ts` | metSpeakerFor |
 | `backend/src/lib/perception/speakerRegistry.ts` | noteSpeaker, speakerNow, speakerContextLine |
-| `backend/src/lib/perception/speakingMouth.ts` | speakingFace, noteMouth, noteVoice |
+| `backend/src/lib/perception/speakingMouth.ts` | speakingFaces, noteMouth, noteVoice |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
 | `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, MARK_FACT, rememberedMarks |
 | `backend/src/lib/perception/walkInRules.ts` | WATCHES, asked, mayWatchWalkIns, addWalkInWatch, removeWalkInWatch |
@@ -1869,7 +1883,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placeLabels.ts` | canonicalPlaceLabel, placeThingWeight, fixedFirstLabels, priorFor, rememberPrior, __resetPriorCacheForTests |
 | `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, NEW_SCORE, LEAD_MARGIN, cosine, sweepScore, bearingOffset |
-| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, rememberedBearing |
+| `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, matchSurvey, recordSighting, screenKind |
 | `backend/src/lib/placeModel.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256 |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
 | `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, roomNamedListeners, __resetRoomsForTests, redirectCurrentPlace, currentPlace, pendingQuestion |
@@ -1994,7 +2008,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotAssets.ts` | ROBOT_ASSETS, robotAssetPath, verifyRobotAssetFile, isRobotAssetAvailable, ensureRobotAssets, ensureRobotAssetIds |
 | `backend/src/lib/robotBody.ts` | robotPrefixOptions |
 | `backend/src/lib/robotCheckin.ts` | ROBOT_CHECKIN_ONLINE_MS, recordRobotCheckin, getRobotCheckin, getRobotUnitOnlineAt, forgetRobotCheckin, __forgetRobotCheckinsForTests |
-| `backend/src/lib/robotClips.ts` | REACHY_BOARD, REACHY_CLIPS, buildRobotClips, robotClipBundlePath, robotClipBundleExists, readRobotClipBundle |
+| `backend/src/lib/robotClips.ts` | buildRobotClips, keptClips, bodyOfDevice, robotClipBundlePath, robotClipBundleExists, readRobotClipBundle |
 | `backend/src/lib/robotCommands.ts` | ROBOT_COMMAND_IDS, VOLUME_STEP, VOLUME_FLOOR, VOLUME_CEILING, MAX_TURN_DEG_PER_S, parseRobotCommand |
 | `backend/src/lib/robotCompanion.ts` | ROBOT_CONTROLS_KEY, ROBOT_COMPANION_KEY, ROBOT_GUISE_KEY, companionAudienceOf, companionFloor, companionInfo |
 | `backend/src/lib/robotCredentials.ts` | storeRobotCredential, getRobotCredential, getRobotCredentialForHostKey, getRobotCredentialsForHostKey, hasRotatedRobotCredential, robotNeedsPasswordRotation |
@@ -2027,6 +2041,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSoftWord.ts` | SOFT_WORD_KEY, SOFT_WORD_SENSITIVITY_KEY, SOFT_WORD_WOKE, softWordOn, softWordLevel, decideSoftWord |
 | `backend/src/lib/robotSoftware.ts` | compareSemver, robotSoftwareStatus, getRobotSoftware |
 | `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
+| `backend/src/lib/robotSourceFollow.ts` | freshLookAllowed, afterSourceLine |
+| `backend/src/lib/robotSourceLabel.ts` | WAKE_DIRECTION_RAD, ANSWERED_DIRECTION_RAD, MAP_SCREEN_DEG, yawDegOf, sourceLabelerFor, __resetSourceLabelsForTests |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotStatusHistory.ts` | ROBOT_HISTORY_KEEP_DAYS, ROBOT_HISTORY_SAMPLE_MS, ROBOT_HISTORY_ONLINE_MS, ROBOT_HISTORY_MAX_ROWS, PULSE_KEEPALIVE_MS, PULSE_OFFLINE_MS |
 | `backend/src/lib/robotTraceStages.ts` | ROBOT_STAGES |
@@ -2054,6 +2070,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/sceneSuppression.ts` | dismiss, isSuppressed, shouldReAlert, resume, listActive, weatherAlertDismissal |
 | `backend/src/lib/sceneTool.ts` | SCENE_TOOL_ID, sceneToolStreamArgs, cleanSceneLabel, sceneObservations, runSceneTool |
 | `backend/src/lib/sceneWeather.ts` | fetchSceneWeatherForContext, fetchSceneWeatherAlertsForContext, fetchSceneWeather |
+| `backend/src/lib/sceneWords.ts` | SCENE_SYSTEM, SCENE_QUESTION, cleanCaption, readSceneWords, wholeScene, BACKGROUND_LINE_LABEL |
 | `backend/src/lib/scheduler.ts` | parseWhen, nextOccurrence, nextAlarmOccurrence, scheduleJob, scheduleCoreJob, ensureCoreJob |
 | `backend/src/lib/schedules/backgroundTurns.ts` | modelAllowsBackgroundTurns, knownModelAllowsBackgroundTurns |
 | `backend/src/lib/schedules/executor.ts` | HUB_FIRE_JOB, nextRunOf, queueHubRun, ONCE_GRACE_MS, pauseTask, fireHubDeviceTask |
@@ -2209,7 +2226,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/store.ts` | installJournalRoot, recoverInterruptedPackageInstalls, fetchVerifiedIndex, install, rollback, uninstall |
 | `backend/src/lib/storeIndex.ts` | verifyEnvelopeSignature, fetchRawIndex, verifyIndex, verifyTargetHash |
 | `backend/src/lib/structuredPartIds.ts` | SPEC_SHEET_READY, SPEC_SHEET_BOUND |
-| `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeardDetail, languageHeard, transcribeUtterance, transcribeAudioClip |
+| `backend/src/lib/stt.ts` | noteHeardLanguage, languageHeardDetail, languageHeard, UNSURE_BELOW, unsureHeardLine, transcribeUtterance |
 | `backend/src/lib/sttAssets.ts` | SILERO_VAD_ASSET, sileroVadPath, ensureSileroVadAsset |
 | `backend/src/lib/sttSession.ts` | EDGE_SILENCE_S, FIRST_PARTIAL_S, EARLY_PARTIALS, getEndpointer, endpointerNow, stackEndpointer |
 | `backend/src/lib/styleLock.ts` | pictureStyleAccess, styleOfComponent, styleAccessResolver, componentStyleAccess |

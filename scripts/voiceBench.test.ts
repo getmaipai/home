@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildReport, emptySamples, formatTable, percentile, runBench, STAGES, summarize, writeReport } from "./voiceBench";
+import { buildReport, emptySamples, formatTable, percentile, playback, runBench, STAGES, startLoad, summarize, summarizePlayback, writeReport } from "./voiceBench";
 
 test("percentile is nearest-rank and ignores non-finite values", () => {
   const v = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -39,4 +39,26 @@ test("the time budget stops the loop and the report file lands under data-scratc
   const file = writeReport(root, buildReport(emptySamples(), { date: "2026-12-23", runs: 1, utterances: 1, attempts: 0, timeouts: 0, dryRun: true }));
   expect(file.endsWith("data-scratch/reports/voice-bench/2026-12-23.json")).toBe(true);
   expect(JSON.parse(readFileSync(file, "utf8")).dry_run).toBe(true);
+});
+
+test("gaps are what a listener hears: a late block is a gap without a buffer and hidden by one (plan RV4)", () => {
+  // 100 ms blocks arriving on time, then one 180 ms late.
+  const frames = [{ at: 1000, ms: 100 }, { at: 1020, ms: 100 }, { at: 1040, ms: 100 }, { at: 1480, ms: 100 }];
+  expect(playback(frames, 0)).toEqual({ first_play_ms: 1000, audio_ms: 400, gaps: 1, longest_gap_ms: 180 });
+  const held = playback([{ at: 1000, ms: 100 }, { at: 1020, ms: 100 }, { at: 1040, ms: 100 }, { at: 1340, ms: 100 }], 250);
+  expect(held).toEqual({ first_play_ms: 1040, audio_ms: 400, gaps: 0, longest_gap_ms: 0 });
+  // A short reply still plays once the hold time has passed.
+  expect(playback([{ at: 500, ms: 100 }], 250).first_play_ms).toBe(750);
+  expect(summarizePlayback([playback(frames, 0)])).toMatchObject({ replies: 1, gaps: 1, gaps_per_minute: 150, longest_gap_ms: 180 });
+});
+
+test("the load arm keeps N requests running, counts served and refused, and stops (plan RV4)", async () => {
+  let running = 0, most = 0, calls = 0;
+  const load = startLoad(3, async () => { running++; most = Math.max(most, running); await Bun.sleep(5); running--; return ++calls % 2 === 0; }, 1);
+  await Bun.sleep(60);
+  const counts = await load.stop();
+  expect(most).toBe(3);
+  expect(counts.ok).toBeGreaterThan(0);
+  expect(counts.failed).toBeGreaterThan(0);
+  expect(running).toBe(0);
 });

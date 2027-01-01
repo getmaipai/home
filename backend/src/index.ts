@@ -100,6 +100,7 @@ import { syncStackRequirementIssue } from "@/lib/stackRequirement";
 import { initSafetyAlarm } from "@/lib/safetyAlarm";
 import { tickUrgent } from "@/lib/urgent";
 import { startFrigateIngestFromSettings } from "@/lib/perception/frigateMqtt";
+import { warmHouseRegistries } from "@/lib/house/cache";
 import { deliverRecognitionToCameraAlerts } from "@/lib/perception/frigateMqtt";
 import { migratePendingAsksThroughGate } from "@/lib/gate/pendingAskMigration";
 import { registerCompanionReadGate } from "@/lib/memory";
@@ -131,7 +132,9 @@ const configuredPort = configuredHubPort();
 startPerfWatch();
 purgeLegacyHubLogs();
 initSafetyAlarm();
-try { startFrigateIngestFromSettings({ onResult: (result, id) => { void deliverRecognitionToCameraAlerts(result, id).catch((error) => console.warn(`[camera-alerts] delivery failed: ${(error as Error).message}`)); } }); } catch { /* optional LAN ingest must never hold boot */ }
+// SHB-14: load the device list at start, so the first request after a restart already has the house tool.
+try { warmHouseRegistries(); } catch { /* the first house request warms it */ }
+try { startFrigateIngestFromSettings({ onResult: (result, id, meta) => { void deliverRecognitionToCameraAlerts(result, id, undefined, meta).catch((error) => console.warn(`[camera-alerts] delivery failed: ${(error as Error).message}`)); } }); } catch { /* optional LAN ingest must never hold boot */ }
 installConsoleFileMirror();
 installFatalErrorHandlers(shutdownEngines);
 

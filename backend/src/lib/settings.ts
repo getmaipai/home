@@ -1002,6 +1002,17 @@ function setValueGated(
   if (keyDef.scope !== parsed.kind && !companionsLayer) {
     return { ok: false, status: 400, error: `${key} is a ${keyDef.scope}-scope key, not ${parsed.kind}` };
   }
+  // SHB-03 (RULES.md rule 0): a bot's unlock code is four to eight digits and is stored only as a salted hash; neither the code nor
+  // unlocking by voice can be given to a robot assigned to a child or a guest.
+  if ((key === "device.house.unlock_code" || key === "device.house.unlock_by_voice") && parsed.kind === "device" && parsed.id && value !== "" && value !== false) {
+    const owner = db.select({ person: people }).from(devices).innerJoin(people, eq(people.id, devices.personId)).where(eq(devices.id, parsed.id)).get()?.person;
+    if (!owner || owner.role === "guest" || speakerAgeBand(owner as PersonRow, new Date()) !== "adult") return { ok: false, status: 403, error: "A robot assigned to a child or a guest cannot unlock anything. Assign the robot to an adult first." };
+    if (key === "device.house.unlock_code") {
+      const { hashUnlockCode, validUnlockCode } = require("@/lib/house/voiceGuard") as typeof import("@/lib/house/voiceGuard"); // lazy: a smart home feature, not core (docs/dev/core-boundary.md)
+      if (!validUnlockCode(value)) return { ok: false, status: 400, error: "The unlock code must be 4 to 8 digits. Enter digits only." };
+      value = hashUnlockCode(value);
+    }
+  }
   if (key === "notifications.bark.server") {
     const raw = typeof value === "string" ? value.trim() : "";
     if (raw) {

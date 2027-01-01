@@ -131,6 +131,15 @@ describe("red-fixer.sh", () => {
     fixer({ local: "fix" });
     expect(calls()).toBe("");
   }, 60_000);
+  test("no coder starts when reverting the culprit changes nothing: one line is raised", () => {
+    breakMain();
+    writeFileSync(join(main, "unrelated.txt"), "x\n"); git(main, "add", "-A"); git(main, "commit", "-qm", "unrelated");
+    sha = git(main, "rev-parse", "HEAD"); red(sha);
+    fixer({ local: "fix" });
+    expect(calls()).toBe("");
+    expect(landed()).toBe("");
+    expect(needs()).toContain("does not turn any failing file green");
+  }, 60_000);
   test("one fixer at a time", () => {
     breakMain();
     mkdirSync(out("lock"), { recursive: true }); writeFileSync(join(out("lock"), "pid"), `${process.pid}\n`);

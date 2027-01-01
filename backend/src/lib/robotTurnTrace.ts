@@ -2,6 +2,7 @@
 // It holds no names or record ids (rule 6a): a stage is a name from the spec's closed list, a time offset and short machine tokens. The only
 // words are the heard and reply lines of rule 6a's turn record exception, for adult turns, in these files alone. The last MAX_TRACES turns
 // younger than MAX_AGE_MS are kept, and switching the setting off deletes them.
+import { maskHeardCodes } from "@/lib/house/voiceTurn";
 import { chmodSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -99,7 +100,8 @@ export function startTurnTraceSweep(): void {
 export function noteTurnWords(id: string | null | undefined, kind: "heard" | "reply", text: string): void {
   if (!id || !turnTraceOn()) return;
   const trace = load().find((row) => row.id === id);
-  const line = text.replace(/\s+/g, " ").trim();
+  // SHB-03: a bot's spoken unlock code never reaches the trace.
+  const line = (kind === "heard" ? maskHeardCodes(text) : text).replace(/\s+/g, " ").trim();
   if (!trace || !line) return;
   trace[kind] = (kind === "reply" && trace.reply ? `${trace.reply} ${line}` : line).slice(0, MAX_WORDS);
   persist();
@@ -212,4 +214,16 @@ export function formatTimeline(rows: readonly TurnTrace[]): string {
   }).join("\n\n")}\n`;
 }
 
-export function __resetTurnTraceForTests(): void { clearTurnTraces(); traces = null; }
+const current = new Map<string, string>();
+/** The trace of the turn a bot is in now, so work done for that turn elsewhere (a tool call) can add its stages. */
+export function setDeviceTurnTrace(deviceId: string, id: string | null | undefined): void {
+  if (!id) return;
+  if (current.size >= 200 && !current.has(deviceId)) current.delete(current.keys().next().value!);
+  current.set(deviceId, id);
+}
+/** Adds a stage to the turn this bot is in. Nothing when tracing is off or the bot has no turn under way. */
+export function noteDeviceTurnStage(deviceId: string | null | undefined, stage: TraceStage, extra: StageExtra = {}): void {
+  if (deviceId) noteTurnStage(current.get(deviceId), stage, extra);
+}
+
+export function __resetTurnTraceForTests(): void { clearTurnTraces(); traces = null; current.clear(); }

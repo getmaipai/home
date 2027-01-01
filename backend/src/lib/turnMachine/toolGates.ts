@@ -29,6 +29,9 @@ import type { TurnBudget } from "./contract";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { peekHouseRegistries, warmHouseRegistries } from "@/lib/house/cache";
 import { visibleHouseEntities } from "@/lib/house/tool";
+import { houseBotForTurn, houseDeviceForTurn, houseOfferFor, botRoomFor } from "@/lib/house/deviceTurn";
+import { botCameras } from "@/lib/perception/lookCameraWide";
+import { peekFrigateCameras } from "@/lib/perception/frigateCameras";
 import { effectivePermissions } from "@/lib/permissions";
 import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -145,7 +148,7 @@ export interface TurnToolGateResult {
   codeOk: boolean;
   /** HOUSEHOLD-TOOLS-00: ids of the household service tools offered this turn. */
   householdIds: string[];
-  houseContext?: { visible: HouseEntity[]; areas: HouseArea[] };
+  houseContext?: { visible: HouseEntity[]; areas: HouseArea[]; bot?: boolean };
 }
 
 /** Calculates the conditional offers for a real turn and for its cache warm-up. */
@@ -253,21 +256,28 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   // ROBOT-LOOK-NOW-01: only a turn on a robot that has its camera on can look.
   const lookNowOk = !input.bare && input.surface === "robot" && !!input.deviceId && safeGate(() => lookNowAllowed(input.deviceId!));
   // PERCEPT-WIRED: an adult on a home that added at least one camera may look through it.
-  const lookCameraOk = !input.bare && safeGate(() => lookCameraAllowed(input.actor, input.band));
+  // SHB-04: on a bot that holds its own lists, the look is offered when the bot was given a camera, whoever speaks.
+  const lookBot = safeGate(() => !!houseBotForTurn({ surface: input.surface, deviceId: input.deviceId })) ? houseBotForTurn({ surface: input.surface, deviceId: input.deviceId }) : null;
+  const lookCameraOk = !input.bare && safeGate(() => (lookBot ? botCameras(lookBot, {}, peekFrigateCameras()).length > 0 : lookCameraAllowed(input.actor, input.band)));
   const investigateOk = !input.bare && input.hasVideoInConversation !== true && safeGate(() => investigateScreenAllowed(input.actor, input.band, input.hasPictureInConversation === true, lookNowOk));
   const identifyThingOk = !input.bare && safeGate(() => identifyThingAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const whoIsThatOk = !input.bare && safeGate(() => whoIsThatAllowed(input.actor, input.band, input.hasPictureInConversation === true));
   const inspiredVoiceOk = !input.bare && !input.spoken && input.surface === "chat" && input.surfaceClass === "written" && mayUseClipVoices(input.actor);
-  let houseContext: { visible: HouseEntity[]; areas: HouseArea[] } | undefined;
-  const registry = peekHouseRegistries();
+  let houseContext: { visible: HouseEntity[]; areas: HouseArea[]; bot?: boolean; room?: string | null } | undefined;
+  // SHB-14: the list is used at any age here. It used to read as missing after two idle minutes, so the first request after a
+  // quiet spell (every request, on a robot) got no house tool and the model answered that it could not find the device.
+  const registry = peekHouseRegistries(true);
   const houseMode = getHouseholdSettingValue("tools.house.mode");
-  let houseOk = !input.bare && !input.spoken && input.surfaceClass === "written" && input.actor.role !== "guest" && houseMode !== "never" && !(input.surface === "robot");
+  // SHB-02 rule 0: on a robot turn the house tool follows the bot's own lists, whoever speaks.
+  const houseDevice = houseDeviceForTurn({ surface: input.surface, deviceId: input.deviceId });
+  const houseOffer = houseOfferFor({ bare: !!input.bare, spoken: input.spoken, surfaceClass: input.surfaceClass, surface: input.surface, role: input.actor.role, houseMode: String(houseMode ?? ""), device: houseDevice });
+  let houseOk = houseOffer !== "none";
   if (houseOk && houseAnyConnected()) {
     if (registry) {
       const band = (isChildBand(input.band) || isTeenBand(input.band) ? input.band : "adult") as HouseBand;
-      const visible = visibleHouseEntities({ actor: { id: input.actor.id, role: input.actor.role as import("@/lib/house/access").HouseActor["role"], band }, permissions: effectivePermissions(input.actor.id), entities: registry.entities });
+      const visible = visibleHouseEntities({ actor: { id: input.actor.id, role: input.actor.role as import("@/lib/house/access").HouseActor["role"], band }, permissions: effectivePermissions(input.actor.id), entities: registry.entities, device: houseOffer === "bot" ? houseDevice : null });
       houseOk = visible.length > 0;
-      if (houseOk) houseContext = { visible, areas: registry.areas };
+      if (houseOk) houseContext = { visible, areas: registry.areas, ...(houseOffer === "bot" ? { bot: true, room: safeGate(() => !!botRoomFor(input.deviceId).get()) ? botRoomFor(input.deviceId).get() : null } : {}) };
     } else { warmHouseRegistries(); houseOk = false; }
   } else houseOk = false;
   const uptimeOk = safeGate(() => uptimeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));

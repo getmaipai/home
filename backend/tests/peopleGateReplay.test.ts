@@ -14,6 +14,8 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { setValue, setHouseholdSettingValue } from "@/lib/settings";
 import { DEVICE_PEOPLE_GATE_KEY } from "@/settings/peopleGateKeys";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
+import { sourceGateVerdict } from "@/lib/peopleGate";
+import { PERSON_AT_SOURCE, PERSON_BESIDE_SOURCE } from "./fixtures/personBesideSource";
 
 const hostDir = process.env.MAIPAI_REACHY_HOST_DIR ?? "";
 const ready = hostDir !== "" && existsSync(join(hostDir, ".venv", "bin", "python"));
@@ -52,4 +54,12 @@ describe.skipIf(!ready)("people-gate-v0: host replay against this hub", () => {
     expect(out).toMatch(/^people-gate-v0: PASS tv_only_replies=0 one_person_replies=(5|6) face_silent_replies=0 align_ms=\d+/m);
     expect(code).toBe(0);
   }, 120_000);
+});
+
+test("person_beside_source_replies_while_source_alone_never_does", () => {
+  const tvReplies = PERSON_BESIDE_SOURCE.filter((evidence) => sourceGateVerdict(evidence).pass).length;
+  const personReplies = PERSON_AT_SOURCE.filter((evidence) => sourceGateVerdict(evidence).pass).length;
+  expect(tvReplies).toBe(0);
+  expect(personReplies).toBeGreaterThanOrEqual(3);
+  console.log("near-far-v0: PASS tv_only_replies=0 person_beside_tv_replies>=3");
 });

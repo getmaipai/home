@@ -1,8 +1,9 @@
 // PERCEPT-50/58 (rules I12 and I13): a voice is linked to a face only when that face is seen speaking it. While somebody talks the robot
-// sends a few pictures; a face counts as speaking when it is the only one in view and its mouth changes clearly more than its eyes do.
+// sends a few pictures; a face counts as speaking when its mouth changes clearly more than its eyes do. With several faces in view, the
+// direction the voice came from must also point at that face.
 // What is kept is two tiny grey patches and the link evidence, in this process's memory only. No picture is stored.
 import sharp from "sharp";
-import { detectFaces, type Face } from "@/lib/pictures/likeness/faces";
+import type { Face } from "@/lib/pictures/likeness/faces";
 import { linkedFace, newLinkState, observeSpeech, type LinkState } from "@/lib/perception/linkVoiceFace";
 
 /** Frames older than this say nothing about who is talking now. */
@@ -16,10 +17,15 @@ const MOUTH_MIN = 6;
 const OVER_EYES = 2;
 
 type Patches = { at: number; mouth: Buffer; eyes: Buffer };
-type Spoke = { at: number; face: string };
-type Heard = { at: number; voice: string };
+/** A face that was seen speaking: its id, how many faces were in view, and its place among them from the robot's left. */
+export type SpeakingCandidate = { face: string; rank: number; total: number };
+/** Where the voice came from among the faces the robot saw, counted from its left. */
+export type VoicePlace = { rank: number; total: number };
+type Track = { cx: number; cy: number; held: Patches[] };
+type Spoke = { at: number; candidates: SpeakingCandidate[] };
+type Heard = { at: number; voice: string; bearing?: "agrees" | "disagrees"; place?: VoicePlace };
 
-const frames = new Map<string, Patches[]>();
+const frames = new Map<string, Track[]>();
 const spoke = new Map<string, Spoke>();
 const heard = new Map<string, Heard>();
 /** When each robot last used a sighting: the same moment of talking never counts twice. */
@@ -46,24 +52,37 @@ async function patchesOf(jpeg: Uint8Array, face: Face, at: number): Promise<Patc
 
 const change = (a: Buffer, b: Buffer): number => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]!), 0) / a.length;
 
-/** Take one picture sent while somebody was talking. Answers the only face in view when its mouth has been moving, else null. */
-export async function speakingFace(deviceId: string, jpeg: Uint8Array, now = Date.now()): Promise<Face | null> {
-  const found = await detectFaces(new Uint8Array(await sharp(jpeg).png().toBuffer()));
-  // Two faces, or none, is no evidence, and whatever was held no longer describes one person.
-  if (!found.ok || found.value.length !== 1) {
-    frames.delete(deviceId);
-    return null;
+/** Take one picture sent while somebody was talking. Answers each face in view whose mouth has been moving, with its place from the left. */
+export async function speakingFaces(deviceId: string, faces: Face[], jpeg: Uint8Array, now = Date.now()): Promise<Array<{ face: Face; rank: number; total: number }>> {
+  const before = [...(frames.get(deviceId) ?? [])];
+  const tracks: Track[] = [];
+  const moving: Array<{ face: Face; rank: number; total: number }> = [];
+  // Image left is the robot's left, so this order matches the robot's own bearings from positive to negative.
+  const ordered = [...faces].sort((a, b) => a.bbox[0] - b.bbox[0]);
+  for (const [rank, face] of ordered.entries()) {
+    const current = await patchesOf(jpeg, face, now);
+    if (!current) continue;
+    const [x, y, w, h] = face.bbox;
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const match = before.findIndex((track) => Math.hypot(track.cx - cx, track.cy - cy) <= w / 2);
+    const held = match < 0 ? [] : before.splice(match, 1)[0]!.held.filter((frame) => now - frame.at <= WINDOW_MS).slice(-5);
+    tracks.push({ cx, cy, held: [...held, current] });
+    const moved = held.some((frame) => {
+      const mouth = change(frame.mouth, current.mouth);
+      return mouth >= MOUTH_MIN && mouth >= OVER_EYES * change(frame.eyes, current.eyes);
+    });
+    if (moved) moving.push({ face, rank, total: ordered.length });
   }
-  const face = found.value[0]!;
-  const current = await patchesOf(jpeg, face, now);
-  if (!current) return null;
-  const held = (frames.get(deviceId) ?? []).filter((frame) => now - frame.at <= WINDOW_MS).slice(-5);
-  frames.set(deviceId, [...held, current]);
-  const moved = held.some((frame) => {
-    const mouth = change(frame.mouth, current.mouth);
-    return mouth >= MOUTH_MIN && mouth >= OVER_EYES * change(frame.eyes, current.eyes);
-  });
-  return moved ? face : null;
+  frames.set(deviceId, tracks);
+  return moving;
+}
+
+/** The one moving face the voice can belong to. Alone in view it needs nothing more; among others the voice's direction must point at it. */
+function pick(candidates: SpeakingCandidate[], place: VoicePlace | undefined): SpeakingCandidate | null {
+  if (candidates.length === 1 && candidates[0]!.total === 1) return candidates[0]!;
+  if (!place) return null;
+  return candidates.find((candidate) => candidate.total === place.total && candidate.rank === place.rank) ?? null;
 }
 
 /** The evidence is complete when the moving mouth and the voice fall together; each pair counts once. */
@@ -73,21 +92,25 @@ function join(deviceId: string): { voice: string; face: string } | null {
   if (!seen || !said || Math.abs(seen.at - said.at) > JOIN_MS) return null;
   heard.delete(deviceId);
   spoke.delete(deviceId);
+  const chosen = pick(seen.candidates, said.place);
+  if (!chosen) return null;
   used.set(deviceId, Date.now());
-  links = observeSpeech(links, { voice: said.voice, speakingFaces: [seen.face], source: "room" });
+  // Picked out of several by direction, the direction has agreed.
+  const bearing = chosen.total > 1 ? "agrees" as const : said.bearing;
+  links = observeSpeech(links, { voice: said.voice, speakingFaces: [chosen.face], source: "room", ...(bearing ? { bearing } : {}) });
   const face = linkedFace(links, said.voice);
   return face ? { voice: said.voice, face } : null;
 }
 
-/** The face with this id was seen speaking. Answers a finished link when there is one. */
-export function noteMouth(deviceId: string, face: string, now = Date.now()): { voice: string; face: string } | null {
+/** These faces were seen speaking (a single id is the one face in view). Answers a finished link when there is one. */
+export function noteMouth(deviceId: string, face: string | SpeakingCandidate[], now = Date.now()): { voice: string; face: string } | null {
   if (now - (used.get(deviceId) ?? 0) < REUSE_MS) return null;
-  spoke.set(deviceId, { at: now, face });
+  spoke.set(deviceId, { at: now, candidates: typeof face === "string" ? [{ face, rank: 0, total: 1 }] : face });
   return join(deviceId);
 }
 
-/** This person's voice was heard in the room. Answers a finished link when there is one. */
-export function noteVoice(deviceId: string, voice: string, now = Date.now()): { voice: string; face: string } | null {
-  heard.set(deviceId, { at: now, voice });
+/** This person's voice was heard in the room, with whether its direction agreed with a face. Answers a finished link when there is one. */
+export function noteVoice(deviceId: string, voice: string, bearing?: "agrees" | "disagrees", place?: VoicePlace, now = Date.now()): { voice: string; face: string } | null {
+  heard.set(deviceId, { at: now, voice, ...(bearing ? { bearing } : {}), ...(place ? { place } : {}) });
   return join(deviceId);
 }

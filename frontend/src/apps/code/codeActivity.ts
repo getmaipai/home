@@ -17,13 +17,6 @@ const clock = (ms: number): string => {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 };
 
-const spanWords = (minutes: number): string | null => {
-  if (minutes < 1) return null;
-  if (minutes < 60) return i18n._({ id: "{n} min", message: "{n} min", values: { n: minutes } });
-  const h = Math.floor(minutes / 60), m = minutes % 60;
-  return m === 0 ? i18n._({ id: "{h} h", message: "{h} h", values: { h } }) : i18n._({ id: "{h} h {m} min", message: "{h} h {m} min", values: { h, m } });
-};
-
 function agoWords(ms: number): string {
   const minutes = Math.floor(Math.max(0, ms) / 60_000);
   if (minutes < 1) return i18n._({ id: "Active just now", message: "Active just now" });
@@ -34,7 +27,7 @@ function agoWords(ms: number): string {
   return days === 1 ? i18n._({ id: "Active 1 day ago", message: "Active 1 day ago" }) : i18n._({ id: "Active {n} days ago", message: "Active {n} days ago", values: { n: days } });
 }
 
-/** "Working 2:40" while the session runs; "12 turns, 48k tokens, 6 min · Active 3 min ago" once it stops. Null when there is nothing true to say. */
+/** "Working 2:40" while the session runs; "12 turns, 48k tokens · Active 3 min ago" once it stops. Null when there is nothing true to say. */
 export function activityLine({ messages, running, state, now, lastActivityAt, partial = false }: { messages: readonly CodeMessage[]; running: boolean; /** A session waiting for the person has no running clock. */ state?: string | undefined; now: number; lastActivityAt?: string | undefined; /** Only the newest page of a long transcript is loaded, so counts would be too small: say only when it was last active. */ partial?: boolean }): string | null {
   const users = messages.filter((m) => m.role === "user");
   if (users.length === 0) return null;
@@ -46,10 +39,8 @@ export function activityLine({ messages, running, state, now, lastActivityAt, pa
   }
   const last = lastActivityAt ? Date.parse(lastActivityAt) : NaN;
   if (partial) return Number.isFinite(last) ? agoWords(now - last) : null;
-  const times = messages.map((m) => Date.parse(m.created_at)).filter(Number.isFinite);
   const tokens = messages.reduce((sum, m) => sum + m.parts.reduce((s, p) => s + (p.type === "usage" ? p.input + p.output : 0), 0), 0);
   const turns = users.length === 1 ? i18n._({ id: "1 turn", message: "1 turn" }) : i18n._({ id: "{n} turns", message: "{n} turns", values: { n: users.length } });
-  const span = times.length > 1 ? spanWords(Math.round((Math.max(...times) - Math.min(...times)) / 60_000)) : null;
-  const facts = [turns, ...(tokens > 0 ? [tokenWords(tokens)] : []), ...(span ? [span] : [])].join(", ");
+  const facts = [turns, ...(tokens > 0 ? [tokenWords(tokens)] : [])].join(", ");
   return Number.isFinite(last) ? `${facts} · ${agoWords(now - last)}` : facts;
 }

@@ -23,6 +23,23 @@ export function languageHeard(text: string): string | undefined {
   return languageHeardDetail(text)?.language;
 }
 
+/** How sure the speech model was of its words, by those words, for the last few utterances. In memory only. */
+const unsure = new Set<string>();
+/** Under this (the geometric mean of the token probabilities) the words may be wrong. Clear speech reads near 1. */
+export const UNSURE_BELOW = 0.7;
+function noteHeardSureness(text: string, confidence: number | undefined): void {
+  unsure.delete(text);
+  if (typeof confidence !== "number" || confidence >= UNSURE_BELOW || text === "") return;
+  unsure.add(text);
+  while (unsure.size > HEARD_KEPT) unsure.delete(unsure.values().next().value!);
+}
+/** The ask-back rule for a line the speech model was not sure of, or null. */
+export function unsureHeardLine(text: string): string | null {
+  return unsure.has(text.trim())
+    ? "Their words may have been misheard. Before you act on them or answer at length, ask in one short question whether you heard right. If it sounds like someone is hurt or in danger, deal with that first."
+    : null;
+}
+
 /** One Stack STT call for both entry points: the form carries the audio, success clears the offline flag, failure reports it. */
 async function transcribeViaStack(form: FormData): Promise<string> {
   form.append("model", STT_ROLE);
@@ -30,6 +47,7 @@ async function transcribeViaStack(form: FormData): Promise<string> {
     const result = await getStackClient().transcribe(form);
     resolveStackOffline(STT_ROLE);
     noteHeardLanguage(result.data.text.trim(), result.data.detected_language, result.data.language_confidence);
+    noteHeardSureness(result.data.text.trim(), result.data.text_confidence);
     return result.data.text;
   } catch (err) {
     reportStackFailure(err, STT_ROLE);

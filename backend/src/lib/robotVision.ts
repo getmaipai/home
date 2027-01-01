@@ -16,6 +16,7 @@ import { MORE_VISIBLE_LINE } from "@/lib/answerScope";
 const BRIEF_SEEN_LINE = "For a yes-or-no about being seen, answer briefly; at most one detail.";
 import { attributesFor, forgetAttributes } from "@/lib/perception/personAttributes";
 import { complete, type LlmImagePart, type LlmMessage } from "@/lib/llm";
+import { chatModelReadsPictures } from "@/lib/chatPictures";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
@@ -25,7 +26,9 @@ import { activeTask } from "@/lib/perception/taskSession";
 import { onScene, onTaskFrame } from "@/lib/perception/watchTask";
 import { onFocusLook } from "@/lib/perception/focusPhone";
 import { relationPhrases } from "@/lib/perception/relationRecall";
+import { backgroundLine, readSceneWords, SCENE_QUESTION, SCENE_SYSTEM, wholeScene, type SceneWords } from "@/lib/sceneWords";
 import { labelSharedLook } from "@/lib/perception/sharedLook";
+export { cleanCaption } from "@/lib/sceneWords";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
 
 export type RobotVisionMode = "continual" | "on_demand" | "none";
@@ -55,8 +58,10 @@ export function lookNowAllowed(deviceId: string): boolean {
 }
 
 export interface RobotScene {
-  /** Two or three plain sentences, at most 70 words. Never a name; never an identity. */
+  /** The whole description, main part first. Never a name; never an identity. */
   caption: string;
+  /** The same description in its two parts (lib/sceneWords.ts), which is how a turn reads it. */
+  words: SceneWords;
   /** How many faces the robot's own detector counted in the same frame (a number the robot sends; the picture is not counted here). */
   people: number | null;
   brightness: Brightness;
@@ -155,7 +160,7 @@ const lastSceneFrameAt = new Map<string, number>();
 const lastSharedLookAt = new Map<string, number>();
 /** What the last description of this robot said, when it was made, and what the picture behind it held. */
 interface LastDescription {
-  text: string;
+  words: SceneWords;
   at: number;
   signature: string;
   people: number | null;
@@ -466,6 +471,13 @@ export function onSlowLook(deviceId: string, listener: (line: string) => void): 
   slowLookListeners.set(deviceId, listener);
   return () => { if (slowLookListeners.get(deviceId) === listener) slowLookListeners.delete(deviceId); };
 }
+const presenceListeners = new Map<string, (present: boolean) => void>();
+/** The spoken path hears whether a person is in each picture (rule R1: a yes or a no, nothing of the picture). Returns the unsubscribe. */
+export function onPresence(deviceId: string, listener: (present: boolean) => void): () => void {
+  presenceListeners.set(deviceId, listener);
+  return () => { if (presenceListeners.get(deviceId) === listener) presenceListeners.delete(deviceId); };
+}
+export function notePresence(deviceId: string, present: boolean): void { presenceListeners.get(deviceId)?.(present); }
 /** How long into a look_now wait the person hears one short line. */
 export const LOOK_NOW_FILLER_MS = 1_000;
 export const LOOK_NOW_FILLER_LINE = "Let me look.";
@@ -541,21 +553,21 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   const parts: string[] = [];
   // A reused description is older than the look it rides with: it is given its own age instead of passing as the newest picture.
   const describedMs = scene.captionAt === null ? 0 : now - scene.captionAt;
-  const description = scene.caption && scene.captionAt !== null && scene.at - scene.captionAt >= DESCRIPTION_LAG_MS
-    ? `Described ${Math.round(describedMs / 1000)} seconds ago, so it may no longer be true: ${scene.caption}`
-    : scene.caption;
+  const lagging = scene.captionAt !== null && scene.at - scene.captionAt >= DESCRIPTION_LAG_MS;
+  const aged = (words: string) => words && lagging ? `Described ${Math.round(describedMs / 1000)} seconds ago, so it may no longer be true: ${words}` : words;
+  let background: string | null = null;
   if (scope === "confirm") {
     // DETAIL-01: a yes-or-no about being seen carries who is in view and how old the look is, never the room, the objects or the clothes.
     parts.push(`Looked ${seconds} seconds ago (it may be out of date)`);
-  } else if (scene.look) {
-    // Only what is in the newest picture: an earlier sighting reads as something in front of the robot now.
-    const newest = Math.max(scene.at, ...scene.look.objects.map((object) => object.lastSeen));
-    const seen = scene.look.objects.filter((object) => object.lastSeen >= newest).map(objectPhrase);
-    parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${seen.length ? seen.join(", ") : "nothing it recognises"}`);
-    if (scene.look.roomType) parts.push(`room: ${scene.look.roomType}`);
-    if (description) parts.push(description);
   } else {
-    parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${description || "nothing it recognises"}`);
+    // RV5: the look leads with what a person would mention. The things the Look counted and the room are background, on their own line.
+    // Only what is in the newest picture: an earlier sighting reads as something in front of the robot now.
+    const newest = scene.look?.objects.filter((object) => object.lastSeen >= newestLook) ?? [];
+    const person = newest.find((object) => object.label === PERSON_LABEL);
+    const things = newest.map(objectPhrase);
+    const nothing = things.length ? "nothing that stands out" : "nothing it recognises";
+    parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${aged(scene.words.main) || (person ? objectPhrase(person) : nothing)}`);
+    background = backgroundLine([scene.look?.roomType ? `room: ${scene.look.roomType}` : "", things.join(", "), aged(scene.words.background)].filter(Boolean).join("; "));
   }
   const cameraWatch = getDeviceSettingValue(deviceId, "robot.camera.watch_level");
   if (cameraWatch !== "off" && scene.faces && (scene.faces.names.length || scene.faces.unknown > 0)) {
@@ -576,6 +588,7 @@ export function sceneContextLine(deviceId: string, now = Date.now(), asked = fal
   const nobody = inView === 0 ? " You cannot see anyone right now; if asked, say you cannot see them." : "";
   const old = seconds > OLD_PICTURE_S ? " This picture is old: do not say what you see now or that you are looking at anything." : "";
   const lines = [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}${old}`, `Light: ${light}. People in view: ${people}.${nobody}`];
+  if (background) lines.push(background);
   lines.push(BRIEF_SEEN_LINE);
   if (scope === "confirm") lines.push(MORE_VISIBLE_LINE);
   return lines.join("\n");
@@ -606,14 +619,6 @@ function objectPhrase(object: SeenObject): string {
   return object.uncertain && (object.make || object.model || object.kind) ? `${counted} (a guess)` : counted;
 }
 
-const CAPTION_SYSTEM = [
-  "You describe what a small home robot's camera sees, for the robot's own awareness.",
-  "Write two or three plain sentences: whether it is indoors or outdoors, the room and its furniture, how many people there are and how they are placed (for example sitting on a couch), their clothing, what they are doing and holding, any animals and other notable things.",
-  "Name only the people listed as recognized from their own enrolled face print; for everyone else never name anyone from how they look, and never guess a person's age, race or health.",
-  "If it is too dark or too blurry to see, say so.",
-  "Do not use quotation marks, lists or markdown.",
-].join(" ");
-
 export type FrameOutcome =
   | { ok: true; scene: RobotScene }
   | { ok: false; status: 400 | 403 | 413 | 415 | 429 | 503; code: string; error: string };
@@ -635,13 +640,6 @@ export function isJpeg(bytes: Uint8Array): boolean {
   return bytes.byteLength >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8;
 }
 
-/** Plain, short, no quotes or line breaks, no names. The caption goes into a prompt, so it is also kept to one line of ordinary text. */
-export function cleanCaption(raw: string): string {
-  const oneLine = raw.replace(/\s+/g, " ").replace(/["“”`*#_>\[\]{}]/g, "").trim();
-  const words = oneLine.split(" ").filter(Boolean).slice(0, 70).join(" ");
-  return words.slice(0, 480);
-}
-
 let captionForTests: ((bytes: Uint8Array, role: string) => Promise<string | null>) | null = null;
 /** Test seam: the description of a picture, without a Stack. It is handed the role the real call uses. */
 export function __setCaptionForTests(fn: ((bytes: Uint8Array, role: string) => Promise<string | null>) | null): void {
@@ -653,10 +651,16 @@ const DESCRIPTION_ROLE = "vision";
 
 const DESCRIBE_OPTIONS = { max_tokens: 160, temperature: 0.2, thinking: false, dropReasoning: true } as const;
 
-/** The Stack's vision role writes the description. When that call fails, the same messages go to the chat role once; the failure is
- * logged naming the role and its error code only, never the picture. If both fail the answer is a plain null: the robot keeps the
+/** The Stack's vision role writes the description. When that call fails, the same messages go to the chat role once, only if its
+ * running model reads pictures; the failure is logged naming the role and its error code only, never the picture. If both fail the answer is a plain null: the robot keeps the
  * description it already had. */
-async function describeWithVisionRole(bytes: Uint8Array): Promise<string | null> {
+async function describeWithVisionRole(bytes: Uint8Array): Promise<SceneWords | null> {
+  const said = await askForDescription(bytes);
+  const words = said ? readSceneWords(said) : null;
+  return words && wholeScene(words) ? words : null;
+}
+
+async function askForDescription(bytes: Uint8Array): Promise<string | null> {
   if (captionForTests) return captionForTests(bytes, DESCRIPTION_ROLE);
   const image: LlmImagePart = {
     id: "robot-camera",
@@ -665,17 +669,16 @@ async function describeWithVisionRole(bytes: Uint8Array): Promise<string | null>
     reservedTokens: 1500,
   };
   const messages: LlmMessage[] = [
-    { role: "system", content: CAPTION_SYSTEM },
-    { role: "user", content: "Describe this camera picture.", images: [image] },
+    { role: "system", content: SCENE_SYSTEM },
+    { role: "user", content: SCENE_QUESTION, images: [image] },
   ];
   let result = await complete(DESCRIPTION_ROLE, messages, DESCRIBE_OPTIONS);
   if (!result.ok) {
-    console.warn(`robot scene description: the ${DESCRIPTION_ROLE} role failed (${result.code}); retrying on the chat role`);
-    result = await complete("chat", messages, DESCRIBE_OPTIONS);
+    const retry = (await chatModelReadsPictures()).imageParts;
+    console.warn(`robot scene description: the ${DESCRIPTION_ROLE} role failed (${result.code}); ${retry ? "retrying on the chat role" : "the chat role reads no pictures, so no retry"}`);
+    if (retry) result = await complete("chat", messages, DESCRIBE_OPTIONS);
   }
-  if (!result.ok) return null;
-  const text = cleanCaption(result.value.text);
-  return text || null;
+  return result.ok ? result.value.text : null;
 }
 
 /** The labels and counts of one picture as one comparable string, so a scene that moved can be told from one that did not. */
@@ -748,7 +751,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   // LOOK-01: the Stack's Look names what is in the picture with no language model; an asked look also gets per-object details. The
   // Stack's vision role writes the description on top of that: always for an ask, always while there is none, whenever the scene
   // changed or grew old, and otherwise the description already kept is carried over.
-  let caption: string | null = null;
+  let described: SceneWords | null = null;
   let look: LookResult | null = null;
   let signature = "";
   let madeAt = now;
@@ -768,8 +771,8 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     const kept = previous && now - previous.at < 2 * CAPTION_STALE_MS ? previous : undefined;
     const age = kept ? now - kept.at : Number.POSITIVE_INFINITY;
     const changed = !kept || signature !== kept.signature || input.people !== kept.people;
-    if (input.purpose === "ask" || !kept?.text || age >= CAPTION_STALE_MS || (changed && age >= RECAPTION_MIN_GAP_MS)) {
-      caption = await describeWithVisionRole(input.bytes);
+    if (input.purpose === "ask" || !kept || age >= CAPTION_STALE_MS || (changed && age >= RECAPTION_MIN_GAP_MS)) {
+      described = await describeWithVisionRole(input.bytes);
     }
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
     // Appearance guesses are an independent opt-in to face detection. Without an enrolled print,
@@ -798,14 +801,17 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   // description" is measured against that description and not against the frame that only reused it.
   const stored = lastDescription.get(input.deviceId);
   const kept = stored && now - stored.at < 2 * CAPTION_STALE_MS ? stored : undefined;
-  const carried = caption === null && kept !== undefined;
-  const text = caption ?? kept?.text ?? "";
+  const carried = described === null && kept !== undefined;
+  const words = described ?? kept?.words ?? { main: "", background: "" };
+  const caption = described ? wholeScene(described) : null;
+  const text = wholeScene(words);
   madeAt = carried ? kept.at : now;
-  if (text) lastDescription.set(input.deviceId, { text, at: madeAt, signature: carried ? kept.signature : signature, people: carried ? kept.people : input.people });
+  if (text) lastDescription.set(input.deviceId, { words, at: madeAt, signature: carried ? kept.signature : signature, people: carried ? kept.people : input.people });
   if (look === null && !text) return { ok: false, status: 503, code: "no_vision", error: "Home's vision model is not describing pictures right now. Check Settings, System, and try again." };
   const brightness: Brightness = input.brightness !== "unknown" ? input.brightness : look ? look.scene.light : "unknown";
   const result: RobotScene = {
     caption: text,
+    words,
     people: input.people,
     brightness,
     at: now,

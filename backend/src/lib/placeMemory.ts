@@ -213,11 +213,44 @@ export function recordSighting(placeId: string, survey: Survey, now: string, opt
       const source = things.find((thing) => thing.label === added.label && thing.bearing_deg === added.bearing_deg && thing.class === added.class);
       if (source) insertThing(placeId, source, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);
     }
+    // A screen is not counted for matching a place, but where it stands is part of the room: its kind and bearing are kept, never what it shows (P1).
+    const screensKnown = loadThings(placeId).filter((thing) => thing.class === "screen");
+    for (const screen of things.filter((thing) => thing.class === "screen" && screenKind(thing.label) !== null)) {
+      const same = screensKnown.find((one) => screenKind(one.label) === screenKind(screen.label) && bearingGap(one.bearing_deg, screen.bearing_deg) <= SAME_SCREEN_DEG);
+      if (same) db.update(placeLandmarks).set({ bearingDeg: screen.bearing_deg, timesSeen: same.times_seen + 1, lastSeenAt: now, updatedAt: now, hlc: nextHlc() }).where(eq(placeLandmarks.id, same.id)).run();
+      else insertThing(placeId, screen, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);
+    }
     if (!options) for (const view of survey.views) insertView(placeId, view, now);
     trimViews(placeId);
     db.update(entities).set({ updatedAt: now, hlc: nextHlc() }).where(eq(entities.id, placeId)).run();
   });
   return { seen_again: seenAgain, added: result.added.length, dropped: result.dropped.length, offsetDeg: offset };
+}
+
+/** The kinds of screen the room map keeps a bearing for. A monitor the place vocabulary folds into "tv" is a tv here too. */
+export type ScreenKind = "tv" | "monitor" | "laptop" | "phone";
+const SCREEN_KINDS: Record<string, ScreenKind> = { tv: "tv", "computer monitor": "monitor", laptop: "laptop", "cell phone": "phone", phone: "phone" };
+export function screenKind(label: string): ScreenKind | null { return SCREEN_KINDS[canonicalPlaceLabel(label)] ?? null; }
+/** Two sightings of one kind of screen closer than this are the same screen. */
+const SAME_SCREEN_DEG = 25;
+const bearingGap = (a: number, b: number): number => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+
+export interface RememberedScreen { thing: ScreenKind; bearingDeg: number; lastSeenAt: string; timesSeen: number }
+
+/** Every screen of a place with its bearing in the place's frame, whichever look stored it (a survey keeps class `screen`, an ordinary picture
+ * or a search keeps an object labeled tv). One screen seen by both is returned once, at its newest bearing. Oldest kinds first: tv, monitor, laptop, phone. */
+export function rememberedScreens(placeId: string): RememberedScreen[] {
+  const found: RememberedScreen[] = [];
+  const rows = db.select().from(placeLandmarks).where(eq(placeLandmarks.placeId, placeId)).all().sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+  for (const row of rows) {
+    const detail = decode<Detail>(row.detailEncrypted);
+    const thing = detail && (row.class === "screen" || row.class === "object") ? screenKind(detail.label) : null;
+    if (!thing) continue;
+    if (found.some((one) => one.thing === thing && bearingGap(one.bearingDeg, row.bearingDeg) <= SAME_SCREEN_DEG)) continue;
+    found.push({ thing, bearingDeg: row.bearingDeg, lastSeenAt: row.lastSeenAt, timesSeen: row.timesSeen });
+  }
+  const order: ScreenKind[] = ["tv", "monitor", "laptop", "phone"];
+  return found.sort((a, b) => order.indexOf(a.thing) - order.indexOf(b.thing));
 }
 
 /** Most recently observed object bearing from any source, in the place's frame. */

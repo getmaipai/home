@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { settingsValues } from "@/db/schema";
 import { clearAttentionStates } from "@/lib/attentiveListening";
-import { HEARD_MEDIA_MIN, MAX_PRINTS, PRINT_TTL_MS, makeHeardBefore, resetHeardBefore } from "@/lib/voiceHeardBefore";
+import { HEARD_MEDIA_MIN, MAX_PRINTS, PRINT_TTL_MS, heardBeforeFor, makeHeardBefore, resetHeardBefore } from "@/lib/voiceHeardBefore";
 import { makeAddressedGate } from "@/lib/robotAddressedGate";
 import { resetOfferStates } from "@/lib/robotAddressedOffer";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
@@ -84,6 +84,26 @@ beforeEach(() => { resetOfferStates(); resetHeardBefore(); now = 1_000_000; clea
 afterEach(() => { clearAttentionStates(); clearDevice(); resetHeardBefore(); });
 
 describe("heard before: the cue in the addressed gate", () => {
+  test("media_voice_does_not_override_live_face", async () => {
+    const g = gate();
+    for (let j = 1; j <= 4; j++) {
+      await g.decide({ text: "Tonight on the evening news.", directionRad: TV, evidence: ev("empty"), voicePrint: vec(19, 0.1, j) });
+      now += 4000;
+    }
+    const before = heardBeforeFor(DEVICE).counts().at(-1)!;
+    expect(before.loudspeaker).toBeGreaterThanOrEqual(HEARD_MEDIA_MIN);
+    expect(await g.decide({ text: "Reachy, what time is it?", directionRad: TV, evidence: ev("face"), voicePrint: vec(19, 0.1, 5) })).toMatchObject({ verdict: "answer", reason: "name_address" });
+
+    resetHeardBefore();
+    const sourceGate = gate();
+    for (let j = 1; j <= 4; j++) {
+      await sourceGate.decide({ text: "Tonight on the evening news.", directionRad: TV, evidence: ev("empty"), voicePrint: vec(20, 0.1, j) });
+      now += 4000;
+    }
+    expect(await sourceGate.decide({ text: "Reachy, what time is it?", directionRad: TV, evidence: ev("empty"), voicePrint: vec(20, 0.1, 5) })).toMatchObject({ verdict: "offer" });
+    console.log("near-far-history: PASS media_history_is_cue=1 live_person_kept=1");
+  });
+
   test("a learned media voice raises broadcast evidence even where the robot has not looked; a face at the voice still wins", async () => {
     const g = gate();
     // The video's voice is heard four times from a place the robot looked at and found empty.

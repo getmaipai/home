@@ -2,6 +2,7 @@ import type { Role } from "@/middleware/auth";
 import { approverFor } from "@/lib/gate/decide";
 import { normalizeGrantTarget } from "@/lib/grants";
 import type { HouseEntity } from "./registry";
+import { deviceAccess, type HouseDevice } from "./deviceAccess";
 
 export type HouseBand = "child" | "teen" | "adult";
 export type HouseLevel = "see" | "control" | "confirm";
@@ -24,12 +25,18 @@ function actionIds(level: HouseLevel, entity: HouseEntity, band: HouseBand): str
   return ids;
 }
 
-export function houseAccess({ actor, permissions, entity, level }: {
+/** SHB-02 rule 0: with a `device` set the bot's own lists decide and the speaker adds nothing; without one the person's grants decide. */
+export function houseAccess({ actor, permissions, entity, level, device }: {
   actor: HouseActor;
   permissions: readonly EffectivePermission[];
   entity: HouseEntity;
   level: HouseLevel;
+  device?: HouseDevice | null;
 }): HouseAccessResult {
+  if (device) {
+    const result = deviceAccess({ device, entity, level: level === "confirm" ? "control" : level });
+    return result.allowed ? { allowed: true, confirm: result.confirm, reason: "granted" } : { allowed: false, confirm: false, reason: "no_grant" };
+  }
   if (actor.role === "guest" || actor.role === "unknown" || !actor.id) return denied("unknown_speaker");
 
   const actionId = `house.${level}:<target>`;
@@ -52,11 +59,12 @@ export function canRestartServer(actor: Pick<HouseActor, "role"> | null | undefi
   return actor?.role === "owner";
 }
 
-export function visibleEntities({ actor, permissions, entities, level }: {
+export function visibleEntities({ actor, permissions, entities, level, device }: {
   actor: HouseActor;
   permissions: readonly EffectivePermission[];
   entities: readonly HouseEntity[];
   level: HouseLevel;
+  device?: HouseDevice | null;
 }): HouseEntity[] {
-  return entities.filter((entity) => houseAccess({ actor, permissions, entity, level }).allowed);
+  return entities.filter((entity) => houseAccess({ actor, permissions, entity, level, ...(device !== undefined && device !== null ? { device } : {}) }).allowed);
 }

@@ -65,6 +65,7 @@ day the hub arrives; the rest are for when you need them.
 - [Use the Clock app](clock.md): set alarms and timers, add world clocks, and use the stopwatch.
 - [Lists, reminders and alarms](lists-reminders-alarms.md): what to say to add to your shopping list, set a reminder, set an alarm or start a timer.
 - [Control your house from Home](house.md): connect Home Assistant, see rooms and devices, and ask chat to turn lights on or off and lock doors.
+- [Let a robot control your house](robot-house.md): choose what a robot may use, ask it by voice, set a spoken unlock code, and get an alert when a car arrives.
 - [Teach MaiPai your own phrase](commands.md): make a command that answers or controls a device.
 - [Notifications](notifications.md): see MaiPai's alerts, and set up Telegram notifications.
 - [Get an alert on your phone when MaiPai is closed](phone-alerts.md): turn on a short alert for your phone, and fix it if none arrives.

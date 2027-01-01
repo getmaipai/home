@@ -1,0 +1,7 @@
+# FAST-TIER-01: run on every quick verdict, whatever changed. Keep the whole list under a minute.
+backend/tests/apps.test.ts
+backend/tests/applySkippedMigrations.test.ts
+backend/tests/auth.test.ts
+backend/tests/chatTurn.test.ts
+backend/src/lib/settingsDirections.test.ts
+frontend/src/App.test.tsx

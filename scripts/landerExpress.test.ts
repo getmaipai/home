@@ -615,3 +615,12 @@ describe("pins go to GitHub before the main that names them", () => {
     delete env.MAIPAI_COMMONS_REPO; delete env.MAIPAI_STACK_REPO;
   }, 60_000);
 });
+
+describe("the express push (SHIP-FAST-03)", () => {
+  test("does not sweep worktrees inside the push; the landing sweeps afterwards", () => {
+    const text = readFileSync(join(import.meta.dir, "lander.sh"), "utf8");
+    const body = text.slice(text.indexOf("outbox_flush_sync() {"), text.indexOf("\n}", text.indexOf("outbox_flush_sync() {")));
+    expect(body).toContain("local serving=0");
+    expect(text.slice(text.indexOf("outbox_flush_sync \"$main_sha\""))).toContain("sweep_worktrees");
+  });
+});

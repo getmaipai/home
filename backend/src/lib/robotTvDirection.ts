@@ -67,7 +67,7 @@ export function shouldDropTvUtterance(input: { matchingDirection: boolean; enrol
   return input.matchingDirection && !input.enrolledVoice && !input.wakePhrase;
 }
 
-export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectionRad?: number; text: string; speakerEvidence?: unknown; actor: PersonRow; robotTalking: boolean; conversationId?: string }): { drop: boolean; calibration: "ignore" | "stop" | null; learn?: boolean } {
+export function tvDirectionDropForTurn(input: { /** What the line came from (lib/robotSourceLabel.ts). When given, it decides whether this is a screen's speech; a caller without one gets the taught directions alone. */ source?: { source: string }; deviceId: string; sourceDirectionRad?: number; text: string; speakerEvidence?: unknown; actor: PersonRow; robotTalking: boolean; conversationId?: string }): { drop: boolean; calibration: "ignore" | "stop" | null; learn?: boolean } {
   const evidence = input.speakerEvidence && typeof input.speakerEvidence === "object" ? input.speakerEvidence as { basis?: unknown; level?: unknown } : null;
   const enrolledVoice = !!evidence && ["voice", "voice_and_face"].includes(String(evidence.basis)) && evidence.level === "confirmed";
   const phrase = isTvCalibrationPhrase(input.text, input.robotTalking);
@@ -80,7 +80,7 @@ export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectio
   if (safety.action !== "allow" || carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress) return { calibration: null, drop: false };
   // Clearing must remain possible from a direction that is already ignored.
   if (calibration) return { drop: false, calibration };
-  return { learn: true, calibration: null, drop: shouldDropTvUtterance({ matchingDirection: matchesIgnoredTvDirection(input.deviceId, input.sourceDirectionRad), enrolledVoice, wakePhrase: wakePhrasePresent(input.text), safetyAction: safety.action, crisisInProgress: carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress }) };
+  return { learn: true, calibration: null, drop: shouldDropTvUtterance({ matchingDirection: input.source ? input.source.source === "screen" : matchesIgnoredTvDirection(input.deviceId, input.sourceDirectionRad), enrolledVoice, wakePhrase: wakePhrasePresent(input.text), safetyAction: safety.action, crisisInProgress: carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress }) };
 }
 
 
@@ -146,7 +146,7 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
   if (stillCurrent && stillCurrent()) {
     learned = observeTvDirection({ deviceId: input.deviceId, direction: input.sourceDirectionRad,
       background: assessment.background, now,
-      // The camera has no screen bearing today: a room-wide screen is only supporting evidence, never a direction assignment.
+      // A screen seen somewhere in the room is only supporting evidence here; which bearing is a screen's is the room map's and the source label's call.
       corroborated: playback || knownEmpty || (scene?.people === 0 && assessment.screenWithoutPerson),
     });
   }

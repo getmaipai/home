@@ -12,15 +12,14 @@ function devicesSection(section: SettingsAreaDef["sections"][number]): SettingsA
     lead_view: undefined,
     cards: [],
     ...(section.detail ? { detail: { ...section.detail, tabs: [] } } : {}),
+    // PREP-59: Devices is two rows. Everything about robots opens from Robots; the on/off switch is on Robot settings, so the
+    // Robots page itself has no `needs` (its list stays empty while robots are off) and each child keeps its own gate.
     pages: [
-      { id: "robots", label: "Robots", view: "home.devices_admin", ...robots },
+      { id: "robots", label: "Robots", view: "home.devices_admin", min_role: "admin" },
       { id: "computers", label: "Computers", view: "home.computers_admin", min_role: "admin" },
-      { id: "who-connected", label: "Who is connected", view: "home.agent_admin_status", min_role: "admin" },
-      // No `needs` here: the Robots on/off switch lives on this page, and each card keeps its own gate.
-      ...settingsPages,
-      { id: "places", label: "Places", view: "home.places_admin", ...robots },
-      { id: "connectors", label: "Connectors", view: "home.connectors_admin", ...robots },
-      { id: "robot-password", label: "Robot password", view: "home.robot_password_admin", ...robots },
+      ...settingsPages.map((page) => (page.parent ? page : { ...page, parent: "robots" })),
+      { id: "places", label: "Places", view: "home.places_admin", parent: "robots", ...robots },
+      { id: "connectors", label: "Connectors", view: "home.connectors_admin", parent: "robots", ...robots },
     ],
   };
 }
@@ -61,7 +60,9 @@ export const SETTINGS_AREAS: SettingsAreaDef[] = (areasFile.areas as unknown as 
       addPage("mail-checks", "Mail checks", { cards: [{ label: "Mail checks", group: "household.service_mail", scope: "household", min_role: "admin" }], min_role: "admin" });
       addPage("telegram", "Telegram", { cards: [{ label: "Telegram", group: "household.notifications", scope: "household", min_role: "admin" }], min_role: "admin" });
       addPage("stack-connections", "Engine computer connections", { view: "home.stack_connections", min_role: "admin" });
-      addPage("stack-notifications", "Engine computer notifications", { view: "home.stack_notifications", min_role: "admin" });
+      addPage("stack-notifications", "Engine computer notifications", { view: "home.stack_notifications", min_role: "admin", parent: "stack-connections" });
+      // PREP-59: linked Claude and Codex accounts are a connection, not a device.
+      addPage("who-connected", "Who is connected", { view: "home.agent_admin_status", min_role: "admin" });
       addPage("mail-calendar", "Mail and calendar", { cards: [{ label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", min_role: "admin" }, { label: "Your connections", group: "person.integrations", scope: "person" }] });
     }
     if (area.id === "settings" && section.id === "privacy-memory") {

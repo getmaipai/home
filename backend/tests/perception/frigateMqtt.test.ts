@@ -118,3 +118,30 @@ test("with no broker address nothing connects", async () => {
   await stop();
   expect(calls).toBe(0);
 });
+
+// SHB-05: the feed tells the alert path whether the object moves and which area its camera is in, and on connect it marks
+// what Frigate already tracks as told, so nothing that was there before a restart is announced.
+test("each result carries motion and area, and what is in progress at connect is seeded, not announced", async () => {
+  const b = await broker();
+  const metas: Array<{ id: string; moving: boolean; area: string | null }> = [];
+  const seeded: Array<Array<{ eventId: string; camera: string; area: string | null }>> = [];
+  const ingest = createFrigateIngest({
+    settings: () => ({ url: "http://192.0.2.10:5000", mqttUrl: b.url, login: "" }),
+    fetchPicture: async () => new Uint8Array(),
+    fetchEventsAfter: async () => [],
+    recognize: async (req: any) => RecognitionResult.parse({ source_id: req.source_id, at: new Date().toISOString(), objects: [], people: [], vehicles: [], packages: [], carriers: [], narration: "", confidence: 0, tiers: [], withheld: [] }),
+    areaOf: (camera) => (camera === "Front Door" ? "driveway" : null),
+    fetchInProgress: async () => [{ id: "old-1", camera: "Front Door" }, { id: 7, camera: "Front Door" }, { id: "old-2", camera: "Patio" }],
+    seedRepeats: (events) => { seeded.push(events); },
+    onResult: (_result, id, meta) => { metas.push({ id, ...meta }); },
+  });
+  cleanups.push(() => ingest.stop());
+  ingest.start();
+  await wait(300);
+  expect(seeded).toEqual([[{ eventId: "old-1", camera: "Front Door", area: "driveway" }, { eventId: "old-2", camera: "Patio", area: null }]]);
+  b.send("frigate/events", event("e1", "new"));
+  await wait();
+  b.send("frigate/events", event("e1", "update", { stationary: true, current_zones: ["driveway"] }));
+  await wait(5300);
+  expect(metas).toEqual([{ id: "e1", moving: true, area: "driveway" }, { id: "e1", moving: false, area: "driveway" }]);
+}, 15000);

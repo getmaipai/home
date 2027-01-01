@@ -11,7 +11,7 @@ export const EMPTY_LOOKS_FOR_LOUDSPEAKER = 2;
 /** Two directions closer than this, in radians, are the same place. */
 export const SAME_PLACE_RAD = 0.35;
 
-export interface EvidenceSummary { samples: number; faceAtVoice: boolean; looked: boolean; noFaceAtVoice: boolean; faceElsewhere: boolean; /** A face at the voice AND a place the robot looked at and found empty, in one line: a person talking over a loudspeaker. Present only when true. */ mixed?: true }
+export interface EvidenceSummary { samples: number; faceAtVoice: boolean; looked: boolean; noFaceAtVoice: boolean; faceElsewhere: boolean; /** Recorded v2 facts for later fusion; never read by a verdict or gate. */ strongestBeam?: { bearing_deg: number; speech_energy: number }; micLevelSpreadDb?: number; /** A face at the voice AND a place the robot looked at and found empty, in one line: a person talking over a loudspeaker. Present only when true. */ mixed?: true; /** The bot's own evidence flagged its own playback in enough samples (v2 `self_voice`). Present only when true. */ selfVoice?: true }
 
 const TWO_PI = Math.PI * 2;
 
@@ -33,11 +33,20 @@ export function summarizeEvidence(raw: unknown[]): EvidenceSummary {
   let emptyCount = 0;
   let looked = false;
   let faceElsewhere = false;
+  let strongestBeam: EvidenceSummary["strongestBeam"];
+  let micLevelSpreadDb: number | undefined;
+  let selfCount = 0;
   for (const item of raw) {
     const parsed = sourceEvidenceSchema.safeParse(item);
     if (!parsed.success || !parsed.data.speech) continue;
     samples += 1;
     const ev = parsed.data;
+    if (ev.v === 2) {
+      if (ev.self_voice === true) selfCount += 1;
+      const beam = ev.beams?.reduce<(typeof ev.beams extends (infer B)[] | null | undefined ? B : never) | undefined>((best, current) => !best || current.speech_energy > best.speech_energy ? current : best, undefined);
+      if (beam && (!strongestBeam || beam.speech_energy > strongestBeam.speech_energy)) strongestBeam = { bearing_deg: beam.bearing_deg, speech_energy: beam.speech_energy };
+      if (typeof ev.level_delta_db === "number") micLevelSpreadDb = ev.level_delta_db;
+    }
     const bearing = ev.voice_bearing_deg;
     const aligned = bearing !== null && ev.align_ms <= DUPLEX_MAX_ALIGN_MS;
     const live = ev.faces.filter((f) => f.age_ms <= GATE_MAX_FACE_AGE_MS);
@@ -57,7 +66,10 @@ export function summarizeEvidence(raw: unknown[]): EvidenceSummary {
     looked,
     noFaceAtVoice: !faceAtVoice && emptyCount >= MIN_AGREEING_SAMPLES,
     faceElsewhere,
+    ...(strongestBeam ? { strongestBeam } : {}),
+    ...(micLevelSpreadDb === undefined ? {} : { micLevelSpreadDb }),
     ...(mixed ? { mixed: true as const } : {}),
+    ...(selfCount >= MIN_AGREEING_SAMPLES ? { selfVoice: true as const } : {}),
   };
 }
 
@@ -78,8 +90,9 @@ export function makeEmptyDirections(): EmptyDirections {
       if (directionRad === undefined || !Number.isFinite(directionRad)) return;
       const entry = find(directionRad);
       if (summary.faceAtVoice) {
-        // A person talking over a loudspeaker does not clear the loudspeaker's mark: its empty place is still there.
-        if (entry && summary.mixed !== true) entries.splice(entries.indexOf(entry), 1);
+        // A person talking over a loudspeaker (a mixed line) does not touch the loudspeaker's mark. A clean face lifts the suspicion but keeps
+        // the place one empty look from marked again: a person can stand in front of a TV, and the TV is still there when they stop talking.
+        if (entry && summary.mixed !== true) entry.count = EMPTY_LOOKS_FOR_LOUDSPEAKER - 1;
         return;
       }
       if (!summary.noFaceAtVoice) return;
@@ -110,6 +123,26 @@ export function homeSpeakerEvidence(input: { voice: "agree" | "disagree" | null;
   return { speakerEvidence: speaker, present: withFace && input.lookedRecently && !input.faces?.faceElsewhere ? [speaker] : [] };
 }
 
+
+/** Which face the voice came from, counted from the robot's left among the faces it saw. Null unless enough samples agree on one. */
+export function voiceFacePlace(raw: unknown[] | undefined): { rank: number; total: number } | null {
+  const votes = new Map<string, { rank: number; total: number; count: number }>();
+  for (const item of raw ?? []) {
+    const parsed = sourceEvidenceSchema.safeParse(item);
+    if (!parsed.success || !parsed.data.speech) continue;
+    const ev = parsed.data;
+    const bearing = ev.voice_bearing_deg;
+    if (bearing === null || ev.align_ms > DUPLEX_MAX_ALIGN_MS) continue;
+    const live = ev.faces.filter((f) => f.age_ms <= GATE_MAX_FACE_AGE_MS);
+    const near = live.filter((f) => degreeGap(f.bearing_deg, bearing) <= GATE_DIRECTION_TOLERANCE_DEG);
+    if (near.length !== 1) continue;
+    const rank = live.filter((f) => f.bearing_deg > near[0]!.bearing_deg).length;
+    const key = `${rank}/${live.length}`;
+    votes.set(key, { rank, total: live.length, count: (votes.get(key)?.count ?? 0) + 1 });
+  }
+  const best = [...votes.values()].sort((a, b) => b.count - a.count)[0];
+  return best && best.count >= MIN_AGREEING_SAMPLES ? { rank: best.rank, total: best.total } : null;
+}
 
 /** Samples Home received within this many seconds of the line's end count as a recent look. */
 export const RECENT_LOOK_S = 2;

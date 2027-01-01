@@ -8,12 +8,12 @@
 // 8000"). This mirrors lib/mdns.ts's own posture on the advertise side: a
 // network that filters multicast, or any browser failure, is "found
 // nothing" for the admin to retry, never a 500.
+import { ROBOT_BODIES, type RobotBody } from "@maipai/spec/records/robot.js";
 import { Bonjour } from "bonjour-service";
 
 // bonjour-service's own `type` option omits the leading underscore and
 // the `._tcp` suffix; it builds `_reachy-mini._tcp.local` from this same
 // way lib/mdns.ts's own `type: "maipai"` becomes `_maipai._tcp.local`.
-const SERVICE_TYPE = "reachy-mini";
 
 export interface DiscoveredRobot {
   /** The daemon's own robot_name (its advertised name, "reachy_mini" by default). */
@@ -48,7 +48,7 @@ function toDiscoveredRobot(service: {
 }
 
 /**
- * Browses the LAN for `_reachy-mini._tcp` for `windowMs`, then returns
+ * Browses the LAN for every body's service (spec's body table) for `windowMs`, then returns
  * whatever answered. Best-effort: a network that filters multicast, or
  * any browser failure, returns an empty list, never throws.
  */
@@ -65,17 +65,20 @@ export type AdvertisedService = Parameters<typeof toDiscoveredRobot>[0] & { fqdn
  * multicast round trip lives in the bench lane
  * (tests/robotDiscovery.mdns.test.ts), never in the gate (GATE-FAST-01).
  */
-export async function discoverRobots(windowMs = 2000, deps: { createHost?: () => RobotBrowserHost } = {}): Promise<DiscoveredRobot[]> {
+export async function discoverRobots(windowMs = 2000, deps: { createHost?: () => RobotBrowserHost; bodies?: readonly Pick<RobotBody, "discovery">[] } = {}): Promise<DiscoveredRobot[]> {
   const found = new Map<string, DiscoveredRobot>();
   let bonjour: RobotBrowserHost | null = null;
   try {
     bonjour = deps.createHost ? deps.createHost() : new Bonjour();
-    const browser = bonjour.find({ type: SERVICE_TYPE });
-    browser.on("up", (service) => {
-      found.set(service.fqdn, toDiscoveredRobot(service));
+    const browsers = (deps.bodies ?? ROBOT_BODIES).map((body) => {
+      const browser = bonjour!.find({ type: body.discovery });
+      browser.on("up", (service) => {
+        found.set(service.fqdn, toDiscoveredRobot(service));
+      });
+      return browser;
     });
     await new Promise<void>((resolve) => setTimeout(resolve, windowMs));
-    browser.stop();
+    for (const browser of browsers) browser.stop();
   } catch (err) {
     console.error(`[robot-discovery] failed: ${err instanceof Error ? err.message : String(err)}`);
   } finally {

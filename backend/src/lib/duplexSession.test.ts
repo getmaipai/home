@@ -261,6 +261,7 @@ describe("duplex session", () => {
     for (const text of requests) {
       const f = makeFakes({ transcriptScript: [[{ type: "final", text }]], sentences: ["done"] });
       f.deps.sleepAfterGoodbye = true;
+      f.deps.sleepNames = () => ["Reachy"];
       const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
       f.advance(0.02); session.audio(micFrame()); await settle();
       for (let i = 0; i < 20; i++) { f.advance(0.02); session.audio(micFrame()); session.tick(); await settle(); }
@@ -271,6 +272,7 @@ describe("duplex session", () => {
     for (const text of ["I can't go to sleep", "tell the kids to go to sleep"]) {
       const f = makeFakes({ transcriptScript: [[{ type: "final", text }], [{ type: "final", text: "go to sleep" }]], sentences: ["ordinary"] });
       f.deps.sleepAfterGoodbye = true;
+      f.deps.sleepNames = () => ["Reachy"];
       const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
       f.advance(0.02); session.audio(micFrame()); await settle();
       for (let i = 0; i < 10; i++) { f.advance(0.02); session.audio(micFrame()); session.tick(); await settle(); }
