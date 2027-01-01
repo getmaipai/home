@@ -216,7 +216,7 @@ function canonicalActor(actor: PersonRow | HouseActor, bandIn: HouseBand): House
 }
 
 /** Pure call-time access and brake decision shared by policy and execution. */
-export function planHouseCall({ actor, band, args, tainted = false, approved = false, registry, permissions, mode, zone, now, device, voiceOk = false }: { /** SHB-03: the spoken yes or the spoken code for this exact call was already taken. */ voiceOk?: boolean; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; tainted?: boolean; approved?: boolean; registry: { ok: true; areas: HouseArea[]; entities: HouseEntity[] }; permissions: EffectivePermission[]; mode: BrakeMode; zone?: string; now?: Date; device?: HouseDevice | null }): HouseCallPlan {
+export function planHouseCall({ actor, band, args, tainted = false, approved = false, registry, permissions, mode, zone, now, device, voiceOk = false, heard }: { /** SHB-26: the words this turn heard, for the one check of whether the speaker named the action and the device. */ heard?: string; /** SHB-03: the spoken yes or the spoken code for this exact call was already taken. */ voiceOk?: boolean; actor: PersonRow | HouseActor; band: HouseBand; args: Record<string, unknown>; tainted?: boolean; approved?: boolean; registry: { ok: true; areas: HouseArea[]; entities: HouseEntity[] }; permissions: EffectivePermission[]; mode: BrakeMode; zone?: string; now?: Date; device?: HouseDevice | null }): HouseCallPlan {
   const parsed = argsSchema.safeParse(args);
   if (!parsed.success) return { kind: "refuse", reason: "invalid", text: "That home request was invalid. Name an area or device and try again.", count: 0 };
   const houseActor = canonicalActor(actor, band);
@@ -272,7 +272,10 @@ export function planHouseCall({ actor, band, args, tainted = false, approved = f
   const sceneNeedsAsk = control.some(({ entity }) => entity.kind === "scene" && (entity.sceneMembers === null || entity.sceneMembers.some((id) => !byId.get(keyOf(entity, id)) || !!byId.get(keyOf(entity, id))!.sensitive)));
   const mustAsk = sceneNeedsAsk || confirm || control.some(({ entity }) => !!entity.sensitive && houseAccess({ actor: houseActor, permissions, entity, level: "confirm", ...(device ? { device } : {}) }).reason === "no_grant");
   // approved = the speaker answered yes to exactly this parked call; it lifts the ask, never a never and never a minor's need for a parent.
-  if (device && tainted && !approved) return { kind: "refuse", reason: "device_not_allowed", text: "I cannot do that right now. Use the MaiPai app.", count: control.length };
+  // SHB-26 (owner decision 2027-01-01, "Yes, allow spoken requests"): a run that read outside content still does not act on a bot
+  // when the model chose the device or the action. It does act when the speaker's own words this turn name both, because then
+  // nothing the run read decided what happens. Locks, garages and alarms are never lifted here.
+  if (device && tainted && !approved && !spokenRequestNames(heard, input.action, control.map(({ entity }) => entity), registry.areas)) return { kind: "refuse", reason: "device_not_allowed", text: "I cannot do that right now. Say the device and what to do with it, or use the MaiPai app.", count: control.length };
   const brake = approved || (device && voiceOk) ? { decision: "do" as const, reason: undefined } : /* SHB-02: a bot has no card to show. What an admin put on its list runs at once; a run that read outside content does not act. */ device ? { decision: "do" as const, reason: undefined } : brakeFor({ tool: "house", action: input.action, confirm: mustAsk, targets: control.length, tainted, mode, actor: { id: houseActor.id!, role: houseActor.role, band: houseActor.band }, args });
   if (brake.decision === "never") return { kind: "refuse", reason: brake.reason ?? "never", text: "Home controls are turned off for this household.", count: control.length };
   const kinds = [...new Set(control.map(({ entity }) => entity.kind))];
@@ -307,6 +310,28 @@ const failureCopy: Record<string, string> = {
   unreachable: "Home Assistant did not answer. Check that it is on and try again.", timeout: "Home Assistant took too long to answer. Try again.",
   refused: "Home Assistant could not complete that request. Check the device and try again.", not_confirmed: "The device did not confirm the change. Check its state and try again.",
 };
+
+/** SHB-26: the words a person says for each action a bot may run on their spoken word alone. An action not listed is never lifted. */
+const SPOKEN_ACTION_WORDS: Record<string, string[]> = {
+  turn_on: ["on"], turn_off: ["off"], toggle: ["toggle", "switch", "flip"],
+  set_brightness: ["dim", "dimmer", "bright", "brighter", "brightness", "percent"], set_color: ["color", "colour", "red", "green", "blue", "white", "yellow", "orange", "purple", "pink", "warm", "cool"],
+};
+/** SHB-26: true when the heard words say the action and, for every device that would change, one of that device's own words (its
+ * name or Home Assistant id, not its room or kind) or its whole room name. Never true for a lock, a garage or an alarm. */
+export function spokenRequestNames(heard: string | undefined, action: string, changing: HouseEntity[], areas: HouseArea[]): boolean {
+  const tokens = (text: string): string[] => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const said = new Set(tokens(heard ?? ""));
+  const verbs = SPOKEN_ACTION_WORDS[action];
+  if (said.size === 0 || !verbs || !verbs.some((word) => said.has(word)) || changing.length === 0) return false;
+  const fits = (word: string): boolean => [...said].some((token) => token === word || (Math.min(token.length, word.length) >= 4 && (token.startsWith(word) || word.startsWith(token))));
+  return changing.every((entity) => {
+    if (entity.sensitive) return false;
+    const room = tokens(areaName(entity, areas));
+    const general = new Set([...room, entity.kind, `${entity.kind}s`, "light", "lights", "lamp", "lamps", "switch", "the", "a"]);
+    const own = [...tokens(entity.name), ...tokens(entity.id.replace(/^[a-z_]+\./, ""))].filter((word) => !general.has(word));
+    return own.some(fits) || (room.length > 0 && room.every(fits));
+  });
+}
 
 /** SHB-21: found on the live hub. "Upstairs hallway light" found nothing for a wall switch in the Upstairs room, because every word
  * had to match and a switch did not count as a light. This ranks the devices by how many of the asked words appear in the device's
@@ -412,7 +437,7 @@ async function runHouseToolInner({ actor, band: bandIn, args, callId, tainted = 
   if (serverKind === "restart_addon" && !(await availableAddons(deps)).some((addon) => addon.id === args.addon)) return fail(callId, recorded, "Choose a Home Assistant add-on from the available list.", "failed", false, "bad_arguments");
   const permissions = (deps.permissionsOf ?? effectivePermissions)(personId);
   const mode = brakeModeOf((deps.brakeMode ?? (() => getHouseholdSettingValue("tools.house.mode")))());
-  const planFor = (callArgs: Record<string, unknown>, voiceOk = false) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, voiceOk, registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
+  const planFor = (callArgs: Record<string, unknown>, voiceOk = false) => planHouseCall({ actor, band: bandIn, args: callArgs, tainted, voiceOk, ...(heard ? { heard } : {}), registry, permissions, mode, ...(deps.schedule?.zoneOf ? { zone: deps.schedule.zoneOf(personId) } : {}), ...(device ? { device } : {}) });
   // SHB-15 (owner, 2027-01-01): on a bot the words heard go to Home Assistant's own matcher first, so it decides which devices
   // the sentence means. Home only keeps the ones this bot may control, adds the bot's room when no room was said, and acts.
   // The words go only to the household's Home Assistant and are never stored or logged. No match falls through to the path below.
