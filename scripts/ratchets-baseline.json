@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1441,
+    "routes": 1445,
     "tables": 206,
     "settings": 417,
     "large_files_backend": 21,
@@ -110,6 +110,12 @@
       "from": 203,
       "to": 206,
       "reason": "three tables hold sync membership, completeness and the unsent change outbox"
+    },
+    {
+      "count": "routes",
+      "from": 1441,
+      "to": 1445,
+      "reason": "four Videos app buttons for the linked account"
     }
   ]
 }
