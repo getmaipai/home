@@ -106,6 +106,16 @@ describe("POST /api/devices/me/attention", () => {
     expect(await (await ask()).json()).toEqual({ speak: false, reason: "cooling_down" });
   });
 
+  test("a person who came into range stays in range until well past it (plan P44)", async () => {
+    setValue(ownerRow, `device:${deviceId}`, "robot.attentive.enabled", true);
+    const at = async (distance_m: number) => ((await (await ask({ distance_m })).json()) as { speak: boolean }).speak;
+    expect(await at(2.8)).toBe(false); // arriving from outside: the entering distance applies
+    expect(await at(2.4)).toBe(true);
+    expect(await at(2.8)).toBe(true); // a small step back does not drop them
+    expect(await at(3.2)).toBe(false); // past the leaving distance
+    expect(await at(2.8)).toBe(false); // and they must come back inside the entering distance
+  });
+
   test("rejects a malformed frame", async () => {
     expect((await robot.post("/api/devices/me/attention", { facing: "sideways" })).status).toBe(400);
   });

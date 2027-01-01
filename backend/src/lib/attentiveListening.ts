@@ -37,13 +37,18 @@ export type AttentionSettings = { enabled: boolean; who: WhoCounts; cooldownMs: 
 export type AttentionReason =
   | "off" | "robot_speaking" | "in_call" | "quiet_hours" | "media" | "not_allowed" | "side_talk" | "cooling_down" | "not_addressed"
   | "addressed" | "follow_up" | "rate_limit";
-export type AttentionState = { lastSpokeAt: number | null; lastPersonId: string | null };
+export type AttentionState = { lastSpokeAt: number | null; lastPersonId: string | null; wasNear?: boolean; wasInRange?: boolean };
 export type AttentionDecision = { speak: boolean; reason: AttentionReason };
 export type AttentionContext = { deviceId: string; speaker: PersonRow | null; quiet: boolean; media: boolean; inCall: boolean; mayAddress: boolean; minor: boolean; budgetSpent?: boolean };
 
-/** The nearest a person may stand and still count, in meters. */
+/** The nearest a person may stand and still count, in meters. Each range is entered at the first distance and left only past the second, so
+ * a person standing on the line does not flicker in and out. */
 export const NEAR_M = 1;
+export const NEAR_LEAVE_M = 1.3;
 export const FAR_M = 2.5;
+export const FAR_LEAVE_M = 3;
+/** A person not measured for this long has to enter again. */
+const RANGE_MEMORY_MS = 15_000;
 
 /** The decision order is fixed: silence reasons first, then the addressee test. Safety alarms never come through here. */
 export function decideAttention(frame: AttentionFrame, settings: AttentionSettings, state: AttentionState, ctx: AttentionContext, now: number): AttentionDecision {
@@ -66,8 +71,8 @@ export function decideAttention(frame: AttentionFrame, settings: AttentionSettin
   if (since < settings.cooldownMs) return silent("cooling_down");
   if (frame.side_talk && !facing) return silent("side_talk");
 
-  const near = distance !== null && distance <= NEAR_M;
-  const inRange = distance === null || distance <= FAR_M;
+  const near = distance !== null && distance <= (state.wasNear ? NEAR_LEAVE_M : NEAR_M);
+  const inRange = distance === null || distance <= (state.wasInRange ? FAR_LEAVE_M : FAR_M);
   let addressed: boolean;
   // A child, or a voice nobody recognized, always needs the strict test, whatever the room is set to.
   const who: WhoCounts = ctx.minor ? "facing_me" : settings.who;
@@ -81,6 +86,8 @@ export function decideAttention(frame: AttentionFrame, settings: AttentionSettin
 const states = new Map<string, AttentionState>();
 const faceSeen = new Map<string, number>();
 const turnSeen = new Map<string, number>();
+/** Which range each person (or the unknown one) was last in, per robot. Memory only. */
+const ranges = new Map<string, { near: boolean; inRange: boolean; at: number }>();
 export function attentionFaceSeenAt(deviceId: string): number | null { return faceSeen.get(deviceId) ?? null; }
 export function recentRobotTurnAt(deviceId: string): number | null { return turnSeen.get(deviceId) ?? null; }
 export function noteRobotTurn(deviceId: string, now = Date.now()): void { turnSeen.set(deviceId, now); }
@@ -98,7 +105,7 @@ export function closeFollowUp(deviceId: string): void {
   if (state) states.set(deviceId, { ...state, lastSpokeAt: null });
 }
 
-export function clearAttentionStates(): void { states.clear(); faceSeen.clear(); turnSeen.clear(); }
+export function clearAttentionStates(): void { states.clear(); faceSeen.clear(); turnSeen.clear(); ranges.clear(); }
 
 export function attentionSettings(deviceId: string): AttentionSettings {
   const who = getDeviceSettingValue(deviceId, ATTENTIVE_WHO_KEY);
@@ -135,7 +142,15 @@ export function attentionFor(deviceId: string, frame: AttentionFrame, now = Date
   if (frame.face_count > 0) faceSeen.set(deviceId, now);
   if (frame.spoke || frame.robot_speaking) turnSeen.set(deviceId, now);
   const { ctx, quietPerson } = contextFor(deviceId, frame, now);
-  let decision = decideAttention(frame, attentionSettings(deviceId), attentionStateFor(deviceId), ctx, now);
+  const key = `${deviceId}:${frame.speaker_person_id ?? ""}`;
+  const held = ranges.get(key);
+  const was = held && now - held.at <= RANGE_MEMORY_MS ? held : undefined;
+  let decision = decideAttention(frame, attentionSettings(deviceId), { ...attentionStateFor(deviceId), wasNear: was?.near ?? false, wasInRange: was?.inRange ?? false }, ctx, now);
+  const distance = frame.distance_m ?? null;
+  if (distance !== null) {
+    if (ranges.size >= MAX_ROBOTS && !ranges.has(key)) ranges.delete(ranges.keys().next().value!);
+    ranges.set(key, { near: distance <= (was?.near ? NEAR_LEAVE_M : NEAR_M), inRange: distance <= (was?.inRange ? FAR_LEAVE_M : FAR_M), at: now });
+  }
   // A facing person in the middle of talking with someone else is not asking the robot to speak first.
   if (decision.reason === "addressed" && peopleTalking(deviceId, now)) decision = { speak: false, reason: "side_talk" };
   if (decision.speak && decision.reason === "addressed" && quietPerson) noteUnprompted(quietPerson.id, now);
