@@ -1,6 +1,6 @@
 {
   "id": "video",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "kind": "app",
   "category": "Media",
   "display": "Video",
@@ -186,7 +186,7 @@
             "playlists",
             "watch-later",
             "liked",
-            "history"
+            "history", "youtube"
           ]
         },
         {
@@ -439,6 +439,7 @@
         "kind": "schema",
         "module": "edit"
       },
+      { "id": "youtube", "label": "From YouTube", "icon": "download", "min_role": "adult", "nav": true, "kind": "schema", "module": "youtube" },
       {
         "id": "settings",
         "label": "Settings",

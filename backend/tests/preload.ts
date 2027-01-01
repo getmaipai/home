@@ -69,16 +69,11 @@ if (process.env.MAIPAI_BENCH !== "1") for (const key of LIVE_ENGINE_URL_KEYS) de
 // Random-port fixtures remain available to ordinary tests.
 const LIVE_MODEL_PORTS = new Set(["3000", "8770", "8771", "8772", "8773", "8774", "8775", "8776", "8777", "8787", "8788", "8789", "8790", "8791", "8792", "8793", "8794"]);
 const nativeFetch = globalThis.fetch.bind(globalThis);
-export class LiveServiceRequestBlocked extends Error {
-  constructor(host: string) { super(`A test tried to reach a live video service (${host}).`); this.name = "LiveServiceRequestBlocked"; }
-}
-const LIVE_VIDEO_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "youtubei.googleapis.com", "invidious.io", "yewtu.be", "piped.video", "sponsor.ajay.app", "returnyoutubedislikeapi.com", "dearrow-thumb.ajay.app"]);
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const request = input instanceof Request
     ? init === undefined ? input : new Request(input, init)
     : new Request(String(input), init);
   const url = new URL(request.url);
-  if (LIVE_VIDEO_HOSTS.has(url.hostname.toLowerCase()) || [...LIVE_VIDEO_HOSTS].some((host) => url.hostname.toLowerCase().endsWith(`.${host}`))) throw new LiveServiceRequestBlocked(url.hostname);
   if (process.env.MAIPAI_BENCH !== "1" && ["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname) && (LIVE_MODEL_PORTS.has(url.port) || INHERITED_ENGINE_PORTS.has(url.port))) {
     throw new Error(`Tests cannot reach a live model or Stack on port ${url.port}; set MAIPAI_BENCH=1 to declare a bench.`);
   }
@@ -182,6 +177,9 @@ process.env.MAIPAI_MUSICBRAINZ_BASE_URL = "http://127.0.0.1:1";
 // A scan does not start the background pass in tests; tests call runMusicBrainzPass with a fake client.
 process.env.MAIPAI_MUSICBRAINZ_NO_AUTOSTART = "1";
 process.env.MAIPAI_FINGERPRINT_NO_AUTOSTART = "1";
+
+// YT-GUARD-01: over the guard above, so no test reaches a video service by fetch, socket or child program.
+(await import("./liveGuard")).installLiveGuard();
 
 // Defer imports that reach the database until after MAIPAI_DATA_DIR is set.
 const [{ __setDefaultStackClientForTests }, { startDefaultScriptedStack, setDefaultScriptedStackFixture }] = await Promise.all([

@@ -1,140 +1,399 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+// MEDIA-ONLINE-01 (docs/design/youtube-in-home-2027-01-01.md): saved copies and followed channels. Home never talks to the video
+// service itself: every request is a Stack job or a Stack read, and only a Stack that has the household service wall is used
+// (RULES.md V2). One follow is one `media_sources` row per follower, so each follower has their own save rules. Nothing is retried:
+// a quiet answer rests every follow until the Stack's own time. Serving stays with lib/media/access.ts (YT-GATE-01).
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { MediaSource as MediaSourceSchema } from "@maipai/spec/gen/ts/media-source.js";
+import type { StackJob } from "@maipai/spec/stack/ts/stack-job.js";
 import { db } from "@/db";
-import { mediaItems, mediaSources } from "@/db/schema";
+import { mediaItems, mediaSources, people } from "@/db/schema";
+import { audienceBand, isAdultBand } from "@/lib/audience";
+import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { nextHlc } from "@/lib/hlc";
 import { newMediaItemId, newMediaSourceId } from "@/lib/id";
-import { getStackClient, isRemoteStackSelected } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";
-import { trackBackgroundWork } from "@/lib/backgroundWork";
+import { getStackClient, isRemoteStackSelected } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
-import { isAdultBand } from "@/lib/audience";
-import { audienceBand } from "@/lib/audience";
 import { bandOkAtIngest } from "./band";
 import { createFetchedFileFromPath } from "./fetchedFiles";
-import { itemFromRow, MediaItem, itemToRow, sourceFromRow } from "./model";
-import { archivePath } from "./sources";
+import { removeItem } from "./items";
+import { itemFromRow, itemToRow, MediaItem, sourceFromRow, type MediaSource } from "./model";
+import { getProgress } from "./progress";
+
+type SourceRow = typeof mediaSources.$inferSelect;
+type Fail = { ok: false; status: 400 | 403 | 404; error: string };
 
 const HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const WALL_MISSING = "The AI engine needs an update before Home can save videos.";
+const QUIET_CODES = new Set(["media_quiet_mode", "rate_limited", "login_wall"]);
+const DEFAULT_LABEL = { channel: "Followed channel", link: "Saved video" } as const;
+const POLL_MS = 500;
+const JOB_DEADLINE_MS = 3 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+const UNSAFE = "An adult can add and change saved videos and followed channels.";
 const now = () => new Date().toISOString();
 
 export function youtubeUrl(value: string, kind: "link" | "channel"): { url: string; id: string | null } | null {
   let parsed: URL;
   try { parsed = new URL(value.trim()); } catch { return null; }
-  if (parsed.protocol !== "https:" || !HOSTS.has(parsed.hostname.toLowerCase()) || parsed.username || parsed.password) return null;
+  if (parsed.protocol !== "https:" || !HOSTS.has(parsed.hostname.toLowerCase()) || parsed.username || parsed.password || parsed.port) return null;
   const pieces = parsed.pathname.split("/").filter(Boolean);
   if (kind === "link") {
     const id = parsed.hostname === "youtu.be" ? pieces[0] : pieces[0] === "watch" ? parsed.searchParams.get("v") : ["shorts", "live"].includes(pieces[0] ?? "") ? pieces[1] : null;
     if (!id || !VIDEO_ID.test(id)) return null;
-    return { url: parsed.toString(), id };
+    return { url: `https://www.youtube.com/watch?v=${id}`, id };
   }
-  const id = pieces[0] === "channel" ? pieces[1] ?? null : null;
-  if (id && !CHANNEL_ID.test(id)) return null;
-  return { url: id ? `https://www.youtube.com/channel/${id}` : parsed.toString(), id };
+  if (parsed.hostname === "youtu.be") return null;
+  const [first = "", second = ""] = pieces;
+  if (first === "channel" && CHANNEL_ID.test(second)) return { url: `https://www.youtube.com/channel/${second}`, id: second };
+  if (first.startsWith("@") && first.length > 1) return { url: `https://www.youtube.com/${first}`, id: null };
+  if ((first === "c" || first === "user") && second) return { url: `https://www.youtube.com/${first}/${second}`, id: null };
+  return null;
 }
 
-function adult(actor: PersonRow): boolean { return isAdultBand(audienceBand(actor)) && actor.role !== "guest"; }
-function wall(client: ReturnType<typeof getStackClient>): Promise<boolean> {
-  if (!client.privacy) return Promise.resolve(false);
-  return client.privacy().then((data) => (data.rows ?? []).some((row) => row.id === "youtube-read"), () => false);
-}
-function allowedSource(row: typeof mediaSources.$inferSelect, actor: PersonRow): boolean {
-  return row.kind === "channel" && row.scope === "person" && row.ownerPersonId === actor.id && JSON.parse(row.visibleTo).includes(actor.id);
+// ---- who may manage, and what they see ----
+
+/** Only an adult (never a guest) adds or changes a follow. A child never adds a source. */
+export function managesFollows(actor: PersonRow): boolean {
+  return actor.role !== "guest" && isAdultBand(audienceBand(actor));
 }
 
-export function createYouTubeSource(actor: PersonRow, input: { url: string; kind: "link" | "channel"; person_id?: string; label?: string; auto?: Record<string, unknown> }) {
-  if (!adult(actor)) return { ok: false as const, status: 403, error: "An adult can add saved videos or followed channels." };
-  const normalized = youtubeUrl(input.url, input.kind);
-  if (!normalized) return { ok: false as const, status: 400, error: "Paste an https link from YouTube." };
-  const follower = input.person_id ?? actor.id;
-  const stamp = now();
+function managedBy(actor: PersonRow, row: SourceRow): boolean {
+  return (row.kind === "link" || row.kind === "channel") && (row.ownerPersonId === actor.id || row.provenance === `person:${actor.id}`);
+}
+
+function liveFollowRows(): SourceRow[] {
+  return db.select().from(mediaSources).where(and(inArray(mediaSources.kind, ["link", "channel"]), isNull(mediaSources.deletedAt))).all();
+}
+
+function personById(id: string | null): PersonRow | null {
+  if (!id) return null;
+  const row = db.select().from(people).where(eq(people.id, id)).get() as PersonRow | undefined;
+  return row && !row.deletedAt ? row : null;
+}
+
+/** People an adult can save for, themselves first. */
+export function followTargets(actor: PersonRow): PersonRow[] {
+  if (!managesFollows(actor)) return [];
+  const rows = (db.select().from(people).all() as PersonRow[]).filter((person) => !person.deletedAt && person.role !== "guest");
+  return rows.sort((a, b) => Number(b.id === actor.id) - Number(a.id === actor.id));
+}
+
+const running = new Set<string>();
+const errors = new Map<string, string>();
+
+/** One plain line about a follow. The stored status survives a restart; the error sentence lasts until one. */
+export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paused">): string {
+  if (running.has(row.id)) return "Working on it.";
+  if (row.paused) return "Paused.";
+  if (row.lastStatus === "ok") return "Up to date.";
+  if (row.lastStatus === "quiet") return errors.get(row.id) ?? "YouTube asked us to slow down. Home will try again later.";
+  if (row.lastStatus === "failed") return errors.get(row.id) ?? "The last try failed. Try again later.";
+  return "Waiting to start.";
+}
+
+export function listFollows(actor: PersonRow): Array<{ source: MediaSource; row: SourceRow; follower: PersonRow | null }> {
+  if (!managesFollows(actor)) return [];
+  return liveFollowRows().filter((row) => managedBy(actor, row)).map((row) => ({ source: sourceFromRow(row), row, follower: personById(row.ownerPersonId) }));
+}
+
+const autoDefaults = { save: "video", keep_latest: null, remove_watched: false, max_per_check: 2, quality_max_height: null };
+
+function parseAuto(current: string, patch: Record<string, unknown>): string | null {
+  const parsed = MediaSourceSchema.shape.auto.safeParse({ ...autoDefaults, ...(JSON.parse(current) as object), ...patch });
+  return parsed.success ? JSON.stringify(parsed.data) : null;
+}
+
+export function createFollow(actor: PersonRow, input: { url: string; kind: "link" | "channel"; person_id?: string; label?: string; auto?: Record<string, unknown> }): { ok: true; source: MediaSource } | Fail {
+  if (!managesFollows(actor)) return { ok: false, status: 403, error: UNSAFE };
+  const address = youtubeUrl(input.url, input.kind);
+  if (!address) return { ok: false, status: 400, error: input.kind === "channel" ? "Paste the link of a YouTube channel page, such as https://www.youtube.com/@name." : "Paste the https link of one YouTube video." };
+  const follower = personById(input.person_id || actor.id);
+  if (!follower || follower.role === "guest") return { ok: false, status: 400, error: "Choose someone in the household to save this for." };
+  const auto = parseAuto("{}", input.auto ?? {});
+  if (!auto) return { ok: false, status: 400, error: "Check the save rules, then try again." };
+  const same = liveFollowRows().find((row) => row.kind === input.kind && row.ownerPersonId === follower.id && row.url === address.url);
+  if (same) {
+    if (!managedBy(actor, same)) return { ok: false, status: 403, error: "Another adult already set this up for them." };
+    db.update(mediaSources).set({ auto, paused: false, hlc: nextHlc() }).where(eq(mediaSources.id, same.id)).run();
+    return { ok: true, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, same.id)).get()!) };
+  }
   const id = newMediaSourceId();
-  const auto = { save: "video", keep_latest: null, remove_watched: false, max_per_check: 2, quality_max_height: null, ...(input.auto ?? {}) };
-  db.insert(mediaSources).values({ id, kind: input.kind, scope: "person", ownerPersonId: follower, label: input.label?.trim() || (input.kind === "channel" ? "Followed channel" : "Saved video"), url: normalized.url, auto: JSON.stringify(auto), pollMinutes: 60, visibleTo: JSON.stringify([follower]), createdAt: stamp, hlc: nextHlc(), provenance: `person:${actor.id}` }).run();
-  return { ok: true as const, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!) };
+  db.insert(mediaSources).values({
+    id, kind: input.kind, scope: "person", ownerPersonId: follower.id, label: input.label?.trim() || DEFAULT_LABEL[input.kind], url: address.url, auto,
+    pollMinutes: 60, visibleTo: JSON.stringify([follower.id]), createdAt: now(), hlc: nextHlc(), provenance: `person:${actor.id}`,
+  }).run();
+  return { ok: true, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!) };
 }
 
-export function listYouTubeSources(actor: PersonRow) {
-  return db.select().from(mediaSources).where(and(isNull(mediaSources.deletedAt))).all().filter((row) => (row.kind === "channel" || row.kind === "link") && (row.ownerPersonId === actor.id || row.provenance === `person:${actor.id}`)).map(sourceFromRow);
+function managedRow(actor: PersonRow, id: string): SourceRow | Fail {
+  if (!managesFollows(actor)) return { ok: false, status: 403, error: UNSAFE };
+  const row = liveFollowRows().find((candidate) => candidate.id === id);
+  return row && managedBy(actor, row) ? row : { ok: false, status: 404, error: "That follow is not in your list." };
 }
 
-export function updateYouTubeSource(actor: PersonRow, id: string, patch: { paused?: boolean; auto?: Record<string, unknown> }) {
-  if (!adult(actor)) return { ok: false as const, status: 403, error: "An adult can change followed channels." };
-  const row = db.select().from(mediaSources).where(and(eq(mediaSources.id, id), isNull(mediaSources.deletedAt))).get();
-  if (!row || !["link", "channel"].includes(row.kind) || (row.ownerPersonId !== actor.id && row.provenance !== `person:${actor.id}`)) return { ok: false as const, status: 404, error: "That follow is not available." };
-  db.update(mediaSources).set({ ...(patch.paused === undefined ? {} : { paused: patch.paused }), ...(patch.auto ? { auto: JSON.stringify(patch.auto) } : {}), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
-  return { ok: true as const, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!) };
+export function updateFollow(actor: PersonRow, id: string, patch: { paused?: boolean; auto?: Record<string, unknown> }): { ok: true; source: MediaSource } | Fail {
+  const row = managedRow(actor, id);
+  if ("ok" in row) return row;
+  const auto = patch.auto ? parseAuto(row.auto, patch.auto) : row.auto;
+  if (!auto) return { ok: false, status: 400, error: "Check the save rules, then try again." };
+  db.update(mediaSources).set({ paused: patch.paused ?? row.paused, auto, hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
+  return { ok: true, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!) };
 }
 
-export function removeYouTubeSource(actor: PersonRow, id: string) {
-  if (!adult(actor)) return { ok: false as const, status: 403, error: "An adult can remove followed channels." };
-  const row = db.select().from(mediaSources).where(and(eq(mediaSources.id, id), isNull(mediaSources.deletedAt))).get();
-  if (!row || !["link", "channel"].includes(row.kind) || (row.ownerPersonId !== actor.id && row.provenance !== `person:${actor.id}`)) return { ok: false as const, status: 404, error: "That follow is not available." };
-  db.update(mediaSources).set({ deletedAt: now(), trashUntil: new Date(Date.now() + 30 * 864e5).toISOString(), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
-  return { ok: true as const, removed: true };
+export function removeFollow(actor: PersonRow, id: string): { ok: true } | Fail {
+  const row = managedRow(actor, id);
+  if ("ok" in row) return row;
+  db.update(mediaSources).set({ deletedAt: now(), trashUntil: new Date(Date.now() + 30 * DAY_MS).toISOString(), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
+  return { ok: true };
 }
 
-export interface SavedVideoDeps { client?: ReturnType<typeof getStackClient>; isRemote?: () => boolean; wall?: (client: ReturnType<typeof getStackClient>) => Promise<boolean>; }
-export async function fetchSavedVideo(actor: PersonRow, sourceId: string, url: string, personInitiated: boolean, deps: SavedVideoDeps = {}) {
-  const parsed = youtubeUrl(url, "link");
-  if (!parsed) return { state: "failed" as const, error: "Paste an https link from YouTube." };
-  const videoId = parsed.id!;
-  const client = deps.client ?? getStackClient();
-  if ((deps.isRemote ?? isRemoteStackSelected)()) return { state: "failed" as const, error: "Saved videos need an AI engine on this device." };
-  if (!(await (deps.wall ?? wall)(client))) return { state: "failed" as const, error: WALL_MISSING };
-  const source = db.select().from(mediaSources).where(eq(mediaSources.id, sourceId)).get();
-  if (!source) return { state: "failed" as const, error: "That saved-video source is no longer here." };
-  const held = db.select().from(mediaItems).where(and(eq(mediaItems.kind, "video"), isNotNull(mediaItems.externalId), eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).all();
-  const existing = held.find((row) => row.locFileId);
-  if (existing?.locFileId) {
-    const id = newMediaItemId();
-    db.insert(mediaItems).values({ ...existing, id, sourceId, hlc: nextHlc(), createdAt: now() }).run();
-    return { state: "done" as const, item_id: id, deduplicated: true };
+// ---- the Stack ----
+
+class Quiet extends Error {
+  constructor(readonly until: string | null) { super("YouTube asked us to slow down. Home will try again later."); }
+}
+
+function quietFrom(error: unknown): Quiet | null {
+  if (!(error instanceof StackError)) return null;
+  let body: { code?: string; quiet_until?: string; error?: { code?: string } } = {};
+  try { body = JSON.parse(error.body ?? "{}"); } catch { /* not JSON */ }
+  const codes = [error.refusalKind, error.reason, body.code, body.error?.code];
+  return codes.some((code) => code && QUIET_CODES.has(code)) ? new Quiet(body.quiet_until ?? null) : null;
+}
+
+/** Why no request may be sent right now, or null. RULES.md V2: only a Stack with the service wall may reach YouTube. */
+async function stackRefusal(): Promise<string | null> {
+  if (isRemoteStackSelected()) return "Saving videos needs the AI engine on this computer. Choose it in Settings, then try again.";
+  try {
+    const rows = (await getStackClient().privacy?.())?.rows ?? [];
+    return rows.some((row) => row.id === "youtube-read") ? null : "The AI engine needs an update before Home can save videos. Update it in Settings, then try again.";
+  } catch {
+    return "The AI engine is not answering. Check that it is running, then try again.";
   }
-  const auto = JSON.parse(source.auto) as { quality_max_height?: number | null };
-  const quality = Math.min(1080, Math.max(144, auto.quality_max_height ?? 1080));
-  let job;
-  try { job = await client.submitJob({ kind: "media.fetch", input: { url: parsed.url, kind: "video", quality: String(quality), playlist: false, person_initiated: personInitiated } }); }
-  catch (error) { return quietResult(source.id, error); }
-  const deadline = Date.now() + 20 * 60_000;
-  while (["queued", "running", "paused", "stalled"].includes(job.state)) {
-    if (Date.now() >= deadline) return { state: "failed" as const, error: "The save took too long. Try again later." };
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    try { job = await client.job(job.id); } catch (error) { return quietResult(source.id, error); }
+}
+
+/** One media.fetch job, its result handed to `use`, and its output folder released whatever happens. */
+async function mediaFetch(input: Record<string, unknown>, use: (entries: FetchedEntry[]) => Promise<void>): Promise<void> {
+  const client = getStackClient();
+  let job: StackJob = await client.submitJob({ kind: "media.fetch", input });
+  try {
+    const deadline = Date.now() + JOB_DEADLINE_MS;
+    while (["queued", "running", "paused", "stalled"].includes(job.state)) {
+      if (Date.now() > deadline) throw new Error("The save took too long. Try again later.");
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      job = await client.job(job.id);
+    }
+    const result = (job.result ?? {}) as { code?: string; quiet_until?: string; items?: FetchedEntry[] };
+    if (job.state !== "done") {
+      if (result.code && QUIET_CODES.has(result.code)) throw new Quiet(result.quiet_until ?? null);
+      throw new Error(job.reason ?? "The save did not finish. Try again later.");
+    }
+    await use(result.items ?? []);
+  } finally {
+    await client.releaseMediaOutput?.(job.id).catch(() => undefined);
   }
-  if (job.state !== "done") return quietResult(source.id, new Error("The save did not finish."));
-  const result = job.result as { items?: Array<{ id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; path?: string; size_bytes?: number; ext?: string }> } | null;
-  const entry = result?.items?.[0];
-  if (!entry?.path) return { state: "failed" as const, error: "Home could not find the saved video file." };
-  const file = await createFetchedFileFromPath(actor, { mediaType: entry.ext === "webm" ? "video/webm" : "video/mp4", mediaSourceId: source.id, note: personInitiated ? "youtube:manual" : "youtube:auto" }, entry.path);
-  if (!file.ok) return { state: "failed" as const, error: file.error };
-  const band = bandOkAtIngest({ explicit: false, title: entry.title ?? "Saved video", also: [entry.channel ?? ""] });
-  const id = newMediaItemId();
-  const item = MediaItem.parse({ id, kind: "video", title: entry.title ?? "Saved video", subtitle: entry.channel ?? null, description: null, source_id: source.id, parent_id: null, location: { file_id: file.value.id }, media_type: file.value.media_type, duration_s: null, size: file.value.size, width: null, height: null, video_codec: null, audio_codec: null, playable: "yes", artwork: null, previews: null, chapters: [], subtitles: [], series: null, season: null, episode: null, artist: null, album: null, album_artist: null, track_no: null, disc_no: null, year: null, genre: null, author: null, narrator: null, series_index: null, locator_kind: "none", external: { service: "youtube", id: entry.id ?? videoId, channel_id: entry.channel_id ?? null, channel_title: entry.channel ?? null, published_at: entry.upload_date ?? null }, advisory: { explicit: false, source: "unknown" }, band_ok: band.band, verified_by_person_id: null, added_at: now(), fingerprint: null, hidden: false, deleted_at: null, trash_until: null, created_at: now(), hlc: nextHlc(), provenance: `person:${actor.id}` });
+}
+
+interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; path?: string; ext?: string }
+
+// ---- what Home already holds ----
+
+function archived(sourceId: string, videoId: string): boolean {
+  const row = db.select({ archive: mediaSources.archive }).from(mediaSources).where(eq(mediaSources.id, sourceId)).get();
+  return row ? (JSON.parse(row.archive) as string[]).includes(videoId) : false;
+}
+
+/** True when `source` now has the video without a download: it already had it, or another follower's stored copy was shared. */
+function takeHeld(source: SourceRow, videoId: string): boolean {
+  const followIds = new Set(liveFollowRows().map((row) => row.id));
+  const held = db.select().from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).all().filter((row) => row.locFileId && (row.sourceId === source.id || followIds.has(row.sourceId)));
+  if (held.some((row) => row.sourceId === source.id)) return true;
+  const other = held[0];
+  if (!other) return false;
+  const item = MediaItem.parse({ ...itemFromRow(other), id: newMediaItemId(), source_id: source.id, added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance });
   db.insert(mediaItems).values(itemToRow(item)).run();
-  return { state: "done" as const, item_id: id };
+  return true;
 }
 
-function quietResult(sourceId: string, error: unknown) {
-  if (error instanceof StackError && ["media_quiet_mode", "rate_limited", "login_wall"].includes(error.refusalKind ?? error.reason ?? "")) {
-    db.update(mediaSources).set({ lastStatus: "quiet", backoffUntil: now(), hlc: nextHlc() }).where(eq(mediaSources.id, sourceId)).run();
+function isoDate(value: string | undefined | null): string | null {
+  if (!value) return null;
+  const date = new Date(/^\d{8}$/.test(value) ? `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6)}` : value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntry, personInitiated: boolean): Promise<void> {
+  if (!entry.id || !VIDEO_ID.test(entry.id) || archived(source.id, entry.id) || takeHeld(source, entry.id)) return;
+  if (!entry.path) throw new Error("Home could not find the saved video file. Try saving it again.");
+  const file = await createFetchedFileFromPath(follower, { mediaType: entry.ext === "webm" ? "video/webm" : "video/mp4", mediaSourceId: source.id, note: personInitiated ? "youtube:manual" : "youtube:auto" }, entry.path);
+  if (!file.ok) throw new Error(file.error);
+  const title = entry.title?.trim() || "Saved video";
+  const item = MediaItem.parse({
+    id: newMediaItemId(), kind: "video", title, subtitle: entry.channel ?? null, source_id: source.id, location: { file_id: file.value.id },
+    media_type: file.value.media_type, size: file.value.size, playable: "original", locator_kind: "none",
+    external: { extractor: "youtube", id: entry.id, url: videoUrl(entry.id), channel_id: entry.channel_id ?? null, channel_name: entry.channel ?? null, published_at: isoDate(entry.upload_date) },
+    advisory: { explicit: false, source: "platform" }, band_ok: bandOkAtIngest({ explicit: false, title, also: [entry.channel ?? ""] }).band,
+    added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance,
+  });
+  db.insert(mediaItems).values(itemToRow(item)).run();
+  if (source.label === DEFAULT_LABEL[source.kind as "link" | "channel"]) nameSource(source, source.kind === "channel" ? entry.channel : title, null);
+}
+
+/** A channel is stored by its id once known: that is the form the approved list reads (webWatch.ts). */
+function nameSource(source: SourceRow, label: string | undefined, channelId: string | null): void {
+  const url = source.kind === "channel" && channelId && CHANNEL_ID.test(channelId) ? `https://www.youtube.com/channel/${channelId}` : null;
+  if (!label && !url) return;
+  db.update(mediaSources).set({ ...(label ? { label } : {}), ...(url ? { url } : {}), hlc: nextHlc() }).where(eq(mediaSources.id, source.id)).run();
+}
+
+// ---- checks ----
+
+type Listing = { ids: Array<{ id: string; published: string | null }>; channelId: string | null; title: string | null; feed: boolean };
+type Rules = { max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
+
+const rulesOf = (source: SourceRow): Rules => MediaSourceSchema.shape.auto.parse({ ...autoDefaults, ...(JSON.parse(source.auto) as object) }) as unknown as Rules;
+const qualityOf = (rules: Rules): string => String([1080, 720, 480, 360].find((step) => step <= (rules.quality_max_height ?? 1080)) ?? 360);
+const videoUrl = (id: string): string => `https://www.youtube.com/watch?v=${id}`;
+
+async function saveLink(source: SourceRow, follower: PersonRow): Promise<void> {
+  const link = youtubeUrl(source.url ?? "", "link");
+  if (!link?.id || archived(source.id, link.id) || takeHeld(source, link.id)) return;
+  const refusal = await stackRefusal();
+  if (refusal) throw new Error(refusal);
+  await mediaFetch({ url: link.url, kind: "video", quality: qualityOf(rulesOf(source)), playlist: false, person_initiated: true }, async (entries) => {
+    const entry = entries.find((candidate) => candidate.id === link.id);
+    if (!entry) throw new Error("Home could not find the saved video file. Try saving it again.");
+    await ingest(source, follower, entry, true);
+  });
+}
+
+/** One channel for one follower. `listings` is shared by a run, so two followers of a channel cost one read. */
+async function checkChannel(source: SourceRow, follower: PersonRow, personInitiated: boolean, listings: Map<string, Listing>): Promise<void> {
+  const address = youtubeUrl(source.url ?? "", "channel");
+  if (!address) throw new Error("This channel link no longer works. Remove it and follow the channel again.");
+  const rules = rulesOf(source);
+  const refusal = await stackRefusal();
+  if (refusal) throw new Error(refusal);
+  let listing = listings.get(address.url);
+  const client = getStackClient();
+  if (!listing && client.youtubeFeed) {
+    try {
+      const feed = await client.youtubeFeed({ channel: address.url, background: true });
+      listing = { ids: feed.items.map((item) => ({ id: item.id, published: item.published })), channelId: feed.channel_id, title: feed.channel_title, feed: true };
+    } catch (error) {
+      if (!(error instanceof StackError && error.status === 404)) throw error;
+    }
   }
-  return { state: "failed" as const, error: error instanceof Error ? error.message : "Home could not save that video." };
+  // A Stack with no feed read (404): one listing-and-save job. Its per-source archive keeps it from fetching a video twice.
+  if (!listing) {
+    const ids: Listing["ids"] = [];
+    let channelId: string | null = null;
+    let title: string | null = null;
+    await mediaFetch({
+      url: rules.skip_shorts ? `${address.url}/videos` : address.url, kind: "video", quality: qualityOf(rules), playlist: true, max_items: rules.max_per_check,
+      archive_key: source.id, person_initiated: false,
+      ...(rules.cutoff_date ? { date_after: rules.cutoff_date.replaceAll("-", "") } : {}),
+      ...(rules.min_duration_s ? { min_duration_s: rules.min_duration_s } : {}),
+      ...(rules.max_duration_s ? { max_duration_s: rules.max_duration_s } : {}),
+    }, async (entries) => {
+      for (const entry of entries.slice(0, rules.max_per_check)) {
+        await ingest(source, follower, entry, personInitiated);
+        if (entry.id) ids.push({ id: entry.id, published: isoDate(entry.upload_date) });
+        channelId = entry.channel_id ?? channelId;
+        title = entry.channel ?? title;
+      }
+    });
+    listings.set(address.url, { ids, channelId, title, feed: false });
+    nameSource(source, undefined, channelId);
+    return;
+  }
+  listings.set(address.url, listing);
+  nameSource(source, source.label === DEFAULT_LABEL.channel ? (listing.title ?? undefined) : undefined, listing.channelId);
+  const wanted = listing.ids.filter((item) => VIDEO_ID.test(item.id) && (!rules.cutoff_date || !item.published || item.published.slice(0, 10) >= rules.cutoff_date)).slice(0, rules.max_per_check);
+  for (const item of wanted) {
+    if (archived(source.id, item.id) || takeHeld(source, item.id)) continue;
+    await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rules), playlist: false, person_initiated: personInitiated }, async (entries) => {
+      const entry = entries.find((candidate) => candidate.id === item.id);
+      // No entry is a video a length rule or the site left out: nothing to keep.
+      if (entry) await ingest(source, follower, entry, personInitiated);
+    });
+  }
 }
 
+/** This follower's "remove watched" and "keep latest N", to Trash. Trashed ids are archived so they never come back. */
+export function tidyFollow(source: SourceRow, follower: PersonRow): void {
+  const rules = rulesOf(source);
+  const when = (row: typeof mediaItems.$inferSelect) => itemFromRow(row).external?.published_at ?? row.addedAt;
+  let kept = db.select().from(mediaItems).where(and(eq(mediaItems.sourceId, source.id), isNull(mediaItems.deletedAt))).all().sort((a, b) => String(when(b)).localeCompare(String(when(a))));
+  if (rules.remove_watched) {
+    for (const row of kept) if (getProgress(follower.id, row.id)?.completed) removeItem(row.id);
+    kept = kept.filter((row) => !getProgress(follower.id, row.id)?.completed);
+  }
+  if (rules.keep_latest) for (const row of kept.slice(rules.keep_latest)) removeItem(row.id);
+}
+
+/** True while any follow is resting after a quiet answer: one home address, so everything waits. */
+function resting(): boolean {
+  return liveFollowRows().some((row) => row.lastStatus === "quiet" && row.backoffUntil && Date.parse(row.backoffUntil) > Date.now());
+}
+
+/** One follow, start to finish. Returns false when the whole run must stop. */
+async function runOne(sourceId: string, personInitiated: boolean, listings: Map<string, Listing>): Promise<boolean> {
+  const source = liveFollowRows().find((row) => row.id === sourceId);
+  const follower = personById(source?.ownerPersonId ?? null);
+  if (!source || !follower) return true;
+  const mark = (lastStatus: "ok" | "failed" | "quiet", backoffUntil: string | null, sentence?: string) => {
+    if (sentence) errors.set(source.id, sentence); else errors.delete(source.id);
+    db.update(mediaSources).set({ lastStatus, backoffUntil, lastCheckedAt: now(), failures: lastStatus === "ok" ? 0 : source.failures + 1, hlc: nextHlc() }).where(eq(mediaSources.id, source.id)).run();
+  };
+  running.add(source.id);
+  try {
+    if (source.kind === "channel") await checkChannel(source, follower, personInitiated, listings);
+    else await saveLink(source, follower);
+    tidyFollow(source, follower);
+    mark("ok", null);
+    return true;
+  } catch (error) {
+    const quiet = error instanceof Quiet ? error : quietFrom(error);
+    if (quiet) {
+      mark("quiet", quiet.until ?? new Date(Date.now() + DAY_MS).toISOString(), quiet.message);
+      return false;
+    }
+    mark("failed", null, error instanceof Error ? error.message : "Home could not save that video. Try again later.");
+    return true;
+  } finally {
+    running.delete(source.id);
+  }
+}
+
+// One job at a time, for pasted links, new follows and scheduled checks alike.
 let queue: Promise<unknown> = Promise.resolve();
-export function enqueueSavedVideo(actor: PersonRow, sourceId: string, url: string, personInitiated: boolean) {
-  const run = queue.then(() => fetchSavedVideo(actor, sourceId, url, personInitiated));
-  queue = trackBackgroundWork(run.catch(() => undefined));
-  return run;
+function enqueue(work: () => Promise<unknown>): void {
+  queue = trackBackgroundWork(queue.then(work).catch(() => undefined));
 }
 
-export function isChildSavedVideoReadable(actor: PersonRow, itemId: string) {
-  const row = db.select().from(mediaItems).where(eq(mediaItems.id, itemId)).get();
-  if (!row) return null;
-  const source = db.select().from(mediaSources).where(eq(mediaSources.id, row.sourceId)).get();
-  if (!source || row.bandOk !== "child" || !JSON.parse(source.visibleTo).includes(actor.id)) return null;
-  return itemFromRow(row);
+/** A person just added this follow. */
+export function startSave(sourceId: string): void {
+  enqueue(() => runOne(sourceId, true, new Map()));
+}
+
+let checkQueued = false;
+
+/** The scheduler's tick: queue every channel whose interval passed, without holding the scheduler while they run. */
+export function runDueYouTubeChecks(): void {
+  if (checkQueued) return;
+  checkQueued = true;
+  enqueue(async () => {
+    try {
+      const listings = new Map<string, Listing>();
+      const due = liveFollowRows().filter((row) => row.kind === "channel" && !row.paused && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000));
+      for (const row of due) {
+        if (resting()) return;
+        if (!(await runOne(row.id, false, listings))) return;
+      }
+    } finally {
+      checkQueued = false;
+    }
+  });
 }

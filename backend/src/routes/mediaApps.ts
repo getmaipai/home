@@ -19,6 +19,7 @@ import type { Context } from "hono";
 import { hashSessionToken } from "@/lib/session";
 import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
+import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
@@ -70,6 +71,10 @@ import { requestRealign } from "@/lib/music/libraryAlign";
 import { previewEpisodeView, previewPodcastFeed } from "@/lib/media/podcasts";
 import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveProgress, setListed, setWatchlist, changeVideoCreationShare, changeMusicCreationShare, MEDIA_APP_IDS, itemViewFor, madeFileFor, type DataParams, type MediaAppId } from "@/lib/media/appHost";
 
+import { createFollow, removeFollow, startSave, updateFollow } from "@/lib/media/youtubeSaved";
+import { FollowBody, FollowPatch, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
+import { onSharedScreen } from "@/lib/media/webWatch";
+
 type Body = Record<string, unknown>;
 
 /** VIDEO-STUDIO-07: Another take and Make it Max on a clip the Studio exported. */
@@ -117,7 +122,7 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*"] : [])]);
 
   if (appId === "audio") {
     const radio = radioRoutes();
@@ -733,6 +738,31 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.post("/recent-searches", requireAuth, async (c) => {
       const body = await jsonBody(c);
       return respond(c, body.op === "clear" ? clearMusicSearches(c.get("person")) : recordMusicSearch(c.get("person"), body));
+    });
+  }
+
+  // MEDIA-ONLINE-01: a package page may only call its own app's routes, so the follow actions live here too.
+  if (appId === "video") {
+    routes.post("/follows", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "Paste a YouTube link first." }, 400);
+      const result = createFollow(c.get("person"), body.data);
+      if (!result.ok) return refuseWith(c, result);
+      startSave(result.source.id);
+      return c.json({ ok: true as const, id: result.source.id }, 202);
+    });
+    routes.patch("/follows/:id", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowPatch.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "That change was not understood. Reload the page and try again." }, 400);
+      const result = updateFollow(c.get("person"), c.req.param("id"), body.data);
+      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+    });
+    routes.delete("/follows/:id", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const result = removeFollow(c.get("person"), c.req.param("id"));
+      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
     });
   }
 

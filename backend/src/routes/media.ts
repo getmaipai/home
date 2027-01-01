@@ -37,53 +37,30 @@ import { fileIsAdultOnly } from "@/lib/adultLock";
 import { correctedStamp, getProgress, getProgressMany, writeProgress, type ProgressWrite, type WriteRefusal } from "@/lib/media/progress";
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { addItem, createCollection, deleteCollection, listCollections, MADE_KINDS, removeItemFrom, renameCollection, reorderItems, resolveCollection, setPointer, setSharedTo, sharedVisibleTo } from "@/lib/media/collections";
-import { createYouTubeSource, enqueueSavedVideo, listYouTubeSources, removeYouTubeSource, updateYouTubeSource } from "@/lib/media/youtubeSaved";
-import { getDeviceById } from "@/lib/devices";
+import { createFollow, startSave } from "@/lib/media/youtubeSaved";
+import { FollowBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
+import { onSharedScreen } from "@/lib/media/webWatch";
 
-function sharedVideoScreen(c: Context): boolean {
-  const deviceId = c.get("deviceId") as string | undefined;
-  const kind = deviceId ? getDeviceById(deviceId)?.kind : undefined;
-  return kind === "tv" || kind === "pod";
-}
-
-const PersonId = z.string().regex(/^person-[a-z0-9]{6,}$/);
 export const mediaRoutes = apiRouter();
 
-const savedVideoBody = z.object({ url: z.string().min(1).max(2048), kind: z.enum(["video", "audio"]).default("video"), quality: z.number().int().optional(), person_id: PersonId.optional() });
-const savedSourceBody = z.object({ url: z.string().min(1).max(2048), kind: z.enum(["link", "channel"]), person_id: PersonId.optional(), label: z.string().max(100).optional(), auto: z.record(z.string(), z.unknown()).optional() });
-mediaRoutes.openapi(createRoute({ method: "post", path: "/fetch", tags: ["Media"], summary: "Save a video link through the local AI engine", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: savedVideoBody } } } }, responses: { 202: { content: { "application/json": { schema: z.object({ source: MediaSource, state: z.literal("queued") }) } }, description: "The save has started." }, 400: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Use an https link from YouTube." }, 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "An adult must start a save." } } }), (c) => {
-  const body = c.req.valid("json");
-  if (sharedVideoScreen(c)) return c.json({ error: "Open Videos on a private screen to save a link." }, 403);
-  if (body.kind !== "video") return c.json({ error: "Home can save videos from YouTube links." }, 400);
-  const created = createYouTubeSource(c.get("person"), { url: body.url, kind: "link", person_id: body.person_id });
-  if (!created.ok) return c.json({ error: created.error }, created.status as 400 | 403);
-  void enqueueSavedVideo(c.get("person"), created.source.id, created.source.url!, true).catch(() => undefined);
-  return c.json({ source: created.source, state: "queued" as const }, 202);
-});
-
-mediaRoutes.openapi(createRoute({ method: "post", path: "/saved-sources", tags: ["Media"], summary: "Follow a channel or save a video link", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: savedSourceBody } } } }, responses: { 201: { content: { "application/json": { schema: MediaSource } }, description: "Source added." }, 400: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The address is not a supported YouTube link." }, 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "An adult must manage followed channels." } } }), (c) => {
-  if (sharedVideoScreen(c)) return c.json({ error: "Open Videos on a private screen to manage follows." }, 403);
-  const result = createYouTubeSource(c.get("person"), c.req.valid("json"));
-  if (!result.ok) return c.json({ error: result.error }, result.status as 400 | 403);
-  if (result.source.kind === "link") void enqueueSavedVideo(c.get("person"), result.source.id, result.source.url!, true).catch(() => undefined);
-  return c.json(result.source, 201);
-});
-
-mediaRoutes.openapi(createRoute({ method: "get", path: "/saved-sources", tags: ["Media"], summary: "List video links and followed channels I manage", middleware: [requireAuth] as const, responses: { 200: { content: { "application/json": { schema: z.array(MediaSource) } }, description: "Managed sources." } } }), (c) => c.json(listYouTubeSources(c.get("person")), 200));
-
-mediaRoutes.openapi(createRoute({ method: "patch", path: "/saved-sources/{id}", tags: ["Media"], summary: "Pause or update a followed channel", middleware: [requireAuth] as const, request: { params: z.object({ id: z.string() }), body: { content: { "application/json": { schema: z.object({ paused: z.boolean().optional(), auto: z.record(z.string(), z.unknown()).optional() }) } } } }, responses: { 200: { content: { "application/json": { schema: MediaSource } }, description: "Source updated." }, 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "An adult must manage followed channels." }, 404: { description: "Source not found." } } }), (c) => {
-  if (sharedVideoScreen(c)) return c.json({ error: "Open Videos on a private screen to manage follows." }, 403);
-  const result = updateYouTubeSource(c.get("person"), c.req.param("id"), c.req.valid("json"));
-  return result.ok ? c.json(result.source, 200) : c.json({ error: result.error }, result.status as 403 | 404);
-});
-
-mediaRoutes.openapi(createRoute({ method: "delete", path: "/saved-sources/{id}", tags: ["Media"], summary: "Remove a followed channel", middleware: [requireAuth] as const, request: { params: z.object({ id: z.string() }) }, responses: { 200: { content: { "application/json": { schema: z.object({ removed: z.literal(true) }) } }, description: "Source moved to Trash." }, 403: { description: "An adult must manage followed channels." }, 404: { description: "Source not found." } } }), (c) => {
-  if (sharedVideoScreen(c)) return c.json({ error: "Open Videos on a private screen to manage follows." }, 403);
-  const result = removeYouTubeSource(c.get("person"), c.req.param("id"));
-  return result.ok ? c.json({ removed: true as const }, 200) : c.json({ error: result.error }, result.status as 403 | 404);
+mediaRoutes.openapi(createRoute({
+  method: "post", path: "/fetch", tags: ["Media"], summary: "Save a video or follow a channel", middleware: [requireAuth] as const,
+  request: { body: { content: { "application/json": { schema: FollowBody } } } },
+  responses: {
+    202: { content: { "application/json": { schema: z.object({ source: MediaSource, state: z.literal("queued") }) } }, description: "The save or channel check has started." },
+    ...errorResponses,
+    403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "An adult adds saved videos, from their own screen." },
+  },
+}), (c) => {
+  if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+  const result = createFollow(c.get("person"), c.req.valid("json"));
+  if (!result.ok) return refuseWith(c, result);
+  startSave(result.source.id);
+  return c.json({ source: result.source, state: "queued" as const }, 202);
 });
 
 const ItemKind = z.enum(["video", "episode", "film", "track", "podcast_episode", "book", "audiobook", "chapter", "sound"]);
+const PersonId = z.string().regex(/^person-[a-z0-9]{6,}$/);
 
 const ScanSummarySchema = z.object({
   scanId: z.string(), sourceId: z.string(), status: z.enum(["ok", "root_missing", "failed"]), added: z.number(), updated: z.number(), unchanged: z.number(), skipped: z.number(),

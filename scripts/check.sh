@@ -540,7 +540,7 @@ run_parallel_stages() {
 preflight_stage() { stage "$1"; }
 run_preflight() {
   preflight_stage "pre: no live video service calls"
-  bash scripts/lint-no-live-video-requests.sh || return 1
+  bun run scripts/lint-no-live-hosts.ts || return 1
   if [ "$SCOPE" != "docs" ]; then
     preflight_stage "pre: dependencies match the lockfiles"
     ( . scripts/lib/deps.sh && deps_preflight "$PWD" ) || return 1

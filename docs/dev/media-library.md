@@ -5,7 +5,15 @@ app packages (Videos, Shows, Music, Podcasts, Books) build on the routes below. 
 
 ## Saved video links and followed channels
 
-`lib/media/youtubeSaved.ts` owns link validation and the source lifecycle. Source rows use `media_sources` with a personal row per follower. Saves are submitted as `media.fetch` jobs only after `/stack/v1/privacy` declares `youtube-read`; fetched output is streamed into the shared content-addressed file store. Reads remain subject to `readableItem` and the stored rating gates.
+`lib/media/youtubeSaved.ts` owns link checks, the follow lifecycle and the checks. Each follower has their own `media_sources` row
+(scope `person`), owns the stored file and pays its storage cap; the adult who added it is in `provenance`. Two doors take the same
+body: `POST /api/media/fetch`, and the Video app's own `POST`, `PATCH` and `DELETE /api/plugins/video/follows` (a package page may
+only call its own app). The Video page reads `data/channels` with the scopes `youtube-targets` and `youtube-follows`.
+
+No request is sent unless the Stack's privacy list has `youtube-read` (the service wall, RULES.md V2). Jobs run one at a time.
+A video Home already holds is shared, not asked for again. A channel check reads `POST /stack/v1/youtube/feed`; a Stack without
+that route (404) gets one playlist `media.fetch` with a per-follow archive instead. A quiet answer rests every channel check until
+the Stack's time, and nothing is retried. Serving stays with `readableItem`, so a child needs a rating stamp.
 
 ## Tables (one migration, 0107, schema version 64)
 

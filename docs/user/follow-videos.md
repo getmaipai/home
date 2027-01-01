@@ -1,9 +1,30 @@
-# Save videos and follow channels
+---
+title: Save videos and follow channels
+description: A grown-up can save a YouTube video to the hub, or follow a channel so its new videos are saved.
+---
 
-An adult can paste an https link from YouTube to save a video, or follow a channel for a person in the household. Each person has their own follow and save rules. An adult can pause or remove a follow.
+A grown-up can save a YouTube video to the hub, or follow a channel. Other video sites do not work here.
 
-Saved copies appear in Videos and use the same family viewing limits as other library videos. A child sees only videos that pass the child's saved content rating and title checks.
+## Save a video
 
-Home sends the link or channel address to the AI engine when a save or channel check runs. The engine needs the household service wall before it can start. If it is missing, ask an adult to update the AI engine. A quiet or sign-in response pauses that source until the engine permits another check.
+1. Open **Video**, then **From YouTube**.
+2. On **Save a video**, paste the link and choose **Next**.
+3. Pick who it is for.
 
-Only https links from YouTube are accepted here. Other video services are not supported.
+## Follow a channel
+
+1. Open the **Follow a channel** tab.
+2. Paste the channel link and choose **Next**.
+3. Pick who it is for.
+
+Home looks for new videos about once an hour and saves up to two each time. Each person's videos count toward their own storage.
+
+## Change or stop
+
+Open the **Following** tab. You can pause a channel or stop following it. You can also keep only the newest five videos, or remove videos once they are watched. Removed videos go to Trash and do not come back.
+
+## Children and teens
+
+Only a grown-up can add a video or a channel. A child or teen sees a saved video only after Home has rated it as right for them.
+
+If YouTube asks Home to slow down, Home stops checking and tries again later. If Home says the AI engine needs an update, update it in Settings.
