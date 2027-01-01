@@ -398,6 +398,13 @@ if { [ "$SCOPE" = "full" ] || [ "$SCOPE" = "frontend" ]; } && [ "$PRE_ONLY" != 1
   # HOST-GUARD-09: a full or frontend gate does not start under memory pressure or while the host guard paused heavy work; exit 75 is
   # "deferred", never a pass. MAIPAI_MEMORY_GATE=off overrides.
   if [ -f scripts/lib/hostmem.sh ]; then . scripts/lib/hostmem.sh; hostmem_gate "The $SCOPE gate" || exit 75; fi
+  # GATE-SPEED-04 (2027-01-01, owner): checks run side by side. Every test worker already takes a slot from the machine-wide worker
+  # pool (scripts/gate/shardTests.ts, reserveWorkerSlot), which caps workers by cores and free memory, so the one-at-a-time lock was a
+  # second guard that made sessions queue for up to 90 minutes. MAIPAI_GATE_SERIAL=1 brings the lock back for one run.
+  if [ "${MAIPAI_GATE_SERIAL:-0}" != 1 ]; then
+    GATE_LOAD=$(sysctl -n vm.loadavg 2>/dev/null || uptime)
+    echo "== checks share the worker pool (no queue); system load: $GATE_LOAD"
+  else
   if [ ! -f "$GATE_LOCK" ]; then
     echo "== gate-lock: $GATE_LOCK is missing (getmaipai/.github checkout older than gate-lock.sh, or set MAIPAI_GATE_LOCK); not running a $SCOPE gate without the machine-wide lock"
     exit 1
@@ -431,6 +438,7 @@ if { [ "$SCOPE" = "full" ] || [ "$SCOPE" = "frontend" ]; } && [ "$PRE_ONLY" != 1
   GATE_LOCK_WAIT=$(($(date +%s)-LOCK_START))
   GATE_LOAD=$(sysctl -n vm.loadavg 2>/dev/null || uptime)
   echo "== system load: $GATE_LOAD"
+  fi
 fi
 
 STANDARDS_REPO="${MAIPAI_STANDARDS_DIR:-../.github}"
