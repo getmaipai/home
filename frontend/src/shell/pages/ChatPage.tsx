@@ -1834,6 +1834,10 @@ export function ChatPage({ person }: { person: Roster }) {
   const requestedTurnId = pageSearchParams.get("turn") ?? undefined;
   const originMessageRole = pageSearchParams.get("message") === "user" ? "user" : "assistant";
   const openingConversationId = requestedConversationId !== unopenableConversationId ? requestedConversationId : undefined;
+  // Every new, empty chat starts on Local, however it was reached: New chat, /new, the chat rail, a project, or deleting the open chat. The tick
+  // above covers New chat pressed while already on a new one, whose thread does not change.
+  const newThreadId = threadListState.threadItems[threadListState.mainThreadId]?.status === "new" && !requestedConversationId ? threadListState.mainThreadId : undefined;
+  useEffect(() => { if (newThreadId) startNewChatPick(); }, [newThreadId]);
   // PREP-44: a chat that will not open shows that one line and nothing of a new chat or of the chat itself (no welcome, composer or header).
   const openFailed = Boolean(requestedConversationId) && requestedConversationId === unopenableConversationId;
   const chatMissing = openFailed && requestedConversationId === goneConversationId;
