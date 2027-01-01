@@ -1156,7 +1156,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/faceTiming.ts` | summarizeFaceMs, noteFacePassMs, __resetFaceTimingForTests |
 | `backend/src/lib/factoryReset.ts` | FACTORY_RESET_CONFIRMATION_PHRASE, stageFactoryReset, pendingFactoryReset, cancelPendingFactoryReset, applyPendingFactoryReset |
 | `backend/src/lib/failureCopy.ts` | formatMessage, VOICE_FAILURE_COPY, voiceFailureMessage, voiceFailureLine, SPATIAL_FAILURE_COPY, isSpatialFailureCode |
-| `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, familyActiveCount, __resetFamilyActivityForTests |
+| `backend/src/lib/familyActivity.ts` | familyActivityPath, trackFamilyTurn, VOICE_HOLD_MS, noteVoiceActivity, voiceLive, onVoiceIdle |
 | `backend/src/lib/familyBirthdays.ts` | familyBirthdaysLine |
 | `backend/src/lib/favicons.ts` | pngFromIco, iconImageBytes, isUsableIcon, iconLinksOf, __setFaviconDnsLookupForTests, __setFaviconFetchForTests |
 | `backend/src/lib/featureLevels.ts` | featureLevel, featurePin, qualityOfLevel, setFeatureLevelSnapshot, __resetFeatureLevelsForTests, oldBoostFeatures |
