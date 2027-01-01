@@ -23,7 +23,7 @@ import { resolveWeatherPlace } from "@/lib/places";
 import { runTaint } from "@/lib/accounts/taint";
 import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
-import { houseBotForTurn } from "@/lib/house/deviceTurn";
+import { houseBotForTurn, houseRunReadOutside } from "@/lib/house/deviceTurn";
 import { lookCameraWide } from "@/lib/perception/lookCameraWide";
 import { askAlertForTurn } from "@/lib/perception/alertAskTurn";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
@@ -888,7 +888,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     if (tool === HOUSE_TOOL_ID) {
-      const tainted = runTaint(state.context, state.conversationTaint).untrusted;
+      // SHB-30: on a bot only what this request read counts, not the conversation's permanent mark (houseRunReadOutside).
+      const tainted = houseRunReadOutside({ bot: !!houseBotForTurn({ surface: state.surface, deviceId: state.deviceId }), context: state.context, stored: state.conversationTaint });
       const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") || wasGranted(state, callId), device: houseBotForTurn({ surface: state.surface, deviceId: state.deviceId }), turnId: state.turnId, heard: state.utterance, ...(state.background ? { unattended: {} } : {}) });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {

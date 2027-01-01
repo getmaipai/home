@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { houseAccess, type HouseActor } from "../../src/lib/house/access.js";
 import { planHouseCall, spokenRequestNames, runHouseTool, visibleHouseEntities, type HouseToolDeps } from "../../src/lib/house/tool.js";
-import { houseBotForTurn, houseDeviceForTurn, houseOfferFor } from "../../src/lib/house/deviceTurn.js";
+import { houseBotForTurn, houseDeviceForTurn, houseOfferFor, houseRunReadOutside } from "../../src/lib/house/deviceTurn.js";
 import type { HouseDevice } from "../../src/lib/house/deviceAccess.js";
 import type { HouseEntity } from "../../src/lib/house/registry.js";
 import { eq } from "drizzle-orm";
@@ -169,6 +169,22 @@ describe("which bot a turn belongs to", () => {
   });
   test("an unset list is empty and the owner's band is carried", () => {
     expect(houseDeviceForTurn({ surface: "robot", deviceId: "device-reachy" }, deps({ setting: () => undefined, ownerBand: () => "child" }))).toEqual({ kind: "robot", id: "device-reachy", ownerId: "person-oliver", assignedBand: "child", see: "", control: "" });
+  });
+});
+
+// SHB-30: seen on the live hub (bot turn_off ... plan_refuse_device_not_allowed). The conversation's mark is never cleared.
+describe("SHB-30: what counts as a run that read outside content", () => {
+  const stored = { untrusted: true, private: true };
+  test("on a bot the conversation's old mark and words from the room do not count; this request's own web reading does", () => {
+    expect(houseRunReadOutside({ bot: true, context: [], stored })).toBe(false);
+    expect(houseRunReadOutside({ bot: true, context: [{ source: "media_words" }, { source: "memory" }], stored })).toBe(false);
+    for (const source of ["search_result", "page", "account"]) expect(houseRunReadOutside({ bot: true, context: [{ source }] })).toBe(true);
+  });
+  test("for a person nothing changes: the stored mark and every outside source still count", () => {
+    expect(houseRunReadOutside({ bot: false, context: [], stored })).toBe(true);
+    expect(houseRunReadOutside({ bot: false, context: [{ source: "media_words" }] })).toBe(true);
+    expect(houseRunReadOutside({ bot: false, context: [{ source: "search_result" }] })).toBe(true);
+    expect(houseRunReadOutside({ bot: false, context: [] })).toBe(false);
   });
 });
 
