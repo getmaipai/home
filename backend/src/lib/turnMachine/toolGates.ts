@@ -23,7 +23,7 @@ import { roleHealth } from "@/lib/roleHealth";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { pictureIdsInConversation } from "@/lib/pictures/editTool";
 import { answerImagesAllowed } from "@/lib/answerImages/turn";
-import { withTurnToolGates, type MusicObjectGate } from "./budget";
+import { toolCapLifted, withTurnToolGates, type MusicObjectGate } from "./budget";
 import { isMusicObjectRef, musicObjectOf, type MusicObjectRef } from "@/lib/music/objects";
 import type { TurnBudget } from "./contract";
 import { houseAnyConnected } from "@/lib/house/connection";
@@ -304,7 +304,7 @@ async function offeredToolGates(input: TurnToolGateInput): Promise<TurnToolGateR
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
   const trimmed = severalPictures ? { ...gated, tools_offered: gated.tools_offered.filter((id) => id !== "generate_video") } : gated;
-  const offered = input.hasVideoInConversation === true && identifyThingOk ? { ...trimmed, tools_offered: withVideoLooker(trimmed.tools_offered, trimmed.max_tools ?? 0) } : trimmed;
+  const offered = input.hasVideoInConversation === true && identifyThingOk ? { ...trimmed, tools_offered: withVideoLooker(trimmed.tools_offered, (trimmed.max_tools ?? 0) === 0 || !toolCapLifted() ? trimmed.max_tools ?? 0 : Number.POSITIVE_INFINITY) } : trimmed;
   return {
     budget: offered,
     writingFormatOk,

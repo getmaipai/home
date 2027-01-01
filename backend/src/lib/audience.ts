@@ -56,7 +56,7 @@ export function isVoicePrintRoleAllowed(role: string): boolean {
 
 /** Outside coding agents, the person's own accounts for them and Full access: a grown-up member of the household. A guest is never one, whatever controls they were given. */
 export function isOutsideAgentAudience(person: Pick<PersonRow, "id" | "role" | "controls"> | null | undefined): boolean {
-  return !!person && isAdultBand(audienceBand(person)) && !isGuestRole(person.role);
+  return isAdultHouseholdMember(person);
 }
 
 /** A teen by role, not by age band: a guest given teen controls is not one. */
@@ -72,4 +72,9 @@ export function isAdultRole(role: string): boolean {
 /** True only for the plain "adult" role: an owner or an admin is not (they need their own check). Callers that must exclude both use this, not a role comparison. */
 export function isPlainAdultRole(role: string): boolean {
   return role === "adult";
+}
+
+/** An adult who lives here: the adult age band and not a guest. A guest given adult controls is not one. */
+export function isAdultHouseholdMember(person: Pick<PersonRow, "id" | "role" | "controls"> | null | undefined): boolean {
+  return !!person && isAdultBand(audienceBand(person)) && !isGuestRole(person.role);
 }

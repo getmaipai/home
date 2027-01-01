@@ -23,7 +23,7 @@ import { isOwnerOrAdmin, canAccessPerson, getPersonRole } from "@/lib/access";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
 import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
 import { calendarEligible, calendarRoleOverrideFrom } from "@/lib/accounts/calendarEligibility";
-import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
+import { isAdultBand, isAdultHouseholdMember, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 import { NETWORK_ALLOWLIST_KEY, parseNetworkAllowlist } from "@/lib/codingNetworkAllowlist";
 import { safeSearchModeFor, safeSearchStrictness, type SafeSearchLevel } from "@/lib/safeSearch";
 import { ceilingOf } from "@/lib/filter/ceiling";
@@ -1006,7 +1006,7 @@ function setValueGated(
   // unlocking by voice can be given to a robot assigned to a child or a guest.
   if ((key === "device.house.unlock_code" || key === "device.house.unlock_by_voice") && parsed.kind === "device" && parsed.id && value !== "" && value !== false) {
     const owner = db.select({ person: people }).from(devices).innerJoin(people, eq(people.id, devices.personId)).where(eq(devices.id, parsed.id)).get()?.person;
-    if (!owner || owner.role === "guest" || speakerAgeBand(owner as PersonRow, new Date()) !== "adult") return { ok: false, status: 403, error: "A robot assigned to a child or a guest cannot unlock anything. Assign the robot to an adult first." };
+    if (!owner || !isAdultHouseholdMember(owner as PersonRow)) return { ok: false, status: 403, error: "A robot assigned to a child or a guest cannot unlock anything. Assign the robot to an adult first." };
     if (key === "device.house.unlock_code") {
       const { hashUnlockCode, validUnlockCode } = require("@/lib/house/voiceGuard") as typeof import("@/lib/house/voiceGuard"); // lazy: a smart home feature, not core (docs/dev/core-boundary.md)
       if (!validUnlockCode(value)) return { ok: false, status: 400, error: "The unlock code must be 4 to 8 digits. Enter digits only." };

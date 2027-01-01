@@ -3,8 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { devices } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { isAdultBand } from "@/lib/audience";
-import { speakerAgeBand } from "@/lib/ageBand";
+import { isAdultBand, isAdultHouseholdMember } from "@/lib/audience";
 import { peekHouseRegistries } from "@/lib/house/cache";
 import { listFrigateCameras } from "@/lib/perception/frigateCameras";
 import { deleteCameraAlertRule, listCameraAlertRules, saveCameraAlertRule } from "@/lib/perception/cameraAlertStore";
@@ -21,6 +20,6 @@ export const homeAskAlertDeps = (): AskAlertDeps => ({
 
 /** An alert is asked for in writing, by an adult, as themselves: never on a robot, never on a spoken or shared surface. */
 export function askAlertForTurn(input: { actor: PersonRow; band: string; surface: string; spoken: boolean; alert: string; place?: string; speak?: boolean; deps?: AskAlertDeps }): Promise<{ text: string; ok: boolean }> {
-  const adult = isAdultBand(input.band as never) && speakerAgeBand(input.actor, new Date()) === "adult" && input.actor.role !== "guest";
+  const adult = isAdultBand(input.band as never) && isAdultHouseholdMember(input.actor);
   return askAlert({ ownerId: input.actor.id, adult, onBot: input.surface === "robot" || input.spoken, alert: input.alert, ...(input.place ? { place: input.place } : {}), ...(input.speak ? { speak: true } : {}), deps: input.deps ?? homeAskAlertDeps() });
 }

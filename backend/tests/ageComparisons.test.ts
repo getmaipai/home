@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { countsByFile, scanSource, scanTree } from "./ageComparisons.scan";
-import { isVoicePrintRoleAllowed } from "@/lib/audience";
+import { isAdultHouseholdMember, isVoicePrintRoleAllowed } from "@/lib/audience";
 
 const repoRoot = join(import.meta.dir, "../..");
 const allowPath = join(import.meta.dir, "ageComparisons.allow.json");
@@ -16,6 +16,12 @@ describe("age comparison build check", () => {
     for (const role of ["owner", "admin", "adult", "teen", "unknown"]) {
       expect(isVoicePrintRoleAllowed(role)).toBe(true);
     }
+  });
+
+  test("an adult household member is never a child, a teen or a guest, whatever controls the guest has", () => {
+    const person = (role: string, controls: string | null = null) => ({ id: "person-abc123", role, controls }) as Parameters<typeof isAdultHouseholdMember>[0];
+    for (const role of ["owner", "admin", "adult"]) expect(isAdultHouseholdMember(person(role))).toBe(true);
+    for (const denied of [person("child"), person("teen"), person("guest"), person("guest", "adult"), person("unknown"), null]) expect(isAdultHouseholdMember(denied)).toBe(false);
   });
 
   test("the shrink-only allowlist exactly matches current source", () => {

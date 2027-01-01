@@ -34,7 +34,7 @@ const destination = (where: AgentAccount["where"]): string =>
 export const useAccountStatus = (personId: string) => useQuery({ queryKey: ["coding-accounts", personId], queryFn: codingAccountsApi.status, retry: false });
 
 /** Claude Code's sign-in: the link to Claude, then a box for the code Claude shows. The code leaves the box as it is sent and is kept nowhere. */
-function ClaudeSignIn({ url, send }: { url: string | null; send: (code: string) => void }) {
+function ClaudeSignIn({ url, hint, send }: { url: string | null; hint: string | null; send: (code: string) => void }) {
   const [code, setCode] = useState("");
   return (
     <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); const value = code.trim(); if (value) { setCode(""); send(value); } }}>
@@ -42,6 +42,7 @@ function ClaudeSignIn({ url, send }: { url: string | null; send: (code: string) 
       {url ? <Button asChild size="sm"><a href={url} target="_blank" rel="noreferrer">{t("Open sign-in page")}</a></Button> : null}
       <ItemTitle><label htmlFor="claude-sign-in-code">{t("2. Paste the code here")}</label></ItemTitle>
       <Input id="claude-sign-in-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+      {hint ? <ItemDescription clamp={false} role="status">{hint}</ItemDescription> : null}
       <Button type="submit" size="sm" disabled={!code.trim()}>{t("Finish sign-in")}</Button>
     </form>
   );
@@ -118,7 +119,7 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
                   <ItemFooter>
                     <Item variant="muted" size="sm" data-slot="agent-sign-in">
                       <ItemContent>
-                        {claudeOpen && !claudeChecking ? <ClaudeSignIn url={claude.view?.url ?? null} send={(code) => claude.submit.mutate(code)} />
+                        {claudeOpen && !claudeChecking ? <ClaudeSignIn url={claude.view?.url ?? null} hint={claude.view?.message ?? null} send={(code) => claude.submit.mutate(code)} />
                           : <ItemDescription clamp={false} role="status">{claudeChecking ? t("Checking your code.") : claude.message}</ItemDescription>}
                       </ItemContent>
                     </Item>

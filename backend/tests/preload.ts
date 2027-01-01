@@ -287,3 +287,8 @@ afterAll(() => { (globalThis as { __maipaiResetLegacyLoras?: () => void }).__mai
 const { __setToolPickerForTests } = await import("@/lib/turnMachine/research");
 __setToolPickerForTests(async () => null);
 afterEach(() => __setToolPickerForTests(async () => null));
+
+// TOOL-CAP-LIFT-01: production offers every gate-approved tool. The older tests of the shrink rules run against the record's own limit.
+const { __setToolCapForTests } = await import("@/lib/turnMachine/budget");
+__setToolCapForTests("record");
+afterEach(() => __setToolCapForTests("record"));
