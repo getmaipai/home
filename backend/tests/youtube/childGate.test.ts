@@ -145,31 +145,45 @@ test("an adult is unfiltered, including a video Home holds no record of", async 
 
 test("an adult held to the approved list cannot play a video Home holds no record of", async () => {
   const { adult, set } = await household();
-  await set(adult.id, "media.allowlist_only", true);
+  await set(adult.id, "youtube.restriction", "approved");
   for (const operation of OPERATIONS) expect((await call(adult.client, operation, "nosuchvid01")).status).toBe(404);
 });
 
-test("a guest gets what the admin set: child controls mean the approved list", async () => {
-  const { guest } = await household();
+test("every guest is held to the approved list, whatever their controls, until an admin loosens it", async () => {
+  const { owner, guest } = await household();
   expect(ids(filterWebVideos({ person: guest.row() }, ROWS))).toEqual([OK]);
+  db.update(people).set({ controls: "adult" }).where(eq(people.id, guest.id)).run();
+  expect(ids(filterWebVideos({ person: guest.row() }, ROWS))).not.toContain(OTHER);
+  expect(ids(filterWebVideos({ person: guest.row() }, ROWS))).not.toContain(LINKED);
+  expect(webVideoSearchMode({ person: guest.row() })).toBe("strict");
+  for (const operation of OPERATIONS) expect((await call(guest.client, operation, OTHER)).status).toBe(404);
+  expect((await owner.put("/api/settings", { scope: "household", key: "youtube.guest_restriction", value: "unfiltered" })).status).toBe(200);
+  expect(ids(filterWebVideos({ person: guest.row() }, ROWS))).toContain(OTHER);
 });
 
-test("an admin may change a person's limits: unrated allowed, approved list off", async () => {
+test("an admin may change a person's limits: unrated allowed, approved list off or on", async () => {
   const { child, teen, set } = await household();
-  await set(teen.id, "content.unrated.web", "yes");
+  await set(teen.id, "youtube.allow_unrated", true);
   expect(ids(filterWebVideos({ person: teen.row() }, ROWS))).toContain(NO_RATING);
   expect(ids(filterWebVideos({ person: teen.row() }, ROWS))).not.toContain(UNRATED);
-  await set(child.id, "media.allowlist_only", false);
+  await set(teen.id, "youtube.restriction", "approved");
+  expect(ids(filterWebVideos({ person: teen.row() }, ROWS))).toEqual([]);
+  await set(child.id, "youtube.restriction", "strict");
   expect(ids(filterWebVideos({ person: child.row() }, ROWS))).toEqual([OK, OTHER, LINKED]);
 });
 
 test("a child and a teen cannot change their own limits", async () => {
   const { child, teen } = await household();
   for (const minor of [child, teen]) {
-    for (const [key, value] of [["media.allowlist_only", false], ["content.ceiling", "X"], ["content.ceiling.web", "X"], ["content.unrated", true], ["content.unrated.web", "yes"], ["allowance.media.daily_minutes", 600]] as const) {
+    for (const [key, value] of [["youtube.restriction", "unfiltered"], ["youtube.allow_unrated", true], ["content.ceiling", "X"], ["content.ceiling.web", "X"], ["content.unrated", true], ["content.unrated.web", "yes"], ["allowance.media.daily_minutes", 600]] as const) {
       const res = await minor.client.put("/api/settings", { scope: `person:${minor.id}`, key, value });
       expect(`${key} ${res.status}`).toBe(`${key} 403`);
     }
+    for (const key of ["youtube.restriction", "youtube.allow_unrated"]) {
+      expect((await minor.client.post("/api/settings/reset", { scope: `person:${minor.id}`, key })).status).toBe(403);
+    }
+    const household = await minor.client.put("/api/settings", { scope: "household", key: "youtube.guest_restriction", value: "unfiltered" });
+    expect(household.status).toBe(403);
   }
 });
 
