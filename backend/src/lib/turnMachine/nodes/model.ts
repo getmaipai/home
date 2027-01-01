@@ -56,7 +56,7 @@ import { BACKGROUND_GUIDANCE, BACKGROUND_LINE_LABEL } from "@/lib/sceneWords";
 import { contextToMessages, bareMessages, continuationMessages, accountFollowUpMessage } from "../messages";
 import { promptLimitLine } from "@/lib/failureCopy";
 import { thinkingModeFor } from "@/lib/modelCatalog";
-import { actionFailed, actionFailedInstruction, lookupMissed, lookupMissKind, lookupMissedClause, lookupMissedInstruction, markRetryMessage, recoveredRetry, retryInstruction, retryTools, isRepeatOfFailed } from "./lookupFallback";
+import { actionFailed, actionFailedInstruction, houseCallFailed, houseFailedInstruction, lookupMissed, lookupMissKind, lookupMissedClause, lookupMissedInstruction, markRetryMessage, recoveredRetry, retryInstruction, retryTools, isRepeatOfFailed } from "./lookupFallback";
 import type { Node, TurnState, NodeOutcome } from "../contract";
 import type { StreamGate } from "./outputGate";
 import { pictureFailureWords, picturesNotReadNote } from "@/lib/chatImageNote";
@@ -1255,6 +1255,8 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     const answering =
       phrasedOutcomes.length === 0 && missed.length > 0 && missed.every(actionFailed)
         ? actionFailedInstruction(promptSurfaceClass)
+        : phrasedOutcomes.length === 0 && missed.some(houseCallFailed)
+        ? houseFailedInstruction(promptSurfaceClass, missed.find(houseCallFailed)?.userMessage)
         : phrasedOutcomes.length === 0
         ? `${lookupMissedInstruction(promptSurfaceClass, input.utterance, missedKinds)}${researching ? ` ${NO_WEB_RESULTS_CLAUSE}` : ""}`
         : missedKinds.length > 0
