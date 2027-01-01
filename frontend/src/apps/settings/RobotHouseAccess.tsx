@@ -26,7 +26,7 @@ export function RobotHouseAccess({ deviceId, name }: { deviceId: string; name: s
     mutationFn: async (next: { see: string; control: string }) => { if (next.see !== see) await api.setSetting(scope, SEE, next.see); if (next.control !== control) await api.setSetting(scope, CONTROL, next.control); return true; },
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["robot-house-lists", deviceId] }); },
   });
-  const labels: Record<Level, string> = { none: i18n._({ id: "Not allowed", message: "Not allowed" }), see: i18n._({ id: "Can see", message: "Can see" }), control: i18n._({ id: "Can see and change", message: "Can see and change" }) };
+  const labels: Record<Level, string> = { none: i18n._({ id: "Cannot use", message: "Cannot use" }), see: i18n._({ id: "Can see", message: "Can see" }), control: i18n._({ id: "Can see and change", message: "Can see and change" }) };
   const pick = (entry: string, value: Level, options: readonly Level[], label: string) => (
     <Select disabled={save.busy} value={value} onValueChange={(next) => { void save.run(withLevel(see, control, entry, next as Level)); }}>
       <SelectTrigger aria-label={label}><SelectValue>{labels[value]}</SelectValue></SelectTrigger>

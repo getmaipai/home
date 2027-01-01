@@ -32,7 +32,7 @@ describe("RobotHouseAccess", () => {
     await view.findByText("2 rooms and devices chosen");
     fireEvent.click(view.getByText("Kitchen"));
     await waitFor(() => expect(view.getByLabelText("Ceiling light").textContent).toContain("Can see and change"));
-    expect(view.getByLabelText("Back door").textContent).toContain("Not allowed");
+    expect(view.getByLabelText("Back door").textContent).toContain("Cannot use");
     expect(view.getByText(/asks first/)).toBeTruthy();
   });
 });

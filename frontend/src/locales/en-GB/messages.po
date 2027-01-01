@@ -7012,6 +7012,11 @@ msgid "cannot be undone"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/RobotHouseAccess.tsx:29
+msgid "Cannot use"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/FeatureAccess.tsx:93
 msgid "Cannot use it now"
 msgstr ""
@@ -27467,7 +27472,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:273
-#: src/apps/settings/RobotHouseAccess.tsx:29
 msgid "Not allowed"
 msgstr ""
 
