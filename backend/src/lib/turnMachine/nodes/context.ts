@@ -70,6 +70,7 @@ import { robotHealthLine } from "@/lib/robotHealth";
 import { robotStatusLines } from "@/lib/robotStatusHistory";
 import { buildTurnShape } from "@/lib/turnShape";
 import { unsureHeardLine } from "@/lib/stt";
+import { whoIsHereLine } from "@/lib/perception/askWhoIsHere";
 import { historyLine, noPictureLine, robotSceneBlock, robotSeekContextLine, sceneContextLine, sceneFor, sceneTiming } from "@/lib/robotVision";
 import { sharedLookLineFor } from "@/lib/perception/sharedLook";
 import { justNowItems } from "@/lib/perception/justNow";
@@ -859,6 +860,9 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     if (scene) items.push({ id: "robot-scene", text: scene, source: "camera", subjects: [], disclosure: "child_ok" });
     const misheard = unsureHeardLine(input.utterance);
     if (misheard) items.push({ id: "robot-misheard", text: misheard, source: "scene", subjects: [], disclosure: "child_ok" });
+    // Only on a turn a recognized adult opened (`asked` already rules out offers, background turns and a child).
+    const stranger = asked && !speakerIsAnonymous(state) ? whoIsHereLine(state.deviceId, input.utterance, now.getTime()) : null;
+    if (stranger) items.push({ id: "robot-stranger", text: stranger, source: "camera", subjects: [], disclosure: "teen_ok" });
     const sought = robotSeekContextLine(state.deviceId);
     if (sought) items.push({ id: "robot-seek", text: sought, source: "camera", subjects: [], disclosure: "child_ok" });
     // PLACE-04: where this robot stands, one line, the room name only (P5). While a question waits it says what was asked.
