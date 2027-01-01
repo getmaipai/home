@@ -677,7 +677,7 @@ describe("hand-run test scripts", () => {
 });
 
 test("no test process takes more than the file cap, however few workers there are", () => {
-  expect(planSize(2237, 2)).toBe(8);
+  expect(planSize(2237, 2)).toBe(Math.ceil(2237 / MAX_FILES_PER_PROCESS));
   expect(planSize(100, 4)).toBe(4);
   const files = Array.from({ length: 2237 }, (_, i) => `tests/f${i}.test.ts`);
   const plan = balance(files, {}, planSize(files.length, 2));
@@ -768,5 +768,20 @@ describe("check.sh suites skip the dev checkout queue", () => {
   test("run_tests turns the lease off unless MAIPAI_GATE_SERIAL=1 and raises the launch limit", () => {
     expect(text).toContain('MAIPAI_CHECKOUT="$([ "${MAIPAI_GATE_SERIAL:-0}" = 1 ] && echo on || echo off)"');
     expect(text).toContain('MAIPAI_JOBS_MAX_CONCURRENT="${MAIPAI_JOBS_MAX_CONCURRENT:-24}"');
+  });
+});
+
+// GATE-SPEED-08 (2027-01-01): hub use halves the workers and never stops the run; processes stay short so their memory peak stays low.
+describe("a check keeps moving", () => {
+  test("a person using the hub halves the workers, never to zero", () => {
+    const { familyCap } = require("./shardTests") as typeof import("./shardTests");
+    expect(familyCap(10, false)).toBe(10);
+    expect(familyCap(10, true)).toBe(5);
+    expect(familyCap(1, true)).toBe(1);
+    const text = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "shardTests.ts"), "utf8") as string;
+    expect(text).not.toContain("starting no new workers until they stop");
+  });
+  test("a test process runs at most 60 files", () => {
+    expect(MAX_FILES_PER_PROCESS).toBeLessThanOrEqual(60);
   });
 });
