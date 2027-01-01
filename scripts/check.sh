@@ -398,6 +398,13 @@ if { [ "$SCOPE" = "full" ] || [ "$SCOPE" = "frontend" ]; } && [ "$PRE_ONLY" != 1
   # HOST-GUARD-09: a full or frontend gate does not start under memory pressure or while the host guard paused heavy work; exit 75 is
   # "deferred", never a pass. MAIPAI_MEMORY_GATE=off overrides.
   if [ -f scripts/lib/hostmem.sh ]; then . scripts/lib/hostmem.sh; hostmem_gate "The $SCOPE gate" || exit 75; fi
+  # GATE-SPEED-04 (2027-01-01, owner): checks run side by side. Every test worker already takes a slot from the machine-wide worker
+  # pool (scripts/gate/shardTests.ts, reserveWorkerSlot), which caps workers by cores and free memory, so the one-at-a-time lock was a
+  # second guard that made sessions queue for up to 90 minutes. MAIPAI_GATE_SERIAL=1 brings the lock back for one run.
+  if [ "${MAIPAI_GATE_SERIAL:-0}" != 1 ]; then
+    GATE_LOAD=$(sysctl -n vm.loadavg 2>/dev/null || uptime)
+    echo "== checks share the worker pool (no queue); system load: $GATE_LOAD"
+  else
   if [ ! -f "$GATE_LOCK" ]; then
     echo "== gate-lock: $GATE_LOCK is missing (getmaipai/.github checkout older than gate-lock.sh, or set MAIPAI_GATE_LOCK); not running a $SCOPE gate without the machine-wide lock"
     exit 1
@@ -431,6 +438,7 @@ if { [ "$SCOPE" = "full" ] || [ "$SCOPE" = "frontend" ]; } && [ "$PRE_ONLY" != 1
   GATE_LOCK_WAIT=$(($(date +%s)-LOCK_START))
   GATE_LOAD=$(sysctl -n vm.loadavg 2>/dev/null || uptime)
   echo "== system load: $GATE_LOAD"
+  fi
 fi
 
 STANDARDS_REPO="${MAIPAI_STANDARDS_DIR:-../.github}"
@@ -678,7 +686,8 @@ run_tests() {
     # The same 20 s per-test timeout scripts/gate/shardTests.ts passes (#216).
     (cd "$dir" && ${CAPPED:+"$CAPPED" --} bun test --timeout 20000)
   else
-    GATE_FAILURE_LOG="$GATE_FAILURE_LOG" GATE_DIFF_BASE="${GATE_DIFF_BASE:-}" \
+    # GATE-SPEED-02: the watcher's ceilings and load floor (8). The sharder still caps workers by memory and the shared slot pool.
+    GATE_FAILURE_LOG="$GATE_FAILURE_LOG" GATE_DIFF_BASE="${GATE_DIFF_BASE:-}" MAIPAI_GATE_MIN_SHARDS="${MAIPAI_GATE_MIN_SHARDS:-8}" \
       MAIPAI_GATE_SHARD_PEAKS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-peaks" \
       MAIPAI_GATE_WORKER_SLOTS_DIR="$GATE_HOME_ROOT/data-scratch/gate-stats/shard-workers" \
       bun scripts/gate/shardTests.ts --dir "$dir" --root "$root" ${shards:+--shards "$shards"}
@@ -727,9 +736,9 @@ tests_finish() {
 
 run_backend_suite() {
   stage "scripts: bun test"
-  tests_start scripts scripts . 1
+  tests_start scripts scripts . "${MAIPAI_GATE_SCRIPTS_SHARDS:-8}"
   tests_finish scripts
-  tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-2}"
+  tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-10}"
   stage "backend: settings registry, regenerate and check for drift"
   # $SPEC_DIR is a per-tag worktree shared by every consumer pinning
   # spec-v0.1.2 (home, bot, and any other session's check.sh run) - a
@@ -807,7 +816,7 @@ if [ "$SCOPE" = "full" ] && [ -d backend/src ] && [ -d frontend/src ]; then
   ( export GATE_CHILD_DONE="$GATE_LEG_DONE_DIR/backend.done"; trap child_exit EXIT; run_backend_suite; stage_end ) > "$BACKEND_LOG" 2>&1 &
   BACKEND_PID=$!
   ( export GATE_CHILD_DONE="$GATE_LEG_DONE_DIR/frontend.done"; trap child_exit EXIT
-    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-2}"
+    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-12}"
     stage "frontend: ui rules (same script as the pre-commit hook; MAIPAI_SKIP_UI_RULES is ignored here)"
     (cd frontend && env -u MAIPAI_SKIP_UI_RULES bun run lint:ui-rules >/dev/null)
 
@@ -893,7 +902,7 @@ else
   fi
 
   if { [ "$SCOPE" = "frontend" ] || [ "$SCOPE" = "full" ]; } && [ -d frontend/src ]; then
-    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-2}"
+    tests_start frontend frontend . "${MAIPAI_GATE_FRONTEND_SHARDS:-12}"
 
     stage "frontend: eslint"
     (cd frontend && bunx eslint . --cache --cache-location .eslintcache)
