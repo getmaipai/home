@@ -95,7 +95,7 @@ type Restriction = "approved" | "strict" | "unfiltered";
 const asRestriction = (value: unknown): Restriction => (value === "strict" || value === "unfiltered" ? value : "approved");
 
 /** A person's own YouTube setting, at the band they are held to (a guest's is the band their controls give). */
-function layered(key: string, person: PersonRow, pass: Pass): unknown {
+export function layeredWebSetting(key: string, person: PersonRow, pass: Pass = passForPerson(person)): unknown {
   const def = getRegistryKey(key);
   return def ? resolveLayeredScalar(def, person.id, pass.band).value : undefined;
 }
@@ -103,7 +103,7 @@ function layered(key: string, person: PersonRow, pass: Pass): unknown {
 /** Every guest takes the household's one guest setting, approved unless an admin loosens it, whatever controls the guest has.
  * A value that cannot be read is approved. */
 function restrictionOf(person: PersonRow, pass: Pass): Restriction {
-  return asRestriction(isGuestRole(person.role) ? getHouseholdSettingValue("youtube.guest_restriction") : layered("youtube.restriction", person, pass));
+  return asRestriction(isGuestRole(person.role) ? getHouseholdSettingValue("youtube.guest_restriction") : layeredWebSetting("youtube.restriction", person, pass));
 }
 
 /** The one decision, built once per request or list. */
@@ -112,13 +112,13 @@ function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   if (!person) return () => false;
   const pass = passForPerson(person);
   const ceiling = pass.ceiling.web;
-  const unratedAllowed = pass.unrated.has("web") || (!isGuestRole(person.role) && layered("youtube.allow_unrated", person, pass) === true);
+  const unratedAllowed = pass.unrated.has("web") || (!isGuestRole(person.role) && layeredWebSetting("youtube.allow_unrated", person, pass) === true);
   const minor = !isAdultBand(pass.band);
   const approvedOnly = restrictionOf(person, pass) === "approved";
   const approved = approvedOnly ? approvedFor(person) : null;
-  const hiddenChannels = textList(layered("youtube.hidden_channels", person, pass));
-  const hiddenKeywords = [...textList(layered("youtube.hidden_keywords", person, pass))];
-  const shorts = layered("youtube.no_shorts", person, pass) !== true;
+  const hiddenChannels = textList(layeredWebSetting("youtube.hidden_channels", person, pass));
+  const hiddenKeywords = [...textList(layeredWebSetting("youtube.hidden_keywords", person, pass))];
+  const shorts = layeredWebSetting("youtube.no_shorts", person, pass) !== true;
   return (video) => {
     // The stored rating applies to everyone: Prohibited is over every ceiling. At X this is the only question (C2).
     if (!stampAllowed(video.rating ?? null, ceiling, unratedAllowed)) return false;
@@ -143,13 +143,23 @@ export function watchFlags(viewer: WebViewer): { autoplay: boolean; shorts: bool
   const person = personFor(viewer);
   if (!person) return { autoplay: false, shorts: false, suggestions: false };
   const pass = passForPerson(person);
-  const off = (key: string) => layered(`youtube.${key}`, person, pass) === true;
+  const off = (key: string) => layeredWebSetting(`youtube.${key}`, person, pass) === true;
   return { autoplay: !off("no_autoplay"), shorts: !off("no_shorts"), suggestions: !off("no_suggestions") };
 }
 
 /** The C5 list filter: every list of web videos leaves the server through this. A dropped row is not mentioned (C10). */
 export function filterWebVideos<T extends WebVideo>(viewer: WebViewer, rows: readonly T[]): T[] {
   return rows.filter(judgeFor(viewer));
+}
+
+/** A channel or playlist row has no rating of its own: an approved-only person sees it only when its channel is approved, and a
+ * minor never sees a title the content words trip. */
+export function webCollectionAllowed(viewer: WebViewer, row: { channelId: string | null; title: string }): boolean {
+  const person = personFor(viewer);
+  if (!person) return false;
+  const pass = passForPerson(person);
+  if (restrictionOf(person, pass) === "approved" && !(row.channelId && approvedFor(person).channels.has(row.channelId))) return false;
+  return isAdultBand(pass.band) || !trips(row.title);
 }
 
 /** The safe mode a search is asked with: off only for a person whose YouTube setting is unfiltered and whose ceiling is X. The

@@ -23,6 +23,7 @@ import { hashSessionToken } from "@/lib/session";
 import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
+import { BROWSE_SCOPES, markNotInterested, setHomeLevel, youtubeBrowseRows } from "@/lib/media/youtubeBrowse";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
@@ -118,6 +119,7 @@ function paramsOf(body: Body): DataParams {
     favorites: body.favorites === true || body.favorites === "true",
     hidden: body.hidden === true || body.hidden === "true",
     limit: coerceNumber(body.limit),
+    after: typeof body.after === "string" && body.after !== "" ? body.after.slice(0, 4000) : undefined,
   };
 }
 
@@ -131,7 +133,7 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/not-interested"] : [])]);
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
   if (appId === "video") {
     const exportRoutes = webVideoExportRoute(lookupWebVideo, async (c) => {
@@ -267,7 +269,10 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       try { address = decodeURIComponent(address); } catch { /* keep as given */ }
       await previewPodcastFeed(person, address);
     }
-    const value = mediaAppData(person, appId, c.req.param("dataId"), dataParams);
+    // The YouTube browse scopes ask the Stack, so they are the one read here that waits.
+    const value = appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
+      ? await youtubeBrowseRows(person, dataParams, c.get("deviceId"))
+      : mediaAppData(person, appId, c.req.param("dataId"), dataParams);
     if (value === null) return next();
     if (appId === "video" && onSharedScreen(c.get("deviceId"))) {
       const hideYoutube = (value: unknown): unknown => {
@@ -844,7 +849,14 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const body = FollowPatch.safeParse(await jsonBody(c));
       if (!body.success) return c.json({ error: "That change was not understood. Reload the page and try again." }, 400);
       const result = updateFollow(c.get("person"), c.req.param("id"), body.data);
-      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+      if (!result.ok) return refuseWith(c, result);
+      setHomeLevel(c.get("person").id, c.req.param("id"), body.data.home);
+      return c.json({ ok: true as const }, 200);
+    });
+    routes.post("/not-interested", requireAuth, async (c) => {
+      const body = await jsonBody(c);
+      const done = markNotInterested(c.get("person"), typeof body.id === "string" ? body.id : "", onSharedScreen(c.get("deviceId")));
+      return done ? c.json({ ok: true as const }, 200) : c.json({ error: "That video is not available. Open it from a list again." }, 404);
     });
     routes.delete("/follows/:id", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);

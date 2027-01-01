@@ -13,9 +13,11 @@ export const FollowBody = z.object({
 
 /** A switch sends `{on}` under one of these names; the server turns each into the stored rule. */
 export const FollowPatch = z
-  .object({ checking: z.boolean().optional(), remove_watched: z.boolean().optional(), latest_only: z.boolean().optional(), auto: z.record(z.string(), z.unknown()).optional() })
+  .object({ home_shown: z.boolean().optional(), home_newest: z.boolean().optional(), checking: z.boolean().optional(), remove_watched: z.boolean().optional(), latest_only: z.boolean().optional(), auto: z.record(z.string(), z.unknown()).optional() })
   .strict()
   .transform((body) => ({
+    // How this follow shows on the person's own YouTube Home rows.
+    home: { ...(body.home_shown === undefined ? {} : { hidden: !body.home_shown }), ...(body.home_newest === undefined ? {} : { newest: body.home_newest }) },
     ...(body.checking === undefined ? {} : { paused: !body.checking }),
     auto: { ...body.auto, ...(body.remove_watched === undefined ? {} : { remove_watched: body.remove_watched }), ...(body.latest_only === undefined ? {} : { keep_latest: body.latest_only ? 5 : null }) },
   }));

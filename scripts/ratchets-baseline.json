@@ -170,6 +170,12 @@
       "from": 421,
       "to": 422,
       "reason": "youtube.transcribe_saved"
+    },
+    {
+      "count": "routes",
+      "from": 1434,
+      "to": 1437,
+      "reason": "one more guard route on the Video app"
     }
   ]
 }

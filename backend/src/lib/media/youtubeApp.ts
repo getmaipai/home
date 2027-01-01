@@ -3,6 +3,7 @@ import { queryItems, registerMediaAppData } from "./appHost";
 import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
+import { homeLevels } from "./youtubeBrowse";
 import { followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
 
 registerMediaAppData("video", (person, dataId, params) => {
@@ -13,11 +14,12 @@ registerMediaAppData("video", (person, dataId, params) => {
     return followTargets(person).map((target) => ({ id: target.id, label: target.id === person.id ? "Save for me" : `Save for ${target.displayName}`, url: params.query ?? "" }));
   }
   if (params.scope !== "youtube-follows" && params.scope !== "youtube-channels") return null;
+  const levels = homeLevels(person.id);
   return listFollows(person)
     .filter(({ row }) => row.kind === "channel" || params.scope === "youtube-follows")
     .map(({ row, follower }) => {
       const auto = JSON.parse(row.auto) as { keep_latest?: number | null; remove_watched?: boolean };
-      return { id: row.id, label: `${followName(row)} (${follower?.displayName ?? "no one"})`, state: followStateText(row), checking: !row.paused, remove_watched: auto.remove_watched === true, latest_only: auto.keep_latest != null };
+      return { id: row.id, label: `${followName(row)} (${follower?.displayName ?? "no one"})`, state: followStateText(row), checking: !row.paused, remove_watched: auto.remove_watched === true, latest_only: auto.keep_latest != null, home_shown: !levels[row.id]?.hidden, home_newest: levels[row.id]?.newest === true };
     });
 });
 

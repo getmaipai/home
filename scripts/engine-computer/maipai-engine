@@ -1238,6 +1238,8 @@ commons_archive_sha256() {
     spec-v0.1.652) printf '%s\n' "4bb3890c8446f5d6b16552e18e592ce0428ae58b24ab281d768e87aaf5822527" ;;
     spec-v0.1.654) printf '%s\n' "dfb4abaa1a0ddc295ead317f26f27c8db57c60705b6f786dadefdaddf742a32a" ;;
     spec-v0.1.655) printf '%s\n' "96ee9099d6d805bdc8965181b427fe22ef58eb3d17d35a902b5970bd96c4074a" ;;
+    spec-v0.1.656) printf '%s\n' "973a65d0c6b2315383dff23f9b521ca8608717931e424ad1338cf315a096403c" ;;
+    ui-v0.5.1079) printf '%s\n' "f934d147627e73403e401635a47d35027b7454ddcc5b5442dae46732bc94d893" ;;
     *) return 1 ;;
   esac
 }

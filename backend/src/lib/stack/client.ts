@@ -159,6 +159,12 @@ export interface StackClient {
   /** YT-ASK-01: interactive relay session and its on-demand transcript. */
   youtubeSession?(body: { video: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ session: string; expires_at: string; duration?: number; live: boolean; tracks: unknown[] }>;
   youtubeTranscript?(session: string, body?: { language?: string }, opts?: { signal?: AbortSignal }): Promise<{ language: string; source: string; translated_from?: string; cues: Array<{ start_s: number; end_s: number; text: string }> }>;
+  youtubeSearch?(body: { query: string; filter: "all" | "video" | "short" | "playlist" | "channel"; safe: "strict" | "off"; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string }>;
+  youtubeChannel?(body: { id: string; tab: "videos" | "shorts" | "playlists" | "live"; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ header: Record<string, unknown>; items: Array<Record<string, unknown>>; continuation?: string }>;
+  youtubePlaylist?(body: { id: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string }>;
+  youtubeComments?(body: { video: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string }>;
+  youtubeRelated?(body: { video: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string }>;
+  youtubeImage?(body: { kind: "video" | "channel"; id: string }, opts?: { signal?: AbortSignal }): Promise<{ bytes: Uint8Array; contentType: string }>;
   releaseMediaOutput?(jobId: string, opts?: { signal?: AbortSignal }): Promise<{ released: boolean }>;
   /** POST /v1/audio/events: bounded raw mono PCM classification; the Stack drops the audio after the call. */
   audioEvents?(pcm16: Uint8Array, sampleRate: number, opts?: { signal?: AbortSignal }): Promise<{ data: { events: Array<{ class: string; score: number }> }; identity: EngineIdentity }>;
@@ -509,6 +515,12 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     youtubeFeed: (body, opts) => call("/stack/v1/youtube/feed", jsonInit(body), json<{ channel_id: string; channel_title: string; items: Array<{ id: string; title: string; published: string | null }> }>, opts),
     youtubeSession: (body, opts) => call("/stack/v1/youtube/sessions", jsonInit(body), json<{ session: string; expires_at: string; duration?: number; live: boolean; tracks: unknown[] }>, opts),
     youtubeTranscript: (session, body = {}, opts) => call(`/stack/v1/youtube/sessions/${encodeURIComponent(session)}/transcript`, jsonInit(body), json<{ language: string; source: string; translated_from?: string; cues: Array<{ start_s: number; end_s: number; text: string }> }>, opts),
+    youtubeSearch: (body, opts) => call("/stack/v1/youtube/search", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string }>, opts),
+    youtubeChannel: (body, opts) => call("/stack/v1/youtube/channel", jsonInit(body), json<{ header: Record<string, unknown>; items: Array<Record<string, unknown>>; continuation?: string }>, opts),
+    youtubePlaylist: (body, opts) => call("/stack/v1/youtube/playlist", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string }>, opts),
+    youtubeComments: (body, opts) => call("/stack/v1/youtube/comments", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string }>, opts),
+    youtubeRelated: (body, opts) => call("/stack/v1/youtube/related", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string }>, opts),
+    youtubeImage: (body, opts) => call("/stack/v1/youtube/image", jsonInit(body), async (res) => ({ bytes: new Uint8Array(await res.arrayBuffer()), contentType: res.headers.get("content-type") ?? "image/jpeg" }), opts),
     releaseMediaOutput: (jobId, opts) => call(`/stack/v1/media/outputs/${encodeURIComponent(jobId)}`, { method: "DELETE" }, json<{ released: boolean }>, opts),
     audioEvents: (pcm16, sampleRate, opts) => call(`/v1/audio/events?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: pcm16 }, rawJson<{ events: Array<{ class: string; score: number }> }>, opts),
     voiceTone: (pcm, sampleRate, opts) => call(`/v1/audio/voice-tone?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength) }, rawJson<VoiceTone>, opts),

@@ -438,3 +438,7 @@ A signed-in browser joins as a screen (`POST /api/devices/me/screen`), reports w
 ## YouTube playback (YT-RELAY-01, YT-HLS-01, YT-HEVC-01, YT-SKIP-01)
 
 YouTube playback requests are gated by `lib/media/webWatch.ts` before Home asks the Stack to open a relay session. `routes/youtube.ts` owns short lived signed relay addresses and forwards byte ranges without collecting the body. The household `youtube.enabled` setting is off by default; picture height is capped by `youtube.max_height`. Skip requests are sent only when the household and person's switches are both on. Tests must inject a local fake Stack fetch and must never contact a video or skip service.
+
+## YouTube movie search verdict
+
+Movie search is not built: the Stack reader has no movie search, and a plain search already finds films. Popular and trending rows are left out for the same reason.
