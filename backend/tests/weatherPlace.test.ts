@@ -66,7 +66,8 @@ describe("weather place plumbing", () => {
       expect(forecastUrl()).toContain(expected);
       expect(urls.some((url) => url.includes("geocoding-api"))).toBe(false);
       expect(urls.join(" ")).not.toContain("47.60621");
-      expect(JSON.stringify(result)).not.toMatch(/47\.6|122\.3/);
+      // Timestamps are dropped first: a stamp ending ":47.606Z" is not a coordinate.
+      expect(JSON.stringify(result).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "")).not.toMatch(/47\.6|122\.3/);
     }
   });
 

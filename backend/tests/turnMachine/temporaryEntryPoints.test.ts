@@ -1,3 +1,4 @@
+import { __settleStatusSamplesForTests } from "@/lib/statusHistory";
 // THIN-INC row 6: every entry to the turn engine that is not the chat screen
 // leaves nothing durable behind for a temporary (Incognito) request, and the
 // same entry still stores its rows for an ordinary one. One whole-database
@@ -133,6 +134,7 @@ async function wyomingHandle(data: Record<string, unknown>): Promise<WyomingMess
 
 describe("THIN-INC row 6: POST /api/turn", () => {
   test("a temporary blocking turn leaves every table's content as it found it", async () => {
+    await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
     const before = snapshot();
     await withEngine(() => "Sure, here is a short answer.", async () => {
       const res = await client.post("/api/turn", { surface: "chat", text: "what should we cook on Friday", temporary: true });
@@ -153,6 +155,7 @@ describe("THIN-INC row 6: POST /api/turn", () => {
 
 describe("THIN-INC row 6: POST /api/turn/stream", () => {
   test("a temporary streamed turn leaves every table's content as it found it", async () => {
+    await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
     const before = snapshot();
     await withEngine(() => "Sure, here is a short answer.", async () => {
       const res = await client.post("/api/turn/stream", { surface: "chat", text: "what should we cook on Friday", temporary: true });
@@ -174,6 +177,7 @@ describe("THIN-INC row 6: POST /api/turn/stream", () => {
 
 describe("THIN-INC row 6: POST /v1/chat/completions", () => {
   test("a temporary blocking request (body flag) leaves every table's content as it found it", async () => {
+    await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
     const before = snapshot();
     await withEngine(() => "Sure, here is a short answer.", async () => {
       const res = await client.request("/v1/chat/completions", { method: "POST", body: completion({ temporary: true }), headers: bearer() });
@@ -184,6 +188,7 @@ describe("THIN-INC row 6: POST /v1/chat/completions", () => {
   });
 
   test("a temporary blocking request (header) leaves every table's content as it found it", async () => {
+    await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
     const before = snapshot();
     await withEngine(() => "Sure, here is a short answer.", async () => {
       const res = await client.request("/v1/chat/completions", { method: "POST", body: completion(), headers: { ...bearer(), "x-maipai-temporary": "true" } });
@@ -202,6 +207,7 @@ describe("THIN-INC row 6: POST /v1/chat/completions", () => {
   });
 
   test("a temporary streaming request leaves every table's content as it found it", async () => {
+    await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
     const before = snapshot();
     await withEngine(() => "Sure, here is a short answer.", async () => {
       const res = await client.request("/v1/chat/completions", { method: "POST", body: completion({ temporary: true, stream: true }), headers: bearer() });
@@ -225,6 +231,7 @@ describe("THIN-INC row 6: POST /v1/chat/completions", () => {
     const now = new Date().toISOString();
     sqlite.query("INSERT INTO people (id, display_name, role, avatar_seed, source, local_only, created_at, updated_at, hlc) VALUES (?, 'Clover', 'child', 'seed', 'test', 0, ?, ?, 'hlc')").run(childId, now, now);
     const childToken = issueApiToken(childId);
+    await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
     const before = snapshot();
     await withEngine(() => "Hello.", async () => {
       const res = await client.request("/v1/chat/completions", { method: "POST", body: completion({ temporary: true }), headers: { authorization: `Bearer ${childToken}` } });
@@ -236,6 +243,7 @@ describe("THIN-INC row 6: POST /v1/chat/completions", () => {
 
 describe("THIN-INC row 6: the Wyoming transcript (handle) message", () => {
   test("a temporary handle request leaves every table's content as it found it", async () => {
+    await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
     const before = snapshot();
     await withEngine(() => "Sure, here is a short answer.", async () => {
       const reply = await wyomingHandle({ text: "what should we cook on Friday", temporary: true });
@@ -259,7 +267,8 @@ describe("THIN-INC row 6: POST /api/conversations", () => {
   test("creating a temporary conversation, then a turn in it, leaves every table's content as it found it, even with a saved chat already open", async () => {
     await withEngine(() => "Sure, here is a short answer.", async () => {
       await client.post("/api/turn", { surface: "chat", text: "a saved chat comes first" });
-      const before = snapshot();
+      await __settleStatusSamplesForTests(); // server-health samples fired by earlier files write status_heartbeat late
+    const before = snapshot();
       const created = await client.post("/api/conversations", { surface: "chat", mode: "temporary" });
       expect(created.status).toBe(201);
       const conversation = (await created.json()) as { id: string };
