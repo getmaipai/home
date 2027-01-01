@@ -70,7 +70,8 @@ describe("a survey of a new room", () => {
     await sweep("s2-again", deps);
     await finishSurvey({ deviceId: "dev-1", surveyId: "s2-again", now: "2026-12-16T02:00:00.000Z" });
     const labels = listPlaces()[0]!.things.map((one) => one.label);
-    expect(labels).toEqual(["couch"]);
+    // The television's place is kept (kind and bearing only); the person never is.
+    expect(labels.sort()).toEqual(["couch", "tv"]);
   });
 });
 
@@ -161,12 +162,12 @@ describe("limits and failures", () => {
     expect(await acceptSurveyFrame({ deviceId: "dev-1", surveyId: "big", jpeg: JPEG, yawDeg: 99, pitchDeg: 0, light: "bright" }, deps)).toMatchObject({ ok: false, code: "too_many_frames" });
   });
 
-  test("only counted things reach the database as rows", async () => {
+  test("only counted things and screens reach the database as rows", async () => {
     await sweep("p", fakeStack({ vector: [1, 0, 0], objects: [{ label: "dog", x: 0.5 }, { label: "laptop", x: 0.2 }, { label: "chair", x: 0.8 }] }));
     await finishSurvey({ deviceId: "dev-1", surveyId: "p", now: "2026-12-16T01:00:00.000Z" });
     await sweep("p2", fakeStack({ vector: [1, 0, 0], objects: [{ label: "dog", x: 0.5 }, { label: "laptop", x: 0.2 }, { label: "chair", x: 0.8 }] }));
     await finishSurvey({ deviceId: "dev-1", surveyId: "p2", now: "2026-12-16T02:00:00.000Z" });
     const classes = db.select().from(placeLandmarks).all().map((row) => row.class);
-    expect(classes).toEqual(["object"]);
+    expect(classes.sort()).toEqual(["object", "screen"]);
   });
 });
