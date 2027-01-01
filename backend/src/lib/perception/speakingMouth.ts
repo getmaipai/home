@@ -17,7 +17,7 @@ const OVER_EYES = 2;
 
 type Patches = { at: number; mouth: Buffer; eyes: Buffer };
 type Spoke = { at: number; face: string };
-type Heard = { at: number; voice: string };
+type Heard = { at: number; voice: string; bearing?: "agrees" | "disagrees" };
 
 const frames = new Map<string, Patches[]>();
 const spoke = new Map<string, Spoke>();
@@ -74,7 +74,7 @@ function join(deviceId: string): { voice: string; face: string } | null {
   heard.delete(deviceId);
   spoke.delete(deviceId);
   used.set(deviceId, Date.now());
-  links = observeSpeech(links, { voice: said.voice, speakingFaces: [seen.face], source: "room" });
+  links = observeSpeech(links, { voice: said.voice, speakingFaces: [seen.face], source: "room", ...(said.bearing ? { bearing: said.bearing } : {}) });
   const face = linkedFace(links, said.voice);
   return face ? { voice: said.voice, face } : null;
 }
@@ -86,8 +86,8 @@ export function noteMouth(deviceId: string, face: string, now = Date.now()): { v
   return join(deviceId);
 }
 
-/** This person's voice was heard in the room. Answers a finished link when there is one. */
-export function noteVoice(deviceId: string, voice: string, now = Date.now()): { voice: string; face: string } | null {
-  heard.set(deviceId, { at: now, voice });
+/** This person's voice was heard in the room, with whether its direction agreed with a face. Answers a finished link when there is one. */
+export function noteVoice(deviceId: string, voice: string, bearing?: "agrees" | "disagrees", now = Date.now()): { voice: string; face: string } | null {
+  heard.set(deviceId, { at: now, voice, ...(bearing ? { bearing } : {}) });
   return join(deviceId);
 }

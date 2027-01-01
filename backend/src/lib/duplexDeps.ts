@@ -493,6 +493,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // Everything the line may change (a started task, voice and speaker learning, memory, heard facts) is in `effects`. A live line runs it here.
     // A kept clip (OVERHEARD-01, soft wake word) runs it only after the addressed decision answers it (rule: overheard speech not addressed to
     // the robot is dropped and nothing is stored); until then only the speaker is looked up, with no side effect.
+    // Where the voice came from against where the robot saw faces: it weighs the voice-face link (rules I12 and I13).
+    const faceBearing = faces?.faceAtVoice === true ? "agrees" as const : faces?.noFaceAtVoice === true ? "disagrees" as const : undefined;
     const effects = async (): Promise<void> => {
       // CL-FOUNDATION (fast loop): what this live person said is checked at the source and written as evidence in the same step, behind
       // `learning.enabled`. The gate already dropped playback and a TV direction before this point; a missed learning never blocks the turn.
@@ -524,7 +526,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           noteSpeaker(robotDeviceId, who);
           heardSpeakerId = who?.id ?? null;
           lastSpeakerId = heardSpeakerId ?? lastSpeakerId;
-          if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id));
+          if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id, faceBearing));
           if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
         } catch { noteSpeaker(robotDeviceId, null); }
       }
@@ -537,7 +539,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
             hearForMeeting({ text: input.text, embedding: metEmbedding, actor, companion: robotCompanionOf(robotDeviceId)?.id ?? null });
             // PERCEPT-50: the voice that just gave its name is also evidence for whose mouth was moving.
             const met = metSpeakerFor(metEmbedding, actor, robotCompanionOf(robotDeviceId)?.id ?? null);
-            if (met) applyLink(noteVoice(robotDeviceId, met.id));
+            if (met) applyLink(noteVoice(robotDeviceId, met.id, faceBearing));
           }
         } catch { /* learning a name never blocks a turn */ }
         // PM-R2: the same line names the one face in front of this robot, when remembering is on for it.

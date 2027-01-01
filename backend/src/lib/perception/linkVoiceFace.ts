@@ -10,6 +10,8 @@ export interface SpeechSeen {
   speakingFaces: string[];
   /** Where the sound came from: the room itself, a media player, or a call. */
   source: "room" | "media" | "call";
+  /** Whether the direction of the voice agreed with where a face was: it counts for more, a disagreement counts for nothing. Unknown when omitted. */
+  bearing?: "agrees" | "disagrees";
 }
 
 /** How many pieces of evidence are kept per voice. Older ones are dropped. */
@@ -21,9 +23,12 @@ const MIN_EVIDENCE = 2;
 /** A face needs at least this share of a voice's evidence to be linked. */
 const SHARE_OF_EVIDENCE = 2 / 3;
 
-/** What is known about one voice: the faces seen speaking it, oldest first. */
+/** A sighting whose direction agreed weighs this much; one with no direction reading weighs 1. */
+const AGREEING_WEIGHT = 2;
+
+/** What is known about one voice: the faces seen speaking it, oldest first, each with its weight. */
 interface VoiceLink {
-  evidence: string[];
+  evidence: Array<{ face: string; weight: number }>;
 }
 
 /** Everything the robot knows about voices it has heard, keyed by voice. */
@@ -37,7 +42,8 @@ export function newLinkState(): LinkState {
 /** Add one sighting and return a new state. Only a voice heard in the room with exactly one face moving counts as evidence. */
 export function observeSpeech(state: LinkState, seen: SpeechSeen): LinkState {
   const prior = state[seen.voice]?.evidence ?? [];
-  const evidence = seen.source === "room" && seen.speakingFaces.length === 1 ? [...prior, seen.speakingFaces[0]!] : prior;
+  const counts = seen.source === "room" && seen.speakingFaces.length === 1 && seen.bearing !== "disagrees";
+  const evidence = counts ? [...prior, { face: seen.speakingFaces[0]!, weight: seen.bearing === "agrees" ? AGREEING_WEIGHT : 1 }] : [...prior];
   while (evidence.length > EVIDENCE_LIMIT) evidence.shift();
   return { ...state, [seen.voice]: { evidence } };
 }
@@ -46,16 +52,18 @@ export function observeSpeech(state: LinkState, seen: SpeechSeen): LinkState {
 export function linkedFace(state: LinkState, voice: string): string | null {
   const evidence = state[voice]?.evidence;
   if (!evidence || evidence.length < MIN_EVIDENCE) return null;
-  const counts = new Map<string, number>();
-  for (const face of evidence) counts.set(face, (counts.get(face) ?? 0) + 1);
+  const weights = new Map<string, number>();
+  for (const { face, weight } of evidence) weights.set(face, (weights.get(face) ?? 0) + weight);
   let best: string | null = null;
-  let bestCount = 0;
-  for (const [face, count] of counts) {
-    if (count > bestCount) {
+  let bestWeight = 0;
+  for (const [face, weight] of weights) {
+    if (weight > bestWeight) {
       best = face;
-      bestCount = count;
+      bestWeight = weight;
     }
   }
-  if (best === null || bestCount < MIN_EVIDENCE) return null;
-  return bestCount / evidence.length >= SHARE_OF_EVIDENCE ? best : null;
+  // Weight never replaces a second sighting: one moment of talking links nothing, however well the direction agreed.
+  if (best === null || evidence.filter((seen) => seen.face === best).length < MIN_EVIDENCE) return null;
+  const total = evidence.reduce((sum, seen) => sum + seen.weight, 0);
+  return bestWeight / total >= SHARE_OF_EVIDENCE ? best : null;
 }
