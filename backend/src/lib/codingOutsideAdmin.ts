@@ -55,7 +55,7 @@ export function outsideRefusalLine(personId: string, worker: string, mode?: stri
   if (worker === "local") return null;
   if (!isWorker(worker)) return "That coding agent is not available. Pick another one.";
   const policy = outsidePolicyFor(personId);
-  if (!policy.workers.includes(worker)) return `${NAME[worker]} is not turned on for you. Ask the person who manages Home to turn it on.`;
+  if (!policy.workers.includes(worker)) return `${NAME[worker].replace(/^the /, "The ")} is not turned on for you. Ask the person who manages Home to turn it on.`;
   if (mode && !modeWithinCeiling(mode, policy.maxMode)) return `The person who manages Home limits outside agents to "${MODE_WORDS[policy.maxMode]}" for you. Pick that level or a lower one, or ask them to raise it.`;
   return null;
 }

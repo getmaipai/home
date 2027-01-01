@@ -1,0 +1,43 @@
+// A provider the person set up stays in the "who answers" list with its reason when the hub refuses its lists; one they never set up stays out.
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { useLiveAgents } from "./useWorkerOptions";
+
+const original = globalThis.fetch;
+afterEach(() => { cleanup(); globalThis.fetch = original; });
+
+async function agents(keySaved: boolean, status: number) {
+  const line = "The Claude API is not turned on for you. Ask the person who manages Home to turn it on.";
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const path = new URL(typeof input === "string" ? input : input.toString(), "http://hub.example.com").pathname;
+    if (path === "/api/code/accounts") return Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_api", kind: "api_key", state: keySaved ? "ready" : "not_set_up" }] }));
+    if (path === "/api/code/workers/claude-api/options") return Promise.resolve(Response.json({ error: line }, { status }));
+    return Promise.resolve(Response.json({ error: "Not connected." }, { status: 403 }));
+  }) as unknown as typeof fetch;
+  const client = new QueryClient();
+  const person = { id: "person-abc123" } as never;
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><WakeWordPersonContext.Provider value={person}>{children}</WakeWordPersonContext.Provider></QueryClientProvider>;
+  const view = renderHook(() => useLiveAgents(true), { wrapper });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  await waitFor(() => expect(view.result.current.length).toBeGreaterThan(0));
+  return view.result.current;
+}
+
+describe("a refused provider", () => {
+  test("with a key saved it is listed with the hub's reason", async () => {
+    const api = (await agents(true, 403)).find((a) => a.id === "claude-api")!;
+    expect(api).toMatchObject({ confirmed: true, ready: false });
+    expect(api.note).toContain("not turned on for you");
+  });
+  test("a hub error is shown too", async () => {
+    expect((await agents(true, 500)).find((a) => a.id === "claude-api")!.confirmed).toBe(true);
+  });
+  test("with nothing set up it stays out of the list", async () => {
+    const list = await agents(false, 403);
+    expect(list.find((a) => a.id === "claude-api")!.confirmed).toBeUndefined();
+    expect(list.find((a) => a.id === "codex")!.confirmed).toBeUndefined();
+  });
+});
