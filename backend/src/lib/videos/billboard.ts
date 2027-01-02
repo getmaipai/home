@@ -13,7 +13,7 @@ const slide = (row: Row, page: string): Slide | null => {
   const id = text("id");
   const thumbnail = text("backdrop") || text("thumbnail");
   if (!id) return null;
-  return { id, title: text("title"), eyebrow: text("channel") || text("author"), meta: text("summary") || text("meta"), thumbnail, page: text("page") || page, media_id: text("media_id") || id };
+  return { id, title: text("title").replace(/\.(mp4|mov|mkv|webm|m4v|avi)$/i, ""), eyebrow: text("channel") || text("author"), meta: text("summary") || text("meta"), thumbnail, page: text("page") || page, media_id: text("media_id") || id };
 };
 
 const hubRows = (person: PersonRow, dataId: string): Row[] => {

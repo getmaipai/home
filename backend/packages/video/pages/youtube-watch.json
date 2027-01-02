@@ -399,7 +399,7 @@
                   "item_label_field": "title",
                   "item_subtitle_field": "{meta}",
                   "item_media_field": "thumbnail",
-                  "aspect": "wide",
+                  "aspect": "wide", "caption_lines": 2,
                   "variant": "plain",
                   "layout": "grid",
                   "hide_when_empty": true,

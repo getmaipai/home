@@ -4,32 +4,10 @@
   "title": "YouTube history",
   "body": [
     {
-      "type": "action_bar",
-      "primary": {
-        "label": "Clear all history",
-        "action": {
-          "confirm": {
-            "prompt": "Clear all YouTube history?",
-            "on_confirm": {
-              "call": {
-                "target": "/api/plugins/video/history/youtube/clear",
-                "success_label": "YouTube history cleared"
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
+      "type": "search",
+      "state": "q",
       "label": "Search YouTube history",
       "placeholder": "Search watched videos",
-      "prompt_state": "q",
-      "max_length": 120,
-      "submit_label": "Search",
       "submit": {
         "navigate": {
           "to": "/apps/video/youtube-history",
@@ -56,7 +34,7 @@
       "item_media_field": "thumbnail",
       "item_avatar_field": "channel_avatar",
       "item_avatar_name_field": "channel",
-      "item_subtitle_field": "{day} \u00b7 {channel}",
+      "item_subtitle_field": "{day} · {channel}",
       "row_actions": [
         {
           "icon": "trash-2",
@@ -76,7 +54,6 @@
           }
         }
       ],
-      "orientation": "vertical",
       "on_select": {
         "navigate": {
           "to": "/apps/video/youtube-watch",
@@ -89,7 +66,12 @@
         "type": "empty_state",
         "icon": "clock",
         "text": "No watched YouTube videos to show. Videos you watch appear here."
-      }
+      },
+      "layout": "grid",
+      "aspect": "wide",
+      "variant": "plain",
+      "caption_lines": 2,
+      "card_radius": "soft"
     },
     {
       "type": "media_shelf",
@@ -121,7 +103,28 @@
         "icon": "clock",
         "text": "No account watch history to show."
       },
-      "orientation": "vertical"
+      "layout": "grid",
+      "aspect": "wide",
+      "variant": "plain",
+      "caption_lines": 2,
+      "card_radius": "soft"
+    },
+    {
+      "type": "action_bar",
+      "primary": {
+        "label": "Clear all history",
+        "action": {
+          "confirm": {
+            "prompt": "Clear all YouTube history?",
+            "on_confirm": {
+              "call": {
+                "target": "/api/plugins/video/history/youtube/clear",
+                "success_label": "YouTube history cleared"
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

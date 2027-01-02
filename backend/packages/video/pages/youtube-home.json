@@ -13,7 +13,7 @@
         }
       },
       "label": "Featured on YouTube",
-      "size": "banner",
+      "size": "cinema",
       "item_key_field": "id",
       "item_title_field": "title",
       "item_eyebrow_field": "{author}",
@@ -98,6 +98,7 @@
       "item_badge_field": "badge",
       "item_progress_field": "progress",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "layout": "rail",
       "paging": {
@@ -216,6 +217,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -308,6 +310,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -429,6 +432,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -534,6 +538,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -642,6 +647,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -910,6 +916,7 @@
       "item_subtitle_field": "{author}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -989,25 +996,6 @@
         "page_size": 10
       },
       "layout": "rail"
-    },
-    {
-      "type": "action_bar",
-      "primary": {
-        "label": "Saved",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/youtube"
-          }
-        }
-      },
-      "secondary": {
-        "label": "History",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/youtube-history"
-          }
-        }
-      }
     }
   ]
 }

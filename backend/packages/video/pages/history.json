@@ -56,7 +56,6 @@
       ],
       "aspect": "wide",
       "variant": "plain",
-      "orientation": "vertical",
       "on_select": {
         "play": {
           "media_id": "{id}"
@@ -75,7 +74,9 @@
       },
       "card_radius": "soft",
       "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+      "look": "backdrop",
+      "layout": "grid",
+      "caption_lines": 2
     }
   ]
 }
