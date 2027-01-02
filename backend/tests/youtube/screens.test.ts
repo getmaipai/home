@@ -1,3 +1,4 @@
+import { join } from "node:path";
 // The YouTube screens as a person sees them: each test is one gap found by looking at the pages.
 import { beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -78,9 +79,10 @@ test("a comment never sends the browser to an outside picture", async () => {
   expect((await rows(owner, { scope: "youtube-comments", id: VIDEO }))[0]!.avatar).toBe("");
 });
 
-test("the Videos sidebar lists Subscriptions, Shorts and Offline", () => {
-  const manifest = JSON.parse(readFileSync(resolve(import.meta.dir, "../../packages/video/manifest.json"), "utf8"));
-  const listed = nodes(manifest).find((node) => node.title === "YouTube" && Array.isArray(node.pages))!.pages;
-  expect(listed).toEqual(expect.arrayContaining(["youtube-subscriptions", "youtube-shorts", "youtube-offline"]));
-  for (const id of ["youtube-subscriptions", "youtube-shorts", "youtube-offline"]) expect(nodes(manifest).find((node) => node.id === id && node.module === id)!.nav).toBe(true);
+test("the Videos sidebar lists Home, Shorts, Following, Family and Library; downloads live in Library", () => {
+  const manifest = JSON.parse(readFileSync(join(import.meta.dir, "../../packages/video/manifest.json"), "utf8"));
+  const groups = manifest.contributes.sidebar.groups.filter((g: any) => g.mode === "play");
+  expect(groups.flatMap((g: any) => g.pages)).toEqual(["index", "clips-feed", "youtube-subscriptions", "family-picks", "library"]);
+  expect(JSON.stringify(page("library"))).toContain('"scope":"youtube-offline"');
+  expect(JSON.stringify(page("library"))).toContain('"scope":"youtube-downloads"');
 });

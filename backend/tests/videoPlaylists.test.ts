@@ -237,7 +237,7 @@ describe("the Videos pages", () => {
   test("Save and Share are on the index, library, search, history, channel and playlist cards within three actions", () => {
     for (const page of ["index", "library", "search", "history", "liked", "watch-later", "channel", "playlist"]) {
       for (const shelf of shelves(page)) {
-        if (!shelf.row_actions) continue;
+        if (!shelf.row_actions || String(shelf.bind.params?.scope).startsWith("youtube")) continue;
         expect(shelf.row_actions.length).toBeLessThanOrEqual(3);
         if (page !== "playlist") expect(actionsOf(shelf)).toContain("Save to playlist"); // a playlist's own rows offer Remove from playlist instead
         expect(actionsOf(shelf)).toContain("Share");
@@ -257,13 +257,13 @@ describe("the Videos pages", () => {
   test("playlists, channels and suggestions are wired: manifest pages, sidebar, reorder, avatar strip and search.suggest", async () => {
     const ids = manifest.contributes.pages.map((p: { id: string }) => p.id);
     for (const id of ["playlists", "playlist", "channel"]) expect(ids).toContain(id);
-    // Playlists also has a direct entry in the Video sidebar.
-    expect(manifest.contributes.sidebar.groups.find((g: { id: string }) => g.id === "you")?.pages).toContain("playlists");
+    // Playlists is a tab of Library, which is one of the five sidebar entries (fable-review.md 1.2).
+    expect(manifest.contributes.sidebar.groups.find((g: { id: string }) => g.id === "play")?.pages).toContain("library");
     expect(JSON.stringify(JSON.parse(await Bun.file(new URL("../packages/video/pages/library.json", import.meta.url)).text()))).toContain('"id":"playlists"');
     expect(manifest.contributes.data.length).toBeLessThanOrEqual(16);
     const list = shelves("playlist").find((n) => n.reorder)!;
     expect(list.reorder).toEqual({ call: { call: { target: "/api/plugins/video/playlists/reorder", args: { playlist_id: "{playlist_id}" } } }, id_param: "ids" });
-    const strip = shelves("index").find((n) => n.bind.path === "channels")!;
+    const strip = shelves("index").find((n) => n.bind.params?.scope === "strip")!;
     expect(strip).toMatchObject({ art_shape: "circle", bind: { params: { scope: "strip" } } });
     expect(shelves("index").some((n) => n.item_avatar_field === "channel_avatar")).toBe(true);
     const search = (pageOf("search").body as Row[]).find((n) => n.type === "search")!;

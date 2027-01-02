@@ -93,10 +93,10 @@ describe("the clip-ready notice", () => {
 
 describe("the package documents", () => {
   const pageOf = (id: string) => JSON.parse(readFileSync(join(pkg, "pages", `${id}.json`), "utf8"));
-  test("Liked videos is a page, a sidebar entry and a data id, within the 16-id cap", () => {
+  test("Liked videos is a page, a Library tab and a data id, within the 16-id cap", () => {
     expect(manifest.contributes.pages.map((p: { id: string }) => p.id)).toContain("liked");
-    // Liked videos also has a direct entry in the Video sidebar.
-    expect(manifest.contributes.sidebar.groups.find((g: { id: string }) => g.id === "you")?.pages).toContain("liked");
+    // The sidebar has five entries (fable-review.md 1.2); Liked videos is a tab of Library.
+    expect(JSON.stringify(pageOf("library"))).toContain('"id":"liked"');
     expect(JSON.stringify(manifest.contributes.pages)).toContain('"liked"');
     expect(manifest.contributes.data.map((d: { id: string }) => d.id)).toContain("liked");
     expect(manifest.contributes.data.length).toBeLessThanOrEqual(16);

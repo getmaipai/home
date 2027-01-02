@@ -223,7 +223,7 @@ describe("the Clips page", () => {
 
   test.skipIf(!specAllowsClipFeed)("Clips is in the Videos pages, the play group and a child may open it; the Create group keeps My clips", () => {
     const entry = manifest.contributes.pages.find((p: any) => p.id === "clips-feed");
-    expect(entry).toMatchObject({ label: "Clips", nav: true, kind: "schema", module: "clips-feed" });
+    expect(entry).toMatchObject({ label: "Shorts", nav: true, kind: "schema", module: "clips-feed" });
     expect(entry.min_role).toBeUndefined();
     const groups = manifest.contributes.sidebar.groups;
     expect(groups.find((g: any) => g.id === "play").pages).toContain("clips-feed");

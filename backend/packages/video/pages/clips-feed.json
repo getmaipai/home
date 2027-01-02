@@ -1,7 +1,7 @@
 {
   "type": "page",
   "id": "videos-clips-feed",
-  "title": "Clips",
+  "title": "Shorts",
   "body": [
     {
       "type": "clip_feed",

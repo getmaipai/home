@@ -539,6 +539,198 @@
               "look": "backdrop",
               "layout": "grid",
               "caption_lines": 2
+            },
+            {
+              "type": "media_shelf",
+              "fallback_art": "icon",
+              "heading": "Watched videos",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-history",
+                  "q": "$state.q"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_avatar_name_field": "channel",
+              "item_subtitle_field": "{day} · {channel}",
+              "row_actions": [
+                {
+                  "icon": "trash-2",
+                  "label": "Remove from history",
+                  "action": {
+                    "confirm": {
+                      "prompt": "Remove {title} from your YouTube history?",
+                      "on_confirm": {
+                        "call": {
+                          "target": "/api/plugins/video/history/remove",
+                          "args": {
+                            "media_id": "{mediaId}"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/youtube-watch",
+                  "state": {
+                    "id": "{videoId}"
+                  }
+                }
+              },
+              "layout": "grid",
+              "aspect": "wide",
+              "variant": "plain",
+              "caption_lines": 2,
+              "card_radius": "soft",
+              "hide_when_empty": true
+            },
+            {
+              "type": "media_shelf",
+              "fallback_art": "icon",
+              "heading": "Watched on your account",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-account-watched"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{channel}",
+              "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_avatar_name_field": "channel",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/youtube-watch",
+                  "state": {
+                    "id": "{videoId}"
+                  }
+                }
+              },
+              "layout": "grid",
+              "aspect": "wide",
+              "variant": "plain",
+              "caption_lines": 2,
+              "card_radius": "soft",
+              "hide_when_empty": true
+            }
+          ]
+        },
+        {
+          "id": "downloads",
+          "label": "Downloads",
+          "body": [
+            {
+              "type": "media_shelf",
+              "fallback_art": "icon",
+              "heading": "Downloads in progress",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-downloads"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{meta}",
+              "layout": "rail",
+              "hide_when_empty": true,
+              "poll_while": {
+                "field": "active",
+                "values": [
+                  "true"
+                ]
+              },
+              "row_actions": [
+                {
+                  "icon": "x",
+                  "label": "Cancel download",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/downloads/{id}/cancel",
+                      "success_label": "Download cancelled"
+                    }
+                  }
+                }
+              ],
+              "item_media_field": "thumbnail",
+              "card_radius": "soft"
+            },
+            {
+              "type": "media_shelf",
+              "fallback_art": "icon",
+              "heading": "Saved videos",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-offline"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{meta}",
+              "item_media_field": "thumbnail",
+              "layout": "rail",
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "download",
+                "text": "Nothing is saved for offline watching yet. Use Save offline on a video."
+              },
+              "row_actions": [
+                {
+                  "icon": "trash-2",
+                  "label": "Delete",
+                  "action": {
+                    "confirm": {
+                      "prompt": "Delete this saved video from Home?",
+                      "on_confirm": {
+                        "call": {
+                          "target": "/api/plugins/video/offline/{video_id}",
+                          "method": "DELETE",
+                          "success_label": "Saved video deleted"
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "card_radius": "soft"
+            },
+            {
+              "type": "list",
+              "hide_when_empty": true,
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-offline-removed"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{meta}",
+              "row_action": {
+                "icon": "undo-2",
+                "label": "Bring back",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/offline/{id}/restore",
+                    "success_label": "Brought back"
+                  }
+                }
+              }
             }
           ]
         }

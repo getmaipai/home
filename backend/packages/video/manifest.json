@@ -186,30 +186,9 @@
           "pages": [
             "index",
             "clips-feed",
-            "family-picks"
-          ]
-        },
-        {
-          "id": "you",
-          "mode": "play",
-          "title": "You",
-          "pages": [
-            "library",
-            "playlists",
-            "watch-later",
-            "liked",
-            "history"
-          ]
-        },
-        {
-          "id": "youtube",
-          "mode": "play",
-          "title": "YouTube",
-          "pages": [
-            "youtube-home",
             "youtube-subscriptions",
-            "youtube-shorts",
-            "youtube-offline"
+            "family-picks",
+            "library"
           ]
         },
         {
@@ -261,7 +240,7 @@
       },
       {
         "id": "clips-feed",
-        "label": "Clips",
+        "label": "Shorts",
         "icon": "clapperboard",
         "nav": true,
         "kind": "schema",
@@ -277,7 +256,7 @@
         "id": "watch-later",
         "label": "Watch later",
         "icon": "clock",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "watch-later"
       },
@@ -285,7 +264,7 @@
         "id": "liked",
         "label": "Liked videos",
         "icon": "thumbs-up",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "liked"
       },
@@ -293,13 +272,13 @@
         "id": "playlists",
         "label": "Playlists",
         "icon": "list-video",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "playlists"
       },
       {
         "id": "family-picks",
-        "label": "Family Picks",
+        "label": "Family",
         "icon": "thumbs-up",
         "nav": true,
         "kind": "schema",
@@ -467,7 +446,7 @@
         "label": "From YouTube",
         "icon": "download",
         "min_role": "adult",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "youtube"
       },
@@ -483,7 +462,7 @@
         "id": "youtube-home",
         "label": "YouTube",
         "icon": "search",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "youtube-home"
       },
@@ -555,7 +534,7 @@
         "id": "youtube-shorts",
         "label": "Shorts",
         "icon": "clapperboard",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "youtube-shorts"
       },
@@ -570,7 +549,7 @@
       },
       {
         "id": "youtube-subscriptions",
-        "label": "Subscriptions",
+        "label": "Following",
         "icon": "users",
         "nav": true,
         "kind": "schema",
@@ -580,7 +559,7 @@
         "id": "youtube-offline",
         "label": "Offline",
         "icon": "download",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "youtube-offline"
       },

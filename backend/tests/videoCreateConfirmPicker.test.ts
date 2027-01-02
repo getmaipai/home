@@ -21,10 +21,9 @@ test("Video Create asks before a long or Max-quality video, and the page passes 
   expect(bar.confirm?.when).toEqual([{ state: "seconds", gte: 10 }, { state: "tier", eq: "max" }]);
 });
 
-test("the Library channel picker hides when there are no channels", () => {
+test("the Library page has no channel dropdown (fable-review.md section 3)", () => {
   const page = load("../packages/video/pages/library.json");
   expect(PageNodeSchema.safeParse(page).success).toBe(true);
-  const picker = findNodes(page.body, (n) => n.type === "picker" && n.state === "channel")[0];
-  expect(picker?.hide_when_empty).toBe(true);
+  expect(findNodes(page.body, (n) => n.type === "picker" && n.state === "channel")).toEqual([]);
   expect(findNodes(page.body, (n) => typeof n.condition === "string" && n.condition.includes("!="))).toEqual([]);
 });
