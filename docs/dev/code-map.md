@@ -2064,7 +2064,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotNoticeBattery.ts` | __resetRobotNoticeBatteryForTests, noteRobotPower |
 | `backend/src/lib/robotNoticeQueue.ts` | __setNoticeWriterForTests, raiseNotice, resolveNotice, noticeHold, dispatchRobotNotices, dispatchRobotNoticesInBackground |
 | `backend/src/lib/robotNotices.ts` | queueRobotNotice, takeRobotNotice |
-| `backend/src/lib/robotOffers.ts` | OFFER_SNOOZE_MS, OFFER_BACKOFF_MS, OFFER_BACKOFF_AFTER_IGNORED, DEFAULT_OFFER_TTL_MS, createRobotOffer, personMayBeAddressed |
+| `backend/src/lib/robotOffers.ts` | OFFER_SNOOZE_MS, OFFER_BACKOFF_MS, OFFER_BACKOFF_AFTER_IGNORED, DEFAULT_OFFER_TTL_MS, createRobotOffer, __setOffersSoonForTests |
 | `backend/src/lib/robotOfflineWatch.ts` | ROBOT_OFFLINE_AFTER_MS, ROBOT_OFFLINE_POLL_MS, __setRobotOfflineNotifierForTests, __setRobotOfflineHubStartForTests, pollRobotOffline, startRobotOfflineWatch |
 | `backend/src/lib/robotOverheardDecline.ts` | modelDeclinesOverheard |
 | `backend/src/lib/robotPeople.ts` | followUpAllowed, listRobotPeople |
