@@ -696,7 +696,8 @@ S6. **System status reaches the person through the existing mechanisms.**
 
 Record: [live web video for everyone](live-video-2026-10-17.md), with its
 history in [the Loki Doki lessons](live-video-lessons-2026-10-17.md). V2's
-record is [YouTube in Home](youtube-in-home-2027-01-01.md).
+record is [YouTube in Home](youtube-in-home-2027-01-01.md), with
+[the limiter picks the exit by itself](youtube-exits-automatic-2027-01-01.md).
 Owner-approved 2026-10-17: V1, authored by Jesse in chat; his reason is the
 record: otherwise the household IP gets blocked (YouTube walled the home
 address on 2026-08-28).
@@ -731,10 +732,25 @@ V2. **Standing exception: YouTube through the one household limiter.**
     wizard: the Stack may make its own bot check tokens and may try one
     second method when the first fails, never to push through a block;
     Home may ask SponsorBlock, DeArrow and Return YouTube Dislike
-    about a video; YouTube uses the home address unless an admin sets a
-    rule to a VPN route; and a block rests that exit only, nothing
-    switches exit by itself, and an admin may move YouTube to another
-    exit by hand. Reason: Jesse wants the household to watch, save and
+    about a video; and a block rests that exit only. Owner-approved:
+    2027-01-01 (Jesse, typed: "yes, approve the V2 change and build it",
+    adding that it must not slow browsing or playing; this replaces
+    "nothing switches exit by itself"): the limiter picks the exit by
+    itself, among the exits the admin's network rules allow. A person's
+    own request (browsing, search, playing) uses the home address
+    unless an admin rule says otherwise, and only a block or an admin
+    moves it off. A save, a download and a background channel check
+    use a VPN exit when one is set up. Each exit has its own share of
+    the daily caps, and among VPN exits new work goes to the
+    healthiest. After a block YouTube moves to another healthy VPN
+    exit, and when the home address is blocked it moves to a VPN exit.
+    Nothing moves onto the home address by itself (a job whose rule
+    names it goes back when the home address's own rest ends), nothing is sent
+    through a resting exit, and the request a block stopped is not
+    sent again by itself. Protecting an exit never delays or queues a
+    person's own request: background work gives way first. Admins are
+    told when an exit rests or YouTube moves, and an admin may still
+    set the exit by hand. Reason: Jesse wants the household to watch, save and
     follow YouTube from Home, and the limiter is what keeps the home
     address from being blocked again.
 

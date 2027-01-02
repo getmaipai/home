@@ -26,7 +26,7 @@ The [live video design of 2026-10-17](live-video-2026-10-17.md) kept the officia
 8. **Skips.** The three skip services are asked under the same limiter. Each has an off switch per household and per person, off for a child by default.
 9. **Tests.** Parsers run on hand-written fixtures. No test touches a service.
 10. **Exit.** Every request, in process or from a child program, goes through the Stack's network routes under declared purposes, the home address by default; an admin may set a VPN rule. A route that fails never switches to the home address. The route a lookup resolved to is passed as the call's own route on every later request for that video, so a host rule cannot split them. The linked account stays on one exit.
-11. **Blocks per exit.** The daily caps are household-wide across all exits; only the 24-hour stop is per exit. The limiter never changes the exit. An admin may change the rule by hand, and the stopped exit stays stopped.
+11. **Blocks per exit.** Replaced by [the limiter picks the exit by itself](youtube-exits-automatic-2027-01-01.md), which also changes the default in decision 10. The stopped exit still stays stopped.
 12. **Followed channels.** A channel is checked from its feed, one at a time, inside the background cap. No request per video; nothing fetched ahead of a person asking.
 13. **Parity.** Every Loki Doki video feature is reviewed and rebuilt, never carried (principle 8).
 

@@ -19,7 +19,7 @@ No request was sent to YouTube to write either page.
 2. **Extraction.** The Stack may make bot check tokens and try one second method when the first fails, never through a block.
 3. **Skip services.** Home may ask SponsorBlock, DeArrow and Return YouTube Dislike about a video.
 4. **Exit.** YouTube uses the home address unless an admin sets a rule to a VPN route.
-5. **Blocks.** A block rests that exit only. Nothing switches exit by itself; an admin may switch by hand.
+5. **Blocks.** A block rests that exit only. Replaced the same day: [the limiter picks the exit by itself](youtube-exits-automatic-2027-01-01.md).
 
 ## What the Loki Doki review changed
 
