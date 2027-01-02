@@ -340,3 +340,9 @@ describe("H2 review fixes", () => {
     await expect(uploadIntoProjects(me.id, { folder: "a/b", files: [{ name: "x", bytes: text("x") }] })).rejects.toThrow("not valid");
   });
 });
+
+test("an empty folder still gets its baseline, so a session can start in it", async () => {
+  const work = mkdtempSync(join(tmpdir(), "empty-baseline-"));
+  expect(await initBaseline(work, { baseBranch: "main", workBranch: "code/new" })).toEqual({ base_branch: "main" });
+  rmSync(work, { recursive: true, force: true });
+});

@@ -211,7 +211,7 @@ export async function initBaseline(work: string, options: { baseBranch: string; 
   await git(work, ["config", "core.hooksPath", "/dev/null"]);
   await git(work, ["config", "core.fsmonitor", "false"]);
   await git(work, ["add", "-A", "--"]);
-  await git(work, ["-c", "user.name=MaiPai Home", "-c", "user.email=home@localhost", "commit", "-q", "-m", "Baseline copied from the person's folder", "--no-verify"]);
+  await git(work, ["-c", "user.name=MaiPai Home", "-c", "user.email=home@localhost", "commit", "-q", "--allow-empty", "-m", "Baseline copied from the person's folder", "--no-verify"]);
   await git(work, ["checkout", "-q", "-b", workBranch]);
   await scanTree(work, "HEAD");
   return { base_branch: baseBranch };

@@ -558,8 +558,10 @@ export function settleSessionsAtStartup(): number {
     }
     const newestAgent = [...messages].reverse().find((m) => m.role === "agent");
     const last = newestAgent?.parts.at(-1);
-    const alreadyStopped = !!last && last.type === "stopped" && last.reason === "error" && last.code === "restarted";
-    if (!alreadyStopped) appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: "restarted" }] });
+    // A turn that never ran has nothing to carry on from: it gets Retry, which sends the person's own message again, not Resume.
+    const code = row.state === "queued" || row.state === "starting" ? "restarted_before_start" : "restarted";
+    const alreadyStopped = !!last && last.type === "stopped" && last.reason === "error" && (last.code === "restarted" || last.code === code);
+    if (!alreadyStopped) appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code }] });
     updateSession(row.id, { state: "idle" });
   }
   return failed.length + busy.length;
