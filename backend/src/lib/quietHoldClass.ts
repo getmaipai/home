@@ -10,6 +10,7 @@ export const QUIET_HOLD_CLASS: Readonly<Record<string, QuietHoldClass>> = {
   "camera.alert": "rings",
   "youtube.exit_resting": "hold",
   "youtube.exit_changed": "hold",
+  "youtube.channel_uploads": "hold",
   "house.sound_event": "hold",
   "house.sound_event_alarm": "rings",
   "house.care_sensor": "rings",

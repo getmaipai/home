@@ -18,7 +18,7 @@
                 "path": "recipes",
                 "params": {
                   "scope": "clips",
-                  "view": "downloads"
+                  "view": "all"
                 }
               },
               "item_key_field": "id",

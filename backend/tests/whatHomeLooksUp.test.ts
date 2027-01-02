@@ -8,6 +8,7 @@ const PAGE = join(ROOT, "docs/user/what-home-looks-up.md");
 const README = join(ROOT, "docs/user/README.md");
 
 const SERVICE_NAMES: Record<string, string> = {
+  "youtube-music": "YouTube Music",
   "wikipedia": "Wikipedia",
   "loc": "Library of Congress",
   "osm": "OpenStreetMap Nominatim",

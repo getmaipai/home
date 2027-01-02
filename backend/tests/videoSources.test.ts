@@ -92,10 +92,10 @@ describe("the feed", () => {
     expect(await ids(adult, { ...feed, source: "youtube" })).toEqual([saved]);
     expect((await ids(adult, { ...feed, source: "family" })).length).toBe(all - 1);
     expect((await ids(adult, { ...feed, source: "all" })).length).toBe(all);
-    expect((await data(adult, "channels", { scope: "source-chips" })).rows.map((r: Row) => r.id)).toEqual(["family"]);
+    expect((await data(adult, "channels", { scope: "source-chips" })).rows.map((r: Row) => r.id)).toEqual(["family", "youtube"]);
     expect((await act(owner, "video-source-house", { id: "family", on: false })).status).toBe(200);
     expect(await ids(adult, feed)).toEqual([saved]);
-    expect((await data(adult, "channels", { scope: "source-chips" })).rows).toEqual([]);
+    expect((await data(adult, "channels", { scope: "source-chips" })).rows.map((r: Row) => r.id)).toEqual(["youtube"]);
     expect(await data(adult, "channels", { scope: "strip" }) as Row[]).not.toContainEqual(expect.objectContaining({ id: FAMILY_CREATOR }));
   });
 

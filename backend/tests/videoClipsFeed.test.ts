@@ -246,12 +246,11 @@ describe("the Clips page", () => {
 });
 
 describe("the one Shorts feed (fable-review.md 1.6)", () => {
-  test("the family's short clips are in it, each with its own file and Like address, even without YouTube", async () => {
+  test("the family's short clips are in it alongside the default YouTube source", async () => {
     const { adult, row } = await household();
     const clip = await makeClip(adult.client, row("Marlow"));
     const feed = (await (await adult.client.post("/api/plugins/video/data/channels", { scope: "youtube-shorts-feed" })).json()) as Row[];
-    expect(feed).toHaveLength(1);
-    expect(feed[0]).toMatchObject({ id: clip.fileId, src: `/api/files/${clip.fileId}/content`, like_path: "actions/favorite", save_path: "actions/favorite" });
+    expect(feed.some((item) => item.id === clip.fileId && item.src === `/api/files/${clip.fileId}/content` && item.like_path === "actions/favorite" && item.save_path === "actions/favorite")).toBe(true);
     expect((await action(adult.client, "favorite", { id: clip.fileId, favorite: true, list: "liked", on: true })).status).toBe(200);
   });
 });

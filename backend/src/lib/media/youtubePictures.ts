@@ -1,10 +1,10 @@
 // A thumbnail or channel picture is asked of the Stack once and then served from this hub's disk, so a list scrolls
 // without a second request. Only a picture someone is looking at is ever asked for: no warming, no refresh, no retry.
-import { mkdirSync } from "node:fs";
 import { copyFile, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { classDir, tier1PackageDataDir } from "@/lib/paths";
 import { getStackClient } from "@/lib/stackEngine";
+import { makeDir } from "@/lib/classFolders";
 
 const KEEP_MS = 30 * 86_400_000;
 export const PICTURE_MAX_AGE_S = KEEP_MS / 1000;
@@ -18,7 +18,7 @@ export async function keepYouTubePicture(id: string, source: string | null | und
   const type = TYPES[source?.split(".").pop()?.toLowerCase() ?? ""];
   if (!source || !type || !ID.test(id)) return;
   try {
-    mkdirSync(savedFolder(), { recursive: true });
+    makeDir(savedFolder(), { recursive: true });
     const file = join(savedFolder(), `video-${id}`);
     await copyFile(source, file);
     await writeFile(`${file}.type`, type);
@@ -46,7 +46,7 @@ async function load(kind: "video" | "channel" | "banner", id: string, frame: boo
   const image = await (async () => getStackClient().youtubeImage?.({ kind, id, ...(frame ? { frame } : {}) }))().catch(() => undefined);
   if (!image || !/^image\/[a-z+.-]+$/.test(image.contentType)) return old;
   try {
-    mkdirSync(folder, { recursive: true });
+    makeDir(folder, { recursive: true });
     await writeFile(`${file}.type`, image.contentType);
     await writeFile(`${file}.part`, image.bytes);
     await rename(`${file}.part`, file);
