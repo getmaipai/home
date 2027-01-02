@@ -156,7 +156,8 @@
                 "type": "empty_state",
                 "icon": "sparkles",
                 "text": "No study notes yet."
-              }
+              },
+              "hide_when_empty": true
             }
           ]
         },

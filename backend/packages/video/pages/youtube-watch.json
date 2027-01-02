@@ -504,7 +504,8 @@
                     "type": "empty_state",
                     "icon": "sparkles",
                     "text": "Nothing to show for this video."
-                  }
+                  },
+                  "hide_when_empty": true
                 },
                 {
                   "type": "list",
@@ -523,7 +524,8 @@
                     "type": "empty_state",
                     "icon": "sparkles",
                     "text": "Nothing to show for this video."
-                  }
+                  },
+                  "hide_when_empty": true
                 },
                 {
                   "type": "prompt_bar",

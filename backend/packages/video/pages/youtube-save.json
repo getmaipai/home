@@ -28,7 +28,7 @@
               "kind": "link",
               "choice": "{choice}"
             },
-            "success_label": "Saving it now"
+            "success_label": "Added to your downloads"
           }
         }
       },
@@ -37,6 +37,42 @@
         "icon": "download",
         "text": "Open this from a video's Save offline button."
       }
+    },
+    {
+      "type": "media_shelf",
+      "fallback_art": "icon",
+      "heading": "Downloads in progress",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-downloads"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "layout": "rail",
+      "hide_when_empty": true,
+      "poll_while": {
+        "field": "active",
+        "values": [
+          "true"
+        ]
+      },
+      "row_actions": [
+        {
+          "icon": "x",
+          "label": "Cancel download",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/downloads/{id}/cancel",
+              "success_label": "Download cancelled"
+            }
+          }
+        }
+      ],
+      "item_media_field": "thumbnail"
     }
   ]
 }

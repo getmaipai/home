@@ -108,12 +108,16 @@ export function followName(row: SourceRow): string {
 }
 
 const running = new Set<string>();
+// A person's save stands in line behind the one running; it is shown as waiting, and can be cancelled there.
+const waiting = new Set<string>();
+export const WAITING = "Waiting for another save to finish.";
 const activeJobs = new Map<string, { job: string; title: string; percent: number | null; bytes: number | null; total_bytes: number | null }>();
 const cancelledSources = new Set<string>();
 
 /** One plain line about a follow. The stored status survives a restart; the error sentence lasts until one. */
 export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paused" | "lastCheckedAt">): string {
   if (running.has(row.id)) return "Working on it.";
+  if (waiting.has(row.id)) return WAITING;
   if (row.paused) return "Paused.";
   if (turnedOff()) return "YouTube is turned off. Turn it on in Settings to save videos.";
   if (row.lastStatus === "ok") return "Up to date.";
@@ -142,12 +146,17 @@ export function listFollows(actor: PersonRow): Array<{ source: MediaSource; row:
 
 export function activeYouTubeDownloads(actor: PersonRow) {
   if (!managesFollows(actor)) return [];
-  return [...activeJobs.entries()].filter(([id]) => { const row = liveFollowRows().find((candidate) => candidate.id === id); return !!row && managedBy(actor, row); }).map(([source_id, job]) => ({ source_id, ...job }));
+  const queued = liveFollowRows().filter((row) => waiting.has(row.id) && !activeJobs.has(row.id) && managedBy(actor, row)).map((row) => {
+    const id = /(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/.exec(row.url ?? "")?.[1];
+    return { source_id: row.id, job: "", title: (id ? knownWebVideo(id)?.title : undefined) ?? (row.kind === "channel" ? followName(row) : "A YouTube video"), percent: null, bytes: null, total_bytes: null, waiting: true };
+  });
+  return [...queued, ...[...activeJobs.entries()].filter(([id]) => { const row = liveFollowRows().find((candidate) => candidate.id === id); return !!row && managedBy(actor, row); }).map(([source_id, job]) => ({ source_id, ...job })).map((job) => ({ ...job, waiting: false }))];
 }
 
 export async function cancelYouTubeDownload(actor: PersonRow, sourceId: string): Promise<boolean> {
   const row = managedRow(actor, sourceId);
-  if ("ok" in row || !activeJobs.has(sourceId)) return false;
+  if ("ok" in row) return false;
+  if (!activeJobs.has(sourceId)) return waiting.delete(sourceId);
   cancelledSources.add(sourceId);
   try { await getStackClient().cancelJob(activeJobs.get(sourceId)!.job); } catch { /* Polling will report a Stack cancellation or failure. */ }
   return true;
@@ -687,7 +696,9 @@ function enqueue(work: () => Promise<unknown>): Promise<unknown> {
 
 /** A person just added this follow. */
 export function startSave(sourceId: string): void {
-  enqueue(() => runOne(sourceId, true, new Map()));
+  waiting.add(sourceId);
+  // Gone from the line means the person cancelled it.
+  enqueue(async () => { if (waiting.delete(sourceId)) await runOne(sourceId, true, new Map()); });
 }
 
 let checkQueued = false;

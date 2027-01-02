@@ -4,7 +4,7 @@ import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
 import { hiddenRows, homeLevels, markShownChannel } from "./youtubeBrowse";
-import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
+import { activeYouTubeDownloads, WAITING, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
 import { downloadWindow, sourceNotifies } from "./downloads";
 import { noSkipChannels } from "./youtubeExtras";
 import { youtubeHistory } from "@/lib/videos/history";
@@ -76,7 +76,7 @@ registerMediaAppData("video", (person, dataId, params) => {
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels" || params.scope !== "youtube-downloads") return null;
-  return activeYouTubeDownloads(person).map((job) => ({ id: job.source_id, title: job.title, meta: `${job.percent === null ? "Starting" : `${Math.round(job.percent)}%`} · ${job.bytes === null ? "Size pending" : `${(job.bytes / 1024 / 1024).toFixed(1)} MB`}${job.total_bytes === null ? "" : ` of ${(job.total_bytes / 1024 / 1024).toFixed(1)} MB`}`, percent: job.percent, active: "running" }));
+  return activeYouTubeDownloads(person).map((job) => ({ id: job.source_id, title: job.title, meta: job.waiting ? WAITING : `${job.percent === null ? "Starting" : `${Math.round(job.percent)}%`} · ${job.bytes === null ? "Size pending" : `${(job.bytes / 1024 / 1024).toFixed(1)} MB`}${job.total_bytes === null ? "" : ` of ${(job.total_bytes / 1024 / 1024).toFixed(1)} MB`}`, percent: job.percent, active: "running" }));
 });
 
 /** A row's pictures come from this hub's own routes; the kit draws initials when the channel has none. */
