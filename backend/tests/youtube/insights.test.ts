@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, spyOn } from "bun:test";
 import { resetDb } from "../reset-db";
 import { setupVideoPeople } from "./extraHelpers";
-import { videoInsight, INSIGHT_KINDS } from "@/lib/media/insights/mediaInsights";
+import { mediaInsight, INSIGHT_KINDS } from "@/lib/media/insights/index";
 import * as llm from "@/lib/llm";
 import { TestClient } from "../client";
 
@@ -30,7 +30,7 @@ test("each kind returns only validated, in-range data", async () => {
   expect<string[]>([...INSIGHT_KINDS].sort()).toEqual(Object.keys(replies).sort());
   for (const kind of INSIGHT_KINDS) {
     const model = reply(JSON.stringify(replies[kind]));
-    expect(await videoInsight({ person: adult, source, kind })).toEqual(expected[kind] as never);
+    expect(await mediaInsight({ person: adult, source, kind })).toEqual(expected[kind] as never);
     model.mockRestore();
   }
 });
@@ -38,9 +38,9 @@ test("each kind returns only validated, in-range data", async () => {
 test("bad model output and an empty transcript give null", async () => {
   const { adult } = await setupVideoPeople();
   const model = reply("not json");
-  for (const kind of INSIGHT_KINDS) expect(await videoInsight({ person: adult, source, kind })).toBeNull();
+  for (const kind of INSIGHT_KINDS) expect(await mediaInsight({ person: adult, source, kind })).toBeNull();
   model.mockClear();
-  expect(await videoInsight({ person: adult, source: { ...source, cues: [] }, kind: "worth_it" })).toBeNull();
+  expect(await mediaInsight({ person: adult, source: { ...source, cues: [] }, kind: "worth_it" })).toBeNull();
   expect(model).not.toHaveBeenCalled();
   model.mockRestore();
 });

@@ -11,7 +11,7 @@ import { getStamp } from "@/lib/filter/stamps";
 import { getProgress } from "@/lib/media/progress";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { videoChapters, askAboutVideo, rewrittenVideoTitles, transcriptFor } from "@/lib/media/youtubeExtras";
-import { videoInsight, INSIGHT_KINDS } from "@/lib/media/insights/mediaInsights";
+import { mediaInsight, INSIGHT_KINDS } from "@/lib/media/insights/index";
 import { descriptionLinks } from "@/lib/media/descriptionLinks";
 import { requireAuth, requireRole } from "@/middleware/auth";
 import { webVideoGuard, type WebVideo, type WebVideoEnv } from "@/lib/media/webWatch";
@@ -60,7 +60,7 @@ youtubeExtrasRoutes.openapi(askRoute, async (c) => {
   const body = c.req.valid("json");
   if (body.insight) {
     const fetched = await transcriptFor(person, video);
-    const insight = fetched ? await videoInsight({ person, source: { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }, kind: body.insight }) : null;
+    const insight = fetched ? await mediaInsight({ person, source: { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }, kind: body.insight }) : null;
     return c.json({ summary: null, answer: null, moments: [], recap: null, insight }, 200);
   }
   const item = readableSavedItem(video.videoId, person);

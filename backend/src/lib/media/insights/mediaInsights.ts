@@ -1,8 +1,8 @@
-// YT-INSIGHTS: one video, six useful reads. The source may be any saved video (a family-made clip too), so the prompts
-// never name a platform. Every string that reaches the viewer passes safe() before it leaves here.
+// MEDIA-INSIGHTS: one media item, six useful reads. The source may be any saved item (a family-made clip, an episode or a
+// song), so the prompts never name a platform. Every string that reaches the viewer passes safe() before it leaves here.
 import { z } from "zod";
 import type { PersonRow } from "@/types";
-import { generated, safe } from "../youtubeExtras";
+import { generated, parseJson, safe } from "./generate";
 
 export const INSIGHT_KINDS = ["worth_it", "study_notes", "clips", "facts", "related_topics", "filler"] as const;
 export type InsightKind = (typeof INSIGHT_KINDS)[number];
@@ -23,7 +23,7 @@ const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String
 
 /** Rows for the watch page's Worth it? tab: one row from the worth_it read. */
 export async function worthRows(person: PersonRow, source: InsightSource): Promise<Array<{ id: string; title: string; text: string }>> {
-  const result = await videoInsight({ person, source, kind: "worth_it" });
+  const result = await mediaInsight({ person, source, kind: "worth_it" });
   if (!result || typeof result !== "object") return [];
   const { verdict, reason } = result as { verdict: string; reason: string };
   return [{ id: "worth", title: verdict, text: reason }];
@@ -31,7 +31,7 @@ export async function worthRows(person: PersonRow, source: InsightSource): Promi
 
 /** Rows for the Study tab: one per note, then one per related topic. */
 export async function studyRows(person: PersonRow, source: InsightSource): Promise<Array<{ id: string; title: string; text: string }>> {
-  const [notes, topics] = await Promise.all([videoInsight({ person, source, kind: "study_notes" }), videoInsight({ person, source, kind: "related_topics" })]);
+  const [notes, topics] = await Promise.all([mediaInsight({ person, source, kind: "study_notes" }), mediaInsight({ person, source, kind: "related_topics" })]);
   const noteList = notes && typeof notes === "object" && Array.isArray((notes as { notes?: unknown }).notes) ? (notes as { notes: string[] }).notes : [];
   const topicList = topics && typeof topics === "object" && Array.isArray((topics as { topics?: unknown }).topics) ? (topics as { topics: string[] }).topics : [];
   return [
@@ -42,7 +42,7 @@ export async function studyRows(person: PersonRow, source: InsightSource): Promi
 
 /** Rows for the Clips tab: the clips first, then the stated facts, each titled with its second. */
 export async function clipsRows(person: PersonRow, source: InsightSource): Promise<Array<{ id: string; title: string; seconds: number }>> {
-  const [clipResult, factResult] = await Promise.all([videoInsight({ person, source, kind: "clips" }), videoInsight({ person, source, kind: "facts" })]);
+  const [clipResult, factResult] = await Promise.all([mediaInsight({ person, source, kind: "clips" }), mediaInsight({ person, source, kind: "facts" })]);
   const clipList = clipResult && typeof clipResult === "object" && Array.isArray((clipResult as { clips?: unknown }).clips) ? (clipResult as { clips: Array<{ start_s: number; end_s: number; title: string }> }).clips : [];
   const factList = factResult && typeof factResult === "object" && Array.isArray((factResult as { facts?: unknown }).facts) ? (factResult as { facts: Array<{ seconds: number; text: string }> }).facts : [];
   return [
@@ -52,22 +52,15 @@ export async function clipsRows(person: PersonRow, source: InsightSource): Promi
 }
 
 const INSTRUCTION: Record<InsightKind, string> = {
-  worth_it: "Say whether this video is worth watching and why. Return JSON {verdict, reason}.",
-  study_notes: "Write short study notes from this video. Return JSON {notes: [string]}.",
+  worth_it: "Say whether this media item is worth watching and why. Return JSON {verdict, reason}.",
+  study_notes: "Write short study notes from this media item. Return JSON {notes: [string]}.",
   clips: "Pick the most useful moments as clips. Return JSON {clips: [{start_s, end_s, title}]}.",
-  facts: "List concrete facts stated in this video with their second. Return JSON {facts: [{seconds, text}]}.",
+  facts: "List concrete facts stated in this media item with their second. Return JSON {facts: [{seconds, text}]}.",
   related_topics: "Name topics a viewer could explore next. Return JSON {topics: [string]}.",
   filler: "Mark stretches that are filler or padding. Return JSON {ranges: [{start_s, end_s}]}.",
 };
 
-/** Accepts a bare object or one ```json fence around it. */
-function parseJson(text: string): unknown {
-  const trimmed = text.trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/);
-  return JSON.parse(fenced?.[1] ?? trimmed);
-}
-
-export async function videoInsight(input: { person: PersonRow; source: InsightSource; kind: InsightKind }): Promise<unknown> {
+export async function mediaInsight(input: { person: PersonRow; source: InsightSource; kind: InsightKind }): Promise<unknown> {
   const { person, source, kind } = input;
   if (!source.cues.length) return null;
   const data = [`Title: ${source.title}`, `Duration seconds: ${source.duration}`, ...(source.description ? [`Description: ${source.description}`] : []), ...source.cues.map((cue) => `[${cue.start_s}-${cue.end_s}] ${cue.text}`)].join("\n");

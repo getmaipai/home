@@ -12,7 +12,7 @@ import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccount
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { askAboutVideo, transcriptFor } from "@/lib/media/youtubeExtras";
-import { clipsRows, studyRows, videoInsight, worthRows } from "@/lib/media/insights/mediaInsights";
+import { clipsRows, studyRows, worthRows } from "@/lib/media/insights/index";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
