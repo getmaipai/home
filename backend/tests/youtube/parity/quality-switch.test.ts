@@ -1,7 +1,10 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { setHouseholdSettingValue } from "@/lib/settings";
+import { resetDb } from "../../reset-db";
 import { adultWithSavedVideo, OPEN } from "./watchSupport";
+
+beforeEach(() => resetDb());
 
 test("the player quality action keeps the current playhead and watch data accepts 2160p", async () => {
   const page = JSON.parse(readFileSync(new URL("../../../packages/video/pages/youtube-watch.json", import.meta.url), "utf8")) as { body: Array<{ main?: Array<Record<string, unknown>> }> };

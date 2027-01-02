@@ -208,6 +208,18 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
   return out;
 }
 
+/** The video id a pasted YouTube address names, or null. Only https addresses on the four known hosts count; anything else is words. */
+function pastedVideoId(query: string): string | null {
+  let url: URL;
+  try { url = new URL(query); } catch { return null; }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname;
+  if (!["youtu.be", "youtube.com", "www.youtube.com", "m.youtube.com"].includes(host)) return null;
+  const parts = url.pathname.split("/").filter(Boolean);
+  const id = host === "youtu.be" ? parts[0] : parts[0] === "watch" ? url.searchParams.get("v") : parts[0] === "shorts" || parts[0] === "live" ? parts[1] : null;
+  return id && VIDEO_ID.test(id) ? id : null;
+}
+
 const notice = (title: string): BrowseRow[] => [{ id: "notice", title, label: title, type: "notice", page: "youtube-home", author: "", duration: "", thumbnail: "" }];
 const UNAVAILABLE = "YouTube browsing is not available. Update the AI engine in Settings, then try again.";
 
@@ -337,6 +349,15 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const filter = scope === "youtube-shorts" ? "short" : asked;
     // "none" is the topic chips' resting value: nothing is asked until the person taps a topic.
     if (!query || query === "none" || (filter === "short" && (noShorts(person) || minor(person)))) return [];
+    if (scope === "youtube-search") {
+      const pasted = pastedVideoId(query);
+      if (pasted) {
+        const known = knownVideos.get(pasted);
+        const video: WebVideo = { videoId: pasted, channelId: null, title: known?.title ?? "Open this video", channelTitle: known?.channelTitle ?? null };
+        if (!filterWebVideos({ person, shared }, [video]).length || !personallyVisible(person, video)) return [];
+        return [{ ...videoRow(pasted, video.title, video.channelTitle ?? ""), url: `https://www.youtube.com/watch?v=${pasted}` }];
+      }
+    }
     const safe = webVideoSearchMode({ person, shared });
     const rows = await readPage((more) => sharedSearchCall(person, `search:${filter}:${safe}:${query}:${more.continuation ?? ""}`, () => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more })), `search:${filter}:${safe}:${query}`, params.after, person, shared);
     const group = ["video", "channel", "playlist"].includes(params.group ?? "") ? params.group : undefined;
