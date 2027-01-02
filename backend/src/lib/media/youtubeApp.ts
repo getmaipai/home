@@ -11,6 +11,7 @@ import { youtubeHistory } from "@/lib/videos/history";
 import { db } from "@/db";
 import { trashedWebVideos } from "./items";
 import { isGuestRole } from "@/lib/audience";
+import { knownWebVideo } from "./youtubeBrowse";
 import { mediaSources } from "@/db/schema";
 
 registerMediaAppData("video", (person, dataId, params) => {
@@ -30,9 +31,12 @@ registerMediaAppData("video", (person, dataId, params) => {
   }
   if (params.scope === "youtube-problems") {
     return listFollows(person).filter(({ row }) => !row.paused && (row.lastStatus === "failed" || row.lastStatus === "quiet"))
-      
-      // A source that never loaded has only its address for a name: say what it is instead of showing an id.
-      .map(({ row }) => ({ id: row.id, title: followName(row) === (row.url ?? "").split(/[/=]/).pop() ? (row.kind === "channel" ? "A channel that could not be checked" : "A video that could not be saved") : followName(row), meta: followStateText(row) }));
+      .map(({ row }) => {
+        const name = followName(row);
+        // A source that never loaded has only an id or address for a name: say what it is instead.
+        const unnamed = !!row.url?.includes(name) && !name.startsWith("@");
+        return { id: row.id, title: !unnamed ? name : row.kind === "channel" ? "A channel that could not be checked" : knownWebVideo(name)?.title ?? "A video that could not be saved", meta: followStateText(row) };
+      });
   }
   if (params.scope === "youtube-targets") {
     // The typed link travels with each row, so the row's button sends both the link and the person.

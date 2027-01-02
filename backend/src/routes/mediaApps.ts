@@ -104,6 +104,7 @@ import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { quietHours } from "@/lib/notifications";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
 import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
+import { registerYouTubeSettingsRoutes, thumbnailRow, THUMBNAILS_KEY } from "@/lib/media/youtubeSettings";
 import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
 import { transcribeJob } from "@/lib/transcripts/stack";
 import { createTranscript } from "@/lib/transcripts/store";
@@ -162,6 +163,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
   gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/publish/*", "/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/youtube-music-save/*", "/live/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
+  if (appId === "video") registerYouTubeSettingsRoutes(routes);
   if (appId === "video") routes.post("/watch-flags", requireAuth, async (c) => {
     if (onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen to change autoplay." }, 403);
     const body = await jsonBody(c);
@@ -269,6 +271,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "Video titles", value: titleMode === "original" ? "As the uploader wrote them. Change to tidy them up." : "Tidied up. Change to see the originals.", next: titleMode === "original" ? "cleaned" : "original" });
       const autoplay = youtubeChoice(person.id, "youtube.shorts_autoplay", true);
       rows.push({ id: "youtube.shorts_autoplay", key: "youtube.shorts_autoplay", title: "Shorts autoplay", value: autoplay ? "On. Change to turn it off." : "Off. Change to turn it on.", next: String(!autoplay) });
+      rows.push(thumbnailRow(person.id));
       const fillerAi = youtubeChoice(person.id, "media.filler.ai", false);
       rows.push({ id: "media.filler.ai", key: "media.filler.ai", title: "Skip filler the local model finds", value: fillerAi ? "On. Change to turn it off." : "Off. Change to turn it on.", next: String(!fillerAi) });
       const promotionMode = youtubeChoice<string>(person.id, "media.promotion.mode", "label");
@@ -381,10 +384,11 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const body = await jsonBody(c);
     const key = typeof body.key === "string" ? body.key : "";
     const value = body.value;
-    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode", "media.filler.ai", "youtube.wait_music"]);
+    const allowed = new Set([THUMBNAILS_KEY, "youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode", "media.filler.ai", "youtube.wait_music"]);
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
     if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose whether to skip this part or play it." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
+    if (key === THUMBNAILS_KEY && value !== "uploader" && value !== "plain") return c.json({ error: "Choose shown or hidden." }, 400);
     if (key === "youtube.shorts_autoplay" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if ((key === "media.filler.ai" || key === "youtube.wait_music") && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if (key === "media.promotion.mode" && value !== "label" && value !== "lower" && value !== "hide") return c.json({ error: "Choose label, lower or hide." }, 400);
@@ -1309,7 +1313,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.post("/follows/import", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
       const body = await jsonBody(c);
-      const format = body.format === "opml" ? "opml" : body.format === undefined || body.format === "csv" ? "csv" : null;
+      const format = body.format === "opml" || (body.format === undefined && typeof body.text === "string" && body.text.trimStart().startsWith("<")) ? "opml" : body.format === undefined || body.format === "csv" ? "csv" : null;
       if (!format || typeof body.text !== "string") return c.json({ error: "Choose CSV or OPML and provide the file text." }, 400);
       const result = importFollows(c.get("person"), format, body.text);
       return result.ok ? c.json(result, 200) : refuseWith(c, result);

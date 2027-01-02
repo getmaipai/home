@@ -1630,6 +1630,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/media/youtubeSearchChannel.ts` | sharedSearchCall, sharedChannelRead, youtubeSearchChannelData |
+| `backend/src/lib/media/youtubeSettings.ts` | OWN_CHANNELS_KEY, OWN_WORDS_KEY, THUMBNAILS_KEY, ownHidden, thumbnailRow, plainThumbnails |
 | `backend/src/lib/media/youtubeStoryboard.ts` | storyboardOf, thumbnailLevel, storyboardVtt, channelSpeedKey |
 | `backend/src/lib/media/youtubeUpNext.ts` | upNextRows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |

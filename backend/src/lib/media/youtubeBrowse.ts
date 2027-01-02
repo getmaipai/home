@@ -136,8 +136,8 @@ function hiddenFor(person: PersonRow, row: WebVideo): boolean {
     const raw = youtubeChoice<unknown>(person.id, key, "");
     return (Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(/[\n,;]+/) : []).filter((v): v is string => typeof v === "string").map((v) => v.trim().toLowerCase()).filter(Boolean);
   };
-  const channels = values(HIDDEN_CHANNELS_KEY);
-  const words = values(HIDDEN_WORDS_KEY);
+  const channels = [...values(HIDDEN_CHANNELS_KEY), ...values("youtube.own_hidden_channels")];
+  const words = [...values(HIDDEN_WORDS_KEY), ...values("youtube.own_hidden_words")];
   const channel = `${row.channelId ?? ""} ${row.channelTitle ?? ""}`.toLowerCase();
   const haystack = `${row.title} ${row.channelTitle ?? ""} ${row.description ?? ""}`.toLowerCase();
   return channels.some((v) => channel.includes(v)) || words.some((v) => haystack.includes(v));

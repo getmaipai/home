@@ -5,7 +5,13 @@
   "body": [
     {
       "type": "list",
-      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-personal-settings" } },
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-personal-settings"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "title",
       "item_subtitle_field": "{value}",
@@ -16,17 +22,30 @@
           "call": {
             "target": "/api/plugins/video/actions/personal-video-setting",
             "method": "POST",
-            "args": { "key": "{key}", "value": "{next}" },
+            "args": {
+              "key": "{key}",
+              "value": "{next}"
+            },
             "success_label": "Setting saved"
           }
         }
       },
-      "empty_state": { "type": "empty_state", "icon": "settings", "text": "YouTube settings are unavailable." }
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "settings",
+        "text": "YouTube settings are unavailable."
+      }
     },
     {
       "type": "list",
       "hide_when_empty": true,
-      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-hidden" } },
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-hidden"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "label",
       "row_action": {
@@ -36,11 +55,137 @@
           "call": {
             "target": "/api/plugins/video/not-interested",
             "method": "POST",
-            "args": { "id": "{id}", "undo": true, "channel": "{channel}" },
+            "args": {
+              "id": "{id}",
+              "undo": true,
+              "channel": "{channel}"
+            },
             "success_label": "Shown again"
           }
         }
       }
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-own-hidden"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "row_action": {
+        "icon": "undo-2",
+        "label": "Show again",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/personal-video-hide",
+            "args": {
+              "kind": "{kind}",
+              "value": "{value}",
+              "undo": true
+            },
+            "success_label": "Shown again"
+          }
+        }
+      }
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "label": "Hide a channel",
+      "placeholder": "Type a channel name",
+      "prompt_state": "hide_channel",
+      "submit_label": "Hide",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/actions/personal-video-hide",
+          "args": {
+            "kind": "channel",
+            "value": "$state.hide_channel"
+          },
+          "success_label": "Channel hidden"
+        }
+      }
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "label": "Hide a word",
+      "placeholder": "Type a word to hide from titles",
+      "prompt_state": "hide_word",
+      "submit_label": "Hide",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/actions/personal-video-hide",
+          "args": {
+            "kind": "word",
+            "value": "$state.hide_word"
+          },
+          "success_label": "Word hidden"
+        }
+      }
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "label": "Bring in followed channels",
+      "placeholder": "Paste a subscriptions CSV or OPML file's text",
+      "prompt_state": "subs",
+      "submit_label": "Import",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/follows/import",
+          "args": {
+            "text": "$state.subs"
+          },
+          "success_label": "Channels imported"
+        }
+      }
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-export"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "row_action": {
+        "icon": "download",
+        "label": "Download",
+        "action": {
+          "download": {
+            "url_field": "url",
+            "filename_field": "name"
+          }
+        }
+      }
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-limits"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}"
     }
   ]
 }
