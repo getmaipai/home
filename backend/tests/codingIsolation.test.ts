@@ -103,6 +103,11 @@ const ROUTES: Record<string, Route> = {
   [`GET ${S}/handoff`]: session(),
   [`GET ${S}/files`]: session(),
   [`GET ${S}/file`]: session(undefined, { query: "?path=notes.txt" }),
+  [`GET ${S}/file/download`]: session(undefined, { query: "?path=notes.txt" }),
+  [`GET ${S}/file/preview`]: session(undefined, { query: "?path=notes.txt" }),
+  [`GET ${S}/files/search`]: session(undefined, { query: "?q=notes" }),
+  [`GET ${S}/commits`]: session(),
+  [`GET ${S}/commits/:commit`]: session(),
   [`GET ${S}/context`]: session(),
   [`POST ${S}/upload`]: session("form"),
   [`POST ${S}/stop`]: session(),
@@ -272,7 +277,7 @@ const snapshot = (id: string) => JSON.stringify({
 
 const urlOf = (key: string, route: Extract<Route, { kind: "session" }>, sessionId: string, ids: Ids): [string, string] => {
   const [method, pattern] = key.split(" ") as [string, string];
-  const path = pattern.replace(":id", sessionId).replace(/:(allowance|request|message)/, () => String(ids[route.item!]));
+  const path = pattern.replace(":id", sessionId).replace(":commit", "0".repeat(40)).replace(/:(allowance|request|message)/, () => String(ids[route.item!]));
   return [method, path + (route.query ?? "")];
 };
 
