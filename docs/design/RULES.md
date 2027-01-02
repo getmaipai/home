@@ -862,6 +862,7 @@ A1. **Sound, light and temperature are classified once and dropped.** A device r
 
     The one other use of heard audio is I1's following of a reaction, which sends speech while media plays and keeps only its words,
     in memory, for at most 60 seconds (Owner-approved 2026-12-20). Audio itself is dropped as soon as it is transcribed.
+    **Amended (Owner-approved 2027-01-02):** on a robot set to listen all the time, four running numbers about talk in the room (share of time with talk, talk running into the wake word, how many directions, background level) may be shown live on that robot's own dashboard and on its page in Home to an admin; they are held in memory only, never stored, and carry no audio, words or names.
 A2. **Each device has a setting, and the person sees it.** Robots and hub devices (pods, a
     kiosk) carry `device.ambient` with `continual`, `on_demand` (only during a turn) and `none`, the
     default for every device but a robot (SOUND-EVENTS-01, OWNER-ANSWERS 5); a robot's default is `continual`, except a robot assigned to a minor or guest, where it is `none` (D1).
@@ -902,6 +903,7 @@ A5. **A heard sound may move a robot's head and wake it, never speak for it.** O
     **Amended (Owner-approved 2026-12-23):** on an adult's or shared robot, crying, a cough, laughter, a thud or a cry for help heard in the room may also start the look-out ladder (I17 as amended) and, for a thud or a cry for help, the I15 care path; A5's fixed owner notice and the safety-alarm path are unchanged, and none of this is on for a child's device or a guest. This also amends A1 for that list.
 
 A6. **A voice print is held in memory only, for any voice, and says whether a voice is the same one heard before, never who it is.** A device may keep a print of any voice it hears (an adult, a child, a guest or a loudspeaker), only to tell whether a new turn is a voice it has heard before and to give the addressed gate a cue about it. No print is written to disk, a log, a backup or the cloud, a print expires after 30 days of not being heard, and a restart clears them all. A print never carries a name or a person id, and linking a print to a person still needs that person's own `person.voice.match` opt-in (A2). This narrows A1 and A2 instead of breaking them: prints join the things A1 keeps off disk, and A2's "never identify a person it is not enrolled to recognise" still holds because an unlinked print stays "a voice heard before", never a name.
+    **Amended (Owner-approved 2027-01-02):** a print may also be used to pick which separated stream of a turn belongs to the voice that woke the bot; that print is kept per robot across conversations, within the limits above (memory only, no name, no identity, 30 days, cleared on restart).
 
 A7. **How a person's own words sounded may be noticed once and dropped.** For an utterance a person spoke to Home, the Stack may
     classify how it sounded from a closed list (whisper, laugh, raised voice, crying, sigh). The result rides into that turn as
