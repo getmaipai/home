@@ -45,6 +45,7 @@ import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
 import { replayAgentServing } from "@/lib/codingReplay";
+import { sessionCommit, sessionCommits } from "@/lib/codingCommits";
 import { sessionPreview } from "@/lib/codingFilePreview";
 import { isDemoSession, sessionChanges, sessionFile, sessionDownload, sessionTree, sessionFileSearch, workspaceBranch } from "@/lib/codingWorkspaceView";
 import { getHubComputerLabel } from "@/lib/hubIdentity";
@@ -67,7 +68,7 @@ import type { PersonRow } from "@/types";
 export const codingSessionsRoutes = apiRouter();
 
 // A session on a paired computer has no workspace on this hub: nothing here reads, writes, applies or pushes one for it.
-const HUB_WORKSPACE = /\/(upload|tree|files?|handoff|apply|apply-plan|push|pull-request|terminal)(\/|$)/;
+const HUB_WORKSPACE = /\/(upload|tree|files?|handoff|apply|apply-plan|push|pull-request|terminal|commits)(\/|$)/;
 codingSessionsRoutes.use("/:id/*", requireAuth, async (c, next) => {
   const row = HUB_WORKSPACE.test(new URL(c.req.url).pathname) ? getSessionRow(c.get("person").id, c.req.param("id") ?? "") : null;
   // The dev workbench answers Changes for its demo sessions itself (lib/codingWorkspaceView.ts); every other hub-workspace path stays refused for a computer session.
@@ -457,6 +458,25 @@ codingSessionsRoutes.openapi(trailR, (c) => {
   const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
   if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
   return c.json(listCodingEvents(person.id, id), 200);
+});
+
+const commitsR = createRoute({
+  method: "get", path: "/{id}/commits", tags: ["Code"], summary: "The last 50 commits of the session's branch, newest first (read only, from a clean copy, credentials removed)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ available: z.boolean(), commits: z.array(z.object({ id: z.string(), subject: z.string(), author: z.string(), at: z.string() })) }) } }, description: "Not available when the session has no branch to read." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(commitsR, async (c) => {
+  try { c.header("cache-control", "private, no-store"); return c.json(await sessionCommits(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const commitR = createRoute({
+  method: "get", path: "/{id}/commits/{commit}", tags: ["Code"], summary: "One commit's changes on the session's branch (credentials removed, long diffs cut)", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: sessionIdParam.shape.id, commit: z.string().regex(/^[0-9a-f]{40}$/) }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ diff: z.string(), truncated: z.boolean() }) } }, description: "Against the commit's first parent." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(commitR, async (c) => {
+  const p = c.req.valid("param");
+  try { c.header("cache-control", "private, no-store"); return c.json(await sessionCommit(c.get("person"), p.id, p.commit), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const changesR = createRoute({

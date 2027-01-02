@@ -60,6 +60,8 @@ Open a session and pick **Files** in the side panel. You can read files there bu
 
 The line above a file shows where it is. If that is not the file you picked, Home says so.
 
+**Commits**, under **Changes**, lists the last 50 commits on the session's branch. Open one to see what it changed. Nothing there can be edited.
+
 ## Go back to an earlier point
 
 Press **Undo** beside a restore point, or **Undo to checkpoint** on a project's worktree. You see which files would change, then press **Go back**.

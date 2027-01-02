@@ -89,6 +89,7 @@ export interface CodeMessage { id: string; seq: number; role: "user" | "agent" |
 
 /** Environments and git connections have no picker yet; a session starts in the household's default environment with no repository. */
 export interface ChangedFile { path: string; additions: number; deletions: number; binary: boolean }
+export interface CodeCommit { id: string; subject: string; author: string; at: string }
 export interface CodeChanges { available: boolean; files: ChangedFile[]; diff: string; truncated: boolean }
 export interface TreeEntry { path: string; name: string; depth: number; kind: "folder" | "file" }
 export interface GitConnection { id: string; kind: "github" | "gitea"; host: string; account: string; status: string }
@@ -187,6 +188,8 @@ export const codeApi = {
   setWorkerChoice: (route: string, id: string, choice: { model?: string; effort?: string }) => request<{ model: string | null; effort: string | null }>(`/api/code/workers/${route}/sessions/${id}/choice`, { method: "PUT", body: JSON.stringify(choice) }),
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
   changes: (id: string, since?: "last_message") => request<CodeChanges>(`${base}/${id}/changes${since ? `?since=${since}` : ""}`),
+  commits: (id: string) => request<{ available: boolean; commits: CodeCommit[] }>(`${base}/${id}/commits`),
+  commit: (id: string, commit: string) => request<{ diff: string; truncated: boolean }>(`${base}/${id}/commits/${commit}`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   /** Files anywhere in the folder whose path holds the words (the tree stops at a cap; this does not). */
   search: (id: string, q: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files/search?q=${encodeURIComponent(q)}`),

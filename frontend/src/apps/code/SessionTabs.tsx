@@ -12,6 +12,7 @@ import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { codeErrorLine } from "./codeShared";
 import { codeApi, type CodeContext, type CodeStorage, type CodeSession, type ProjectNoteView } from "./codeApi";
 import { ApplyBar } from "./ApplyBar";
+import { CommitList } from "./CommitList";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { useLineComment } from "./LineComment";
 import { ContextRing } from "./ContextRing";
@@ -71,6 +72,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
       {ask("push", i18n._({ id: "Push branch", message: "Push branch" }), onPush)}
       {session.pull_request ? null : ask("pr", i18n._({ id: "Open pull request", message: "Open pull request" }), onPullRequest)}
     </div> : null}
+    <CommitList session={session} />
     <PullRequestChecks session={session} />
     {(session.checkpoints ?? []).slice().reverse().map((checkpoint) => <div key={checkpoint.id}><Confirmation icon="clock" sentence={checkpointLine(checkpoint.label, checkpoint.files)} undo={{ label: "Undo", action: "undo" }} onUndo={() => onUndo(checkpoint.id)} /></div>)}
     <Stack gap="tight" data-slot="code-environment">

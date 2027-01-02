@@ -229,6 +229,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
 | `frontend/src/apps/code/CodeRewind.tsx` | pushRewindRow, RewindMarker, REWIND_EVENT, RewindHost, CodeRewindItems, useIsRewound |
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
+| `frontend/src/apps/code/CommitList.tsx` | CommitList |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
 | `frontend/src/apps/code/FilePreview.tsx` | FilePreview |
@@ -923,6 +924,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, spawnChild |
 | `backend/src/lib/codingClaudeApi.ts` | __setAnthropicBaseForTests, ANTHROPIC_VERSION, anthropicRequest, claudeOffer, claudeChoiceFor, noteClaudeApiCall |
 | `backend/src/lib/codingCodexReading.ts` | setCodexReading, setStoredLimits, lastCodexWindows, storedLimits |
+| `backend/src/lib/codingCommits.ts` | sessionCommits, sessionCommit |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
 | `backend/src/lib/codingComputerHistory.ts` | HISTORY_PROTOCOL, historyWait, historyAsksOpen, folderResult, beforeTurn, afterTurn |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
