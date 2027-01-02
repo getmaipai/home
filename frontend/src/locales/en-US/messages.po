@@ -529,7 +529,7 @@ msgid "{count} episodes"
 msgstr "{count} episodes"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:37
+#: src/shell/pages/PodcastShowHeader.tsx:38
 msgid "{count} Episodes"
 msgstr "{count} Episodes"
 
@@ -604,6 +604,11 @@ msgstr "{count} rows"
 #: src/shell/pages/ActivityPage.tsx:210
 msgid "{count} running"
 msgstr "{count} running"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowPlayback.tsx:28
+msgid "{count} seconds"
+msgstr "{count} seconds"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:265
@@ -1802,7 +1807,7 @@ msgid "{time} of ads found in {count, plural, one {# analysed episode} other {# 
 msgstr "{time} of ads found in {count, plural, one {# analysed episode} other {# analysed episodes}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:39
+#: src/shell/pages/PodcastShowHeader.tsx:40
 msgid "{time} of ads found in its analysed episodes"
 msgstr "{time} of ads found in its analysed episodes"
 
@@ -2003,7 +2008,7 @@ msgid "1 day"
 msgstr "1 day"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:37
+#: src/shell/pages/PodcastShowHeader.tsx:38
 msgid "1 Episode"
 msgstr "1 Episode"
 
@@ -15928,7 +15933,7 @@ msgid "Folders"
 msgstr "Folders"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:56
+#: src/shell/pages/PodcastShowHeader.tsx:57
 msgid "Follow"
 msgstr "Follow"
 
@@ -16018,7 +16023,7 @@ msgid "setting.podcasts.auto_download.option_label.followed"
 msgstr "Followed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:55
+#: src/shell/pages/PodcastShowHeader.tsx:56
 msgid "Following"
 msgstr "Following"
 
@@ -20946,7 +20951,7 @@ msgid "Keep editing"
 msgstr "Keep editing"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:54
+#: src/shell/pages/PodcastShowHeader.tsx:55
 msgid "Keep following"
 msgstr "Keep following"
 
@@ -21092,6 +21097,11 @@ msgstr "Keep the little things somewhere safe, so you can stay with the moment."
 #: src/lib/settingCopy.generated.ts:2978
 msgid "setting.ui.rail_expanded.label"
 msgstr "Keep the menu open"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowPlayback.tsx:44
+msgid "Keep the newest {count}"
+msgstr "Keep the newest {count}"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:91
@@ -21916,7 +21926,7 @@ msgid "Length"
 msgstr "Length"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:49
+#: src/shell/pages/PodcastShowHeader.tsx:50
 msgid "less"
 msgstr "less"
 
@@ -25610,7 +25620,7 @@ msgid "setting.robot.mood.care.label"
 msgstr "Mood from care"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:49
+#: src/shell/pages/PodcastShowHeader.tsx:50
 msgid "more"
 msgstr "more"
 
@@ -38798,7 +38808,7 @@ msgid "Skip ranges"
 msgstr "Skip ranges"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:57
+#: src/shell/pages/PodcastShowHeader.tsx:58
 msgid "Skip settings"
 msgstr "Skip settings"
 
@@ -38840,7 +38850,7 @@ msgid "Skipped {time} of ads"
 msgstr "Skipped {time} of ads"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:39
+#: src/shell/pages/PodcastShowHeader.tsx:40
 msgid "Skipped {time} of ads in this show"
 msgstr "Skipped {time} of ads in this show"
 
@@ -44805,7 +44815,7 @@ msgid "This show"
 msgstr "This show"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:32
+#: src/shell/pages/PodcastShowHeader.tsx:33
 msgid "This show is no longer available. Search for it again or choose another show."
 msgstr "This show is no longer available. Search for it again or choose another show."
 
@@ -46225,7 +46235,7 @@ msgid "setting.youtube.restriction.option_label.unfiltered"
 msgstr "Unfiltered"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:54
+#: src/shell/pages/PodcastShowHeader.tsx:55
 msgid "Unfollow"
 msgstr "Unfollow"
 
