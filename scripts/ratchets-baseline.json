@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1519,
+    "routes": 1520,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -314,6 +314,12 @@
       "from": 1517,
       "to": 1519,
       "reason": "two read routes, the session's commit list and one commit's diff"
+    },
+    {
+      "count": "routes",
+      "from": 1519,
+      "to": 1520,
+      "reason": "one PATCH route to rename a paired computer from Coding settings"
     }
   ]
 }
