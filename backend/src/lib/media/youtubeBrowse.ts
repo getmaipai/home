@@ -138,6 +138,9 @@ function commentMeta(row: StackRow): string {
   return parts.filter(Boolean).map((part) => ` · ${part}`).join("");
 }
 
+/** Only this hub's own addresses reach the browser; anything else would make it call another service. */
+const homeAddress = (value: unknown): string => (text(value).startsWith("/api/") ? text(value) : "");
+
 function durationLabel(value: unknown): string {
   const seconds = typeof value === "number" ? value : typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value) ? Number(value) : NaN;
   if (!Number.isFinite(seconds) || seconds <= 0) return text(value);
@@ -196,7 +199,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
       if (!(row.type === "channel" ? CHANNEL_ID : PLAYLIST_ID).test(id) || !webCollectionAllowed(viewer, { channelId, title })) continue;
       const art = row.type === "channel" ? artOf(id) : "";
       if (row.type === "channel") rememberSubscribers(id, row.subscribers);
-      out.push({ id, title, label: title, type: row.type, page: `youtube-${row.type}`, author, duration: "", thumbnail: art, meta: row.type === "channel" ? "Channel" : "Playlist" });
+      out.push({ id, title, label: title, type: row.type, page: row.type === "playlist" ? "youtube-public-playlist" : "youtube-channel", author, duration: "", thumbnail: art, meta: row.type === "channel" ? "Channel" : "Playlist" });
     } else continue;
     if (channelId && CHANNEL_ID.test(channelId)) {
       markShownChannel(person.id, channelId);
@@ -375,7 +378,7 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
       if (!result) return notice(UNAVAILABLE);
       return result.items.filter((row) => row.type === "comment" && typeof row.text === "string").map((row) => ({
         id: text(row.id), text: text(row.text), author: text(row.author),
-        avatar: text(row.avatar ?? row.author_thumbnail ?? row.author_thumbnail_url), pinned: row.pinned === true || row.is_pinned === true,
+        avatar: homeAddress(row.avatar ?? row.author_thumbnail ?? row.author_thumbnail_url), pinned: row.pinned === true || row.is_pinned === true,
         likes: Number.isFinite(Number(row.likes ?? row.like_count)) ? Number(row.likes ?? row.like_count) : 0,
         reply_count: Number.isFinite(Number(row.reply_count ?? row.replies_count ?? row.replies)) ? Number(row.reply_count ?? row.replies_count ?? row.replies) : 0,
         total_count: Number.isFinite(Number(row.total_count ?? row.comments_count)) ? Number(row.total_count ?? row.comments_count) : result.items.length,

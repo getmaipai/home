@@ -1,0 +1,104 @@
+{
+  "type": "page",
+  "id": "youtube-public-playlist",
+  "title": "Playlist",
+  "body": [
+    {
+      "type": "media_shelf",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-playlist",
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{author}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "film",
+        "text": "Nothing to show here."
+      },
+      "paging": {
+        "page_size": 10
+      },
+      "layout": "grid",
+      "row_actions": [
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        }
+      ],
+      "item_avatar_field": "channel_avatar",
+      "item_avatar_name_field": "author",
+      "eager_count": 8
+    }
+  ]
+}

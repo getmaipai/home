@@ -220,7 +220,6 @@
         {
           "icon": "x",
           "label": "Remove from playlist",
-          "show_when_field": "media_id",
           "action": {
             "call": {
               "target": "/api/plugins/video/playlists/remove",

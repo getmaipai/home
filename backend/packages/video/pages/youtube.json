@@ -688,6 +688,7 @@
         }
       ],
       "item_media_field": "thumbnail",
+      "aspect": "square",
       "orientation": "vertical",
       "layout": "grid",
       "fallback_art": "icon"

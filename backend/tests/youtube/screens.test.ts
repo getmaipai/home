@@ -13,18 +13,19 @@ const page = (name: string): Node => JSON.parse(readFileSync(resolve(import.meta
 const nodes = (value: unknown): Node[] => Array.isArray(value) ? value.flatMap(nodes)
   : value && typeof value === "object" ? [value as Node, ...Object.values(value).flatMap(nodes)] : [];
 
-test("a public playlist lists its videos on the playlist page, and a child gets none", async () => {
+test("a public playlist from a search opens its own page, which lists its videos", async () => {
   const { owner, child } = await household(); enable(); fakeStack();
-  const ask = async (client: typeof owner) => (await (await client.post("/api/plugins/video/data/library", { scope: "youtube-playlist", id: "PLfixture" })).json()) as Node[];
-  const found = await ask(owner);
-  expect(found.map((row) => row.id)).toContain(VIDEO);
-  expect(found[0]).toMatchObject({ channel: "Fixture channel" });
-  expect(await ask(child.client)).toEqual([]);
-});
-
-test("removing from a playlist is offered only on rows of a saved playlist", () => {
-  const remove = nodes(page("youtube-playlist")).find((node) => node.label === "Remove from playlist")!;
-  expect(remove.show_when_field).toBe("media_id");
+  __setStackClientForTests({
+    youtubeSearch: async () => ({ items: [{ id: "PLfixture", type: "playlist", title: "Weekend projects" }] }),
+    youtubePlaylist: async () => ({ items: [{ id: VIDEO, type: "video", title: "Garden", author: "Maker" }] }),
+  } as never);
+  const [found] = await rows(owner, { scope: "youtube-search", q: "gardens" });
+  expect(found!.page).toBe("youtube-public-playlist");
+  const shelf = nodes(page("youtube-public-playlist")).find((node) => node.type === "media_shelf")!;
+  expect(shelf.bind).toMatchObject({ path: "channels", params: { scope: "youtube-playlist" } });
+  expect(shelf.reorder).toBeUndefined();
+  expect((await rows(owner, { scope: "youtube-playlist", id: "PLfixture" })).map((row) => row.id)).toEqual([VIDEO]);
+  expect(await rows(child.client, { scope: "youtube-playlist", id: "PLfixture" })).toEqual([]);
 });
 
 test("a video card opens the watch page", async () => {
@@ -65,4 +66,21 @@ test("a comment line carries only its own counts", async () => {
   await rows(owner, { scope: "youtube-search", q: "garden" });
   const found = await rows(owner, { scope: "youtube-comments", id: VIDEO });
   expect(found.map((row) => row.meta)).toEqual([" · 1 like", ""]);
+});
+
+test("a comment never sends the browser to an outside picture", async () => {
+  const { owner } = await household(); enable();
+  __setStackClientForTests({
+    youtubeSearch: async () => ({ items: [{ id: VIDEO, type: "video", title: "Garden", author: "Maker" }] }),
+    youtubeComments: async () => ({ items: [{ id: "c1", type: "comment", text: "Nice", author: "Nova", author_thumbnail: "https://yt3.example.com/a.jpg" }] }),
+  } as never);
+  await rows(owner, { scope: "youtube-search", q: "garden" });
+  expect((await rows(owner, { scope: "youtube-comments", id: VIDEO }))[0]!.avatar).toBe("");
+});
+
+test("the Videos sidebar lists Subscriptions, Shorts and Offline", () => {
+  const manifest = JSON.parse(readFileSync(resolve(import.meta.dir, "../../packages/video/manifest.json"), "utf8"));
+  const listed = nodes(manifest).find((node) => node.title === "YouTube" && Array.isArray(node.pages))!.pages;
+  expect(listed).toEqual(expect.arrayContaining(["youtube-subscriptions", "youtube-shorts", "youtube-offline"]));
+  for (const id of ["youtube-subscriptions", "youtube-shorts", "youtube-offline"]) expect(nodes(manifest).find((node) => node.id === id && node.module === id)!.nav).toBe(true);
 });

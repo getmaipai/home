@@ -198,9 +198,17 @@
             "playlists",
             "watch-later",
             "liked",
-            "history",
+            "history"
+          ]
+        },
+        {
+          "id": "youtube",
+          "mode": "play",
+          "title": "YouTube",
+          "pages": [
             "youtube-home",
             "youtube-subscriptions",
+            "youtube-shorts",
             "youtube-offline"
           ]
         },
@@ -496,6 +504,14 @@
         "module": "youtube-playlist"
       },
       {
+        "id": "youtube-public-playlist",
+        "label": "YouTube playlist",
+        "icon": "list-video",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-public-playlist"
+      },
+      {
         "id": "youtube-playlists",
         "label": "YouTube playlists",
         "icon": "list-video",
@@ -531,7 +547,7 @@
         "id": "youtube-shorts",
         "label": "Shorts",
         "icon": "clapperboard",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "youtube-shorts"
       },
