@@ -288,12 +288,6 @@ function ReviewRequest({ requestId, summary, done }: { requestId: string; summar
   </>;
 }
 
-/** A row opens that file in the file panel; a file the folder no longer lists (deleted, or on another computer) and "All files" open Changes. */
-function ChangedFilesCard({ files }: { files: readonly { path: string; additions: number; deletions: number }[] }) {
-  const s = useState_();
-  const inFolder = useContext(MentionsContext);
-  return <ChangedFiles width="fill" files={files} onOpen={(path) => { if (path && inFolder.some((item) => item.id === path)) requestOpenFile(s.session.id, path); else s.onOpenChanges(path); }} />;
-}
 const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState, fill = false, lead = true): ReactNode => {
   switch (name) {
     case "command": {
@@ -344,7 +338,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       <p role="status" className="text-supporting text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
       {args.last === true && s.canResume ? <Button variant="outline" size="sm" data-slot="code-resume" onClick={() => s.onResume()}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
     </>;
-    case "changes": return <ChangedFilesCard files={args.files as { path: string; additions: number; deletions: number }[]} />;
+    case "changes": return <ChangedFiles width="fill" files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
     case "question": {
       const answered = typeof result?.answered === "string" ? result.answered : undefined;
       const card = <NumberedQuestion fill={fill} requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} {...(typeof args.suggested === "number" ? { suggested: args.suggested } : {})} answered={answered} />;
@@ -673,6 +667,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     const files = tree.filter((entry) => entry.kind === "file").map((entry) => entry.path);
     return { fileRef: (text: string) => { const ref = fileRefOf(text, files); return ref ? () => requestOpenFile(sessionId, ref.path, ref.line) : undefined; } };
   }, [tree, sessionId]);
+  // A changed-files row opens that file in the file panel; a file the folder no longer lists (deleted, or on another computer) and "All files" open Changes.
+  const openRow = (path: string | null) => { if (path && tree.some((entry) => entry.kind === "file" && entry.path === path)) requestOpenFile(sessionId, path); else state.onOpenChanges(path); };
   const modeKeys = useRef({ modes: composerModes.modes, mode: session.mode, onMode: state.onMode });
   modeKeys.current = { modes: composerModes.modes, mode: session.mode, onMode: state.onMode };
   useEffect(() => registerModeCycleShortcut({ modes: () => modeKeys.current.modes.map((m) => m.id), current: () => modeKeys.current.mode, pick: (mode) => modeKeys.current.onMode(mode as CodeSession["mode"]) }), []);
@@ -730,7 +726,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     document.querySelector<HTMLInputElement>('[data-slot="aui_thread-find"] input')?.focus();
   }, [findOpen]);
   return <AssistantRuntimeProvider runtime={runtime}>
-    <StateContext.Provider value={commandNotice || attachNotice ? { ...state, ...(commandNotice ? { commandNotice } : {}), ...(attachNotice ? { attachNotice } : {}) } : state}><WaitingContext.Provider value={waiting}><PlanContext.Provider value={plan}>
+    <StateContext.Provider value={{ ...state, onOpenChanges: openRow, ...(commandNotice ? { commandNotice } : {}), ...(attachNotice ? { attachNotice } : {}) }}><WaitingContext.Provider value={waiting}><PlanContext.Provider value={plan}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <FitLineContext.Provider value={setFitLine}><MentionsContext.Provider value={mentions}>
