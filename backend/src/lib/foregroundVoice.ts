@@ -40,8 +40,10 @@ const BABBLE_MEMORY_S = 30;
 const SEED_CHECK_S = 1;
 const SEED_MIN_S = 0.7;
 const SEED_LOW_MIN_S = 0.5;
-/** The wake word was said about this long before the robot was sure of it. */
-const WAKE_LEAD_S = 1.5;
+/** After a wake in the middle of a line the words start this shortly before the wake. The call itself ("Hey Reachy") came before that and is
+ * left out with the sound around it: the robot already heard it, and decoded with a television under it the call pulled the television's
+ * sentence into the request (spoken replay, 2027-01-02, 7 dB). The request is what comes after the wake. */
+const WAKE_LEAD_S = 0.3;
 
 export class ForegroundVoice {
   private clock = 0;
@@ -72,7 +74,7 @@ export class ForegroundVoice {
 
   /** A person just woke the robot: what they say next may come with no background learned yet. `lineSamples` is how much of a line was
    * already kept when the wake came (0 when none is open): that sound was there before the person called, so with no background known the
-   * line's level is measured from here, and its words start shortly before here (the call itself came just before the wake was sure). */
+   * line's level is measured from here, and its words start just before here: the call came before the wake and is left out, the request comes after it. */
   wake(lineSamples = 0): void {
     this.wakeUntil = this.clock + WAKE_LISTEN_S * this.sampleRate;
     this.peak = 0; this.peakSamples = 0; this.underPeak = false;
