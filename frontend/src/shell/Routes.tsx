@@ -45,6 +45,7 @@ import { MusicPlayerBar } from "@/shell/music/MusicPlayerBar";
 import { useReportNowPlaying } from "@/shell/music/useReportNowPlaying";
 import { musicPaneTabs } from "@/shell/music/MusicQueuePane";
 import { isMusicTab, musicPane, useMusicPane } from "@/shell/music/musicPane";
+import { OPEN_FILE_EVENT } from "@/apps/code/openFile";
 import { OPEN_WORKSPACE_CHANGES_EVENT, OPEN_WORKSPACE_PANE_EVENT, setWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
 import { useChatWorkspace, mergeWorkspaceTabs, orderWorkspaceTabs, rememberCodingPane, recalledCodingPane } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
@@ -643,6 +644,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   useEffect(() => { const open = () => { setCodingTab("code-changes"); setCodingOpen(true); }; window.addEventListener(OPEN_WORKSPACE_CHANGES_EVENT, open); return () => window.removeEventListener(OPEN_WORKSPACE_CHANGES_EVENT, open); });
   useEffect(() => { if (codingSessionId && recalledCodingPane() !== "closed") setDesktopOpen(true); }, [codingSessionId]);
   const orderedCodingTabs = orderWorkspaceTabs(chatWorkspace.tabs);
+  useEffect(() => { const open = () => { if (!codingChat) return; setCodingTab("code-files"); setCodingOpen(true); }; window.addEventListener(OPEN_FILE_EVENT, open); return () => window.removeEventListener(OPEN_FILE_EVENT, open); });
   const [codingTab, setCodingTab] = useState<string>("");
   const codingActiveTab = orderedCodingTabs.some((tab) => tab.id === codingTab) ? codingTab : orderedCodingTabs[0]?.id ?? "";
   useEffect(() => { musicPane.setHosted(musicHosted); return () => musicPane.setHosted(false); }, [musicHosted]);

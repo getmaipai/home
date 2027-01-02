@@ -41,6 +41,8 @@ import { Stack } from "./layout";
 import { codeErrorLine, pollDelay } from "./codeShared";
 import { PLAN_GO_AHEAD } from "./PlanChoices";
 import { CodeThread } from "./CodeThread";
+import { OPEN_FILE_EVENT } from "./openFile";
+import { requestOpenWorkspaceChanges } from "@/shell/workspacePaneSignal";
 import { useCodeReadiness } from "./useCodeReadiness";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { useSessionStream } from "./useSessionStream";
@@ -145,6 +147,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
 
   const [pinned, setPinned] = useState(true);
+  useEffect(() => { if (embedded) return; const open = (event: Event) => { if ((event as CustomEvent<{ sessionId: string }>).detail.sessionId === id) { setPaneTab("files"); setPaneOpen(true); } }; window.addEventListener(OPEN_FILE_EVENT, open); return () => window.removeEventListener(OPEN_FILE_EVENT, open); }, [embedded, id]);
   // PREP-51: the header button and /todo open the Progress tab; in an embedded thread the shell owns the pane.
   useEffect(() => { if (embedded) return; const open = () => { setPaneTab("progress"); setPaneOpen(true); }; window.addEventListener(OPEN_PROGRESS_EVENT, open); return () => window.removeEventListener(OPEN_PROGRESS_EVENT, open); }, [embedded]);
   const environments = useQuery({ queryKey: CODE_ENVIRONMENTS_KEY, queryFn: codeApi.environments, retry: false, enabled: view.data?.session.environment_id?.startsWith("cenv-pc") === true });
@@ -291,7 +294,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               canResume: canResume(session.state, list),
               restarted: stoppedCode === "restarted",
               onResume: () => void run(() => codeApi.resume(id), i18n._({ id: "Could not resume. Try again.", message: "Could not resume. Try again." })),
-              onOpenChanges: (path) => { setPaneTab(openChanges(path)); setPaneOpen(true); }, ...(view.data.terminal_allowed ? { onShowScreen: () => setSurface("terminal") } : {}) }} />
+              onOpenChanges: (path) => { setPaneTab(openChanges(path)); setPaneOpen(true); if (embedded) requestOpenWorkspaceChanges(); }, ...(view.data.terminal_allowed ? { onShowScreen: () => setSurface("terminal") } : {}) }} />
           </ChatComposerNoticeContext.Provider>
           {/* The chat page draws its own status footer under the composer; in a coding chat that is this one (the chat thread is not drawn here). */}
           {embedded ? <ChatWorkspaceFooter activity={activity} /> : null}
