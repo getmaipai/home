@@ -1376,6 +1376,11 @@ msgid "{name} stopped."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:42
+msgid "{name} stops. The agent keeps working."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:135
 msgid "{name} taken out of the bar."
 msgstr ""
@@ -3115,7 +3120,7 @@ msgid "Active just now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:57
+#: src/apps/code/useCodingPanel.tsx:58
 #: src/shell/AmbientCompanionPane.tsx:405
 #: src/shell/coreLabels.ts:22
 #: src/shell/InstallDock.tsx:263
@@ -7519,7 +7524,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:250
-#: src/apps/code/useCodingPanel.tsx:55
+#: src/apps/code/useCodingPanel.tsx:56
 msgid "Changes"
 msgstr ""
 
@@ -11482,7 +11487,7 @@ msgid "Could not open the live view of {name}. Check that it is switched on, the
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:55
+#: src/apps/code/useCodingPanel.tsx:56
 msgid "Could not open the pull request. Try again."
 msgstr ""
 
@@ -11538,7 +11543,7 @@ msgid "Could not prepare these recordings. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:55
+#: src/apps/code/useCodingPanel.tsx:56
 msgid "Could not push. Try again."
 msgstr ""
 
@@ -11601,7 +11606,7 @@ msgid "Could not read the words. Type them in, or leave this empty."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:48
+#: src/apps/code/useCodingPanel.tsx:49
 msgid "Could not read what would change. Try again."
 msgstr ""
 
@@ -12211,7 +12216,7 @@ msgid "Could not undo that."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:43
+#: src/apps/code/useCodingPanel.tsx:44
 msgid "Could not undo that. Try again."
 msgstr ""
 
@@ -15519,7 +15524,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodeThread.tsx:504
-#: src/apps/code/useCodingPanel.tsx:56
+#: src/apps/code/useCodingPanel.tsx:57
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
 msgstr ""
@@ -17325,7 +17330,7 @@ msgid "Go back to the note, reload it, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:47
+#: src/apps/code/useCodingPanel.tsx:48
 msgid "Go back to this point?"
 msgstr ""
 
@@ -20168,6 +20173,11 @@ msgid "In maintenance"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:31
+msgid "In the background"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1637
 msgid "setting.music.album_art_online.help"
 msgstr ""
@@ -21007,6 +21017,11 @@ msgstr ""
 #: src/shell/pages/status/StatusBoard.tsx:73
 #: src/shell/pages/StorageMove.tsx:146
 msgid "Keep it"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:45
+msgid "Keep it running"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -28228,7 +28243,7 @@ msgid "Noted."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:59
+#: src/apps/code/useCodingPanel.tsx:60
 #: src/apps/notes/NotesPage.tsx:30
 #: src/apps/notes/NotesPage.tsx:149
 #: src/apps/notes/NotesPage.tsx:204
@@ -32092,7 +32107,7 @@ msgid "Program updated"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/useCodingPanel.tsx:58
+#: src/apps/code/useCodingPanel.tsx:59
 #: src/apps/progress/ProgressTab.tsx:74
 #: src/apps/progress/useProgressButton.ts:23
 #: src/shell/pages/companionFlow/AnimateStep.tsx:150
@@ -40438,6 +40453,11 @@ msgid "setting.storage.critical_free_gb.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:43
+msgid "Stop command"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:120
 msgid "Stop every session on {computer}?"
 msgstr ""
@@ -40471,6 +40491,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:247
 msgid "Stop these reply alerts?"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:41
+msgid "Stop this command?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -40534,6 +40559,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/musicSongStatus.tsx:32
 msgid "Stopped. Try again to make it."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:44
+msgid "Stopping"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -41722,6 +41752,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:18
 msgid "api.error.totp_enroll_mismatch"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:22
+msgid "That command did not stop. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -47880,6 +47915,11 @@ msgstr ""
 #: src/shell/music/MusicPlayerBar.tsx:392
 #: src/shell/music/MusicPlayerBar.tsx:392
 msgid "Watch video"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/BackgroundTasks.tsx:34
+msgid "watching"
 msgstr ""
 
 #. js-lingui-explicit-id
