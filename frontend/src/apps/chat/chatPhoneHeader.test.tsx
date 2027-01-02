@@ -103,7 +103,7 @@ test("phone: the row measures its own width, and the avatar and the 12 character
   const tokens = column.className.split(/\s+/);
   expect(tokens).toContain("min-w-0");
   expect(tokens.filter((token) => token.includes("12ch")).every((token) => token.startsWith("@min-["))).toBe(true);
-  const avatar = header.querySelector("header > span")!;
+  const avatar = header.querySelector("header > div > span")!;
   expect(avatar.className.split(/\s+/)).toContain("hidden");
   expect(avatar.className).toContain("@min-[");
 });
