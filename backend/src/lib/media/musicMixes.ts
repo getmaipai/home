@@ -127,8 +127,27 @@ export function listeningStats(person: PersonRow, now: Date = new Date()) {
   ];
 }
 
+const RESTING_MS = 60 * 24 * 3600 * 1000;
+
+/** Songs this person played but has not heard for two months, most played first; none for a child or guest. */
+export function restingRows(person: PersonRow, now: Date = new Date()) {
+  if (noDiscovery(person)) return [];
+  const before = now.getTime() - RESTING_MS;
+  const resting = new Set(recentProgress(person.id, 1000).filter((progress) => Date.parse(progress.updated_at) < before).map((progress) => progress.media_id));
+  const plays = ownPlays(person);
+  return trackRows(person, musicLibrary(person).filter((item) => resting.has(item.id)).sort((a, b) => plays.get(b.id)! - plays.get(a.id)! || a.title.localeCompare(b.title) || a.id.localeCompare(b.id)).slice(0, REPLAY_SIZE));
+}
+
+/** Library songs this person has never played, by title; none for a child or guest. */
+export function unplayedRows(person: PersonRow) {
+  if (noDiscovery(person)) return [];
+  const plays = ownPlays(person);
+  if (!plays.size) return [];
+  return trackRows(person, musicLibrary(person).filter((item) => !plays.has(item.id)).sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id)).slice(0, REPLAY_SIZE));
+}
+
 /** The Listen now rows, asked as the history data with one of these scopes (the manifest has no room for another data id). */
-export const MIX_SCOPES = ["greeting", "jump-back", "most-played", "made", "daylist", "replay", "stats"] as const;
+export const MIX_SCOPES = ["greeting", "jump-back", "most-played", "made", "daylist", "replay", "stats", "resting", "unplayed"] as const;
 export function musicMixData(person: PersonRow, scope: string | undefined): unknown[] | null {
   if (scope === "greeting") return [musicGreeting(person)];
   if (scope === "jump-back") return jumpBackIn(person);
@@ -137,5 +156,7 @@ export function musicMixData(person: PersonRow, scope: string | undefined): unkn
   if (scope === "daylist") return daylistRows(person);
   if (scope === "replay") return replayRows(person);
   if (scope === "stats") return listeningStats(person);
+  if (scope === "resting") return restingRows(person);
+  if (scope === "unplayed") return unplayedRows(person);
   return null;
 }

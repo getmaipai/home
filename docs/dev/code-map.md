@@ -1564,7 +1564,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/model.ts` | itemFromRow, itemToRow, MADE_SOURCE_PREFIX, LEGACY_MADE_SOURCE_PREFIX, madeSourceId, sourceFromRow |
 | `backend/src/lib/media/music.ts` | albumKey, artistKey, albumOrder, groupTracks, radioTracks, shuffled |
 | `backend/src/lib/media/musicLibrary.ts` | MUSIC_PIN_MAX, MUSIC_SEARCH_MAX, MUSIC_KEPT_MAX, pinMusicItem, musicQueueAction, recordMusicSearch |
-| `backend/src/lib/media/musicMixes.ts` | musicGreeting, daylistRows, replayRows, listeningStats, MIX_SCOPES, musicMixData |
+| `backend/src/lib/media/musicMixes.ts` | musicGreeting, daylistRows, replayRows, listeningStats, restingRows, unplayedRows |
 | `backend/src/lib/media/musicPlaylists.ts` | ownPlaylists, memberPlaylists, playlistFor, memberCandidates, playlistVisibility, changePlaylistMembers |
 | `backend/src/lib/media/musicbrainzMatch.ts` | MUSICBRAINZ_HOST, MUSICBRAINZ_MATCH_KEY, MIN_GAP_MS, matchingEnabled, foldName, sameName |
 | `backend/src/lib/media/parsers/audioTags.ts` | explicitFromNative, tagsFromMetadata, readSidecarLyrics, readAudioTags, readEmbeddedCover |
