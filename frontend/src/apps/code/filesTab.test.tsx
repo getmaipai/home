@@ -120,3 +120,37 @@ describe("a folder too big for the tree", () => {
     expect(await view.findByRole("treeitem", { name: /needle\.ts/ })).toBeTruthy();
   });
 });
+
+describe("previews", () => {
+  const answer = (paths: string[]) => {
+    const asked: string[] = [];
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://x");
+      asked.push(url.pathname.split("/").slice(4).join("/"));
+      if (url.pathname.endsWith("/files")) return Promise.resolve(Response.json({ entries: paths.map((path) => ({ path, name: path, depth: 0, kind: "file" })), truncated: false }));
+      if (url.pathname.endsWith("/file/preview")) return Promise.resolve(new Response(url.searchParams.get("path") === "a.html" ? "<p>still</p>" : "bytes"));
+      if (url.pathname.endsWith("/file")) return Promise.resolve(Response.json({ path: "a.html", resolved: "a.html", content: "<p>source</p>" }));
+      return Promise.resolve(Response.json({ available: false, files: [], diff: "", truncated: false }));
+    }) as unknown as typeof fetch;
+    return asked;
+  };
+
+  test("a picture is drawn from its bytes and no text is asked for", async () => {
+    const asked = answer(["a.png"]);
+    const view = open();
+    await pick(view, "a\\.png");
+    expect(((await view.findByRole("img", { name: "a.png" })) as HTMLImageElement).src).toMatch(/^blob:/);
+    expect(asked).not.toContain("file");
+  });
+
+  test("HTML sits in a frame with an empty sandbox, and its source is one tap away", async () => {
+    answer(["a.html"]);
+    const view = open();
+    await pick(view, "a\\.html");
+    const frame = await view.findByTitle("Preview of a.html");
+    expect(frame.getAttribute("sandbox")).toBe("");
+    expect(frame.getAttribute("srcdoc")).toBe("<p>still</p>");
+    fireEvent.click(await view.findByRole("radio", { name: "Source" }));
+    expect(view.queryByTitle("Preview of a.html")).toBeNull();
+  });
+});

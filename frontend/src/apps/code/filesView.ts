@@ -36,3 +36,11 @@ export function changedNodes(changed: readonly ChangedFile[], written: readonly 
 
 /** The message with "@path" added at its end, ready for the person to keep typing. */
 export const mentionText = (text: string, path: string): string => `${text}${text === "" || /\s$/.test(text) ? "" : " "}@${path} `;
+
+export type PreviewKind = "picture" | "pdf" | "html";
+/** What the panel can draw, by the name's ending; the hub holds the same list and checks the bytes. */
+export function previewKind(path: string): PreviewKind | null {
+  if (/\.(png|jpe?g|gif|webp)$/i.test(path)) return "picture";
+  if (/\.pdf$/i.test(path)) return "pdf";
+  return /\.html?$/i.test(path) ? "html" : null;
+}

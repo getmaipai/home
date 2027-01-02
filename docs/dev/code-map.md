@@ -231,6 +231,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
+| `frontend/src/apps/code/FilePreview.tsx` | FilePreview |
 | `frontend/src/apps/code/FilesTab.tsx` | FilesTab |
 | `frontend/src/apps/code/InThreadTop.tsx` | InThreadTop |
 | `frontend/src/apps/code/LineComment.tsx` | lineCommentText, useLineComment |
@@ -932,6 +933,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingFailedNotice.ts` | __setFailedNoticeTriggerForTests, noticeSessionFailed, noticeSessionLimitStop, noticeSessionBlocked |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingFence.ts` | FENCE_RUNTIME, CODEX_FENCED_ENV, PROVIDER_HOSTS, FENCE_UNAVAILABLE_LINE, assertModeAllowed, assertConfigAllowed |
+| `backend/src/lib/codingFilePreview.ts` | PREVIEW_BYTES_CAP, PREVIEW_HTML_CAP, stillHtml, sessionPreview |
 | `backend/src/lib/codingFullAccess.ts` | __setFullAccessPolicyForTests, FULL_ACCESS_WARNING, FULL_ACCESS_OFF_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WORKER_LINE, FULL_ACCESS_ADULT_LINE |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, secretCheckTrouble, secretScannerPath, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
@@ -1030,7 +1032,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingWorkerOut.ts` | workerOutLine |
 | `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkers/claudeCodeOffer.ts` | claudeOfferOf, claudeInstalledVersion, __resetClaudeOffersForTests, readClaudeOffer |
-| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, FILE_DOWNLOAD_CAP, SEARCH_RESULT_CAP, isDemoSession, sessionChanges, workspaceBranch |
+| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, FILE_DOWNLOAD_CAP, SEARCH_RESULT_CAP, ownedSession, isDemoSession, sessionChanges |
 | `backend/src/lib/comingUp.ts` | createTimer, extendTimer, doneComingUp, snoozeComingUp |
 | `backend/src/lib/comingUpList.ts` | JOB_KINDS, parseInputs, listComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |

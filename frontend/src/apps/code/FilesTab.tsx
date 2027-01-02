@@ -18,8 +18,9 @@ import { codeApi, type CodeSession } from "./codeApi";
 import { codeErrorLine } from "./codeShared";
 import { fileTreeOf, languageOf, type SessionActivity } from "./codeTranscript";
 import { askAboutFile } from "./composerMention";
+import { FilePreview } from "./FilePreview";
 import { useFileSearch } from "./useFileSearch";
-import { changedNodes, filterNodes, leavesFolder } from "./filesView";
+import { changedNodes, filterNodes, leavesFolder, previewKind } from "./filesView";
 import { Stack } from "./layout";
 
 type Which = "all" | "changed";
@@ -91,16 +92,21 @@ function OpenFile({ session, path, onClose }: { session: CodeSession; path: stri
   const [asked, setAsked] = useState<"added" | "nowhere" | null>(null);
   const [noClipboard, setNoClipboard] = useState(false);
   const { isCopied, copyToClipboard } = useCopyToClipboard();
-  const file = useQuery({ queryKey: ["code-file", session.id, path, session.last_activity_at], queryFn: () => codeApi.file(session.id, path), enabled: !outside, retry: false });
+  // A picture or PDF has no text to read; an HTML file has both, its preview and its source.
+  const kind = previewKind(path);
+  const textless = kind === "picture" || kind === "pdf";
+  const file = useQuery({ queryKey: ["code-file", session.id, path, session.last_activity_at], queryFn: () => codeApi.file(session.id, path), enabled: !outside && !textless, retry: false });
   const resolved = file.data?.resolved ?? path;
   const rendered = isMarkdown(path) && view === "rendered";
+  const drawn = !outside && kind !== null && (textless || view === "rendered");
 
   return <Stack gap="tight">
     <p className="truncate font-mono text-supporting text-muted-foreground" data-testid="code-file-path" title={resolved}>{resolved}</p>
     {outside ? <p role="alert" className="text-body text-status-warning-ink">{i18n._({ id: "{path} is outside the session's folder, so Home does not open it.", message: "{path} is outside the session's folder, so Home does not open it.", values: { path } })}</p> : null}
     {resolved !== path ? <p role="alert" className="text-body text-status-warning-ink">{i18n._({ id: "This is not the path you picked. You picked {path}; the file is at {resolved}.", message: "This is not the path you picked. You picked {path}; the file is at {resolved}.", values: { path, resolved } })}</p> : null}
     <Stack row gap="tight" className="flex-wrap items-center">
-      {file.data && isMarkdown(path) ? <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={(next) => { if (next === "rendered" || next === "source") setView(next); }} aria-label={i18n._({ id: "Show as", message: "Show as" })}>
+      {textless && !outside ? <Button type="button" size="sm" variant="ghost" onClick={() => setAsked(askAboutFile(session.id, path) ? "added" : "nowhere")}>{i18n._({ id: "Ask about this file", message: "Ask about this file" })}</Button> : null}
+      {file.data && (isMarkdown(path) || kind === "html") ? <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={(next) => { if (next === "rendered" || next === "source") setView(next); }} aria-label={i18n._({ id: "Show as", message: "Show as" })}>
         <ToggleGroupItem value="rendered">{i18n._({ id: "Rendered", message: "Rendered" })}</ToggleGroupItem>
         <ToggleGroupItem value="source">{i18n._({ id: "Source", message: "Source" })}</ToggleGroupItem>
       </ToggleGroup> : null}
@@ -114,6 +120,7 @@ function OpenFile({ session, path, onClose }: { session: CodeSession; path: stri
     {noClipboard ? <p role="status" className="text-supporting text-muted-foreground">{i18n._({ id: "This browser cannot copy here. Use Download instead.", message: "This browser cannot copy here. Use Download instead." })}</p> : null}
     {asked ? <p role="status" className="text-supporting text-muted-foreground">{asked === "added" ? i18n._({ id: "Added to your message.", message: "Added to your message." }) : i18n._({ id: "No message box is open for this session. Open the session, then try again.", message: "No message box is open for this session. Open the session, then try again." })}</p> : null}
     {file.isError ? <ErrorState title={codeErrorLine(file.error, i18n._({ id: "Could not open that file. Pick it again, or open another file.", message: "Could not open that file. Pick it again, or open another file." }))} retrying={file.isFetching} onRetry={() => void file.refetch()} layout="inline" /> : null}
-    {file.data ? (rendered ? <div data-slot="code-file-rendered"><MarkdownDocument text={file.data.content} /></div> : <CodeView code={file.data.content} language={languageOf(path)} filename={baseName(path)} />) : null}
+    {drawn ? <FilePreview key={path} session={session} path={path} kind={kind} name={baseName(path)} /> : null}
+    {file.data && !drawn ? (rendered ? <div data-slot="code-file-rendered"><MarkdownDocument text={file.data.content} /></div> : <CodeView code={file.data.content} language={languageOf(path)} filename={baseName(path)} />) : null}
   </Stack>;
 }

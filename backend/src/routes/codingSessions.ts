@@ -45,6 +45,7 @@ import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
 import { replayAgentServing } from "@/lib/codingReplay";
+import { sessionPreview } from "@/lib/codingFilePreview";
 import { isDemoSession, sessionChanges, sessionFile, sessionDownload, sessionTree, sessionFileSearch, workspaceBranch } from "@/lib/codingWorkspaceView";
 import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
@@ -530,6 +531,23 @@ codingSessionsRoutes.get("/:id/file/download", requireAuth, async (c) => {
     c.header("Content-Security-Policy", "default-src 'none'; sandbox");
     c.header("Cache-Control", "private, no-store");
     return c.body(content);
+  } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+// Pictures, PDF and HTML for the file panel (lib/codingFilePreview.ts): a plain route, since it answers bytes. Closed type list, never sniffed, sandboxed, never cached.
+codingSessionsRoutes.get("/:id/file/preview", requireAuth, async (c) => {
+  const id = c.req.param("id");
+  const path = c.req.query("path") ?? "";
+  if (!sessionIdParam.shape.id.safeParse(id).success) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  if (!path || path.length > 500) return c.json({ error: "Pick a file to look at, then try again." }, 400);
+  try {
+    const { type, body } = await sessionPreview(c.get("person"), id, path);
+    c.header("Content-Type", type);
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Content-Security-Policy", "default-src 'none'; sandbox");
+    c.header("Cross-Origin-Resource-Policy", "same-origin");
+    c.header("Cache-Control", "private, no-store");
+    return c.body(body as string);
   } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
