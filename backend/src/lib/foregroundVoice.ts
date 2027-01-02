@@ -40,7 +40,8 @@ export class ForegroundVoice {
   private background = 0;
   private sinceMedian = 0;
   private above = 0;
-  private heardInLine = false;
+  /** In the first line after a wake, with no background: the sound is now under half the line's loudest level. Not kept when the voice comes back. */
+  private underPeak = false;
   private start: number | null = null;
   private strongEnd: number | null = null;
   private wakeUntil = -1;
@@ -75,11 +76,11 @@ export class ForegroundVoice {
     // Once a voice was found against a background in this line, that background stands until the line ends (the voice itself is not background).
     const ready = this.againstBackground || this.ongoing();
     if (ready) {
-      if (fast >= this.background * FOREGROUND_ON && (this.heardInLine || this.above > 0)) this.strongEnd = lineSamples + samples;
+      if (this.underPeak) { this.underPeak = false; this.strongEnd = null; } // a background is known now: it decides, not the line's own level
+      if (fast >= this.background * FOREGROUND_ON && (this.againstBackground || this.above > 0)) this.strongEnd = lineSamples + samples;
       if (level >= this.background * FOREGROUND_ON) {
         this.above += samples;
-        if (!this.heardInLine && this.above >= FOREGROUND_HOLD_S * this.sampleRate) {
-          this.heardInLine = true;
+        if (!this.againstBackground && this.above >= FOREGROUND_HOLD_S * this.sampleRate) {
           this.againstBackground = true;
           // The voice began before it was sure: back by the time it was held and the time the level took to rise.
           this.start = Math.max(0, lineSamples + samples - this.above - LEVEL_S * this.sampleRate);
@@ -88,18 +89,16 @@ export class ForegroundVoice {
         return false;
       }
       this.above = 0;
-      if (this.heardInLine) return level < this.background * FOREGROUND_OFF;
+      if (this.againstBackground) return level < this.background * FOREGROUND_OFF;
     } else if (this.clock <= this.wakeUntil) {
       // No background yet, just after a wake: the line's own loudest level stands in for one.
       this.peakSamples += samples;
       if (level > this.peak) this.peak = level;
       if (this.peakSamples >= PEAK_MIN_S * this.sampleRate) {
         if (fast >= this.peak * PEAK_STRONG) this.strongEnd = lineSamples + samples;
-        if (level < this.peak * PEAK_OFF) { this.heardInLine = true; this.start ??= 0; return true; }
-        if (this.heardInLine) return false; // the voice came back
+        this.underPeak = level < this.peak * PEAK_OFF; // true again only while it stays low: a dip that ends is the same voice going on
+        return this.underPeak;
       }
-      return false;
-    } else if (this.heardInLine) {
       return false;
     }
     this.levels.push({ level, samples, at: this.clock });
@@ -113,11 +112,15 @@ export class ForegroundVoice {
   }
 
   /** Where the foreground voice began in the current line, in samples of the line, or null when the line had none. */
-  startInLine(): number | null { return this.heardInLine ? this.start : null; }
+  startInLine(): number | null { return this.againstBackground ? this.start : this.underPeak ? 0 : null; }
 
   /** Where the foreground voice was last clearly heard in the current line, in samples of the line, or null when the line had none. */
-  endInLine(): number | null { return this.heardInLine ? this.strongEnd : null; }
+  endInLine(): number | null { return this.againstBackground || this.underPeak ? this.strongEnd : null; }
 
   /** The line ended (or was dropped): the next line starts with no foreground voice. The background level is kept. */
-  lineEnded(): void { this.heardInLine = false; this.start = null; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false; }
+  lineEnded(): void {
+    // The line the person said after the wake is over: from here on the sound teaches the background as usual.
+    if (this.peakSamples >= PEAK_MIN_S * this.sampleRate) this.wakeUntil = -1;
+    this.underPeak = false; this.start = null; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false;
+  }
 }

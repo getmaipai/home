@@ -48,6 +48,23 @@ test("just after a wake with no background learned: the line's own level stands 
   expect(Math.abs(voice.endInLine()! - stopped)).toBeLessThan(0.2 * RATE); // where the person really stopped
 });
 
+// Spoken replay, 2027-01-02 (34a6d558f0): after the first answer the follow-up came back as television text. The level rule for the first
+// line after a wake had stayed on for later lines, and a television line it had marked was decoded from its start.
+test("after the woken line is over, a follow-up over the television is found against the background, from where it began", () => {
+  const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
+  voice.wake();
+  feed(voice, 0.12, 2, line); feed(voice, 0.05, 1, line);
+  voice.lineEnded();
+  for (let i = 0; i < (3 * RATE) / FRAME; i += 1) voice.frame(0, FRAME, false, 0); // the answer plays: the robot sends silence
+  const tv = { samples: 0 };
+  expect(feed(voice, 0.05, 2, tv)).toBe(0); feed(voice, 0.02, 0.6, tv); feed(voice, 0.05, 6, tv); // television, with a quiet stretch in it
+  expect(voice.startInLine()).toBeNull();
+  const began = tv.samples;
+  feed(voice, 0.12, 1.5, tv); // "and what is three plus three"
+  expect(Math.abs(voice.startInLine()! - began)).toBeLessThan(0.3 * RATE);
+  expect(feed(voice, 0.05, 1.2, tv)).toBeGreaterThan((0.6 * RATE) / FRAME);
+});
+
 test("with no wake and no background, the same sound is never cut", () => {
   const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
   feed(voice, 0.12, 2, line);

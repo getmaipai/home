@@ -609,7 +609,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // ("never mind", "thanks") closes it and is then judged by the usual rules. A kept clip is speech from before the wake: never in the floor.
     const floor = floorFor(robotDeviceId);
     if (!input.overheard && floor.isOpen() && isDismissal(input.text, robotNames())) floor.close("dismissed");
-    const inFloor = !input.overheard && floor.isOpen();
+    const inFloor = !input.overheard && floor.takes(input.saidAgoMs);
     out.inFloor = inFloor;
     if (!input.overheard) setDeviceTurnTrace(robotDeviceId, input.traceId);
     if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);

@@ -33,6 +33,10 @@ export interface Floor {
   mayExcuse(nowMs?: number): boolean;
   close(reason: FloorCloseReason): void;
   isOpen(nowMs?: number): boolean;
+  /** A line whose speech began `saidAgoMs` ago: true when the floor is open, or was still open when the person began to speak and has only
+   * run out since (the quiet or the two minute limit). A line that starts inside the floor is a floor line even if it ends after it. After the
+   * quiet ran out, taking such a line opens the floor again under the same two minute limit. */
+  takes(saidAgoMs?: number, nowMs?: number): boolean;
   /** A line was set aside while the floor was open. This must stay 0; hub-diag shows it. */
   noteSetAside(reason: string): void;
   setAside(): number;
@@ -42,7 +46,7 @@ export interface Floor {
   subscribe(listener: (message: FloorMessage) => void): () => void;
 }
 
-interface State { wakeAt: number | null; openUntil: number; answering: boolean; excused: boolean; setAside: number; timer: ReturnType<typeof setTimeout> | null; listeners: Set<(message: FloorMessage) => void> }
+interface State { ranOut: { at: number; wakeAt: number; reason: FloorCloseReason } | null; wakeAt: number | null; openUntil: number; answering: boolean; excused: boolean; setAside: number; timer: ReturnType<typeof setTimeout> | null; listeners: Set<(message: FloorMessage) => void> }
 
 const floors = new Map<string, Floor>();
 let clock: () => number = Date.now;
@@ -54,13 +58,15 @@ function secondsFor(deviceId: string): number {
 }
 
 function makeFloor(deviceId: string): Floor {
-  const state: State = { wakeAt: null, openUntil: 0, answering: false, excused: false, setAside: 0, timer: null, listeners: new Set() };
+  const state: State = { ranOut: null, wakeAt: null, openUntil: 0, answering: false, excused: false, setAside: 0, timer: null, listeners: new Set() };
   const capAt = (): number => (state.wakeAt === null ? 0 : state.wakeAt + FLOOR_CAP_MS);
   const isOpen = (nowMs = clock()): boolean => state.wakeAt !== null && nowMs < capAt() && (state.answering || nowMs < state.openUntil);
   const tell = (message: FloorMessage): void => { for (const listener of state.listeners) { try { listener(message); } catch { /* a closed socket never stops the floor */ } } };
   const openMessage = (nowMs: number): FloorMessage => ({ type: "floor", open: true, seconds: Math.max(1, Math.ceil((Math.min(state.answering ? capAt() : state.openUntil, capAt()) - nowMs) / 1000)) });
   const shut = (reason: FloorCloseReason): void => {
     const was = state.wakeAt !== null;
+    // Only a floor that ran out by itself can still take a line begun inside it; a dismissal or a sleep request ends it for good.
+    state.ranOut = was && (reason === "quiet" || reason === "cap") ? { at: Math.min(clock(), reason === "cap" ? capAt() : Math.min(state.openUntil, capAt())), wakeAt: state.wakeAt!, reason } : null; // the moment it ran out, not the moment that was noticed
     state.wakeAt = null; state.openUntil = 0; state.answering = false;
     if (state.timer) { clearTimeout(state.timer); state.timer = null; }
     if (was) tell({ type: "floor", open: false, reason });
@@ -83,6 +89,7 @@ function makeFloor(deviceId: string): Floor {
   return {
     wake(nowMs = clock()) {
       state.wakeAt = nowMs;
+      state.ranOut = null;
       state.excused = false;
       state.openUntil = Math.max(state.openUntil, nowMs + FLOOR_AFTER_WAKE_MS);
       arm(nowMs);
@@ -104,6 +111,16 @@ function makeFloor(deviceId: string): Floor {
     },
     lineEnded() { if (state.answering) this.answered(); },
     mayExcuse(nowMs = clock()) { if (!isOpen(nowMs)) return true; if (state.excused) return false; state.excused = true; return true; },
+    takes(saidAgoMs, nowMs = clock()) {
+      if (isOpen(nowMs)) return true;
+      // The timer may not have fired yet: a floor whose time is up is closed here first, so the moment it ran out is known.
+      if (state.wakeAt !== null) shut(nowMs >= capAt() ? "cap" : "quiet");
+      const out = state.ranOut;
+      if (!out || typeof saidAgoMs !== "number" || !(saidAgoMs > 0) || nowMs - saidAgoMs >= out.at) return false;
+      state.ranOut = null;
+      if (out.reason === "quiet" && nowMs < out.wakeAt + FLOOR_CAP_MS) { state.wakeAt = out.wakeAt; state.openUntil = nowMs + 1000; arm(nowMs); tell(openMessage(nowMs)); }
+      return true;
+    },
     close: shut,
     isOpen,
     noteSetAside(reason: string) { state.setAside += 1; console.info(`[robot-floor] set_aside=1 reason=${reason} total=${state.setAside}`); },

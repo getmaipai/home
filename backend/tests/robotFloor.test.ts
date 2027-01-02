@@ -77,6 +77,30 @@ test("it is per device, survives a new socket, and tells every change as the wir
   expect(floorFor("rivet").message()).toMatchObject({ type: "floor", open: true, quiet_wake_wait_s: QUIET_WAKE_WAIT_S });
 });
 
+// Spoken replay, 2027-01-02: a follow-up begun ten seconds after the answer was judged as outside the floor, because its words arrived after the twelve.
+test("a line begun inside the floor is taken after the quiet ran out, and opens it again; one begun after it is not", () => {
+  const floor = floorFor("rivet");
+  floor.wake(); floor.lineTaken(); floor.answered();
+  now += FLOOR_SECONDS * 1000 + 1500; // the floor ran out a second and a half ago
+  expect(floor.isOpen()).toBe(false);
+  expect(floor.takes(1000)).toBe(false); // began a second ago: after it ran out
+  floor.wake(); floor.lineTaken(); floor.answered();
+  now += FLOOR_SECONDS * 1000 + 1500;
+  expect(floor.takes(4000)).toBe(true); // began four seconds ago: inside it
+  expect(floor.isOpen()).toBe(true);
+  floor.lineTaken();
+  expect(floor.isOpen()).toBe(true);
+});
+
+test("a dismissed floor takes no late line", () => {
+  const floor = floorFor("rivet");
+  floor.wake();
+  now += 3000;
+  floor.close("dismissed");
+  now += 500;
+  expect(floor.takes(2000)).toBe(false);
+});
+
 test("a line set aside inside the floor is counted", () => {
   expect(floorSetAsideTotal()).toBe(0);
   floorFor("rivet").noteSetAside("source_screen");
