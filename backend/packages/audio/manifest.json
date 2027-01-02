@@ -1,6 +1,6 @@
 {
   "id": "audio",
-  "version": "0.3.21",
+  "version": "0.3.22",
   "kind": "plugin",
   "category": "Media",
   "display": "Audio",
@@ -130,7 +130,8 @@
             "index",
             "radio",
             "new-releases",
-            "genres"
+            "genres",
+            "made-for-you"
           ]
         },
         {

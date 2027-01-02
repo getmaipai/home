@@ -42,3 +42,9 @@ test("a stored message draws the card and keeps its typed words", async () => {
   expect(row!.content).toEqual([{ type: "text", text: "why?" }]);
   expect(row!.attachments?.map((a) => a.id)).toEqual(["paste-u1-0"]);
 });
+
+test("a stored quoted message keeps the quote apart from the words", () => {
+  const [row] = toThreadMessages([{ id: "u2", seq: 1, role: "user", created_at: "2027-01-02T00:00:00Z", parts: [{ type: "text", text: "> the failing line\n\nfix it" }] }], false);
+  expect(row!.content).toEqual([{ type: "text", text: "fix it" }]);
+  expect(row!.metadata?.custom?.quote).toEqual({ text: "the failing line", messageId: "" });
+});
