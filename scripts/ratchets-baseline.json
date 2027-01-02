@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1509,
+    "routes": 1510,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -266,6 +266,12 @@
       "from": 1508,
       "to": 1509,
       "reason": "one new read route, download of a coding session file"
+    },
+    {
+      "count": "routes",
+      "from": 1509,
+      "to": 1510,
+      "reason": "one Shorts clip route that opens a play session only for the clip played"
     }
   ]
 }
