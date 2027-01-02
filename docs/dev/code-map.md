@@ -375,6 +375,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/VoiceManagerSection.tsx` | VoiceManagerSection |
 | `frontend/src/apps/settings/VoiceSamplePicker.tsx` | VoiceSamplePicker |
 | `frontend/src/apps/settings/WithoutAsking.tsx` | WITHOUT_ASKING_KEYS, WithoutAsking |
+| `frontend/src/apps/settings/YouTubeConnections.tsx` | YouTubeConnections |
 | `frontend/src/apps/settings/stack/StackDown.tsx` | STACK_GENERAL_KEY, readStackGeneral, stackDownProps, withStackDown |
 | `frontend/src/apps/settings/stack/StackScreenStubs.tsx` | StackScreenStubs |
 | `frontend/src/apps/settings/stack/stackRelayScreens.tsx` | relayScreensOf, isRelayScreen, StackRelayScreens |
@@ -2558,5 +2559,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/wyoming.ts` | encodeWyomingMessage, WyomingFramer, readWavPcm |
 | `backend/src/lib/wyomingServer.ts` | startWyomingServer |
 | `backend/src/lib/youtubeAccount.ts` | NoLinkInProgress, youtubeAccountStatus, pendingYouTubeLink, startYouTubeLink, pollYouTubeLink, forgetYouTubeAccount |
+| `backend/src/lib/youtubeExitNotice.ts` | checkYouTubeExitNotices, __resetYouTubeExitNoticesForTests |
 | `backend/src/lib/youtubeSync.ts` | ACCOUNT_LISTS, PUSH_ACTIONS, syncYouTubeAccount, youtubeSyncStatus, enqueueYouTubePush |
 | `backend/src/lib/zip.ts` | zipStore |
