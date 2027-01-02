@@ -6,8 +6,8 @@ import { codingSessions } from "@/db/schema";
 import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
 
-/** The code agent's own tool that asks Home for a helper (code-agent approval.mjs). */
-export const HELPER_TOOL = "start_local_helper";
+/** The tool the local coder and the Claude API worker ask Home for a helper with (Home's own Pi extension, lib/codingPiLaunch.ts). */
+export const HELPER_TOOL = "start_helper";
 
 /** How many times each session has been stopped (or deleted) in this process: a spawn that was waiting on its worktree sees that a stop happened meanwhile. */
 const stops = new Map<string, number>();

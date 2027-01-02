@@ -98,6 +98,12 @@ In a folder that uses git, each message that changes files leaves a restore poin
 
 The helper for the other computer is early. It runs on Mac and Linux, is not signed, and has not been tried on a freshly set up computer.
 
+## Ask for a helper
+
+You can ask the local coder to hand part of its work to a helper. For example, say "have Codex write the tests for this." Home shows a card first. It names the helper, the folder, the account it uses and the whole note the helper will get. Nothing starts until you press **Yes**. This card shows every time.
+
+Only adults can start a helper from Claude or Codex. Claude and Codex can start a local helper, but not each other. To do that yourself, start a new session and paste the note. When a helper finishes, its answer shows on its card. The agent reads it with your next message.
+
 ## If coding doesn't answer
 
 Check the **Coding checklist** first. Any row that isn't **Ready** tells you what to do. If all rows say **Ready**, open the System health page to see if chat is running.

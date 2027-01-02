@@ -75,7 +75,12 @@ export interface PermissionRequest { effect: CodeEffect; detail?: { host?: strin
   /** An outside program asks to leave its own plan mode and start the work (ACP `switch_mode`). Never answered by a level: Plans only says no, every other level shows the card. */
   plan_approval?: boolean;
   /** An outside program starts a local helper through Home's own tool (CODE-HOMETOOL-ACP-01). The level decides as for a command, but each start is its own decision: no "for this session", and the brief's words are never read as a shell command. */
-  helper_start?: boolean }
+  helper_start?: boolean;
+  /** The local coder asks for an outside helper (Codex, Claude Code, the Claude API). The person answers it by pressing the card: no level, allowance, "for this session" or spoken yes ever does. */
+  start_helper?: OutsideHelper }
+export type OutsideHelper = "claude-code" | "codex" | "claude-api";
+/** What the person reads when Plans only refused an outside helper. */
+export const PLAN_ONLY_HELPER_LINE = "Plans only: Home did not start the helper.";
 /** What the person reads when a program in Plans only asked to leave its plan mode. */
 export const PLAN_ONLY_LINE = "Plans only: Home did not let the program leave plan mode.";
 /** A card about a computer that nobody answers is a no. */
@@ -90,11 +95,11 @@ export type CodingStreamEvent = { kind: CodingStreamKind; detail: Record<string,
 export const CODING_STREAM_KINDS = ["text_delta", "tool_start", "tool_end", "approval_ask", "question", "plan_update", "usage", "state", "helper_start", "helper_end"] as const;
 export type CodingStreamKind = (typeof CODING_STREAM_KINDS)[number];
 export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer>; /** Agents that speak the spec stream (ACP adapters, the fake agent in tests) report here. A body that does not match its kind is dropped. */ stream?(event: CodingStreamEvent): void;
-  /** Pi's local helper request is a separate pause/resume exchange from an action permit. */ helper?(request: { brief: string; title?: string }): Promise<{ child_session_id: string; state: string } | { refused: string } | null>;
+  /** Pi's local helper request is a separate pause/resume exchange from an action permit. */ helper?(request: { brief: string; title?: string; worker?: "local" | OutsideHelper; model?: string; effort?: "low" | "medium" | "high" | "xhigh" | "max" }): Promise<{ child_session_id: string; state: string } | { refused: string } | null>;
   /** P2 gap C: any sign of life from the agent (a raw protocol update that maps to no event, a heartbeat). It only tells the quiet-turn watchdog the agent is not stuck. */
   alive?(): void }
 
-interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean; timedOut?: boolean; change?: ApprovalChange; onInstead?: (words: string) => void; instead?: string }
+interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; clickOnly?: boolean; resolve: (a: PermissionAnswer) => void; once?: boolean; timedOut?: boolean; change?: ApprovalChange; onInstead?: (words: string) => void; instead?: string }
 const pending = new Map<string, Pending>();
 /** Edits an unattended session has made without a card (capped by UNATTENDED_EDIT_CAP). */
 const aloneEdits = new Map<string, number>();
@@ -160,6 +165,8 @@ export function pendingRequestsFor(personId: string, sessionId: string): { reque
 }
 
 /** True while the session has an approval nobody answered. Such a turn is waiting for a person, not working: it holds no queue slot and the quiet-turn watchdog leaves it alone. */
+/** A card only a press may answer (an outside helper): spoken approval leaves it alone. */
+export const isClickOnlyRequest = (requestId: string): boolean => pending.get(requestId)?.clickOnly === true;
 export function hasPendingAsk(sessionId: string): boolean {
   for (const p of pending.values()) if (p.sessionId === sessionId) return true;
   return false;
@@ -183,6 +190,14 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
 }
 
 /** The person answers a held request (their click). Only the owner of the session can. `scope` "session" keeps the allowance for commands and file writes in this session. */
+/** True when a waiting request does not fit on a card at a glance: a long or many-lined detail, or a change to read through. The card holds Allow until it was read to its end, so nothing that cannot know that (a spoken word) may allow it. */
+export function askNeedsReading(requestId: string): boolean {
+  const p = pending.get(requestId);
+  if (!p) return false;
+  const detail = detailOf(p.detail) ?? "";
+  return detail.length > 200 || detail.split("\n").length > 3 || p.change !== undefined;
+}
+
 export function answerHostRequest(person: PersonRow, sessionId: string, requestId: string, answer: PermissionAnswer, scope: "once" | "session" = "once", instead?: string): void {
   requireCodingAccess(person);
   const p = pending.get(requestId);
@@ -378,13 +393,18 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       if (level === "full_access") {
         const why = fullAccessRefusal(person, session.worker);
         if (why) { updateSession(sessionId, { mode: "ask" }); appendLogLine(`coding full_access_off session=${sessionId}`); level = "ask"; }
-        else if (!request.helper_start && fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
+        else if (!request.helper_start && !request.start_helper && fullAccessBrake({ personId, workspace: codingWorkspace(personId, sessionId) }, request) === "never") { appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=outside_folder`); return "deny"; }
       }
       // The program asks to leave its own plan mode. Plans only never lets it, and says so; at every other level the person decides (below: no level, allowance or
       // "for this session" answers it). A yes changes nothing in Home: the session's level changes only through the mode route.
       if (request.plan_approval && level === "plan") {
         write({ type: "notice", text: PLAN_ONLY_LINE });
         appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=plan_only_leave`);
+        return "deny";
+      }
+      if (request.start_helper && level === "plan") {
+        write({ type: "notice", text: PLAN_ONLY_HELPER_LINE });
+        appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=never reason=plan_only_helper`);
         return "deny";
       }
       const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: session.mode === "unattended" ? (unattendedActsAlone(person, sessionId, request, aloneEdits.get(sessionId) ?? 0) ? "do" : "ask") : brakeModeOf(level) });
@@ -394,7 +414,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // Plan never writes or runs, whatever the grant says.
       if (computer && session.mode === "plan" && request.effect !== "read") return "deny";
       // On a paired computer only a grant without asking lets the mode's "do" through: the default asks for every command and file change.
-      if (verdict.decision === "do" && !request.plan_approval && (!computer || computer.approval === "no_ask")) return "allow";
+      if (verdict.decision === "do" && !request.plan_approval && !request.start_helper && (!computer || computer.approval === "no_ask")) return "allow";
       if (verdict.decision === "never") {
         if (request.effect === "host_new" && request.detail?.host) recordCodingEvent({ sessionId, personId, kind: "host_blocked", detail: { host: request.detail.host } });
         return "deny";
@@ -402,19 +422,19 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // ask: a held host request. The approval card is the transcript part; the session reads "needs you" until the person answers.
       const detail = detailOf(request.detail);
       // W2-G: an allowance from earlier in this session covers the same effect on the same command or path. A tainted session asks again every time.
-      if (!computer && !request.once && !request.plan_approval && !request.helper_start && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
+      if (!computer && !request.once && !request.plan_approval && !request.helper_start && !request.start_helper && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
       // The hub agent's Ask mode does not stop for a command that only reads, inside its sandbox (a paired computer's grant and an outside agent still ask).
-      if (!computer && (session.worker ?? "local") === "local" && level === "ask" && request.effect === "command" && request.detail?.command && !hasHiddenChars(request.detail.command) && isReadOnlyCommand(request.detail.command)) return "allow";
+      if (!computer && !request.start_helper && (session.worker ?? "local") === "local" && level === "ask" && request.effect === "command" && request.detail?.command && !hasHiddenChars(request.detail.command) && isReadOnlyCommand(request.detail.command)) return "allow";
       // A change holding a credential would be shown with parts blanked out, which is not whole.
       const change = request.change && redactDeep(request.change).found > 0 ? { kind: request.change.kind, complete: false } : request.change;
       const whole = change?.complete !== false;
       const sessionScope = !computer && SESSION_SCOPED.includes(request.effect) && !!detail && !isSessionTainted(sessionId) && whole;
       if (request.onCard && !request.onCard()) return "deny";
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once && !request.plan_approval && !request.helper_start ? { session_scope: true } : {}), ...(request.plan_approval ? { plan_approval: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once && !request.plan_approval && !request.helper_start && !request.start_helper ? { session_scope: true } : {}), ...(request.start_helper ? { start_helper: request.start_helper } : {}), ...(request.plan_approval ? { plan_approval: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId, kind: "approval" }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       cueWaitingOnPerson(personId);
@@ -428,10 +448,10 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         };
         const override = askTimeoutOverride();
         let stopTimer: () => void = () => undefined;
-        if (!computer && session.mode === "unattended" && !request.plan_approval) stopTimer = () => undefined;
+        if (!computer && session.mode === "unattended" && !request.plan_approval && !request.start_helper) stopTimer = () => undefined;
         else if (override !== null && !computer) { const t = setTimeout(expire, override); stopTimer = () => clearTimeout(t); }
         else { const t = watchTimer(expire, computer ? Math.min(computerAskTimeoutMs, askExpireMs()) : askExpireMs()); stopTimer = () => watchClear(t); }
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer || request.once || request.plan_approval || request.helper_start ? { once: true } : {}), ...(change ? { change } : {}), ...(request.onInstead ? { onInstead: request.onInstead } : {}) };
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { stopTimer(); resolve(answer); }, ...(computer || request.once || request.plan_approval || request.helper_start || request.start_helper ? { once: true } : {}), ...(request.start_helper ? { clickOnly: true } : {}), ...(change ? { change } : {}), ...(request.onInstead ? { onInstead: request.onInstead } : {}) };
         pending.set(requestId, held);
         const drop = (): void => { if (pending.has(requestId)) settleRequest(held, "deny"); };
         signal.addEventListener("abort", drop, { once: true });

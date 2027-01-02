@@ -52,12 +52,12 @@ export const mediaRoutes = apiRouter();
 const hiddenOnRoomScreen = (deviceId: string | undefined, item: Parameters<typeof webVideoOfItem>[0]) => onSharedScreen(deviceId) && webVideoOfItem(item) !== null;
 
 // YT-SEARCH-01: video thumbnails and channel art come from the Stack's picture cache, so the browser never asks YouTube.
-async function youtubePicture(kind: "video" | "channel" | "banner", id: string): Promise<Response> {
-  const image = youtubeEnabled() ? await youtubePictureBytes(kind, id) : null;
+async function youtubePicture(kind: "video" | "channel" | "banner", id: string, frame = false): Promise<Response> {
+  const image = youtubeEnabled() ? await youtubePictureBytes(kind, id, frame) : null;
   if (!image) return new Response(null, { status: 404 });
   return new Response(image.bytes, { headers: { "content-type": image.contentType, "cache-control": `private, max-age=${PICTURE_MAX_AGE_S}`, "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
 }
-mediaRoutes.get("/youtube/thumb/:videoId", requireAuth, webVideoGuard((id) => knownWebVideo(id)), (c) => youtubePicture("video", c.req.param("videoId")!));
+mediaRoutes.get("/youtube/thumb/:videoId", requireAuth, webVideoGuard((id) => knownWebVideo(id)), (c) => youtubePicture("video", c.req.param("videoId")!, c.req.query("frame") === "1"));
 mediaRoutes.get("/channel-art/:channelId", requireAuth, async (c) => {
   const id = c.req.param("channelId")!;
   if (onSharedScreen(c.get("deviceId")) || !wasShownChannel(c.get("person").id, id)) return new Response(null, { status: 404 });

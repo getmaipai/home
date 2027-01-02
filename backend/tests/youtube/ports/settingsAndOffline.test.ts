@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { __drainBackgroundWorkForTests } from "@/lib/backgroundWork";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { resetDb } from "../../reset-db";
-import { followChannel, followStack, recent } from "./followFixtures";
+import { followChannel, followStack, recent, VIDEOS } from "./followFixtures";
 
 beforeEach(() => { resetDb(); __setStackClientForTests(null); });
 
@@ -48,4 +48,16 @@ test("a failed save shows Home's sentence and a name, not the upstream text or a
   expect(shown).toContain("A video that could not be saved");
   expect(shown).toContain("Try again later. Last tried just now.");
   expect(shown).not.toContain("not in the fixture");
+});
+
+test("a still from the video has its own address and asks the engine for a frame", async () => {
+  followStack(recent().slice(0, 1));
+  const home = await followChannel();
+  await home.owner.post("/api/plugins/video/actions/personal-video-setting", { key: "youtube.thumbnails.mode", value: "frame" });
+  const listed = JSON.stringify(await rows(home.owner, "youtube-latest"));
+  expect(listed).not.toMatch(/youtube\/thumb\/[A-Za-z0-9_-]+"/);
+  const asked: unknown[] = [];
+  __setStackClientForTests({ youtubeImage: async (body: unknown) => { asked.push(body); return { bytes: new Uint8Array([1]), contentType: "image/jpeg" }; } } as never);
+  expect((await home.owner.get(`/api/media/youtube/thumb/${VIDEOS[0]}?frame=1`)).status).toBe(200);
+  expect(asked).toEqual([{ kind: "video", id: VIDEOS[0], frame: true }]);
 });

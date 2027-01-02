@@ -213,11 +213,11 @@ describe("real pinned Pi: what the web page receives", () => {
     expect(emitted).toContainEqual(expect.objectContaining({ kind: "command", command: "sleep 20", exit_code: 1 }));
     expect(result.usage!.output_tokens).toBeGreaterThanOrEqual(12);
   }, 40_000);
-  test("start_local_helper is offered and its real tool event reaches Home", async () => {
+  test("start_helper is offered and its real tool event reaches Home", async () => {
     rig = startRig();
     const asked: unknown[] = [];
-    const { offered } = await runRealPi("ask", [{ name: "start_local_helper", args: { brief: "Inspect parser" } }], async (request) => { asked.push(request); return { child_session_id: "c1", state: "queued" }; });
-    expect(offered[0]).toContain("start_local_helper");
+    const { offered } = await runRealPi("ask", [{ name: "start_helper", args: { brief: "Inspect parser" } }], async (request) => { asked.push(request); return { child_session_id: "c1", state: "queued" }; });
+    expect(offered[0]).toContain("start_helper");
     expect(asked).toEqual([{ brief: "Inspect parser" }]);
   }, 40_000);
   test("subagent runs with exactly read, grep and ls and emits its result", async () => {

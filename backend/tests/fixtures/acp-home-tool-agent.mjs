@@ -1,6 +1,6 @@
 // A stand-in ACP adapter for the Home tool tests: ndjson JSON-RPC over stdio. It reaches Home's tool the way a real program does, through the stdio tool
 // server named in session/new, except that it opens the socket itself instead of starting the bridge program. Words in the prompt pick what it does:
-// "call" (once per word) calls start_local_helper; "askfirst" asks Home for permission before each call, as Claude Code does; "second" tries a second
+// "call" (once per word) calls start_helper; "askfirst" asks Home for permission before each call, as Claude Code does; "second" tries a second
 // connection; "long" sends an oversized brief; "othertool" calls a tool Home does not offer; "notify" sends the call as a notification; "hang" never ends.
 import { createInterface } from "node:readline";
 import { connect } from "node:net";
@@ -35,18 +35,18 @@ createInterface({ input: process.stdin }).on("line", async (line) => {
   report.init = (await t.request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "stand-in", version: "1" } }))?.result?.serverInfo?.name ?? null;
   report.tools = ((await t.request("tools/list", {}))?.result?.tools ?? []).map((x) => x.name);
   if (words.includes("second")) { const two = tool(home.args[1]); report.second = (await two.request("tools/list", {}, 600)) === null ? "dropped" : "answered"; two.end(); }
-  if (words.includes("notify")) { t.notify("tools/call", { name: "start_local_helper", arguments: { brief: "Sent as a notification" } }); await new Promise((r) => setTimeout(r, 150)); }
+  if (words.includes("notify")) { t.notify("tools/call", { name: "start_helper", arguments: { brief: "Sent as a notification" } }); await new Promise((r) => setTimeout(r, 150)); }
   if (words.includes("othertool")) { const r = await t.request("tools/call", { name: "home_delete_everything", arguments: {} }); report.calls.push({ isError: r?.result?.isError ?? null, text: r?.result?.content?.[0]?.text ?? null }); }
   let i = 0;
   for (const w of words) {
     if (w !== "call") continue;
     i += 1; const brief = words.includes("long") ? "x".repeat(9000) : `Find the TODO lines, part ${i}\nSecond line that the card does not show`;
     if (words.includes("askfirst")) {
-      const a = await ask({ toolCall: { toolCallId: `tc-${i}`, title: "home: start_local_helper", kind: "other", rawInput: { brief } }, options: [{ optionId: "yes", kind: "allow_once", name: "Yes" }, { optionId: "always", kind: "allow_always", name: "Always" }, { optionId: "no", kind: "reject_once", name: "No" }] });
+      const a = await ask({ toolCall: { toolCallId: `tc-${i}`, title: "home: start_helper", kind: "other", rawInput: { brief } }, options: [{ optionId: "yes", kind: "allow_once", name: "Yes" }, { optionId: "always", kind: "allow_always", name: "Always" }, { optionId: "no", kind: "reject_once", name: "No" }] });
       const picked = a?.outcome?.optionId ?? a?.outcome?.outcome ?? null; report.asks.push(picked);
       if (picked !== "yes") continue;
     }
-    const r = await t.request("tools/call", { name: "start_local_helper", arguments: { brief } }, 20000);
+    const r = await t.request("tools/call", { name: "start_helper", arguments: { brief } }, 20000);
     report.calls.push({ isError: r?.result?.isError ?? null, text: r?.result?.content?.[0]?.text ?? null });
   }
   if (words.includes("hang")) { say("HANGING"); return; }

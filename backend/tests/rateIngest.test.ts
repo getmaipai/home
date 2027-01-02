@@ -13,6 +13,7 @@ import { runRatingsSweep, stampAttachmentRow, stampMediaById, stampMediaRow } fr
 import { __setStoredRaterVersionForTests, allowedIds, getStamp, getStamps, levelFor, putStamp, staleOrMissing } from "@/lib/filter/stamps";
 import { buildDoor } from "@/lib/filter/door";
 import { listLibrary } from "@/lib/library";
+import "@/lib/media/appHost"; // registers the app grant gate the lists ask; without it they answer nothing
 import { listGroups, listItems } from "@/lib/media/items";
 import { createRootSource } from "@/lib/media/sources";
 import { scanRoot } from "@/lib/media/scan";

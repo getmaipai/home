@@ -26,7 +26,7 @@ export type CodingPart =
   | { type: "search"; pattern: string; matches: number }
   | { type: "subagent"; task: string; ok: boolean; steps: number }
   /** W2-G: `detail` names the exact command, path or host behind the ask (redacted on the way in like every other string). */
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; change?: ApprovalChange; instead?: string; plan_approval?: boolean; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string } }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; change?: ApprovalChange; instead?: string; plan_approval?: boolean; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string }; /** This card starts an outside helper of that kind. */ start_helper?: "claude-code" | "codex" | "claude-api" }
   /** W2-A: one numbered question from the agent (the ask_person tool). `answered` holds the person's words once they answer. AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string; suggested?: number }
   /** W2-I: a look the agent asked for while it kept working (the request_review tool). `done` is set when the owner marks it reviewed. */

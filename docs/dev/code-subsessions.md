@@ -1,6 +1,6 @@
 # Code sub-sessions
 
-Dev tier, explanation. A Code session keeps one main worker and hands parts of its work to child sessions. A child is a real session whose row names its parent, with its own worktree, lane and state. At most four live children per session, one level deep, and an outside agent never starts another outside agent.
+Dev tier, explanation. A Code session keeps one main worker and hands parts of its work to child sessions. A child is a real session whose row names its parent, with its own worktree, lane and state. At most four live children per session, one level deep, and an outside agent never starts another outside agent. The local coder may start an outside helper, only after the person presses its card.
 
 ## The parent link
 
@@ -16,16 +16,29 @@ Dev tier, explanation. A Code session keeps one main worker and hands parts of i
 |---|---|---|
 | At most `coding.max_children_per_session` live children (default 4) | `spawnChild` | 409 |
 | A child cannot start children | `spawnChild` | 403 |
-| An outside agent cannot start an outside agent | `spawnChild` | 403 |
+| An outside agent cannot start an outside agent (the refusal says how to do it by hand) | `spawnChild` | 403 |
+| The parent's agent starts an outside helper only after its card | `spawnChild` (`approvedOutside`) | 403 |
+| A local helper starts only while the local coder is ready | `spawnChild` | 403 |
 | A minor never starts an outside child | `createCodingSession` | 403 |
 
-## The local coder's own helper
+## The `start_helper` tool
 
-The local coder (Pi, no MCP) has the code agent's `start_local_helper` tool. Home offers it only to a top-level hub session of an adult who is not a guest, never in plan mode. Home checks the cap, then asks on the same card as a command (this once, never "for the session"), then calls `spawnChild`. The helper starts in mode `ask`, carries the parent's outside-content mark, and Stop or delete of the parent ends it. Its answer stays in its own session.
+The parent's model writes the brief: the goal, the files or area, what done looks like, and what not to touch. `worker` is `local` (the default), `codex`, `claude-code` or `claude-api`; `title`, `model` and `effort` are optional.
+
+| Parent | Where the tool comes from | Outside `worker` |
+|---|---|---|
+| Local coder, Claude API | Home's Pi extension (`lib/codingPiLaunch.ts`), offered to a top-level hub session of an adult who is not a guest, never in plan mode | Local coder: a card. Claude API: refused, with the way to do it by hand |
+| Claude Code, Codex | Home's MCP server (below) | Refused, with the way to do it by hand |
+
+A local helper from the Pi tool asks on the same card as a command (this once, never "for the session"). The helper starts in mode `ask`, carries the parent's outside-content mark, and Stop or delete of the parent ends it.
+
+## The card for an outside helper
+
+The card shows the helper, the model, the folder, whose account it uses and the whole brief. It appears in every mode, including Edits by itself and unattended; Plans only refuses. No level, allowance, "for this session" or spoken yes answers it; only a press does. Before any card, `outsideHelperRefusal` checks the adult gate, the admin's policy, the account and the brief: at most 8,000 characters, no hidden characters, nothing that looks like a password or key.
 
 ## Home tool for outside agents
 
-`homeToolsFor(worker)` returns `start_local_helper` for `codex` and `claude-code`, and nothing for `local` or `claude-api` (both run on Pi, which has no MCP). `handleHomeMcpRequest(person, sessionId, request)` in `lib/codingHomeMcp.ts` is the one hook the ACP client calls for every MCP request that reaches the Home server (`initialize`, `tools/list`, `tools/call`), and `homeMcpOffered(worker)` says whether `session/new` should name the server. The tool only ever starts a local child.
+`homeToolsFor(worker)` returns `start_helper` for `codex` and `claude-code`, and nothing for `local` or `claude-api` (both run on Pi, which has no MCP). `handleHomeMcpRequest(person, sessionId, request)` in `lib/codingHomeMcp.ts` is the one hook the ACP client calls for every MCP request that reaches the Home server (`initialize`, `tools/list`, `tools/call`), and `homeMcpOffered(worker)` says whether `session/new` should name the server. The tool starts only a local child.
 
 The program reaches the tool over one unix socket per turn (`lib/codingHomeToolSocket.ts`). Home makes the socket in `coding-sock/` under the data folder (folder 0700, socket 0600, a random name), accepts one connection, and removes it when the turn ends; leftovers are swept at start. `session/new` names a stdio tool server `home` whose command is the system's `/usr/bin/nc -U <socket>`, and the fence lists that one path in `allowUnixSockets`. Home opens no TCP port for it. The fence cannot filter sockets by path on Linux, so there the tool is not declared inside the fence.
 
@@ -34,6 +47,7 @@ Every `tools/call` is checked again: the person, the session, that the turn stil
 ## What the parent sees
 
 - Helper events from a worker (`helper_start`, `helper_end`) become one row each in `coding_helpers`, not sessions. The retention class is `code_helper_summary`.
+- A helper's first turn ends (done, failed or stopped): one `coding_helpers` row on the parent (`helper_id` `child:<id>`) with its answer, the last 1,500 characters, and its branch. The helper card shows it. The parent's next turn starts with it, quoted as data another agent reported. Home starts no parent turn for it, and a tainted child taints the parent. A hub restart during the first turn loses the report.
 - `usage_with_children` is the session's own tokens plus its live children's. `usage` never changes.
 - A child's held approval appears in the parent's `requests` with `child_session_id`, and the owner answers it through the parent. A child that needs the person makes the parent read `needs_you` (derived, never stored).
 

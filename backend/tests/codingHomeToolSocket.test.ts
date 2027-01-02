@@ -1,4 +1,4 @@
-// CODE-HOMETOOL-ACP-01: Home's one tool for an outside agent (start_local_helper) on one owner-only unix socket per turn.
+// CODE-HOMETOOL-ACP-01: Home's one tool for an outside agent (start_helper) on one owner-only unix socket per turn.
 // Three layers: the socket itself (modes, one connection, lifetime), the checks made at every call (ask, cap, size, live turn), and the whole path through
 // Home's routes with a stand-in adapter that reaches the tool the way a real program does (fixtures/acp-home-tool-agent.mjs).
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -118,7 +118,7 @@ describe("the fence names that one socket and nothing else", () => {
 describe("the checks at every call", () => {
   let a: PersonRow; let sessionId = ""; let asked: PermissionRequest[] = []; let answer: "allow" | "deny" = "allow"; let live = true;
   const open = async () => (await openHomeToolTurn({ root, person: () => a, sessionId, permit: async (r) => { asked.push(r); return answer; }, live: () => live }))!;
-  const call = (c: ReturnType<typeof lines>, brief = "Grep for TODOs\nand list them") => c.request("tools/call", { name: "start_local_helper", arguments: { brief } });
+  const call = (c: ReturnType<typeof lines>, brief = "Grep for TODOs\nand list them") => c.request("tools/call", { name: "start_helper", arguments: { brief } });
   beforeEach(() => {
     const rig = startRig(); undo = rig.restore; rig.agent.autoFinish?.();
     registerCodingAgent("codex", fakeAgent().agent); setOutsideCredentialCheck(() => true);
@@ -128,7 +128,7 @@ describe("the checks at every call", () => {
   test("a yes starts exactly one local helper owned by the same person; Home's ask names the first line of the brief and is not a 'for this session' kind", async () => {
     const t = await open(); const c = lines(t.path);
     try {
-      expect((await c.request("tools/list")).result.tools.map((x: { name: string }) => x.name)).toEqual(["start_local_helper"]);
+      expect((await c.request("tools/list")).result.tools.map((x: { name: string }) => x.name)).toEqual(["start_helper"]);
       const r = await call(c);
       expect(r.result.isError).toBe(false);
       expect(asked).toEqual([{ effect: "command", detail: { command: "Start a local helper: Grep for TODOs" }, helper_start: true }]);
@@ -144,6 +144,15 @@ describe("the checks at every call", () => {
       const r = await call(c);
       expect(r.error).toBeUndefined(); expect(r.result.isError).toBe(true); expect(r.result.content[0].text).toContain("said no");
       expect(childrenOf(a, sessionId)).toEqual([]); expect(homeToolCounters().denied).toBe(1);
+    } finally { c.end(); await t.close(); }
+  });
+
+  test("asking for another outside agent is refused with the way to do it by hand, with no ask and no helper", async () => {
+    const t = await open(); const c = lines(t.path);
+    try {
+      const r = await c.request("tools/call", { name: "start_helper", arguments: { brief: "Review it", worker: "claude-code" } });
+      expect(r.result.isError).toBe(true); expect(r.result.content[0].text).toMatch(/start a new session/i);
+      expect(asked).toEqual([]); expect(childrenOf(a, sessionId)).toEqual([]);
     } finally { c.end(); await t.close(); }
   });
 
@@ -173,7 +182,7 @@ describe("the checks at every call", () => {
     try {
       const other = await c.request("tools/call", { name: "home_delete_everything", arguments: {} });
       expect(other.result.isError).toBe(true); expect(other.result.content[0].text).toMatch(/not offered/i);
-      c.raw(`${JSON.stringify({ jsonrpc: "2.0", method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "no id" } } })}\n`);
+      c.raw(`${JSON.stringify({ jsonrpc: "2.0", method: "tools/call", params: { name: "start_helper", arguments: { brief: "no id" } } })}\n`);
       expect((await c.request("ping")).result).toEqual({});
       live = false;
       const late = await call(c);
@@ -191,9 +200,9 @@ describe("the checks at every call", () => {
 
   test("what is recorded is outcomes only, and the helpers recognise the program's own ask for the tool", () => {
     expect(Object.keys(homeToolCounters()).sort()).toEqual(["bridge_missing", "denied", "not_live", "over_cap", "path_too_long", "refused", "second_connection", "started", "too_long"]);
-    expect(isHomeToolAsk({ toolCall: { title: "home: start_local_helper" } })).toBe(true);
-    expect(isHomeToolAsk({ toolCall: { title: "mcp__home__start_local_helper" } })).toBe(true);
-    expect(isHomeToolAsk({ toolCall: { title: "home: start_local_helper && rm -rf /" } })).toBe(false);
+    expect(isHomeToolAsk({ toolCall: { title: "home: start_helper" } })).toBe(true);
+    expect(isHomeToolAsk({ toolCall: { title: "mcp__home__start_helper" } })).toBe(true);
+    expect(isHomeToolAsk({ toolCall: { title: "home: start_helper && rm -rf /" } })).toBe(false);
     expect(isHomeToolAsk({ toolCall: { title: "Bash" } })).toBe(false);
     expect(helperStartRequest("\n\n  First real line  \nmore")).toEqual({ effect: "command", detail: { command: "Start a local helper: First real line" }, helper_start: true });
   });
@@ -236,7 +245,7 @@ describe("through Home's routes, with a program that reaches the tool over the d
     const id = await start("plan", "look");
     const r = await report(id);
     expect(r.server).toEqual({ command: process.execPath, flag: "-U", extra: 2, keys: ["args", "command", "env", "name"] });
-    expect(r.init).toBe("home"); expect(r.tools).toEqual(["start_local_helper"]);
+    expect(r.init).toBe("home"); expect(r.tools).toEqual(["start_helper"]);
     await until(() => readdirSync(root).length === 0);
   });
 

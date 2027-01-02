@@ -913,15 +913,15 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingAttachmentStore.ts` | saveAttachments, loadAttachments, forgetAttachments, forgetSessionAttachments, savedAttachmentSessions |
 | `backend/src/lib/codingAttachments.ts` | MAX_ATTACHMENTS, MAX_IMAGE_BYTES, MAX_EMBEDDED_FILE_BYTES, IMAGE_MIMES, OUTSIDE_FOLDER_LINE, API_NO_PICTURES_LINE |
 | `backend/src/lib/codingBoundary.ts` | isCompanionPart, agentVisibleLine, agentVisibleThread |
-| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, PLAN_ONLY_LINE, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS, detailOf |
+| `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, PLAN_ONLY_HELPER_LINE, PLAN_ONLY_LINE, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingChatAddress.ts` | codingChatConversation, codingChatAddress |
 | `backend/src/lib/codingCheckpoints.ts` | isRestoring, RESTORE_RUNNING_LINE, STILL_WORKING_LINE, holdForRestore, bindCheckpointSeam, CHECKPOINT_MAX_FILES |
 | `backend/src/lib/codingChecks.ts` | __setChecksDepsForTests, GIT_HOST_BUCKET, consumeGitHostBucket, safeLink, readChecks, hostRead |
 | `backend/src/lib/codingChecksAutoFix.ts` | MAX_AUTO_FIX_ATTEMPTS, __resetAutoFixForTests, enableAutoFix, disableAutoFix, autoFixState, autoFixWatchEnded |
 | `backend/src/lib/codingChecksWatch.ts` | WATCH_LIMIT_MS, NONE_GRACE_MS, checkAppearance, __resetChecksWatchForTests, noteBranchPushed, checkAgain |
-| `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, listHelperSummaries |
-| `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, spawnChild |
+| `backend/src/lib/codingChildLinks.ts` | parentIdOf, childIdsOf, childAggregates, recordHelperEvent, recordChildResult, childResultNote |
+| `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, isOutsideWorker |
 | `backend/src/lib/codingClaudeApi.ts` | __setAnthropicBaseForTests, ANTHROPIC_VERSION, anthropicRequest, claudeOffer, claudeChoiceFor, noteClaudeApiCall |
 | `backend/src/lib/codingCodexReading.ts` | setCodexReading, setStoredLimits, lastCodexWindows, storedLimits |
 | `backend/src/lib/codingCommits.ts` | sessionCommits, sessionCommit |
@@ -956,6 +956,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingLocalFailureCopy.ts` | LOCAL_FAILURE_COPY, localFailureLine, agentVersionLine, fullFolderInText, fullFolderInLine, fullFolderError |
 | `backend/src/lib/codingLocalNames.ts` | localDisplayName |
 | `backend/src/lib/codingLocalOrphan.ts` | setOwedStore, oweLeftoverStops, endLeftoverRuns, owesEnd, assertLeftoverEnded, destroyOrOwe |
+| `backend/src/lib/codingLocalReady.ts` | setLocalReadyCheck, localNotReadyLine |
 | `backend/src/lib/codingLocalTurnAttach.ts` | MAX_ATTACHMENTS, __setCodingImageInputForTests, codingModelReadsPictures, withLocalAttachments |
 | `backend/src/lib/codingLocalTurnMode.ts` | currentRoundMode, roundAllowances, localApprovalJson |
 | `backend/src/lib/codingLocalTurnSendNow.ts` | releaseAskForSendNow |
@@ -1630,7 +1631,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/media/youtubeSearchChannel.ts` | sharedSearchCall, sharedChannelRead, youtubeSearchChannelData |
-| `backend/src/lib/media/youtubeSettings.ts` | OWN_CHANNELS_KEY, OWN_WORDS_KEY, THUMBNAILS_KEY, ownHidden, thumbnailRow, plainThumbnails |
+| `backend/src/lib/media/youtubeSettings.ts` | OWN_CHANNELS_KEY, OWN_WORDS_KEY, THUMBNAILS_KEY, ownHidden, thumbnailRow, chosenThumbnails |
 | `backend/src/lib/media/youtubeStoryboard.ts` | storyboardOf, thumbnailLevel, storyboardVtt, channelSpeedKey |
 | `backend/src/lib/media/youtubeUpNext.ts` | upNextRows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |

@@ -5,6 +5,15 @@ import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { CodingSessionError, CodingSessionListed, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import { childrenOf, spawnChild, SpawnChildInput } from "@/lib/codingChildren";
+import { setLocalReadyCheck } from "@/lib/codingLocalReady";
+import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
+import { isOwnerOrAdmin } from "@/lib/access";
+
+// Handed in from here, outside the coding modules' import cycle (lib/codingLocalReady.ts says why).
+setLocalReadyCheck(async (person) => {
+  const readiness = await codingReadiness({ fresh: true });
+  return readiness.ready ? null : readinessLineFor(readiness, isOwnerOrAdmin(person));
+});
 
 export const codingChildrenRoutes = apiRouter();
 const STATUS = { not_allowed: 403, not_found: 404, bad_input: 400, busy: 409 } as const;

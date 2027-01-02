@@ -103,7 +103,7 @@ const manifestPath = join(dirname(require.resolve("@maipai/code-agent/package.js
 export const CODE_AGENT_MANIFEST = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
 
 type Blocked = { tool: "bash" | "write" | "edit"; key: string; effect: "command" | "file_write"; detail: { command?: string; path?: string }; args?: any };
-const PiHelperRequest = z.object({ type: z.literal("helper_request"), marker: z.literal("MAIPAI_START_HELPER"), brief: z.string().trim().min(1).max(20_000), title: z.string().trim().min(1).max(120).optional() }).strict();
+const PiHelperRequest = z.object({ type: z.literal("helper_request"), marker: z.literal("MAIPAI_START_HELPER"), brief: z.string().trim().min(1).max(20_000), title: z.string().trim().min(1).max(120).optional(), worker: z.enum(["local", "claude-code", "codex", "claude-api"]).optional(), model: z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/).optional(), effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional() }).strict();
 type PiHelper = z.infer<typeof PiHelperRequest>;
 const resultText = (result: any): string => Array.isArray(result?.content) ? result.content.filter((p: any) => p?.type === "text").map((p: any) => String(p.text ?? "")).join("\n") : "";
 function parseBlocked(raw: string): Blocked | undefined {
@@ -267,7 +267,7 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
         row.mode = currentRoundMode(row.id, row.mode) as typeof row.mode; // R15: a mode switch applies from this round
         if (row.mode !== allowedFor) { ({ allowWrites, allowCommands } = await roundAllowances(host, row.mode)); allowedFor = row.mode; if (input.signal.aborted) return {}; } // asked once per mode, again only when the mode changed
         // Offered only where Home would start one: the local coder's own hub session, not a helper's, never in plan mode, adults who are not guests.
-        const helperOk = row.mode !== "plan" && (row.worker ?? "local") === "local" && !row.parentSessionId && !row.computerFolder && isOutsideAgentAudience(person);
+        const helperOk = row.mode !== "plan" && ((row.worker ?? "local") === "local" || row.worker === "claude-api") && !row.parentSessionId && !row.computerFolder && isOutsideAgentAudience(person);
         const tools = [...piTools(row.mode), ...(helperOk ? [HELPER_TOOL] : [])];
         const approval = localApprovalJson({ mode: approvalModeFor(row.mode), allowWrites, allowCommands, grants });
         const env = agentEnv({ PI_CODING_AGENT_DIR: sessionDir(row.id), PI_SESSION_DIR: historyDir(row.id, epoch), PI_TOOLS: tools.join(","), PI_CONTINUE: continued ? "--continue" : "", PI_TODO_EXTENSION: tools.includes("todo") ? "-e /opt/maipai-code/extensions/todo.mjs" : "", MAIPAI_SUBAGENT_MAX: "3", MAIPAI_SYSTEM_PROMPT: `${row.mode === "measure_first" ? codingInstructions({ mode: row.mode }) : SANDBOX_PROMPT}${!deps.outside && voiceFor(row.personId) ? `\n${voiceFor(row.personId)}` : ""}${projectNote ? `\n${projectNote}` : ""}`, MAIPAI_MODELS_JSON: piModelsJson({ gatewayUrl: gateway, key: "$MAIPAI_KEY", tier: input.tier, contextTokens: maxContext, maxTokens: deps.outside?.maxTokens ?? AGENT_MAX_OUTPUT_TOKENS, anthropic: Boolean(deps.outside) }), MAIPAI_GATEWAY_URL: gateway, MAIPAI_KEY: key, MAIPAI_CODING_TIER: input.tier, MAIPAI_CONTEXT_TOKENS: String(maxContext), MAIPAI_MAX_OUTPUT_TOKENS: String(AGENT_MAX_OUTPUT_TOKENS), MAIPAI_APPROVAL: approval, MAIPAI_COMMAND_TIMEOUT: String(AGENT_COMMAND_TIMEOUT_SECONDS), MAIPAI_GUARD_ALLOW_COMMIT: "1", PI_OFFLINE: "1", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
@@ -299,12 +299,12 @@ export function createPiAgent(deps: CodingPiDeps): CodingAgent {
           const answers: object[] = [];
           for (const helper of helpers) {
             if (++asks > maxAsks) throw new CodingTurnError("agent_exit");
-            const answer = await host.helper({ brief: helper.brief, ...(helper.title ? { title: helper.title } : {}) });
+            const answer = await host.helper({ brief: helper.brief, ...(helper.title ? { title: helper.title } : {}), ...(helper.worker ? { worker: helper.worker } : {}), ...(helper.model ? { model: helper.model } : {}), ...(helper.effort ? { effort: helper.effort } : {}) });
             if (input.signal.aborted) return {};
             answers.push(!answer ? { state: "not_started" } : "refused" in answer ? { state: "not_started", reason: answer.refused } : { child_session_id: answer.child_session_id, state: answer.state });
           }
           continued = true;
-          message = `Home answered your helper request: ${JSON.stringify(answers)}. A helper works in its own session and its answer does not come back here. Do not ask again for one that was not started. Carry on.`;
+          message = `Home answered your helper request: ${JSON.stringify(answers)}. A helper works in its own session; its answer comes to you as a note in a later turn, not now. Do not ask again for one that was not started. Carry on.`;
           continue;
         }
         if (blocked && row.mode !== "plan" && !close) {

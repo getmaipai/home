@@ -346,6 +346,8 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             try {
             // The program's own ask for Home's tool: shown as a helper start (never as a shell command), and a yes covers exactly that one call.
             const helper = tool !== null && isHomeToolAsk(ask);
+            // A helper of another outside agent gets no card: the call itself refuses it, with the way to do it by hand.
+            if (helper && typeof ask.toolCall?.rawInput?.worker === "string" && ask.toolCall.rawInput.worker !== "local") return optionFor(ask.options, true);
             const request = helper ? helperStartRequest(typeof ask.toolCall?.rawInput?.brief === "string" ? ask.toolCall.rawInput.brief : "") : permissionRequestOf(ask); const id = `${input.turnId}-${++asks}`;
             // The ask-layer fence (second layer behind the operating system fence): a path outside the session's folder is refused whatever the level, and the program is told no.
             if (deps.fence && !helper && fenceRefusalOf({ personId, workspace: cwd }, request)) return optionFor(ask.options, false);

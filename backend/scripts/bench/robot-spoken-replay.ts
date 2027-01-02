@@ -99,9 +99,12 @@ class RobotSession {
   private overlay: Int16Array | null = null;
   private overlayAt = 0;
   private running = true;
-  private playing = new Map<number, { bytes: number; started: number }>();
+  private playing = new Map<number, { bytes: number; started: number; allSent: boolean }>();
   private generation = 0;
   lastAnswerEndsAt = 0;
+  lastClip = new Int16Array(0);
+  lineAt: number[] = []; // when each of the hub's lines arrived
+  wokeAt = 0;
   constructor(private cookie: string, private tv: Int16Array) {}
 
   async open(hello: Record<string, unknown>): Promise<void> {
@@ -117,12 +120,13 @@ class RobotSession {
   private onMessage(data: unknown): void {
     if (typeof data !== "string") { const g = this.playing.get(this.generation); if (g) g.bytes += (data as ArrayBuffer).byteLength; return; }
     let m: any; try { m = JSON.parse(data); } catch { return; }
-    if (m.type === "audio") { this.heard.answers += 1; this.generation = m.generation ?? this.generation + 1; this.playing.set(this.generation, { bytes: 0, started: Date.now() }); }
-    else if (m.type === "transcript" && m.role === "user") this.heard.userLines.push(String(m.text ?? ""));
+    if (m.type === "audio") { this.heard.answers += 1; this.generation = m.generation ?? this.generation + 1; this.playing.set(this.generation, { bytes: 0, started: Date.now(), allSent: false }); }
+    else if (m.type === "transcript" && m.role === "user") { this.heard.userLines.push(String(m.text ?? "")); this.lineAt.push(Date.now()); }
     else if (m.type === "transcript" && m.role === "assistant" && m.text) this.heard.said.push(String(m.text));
     else if (m.type === "trace" && m.on && m.id && !this.heard.traces.includes(m.id)) this.heard.traces.push(m.id);
     else if (m.type === "floor") this.heard.floors.push(m.open ? `open ${m.seconds}` : `closed ${m.reason}`);
     else if (m.type === "cue") this.heard.cues.push(String(m.cue));
+    else if (m.type === "state" && m.value === "listening") { const g = this.playing.get(this.generation); if (g) g.allSent = true; } // the hub has sent the whole reply
     else if (m.type === "flush") this.playing.delete(this.generation);
   }
   /** Report playback as a robot does: progress ten times a second, in real time, then the total. */
@@ -132,7 +136,8 @@ class RobotSession {
       for (const [generation, g] of this.playing) {
         const totalMs = g.bytes / 32; const playedMs = Math.min(totalMs, Date.now() - g.started);
         this.send({ type: "played", generation, ms: Math.round(playedMs) });
-        if (totalMs > 0 && playedMs >= totalMs && Date.now() - g.started > totalMs + 400) { this.playing.delete(generation); this.lastAnswerEndsAt = Date.now(); }
+        // Only a reply the hub has finished sending can be finished playing.
+        if (g.allSent && playedMs >= totalMs) { this.playing.delete(generation); this.lastAnswerEndsAt = Date.now(); }
       }
     }
   }
@@ -155,7 +160,10 @@ class RobotSession {
     if (person) { this.overlay = new Int16Array(person.length + Math.round((personAtMs * RATE) / 1000)); this.overlay.set(person, Math.round((personAtMs * RATE) / 1000)); this.overlayAt = 0; }
     this.evidence();
     this.send({ type: "overheard", started_ms_ago: ms, ended_ms_ago: 0, ...(soft ? { woke: "soft_word" } : {}) });
-    for (let sent = 0; sent < (ms * RATE) / 1000; sent += FRAME) this.ws.send(this.frame(true).buffer as ArrayBuffer);
+    const kept: Int16Array[] = [];
+    for (let sent = 0; sent < (ms * RATE) / 1000; sent += FRAME) { const f = this.frame(true); kept.push(f); this.ws.send(f.buffer as ArrayBuffer); }
+    this.lastClip = new Int16Array(kept.length * FRAME);
+    kept.forEach((f, i) => this.lastClip.set(f, i * FRAME));
   }
   say(person: Int16Array): void { this.overlay = person; this.overlayAt = 0; }
   get speaking(): boolean { return this.overlay !== null; }
@@ -203,6 +211,19 @@ async function answeredWith(s: RobotSession, words: RegExp, answer: RegExp, ms: 
   const person = heardPerson(s, words);
   return { pass: done(), detail: done() ? "the hub heard the person's words and answered them" : person ? `the hub heard the person's words but did not answer them within ${ms / 1000} s` : "the person's words are not in the hub's transcript" };
 }
+/** What the hub's own speech-to-text writes for these samples, decoded alone (bench only: the hub logs no words). */
+async function decode(samples: Int16Array): Promise<string> {
+  const wav = new Uint8Array(44 + samples.length * 2); const v = new DataView(wav.buffer);
+  const put = (at: number, text: string) => { for (let i = 0; i < text.length; i += 1) wav[at + i] = text.charCodeAt(i); };
+  put(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); put(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); put(36, "data"); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i += 1) v.setInt16(44 + i * 2, samples[i]!, true);
+  try {
+    const res = await fetch(`${base}/api/stt/transcribe`, { method: "POST", headers: { "content-type": "audio/wav", cookie: human }, body: wav });
+    const json: any = await res.json().catch(() => null);
+    return res.ok ? String(json?.text ?? "") : `(not decoded: ${res.status} ${JSON.stringify(json)})`;
+  } catch (error) { return `(not decoded: ${String(error)})`; }
+}
 interface Result { name: string; pass: boolean; detail: string }
 const results: Result[] = [];
 async function scenario(name: string, run: () => Promise<{ pass: boolean; detail: string; session: RobotSession }>): Promise<void> {
@@ -242,8 +263,13 @@ await scenario("1 asleep, TV on, bare name: 'Reachy, what are we watching?'", as
   const s = new RobotSession(robot.cookie, tv);
   await s.open({ woke: "soft_word" });
   const clipMs = CLIP_S * 1000; // the robot keeps the last robot.overheard.window_seconds; the voice ends about 0.5 s before the clip does
-  s.clip(clipMs, bareName, Math.max(0, clipMs - 500 - Math.round((bareName.length * 1000) / RATE)), true);
+  const voiceAtMs = Math.max(0, clipMs - 500 - Math.round((bareName.length * 1000) / RATE));
+  s.clip(clipMs, bareName, voiceAtMs, true);
+  const clip = s.lastClip;
+  const decoded = Promise.all([decode(clip), decode(clip.subarray(Math.round((voiceAtMs * RATE) / 1000)))]); // while the room goes on
   await s.live(14_000, true, () => s.heard.answers > 0);
+  const [whole, fromVoice] = await decoded;
+  console.log(`      the kept clip decoded alone, whole: ${JSON.stringify(whole)}\n      from the voice's start (${voiceAtMs} ms): ${JSON.stringify(fromVoice)}`);
   return { ...verdict(s, s.heard.answers > 0, /watching/i, "bare name"), session: s };
 });
 
@@ -254,10 +280,14 @@ await scenario("2 quiet wake open, TV on, 'Hey Reachy' heard by the robot's dete
   s.say(wakeOnly);
   await s.live(1300);
   s.send({ type: "woke", woke: "wake_word", wake_rad: FRONT }); // the robot's own detector fired
+  s.wokeAt = Date.now();
   await s.live(400);
   s.say(request);
   const asked = /two plus two|2 ?\+ ?2|2 plus 2/i;
-  return { ...(await answeredWith(s, asked, /four|4/i, 40_000)), session: s };
+  const result = await answeredWith(s, asked, /four|4/i, 40_000);
+  const after = s.lineAt.findIndex((at) => at >= s.wokeAt);
+  console.log(`      first line after the wake message: ${after < 0 ? "none" : `${s.lineAt[after]! - s.wokeAt} ms later, ${JSON.stringify(s.heard.userLines[after])}`}`);
+  return { ...result, session: s };
 });
 
 const followUpScenario = (gapS: number) => async () => {
@@ -277,6 +307,7 @@ const followUpScenario = (gapS: number) => async () => {
 await scenario("3 wake phrase answered, then a follow-up with no name inside the floor, TV talking in between", followUpScenario(FOLLOW_UP_GAP_S));
 await scenario("5 the same, with the follow-up begun 10 s after the answer (it ends after the floor's 12 s)", followUpScenario(10));
 
+await sleep(15_000); // the floor of the last scenario has closed: this control is about a robot nobody woke
 await scenario("4 control: TV talk only, robot asleep, no name and no wake", async () => {
   const s = new RobotSession(robot.cookie, tv);
   await s.open({ woke: "soft_word" });

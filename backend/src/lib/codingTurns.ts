@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { codingWorkspace } from "@/lib/codingShare";
-import { helperCapRefusal, spawnChild } from "@/lib/codingChildren";
+import { helperCapRefusal, isOutsideWorker, outsideByHandLine, outsideHelperCard, outsideHelperRefusal, reportChildResult, spawnChild } from "@/lib/codingChildren";
+import { childResultNote } from "@/lib/codingChildLinks";
 import { HELPER_TOOL, stopLocalChildren } from "@/lib/codingLocalChildren";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -137,6 +138,8 @@ type TurnState = "queued" | "running" | "done" | "failed" | "cancelled";
 type WaitReason = "coding.max_sessions" | "coding.person.max_sessions" | "coding.max_external_sessions" | "coding.person.max_external_sessions";
 interface Turn {
   id: string; sessionId: string; personId: string; message: string;
+  /** What helpers reported since the person's last message, read once by this turn (lib/codingChildLinks.ts childResultNote). */
+  helperNote?: string | null;
   /** P2-G11: what the person attached; held in memory with the turn, never stored with the picture bytes. */
   attachments?: PreparedAttachment[];
   tier: Tier; state: TurnState; createdAt: number;
@@ -301,6 +304,8 @@ function sessionRowExists(sessionId: string): boolean {
 
 function settle(turn: Turn, state: TurnState): void {
   turn.state = state;
+  // A helper's first answer goes back to its parent, before anyone waiting on the turn reads it. Never the reason a turn fails to end.
+  if (state === "done" || state === "failed" || state === "cancelled") { try { reportChildResult(turn.personId, turn.sessionId, state, () => readCodingTranscriptForTurn(turn.personId, turn.sessionId)); } catch { log("child_result_failed", turn); } }
   // The turn's session key ends with the turn, whatever the outcome.
   revokeSessionKeys(turn.sessionId);
   turn.finish();
@@ -511,18 +516,30 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
         const eligible = () => {
           const row = getSessionRow(turn.personId, turn.sessionId);
           const person = db.select().from(people).where(eq(people.id, turn.personId)).get() as PersonRow | undefined;
-          return row && (row.worker ?? "local") === "local" && !row.parentSessionId && !row.computerFolder && row.mode !== "plan" && person && isOutsideAgentAudience(person) ? { row, person } : null;
+          return row && ((row.worker ?? "local") === "local" || row.worker === "claude-api") && !row.parentSessionId && !row.computerFolder && row.mode !== "plan" && person && isOutsideAgentAudience(person) ? { row, person } : null;
         };
         if (!eligible()) return null;
         const full = helperCapRefusal(turn.personId, turn.sessionId); // no card for a helper that could not start
         if (full) return { refused: full };
+        const worker = request.worker ?? "local";
+        const brief = request.brief.replace(/\r\n?/g, "\n").trim();
+        let instead = "";
+        if (isOutsideWorker(worker)) {
+          const first = eligible()!;
+          if ((first.row.worker ?? "local") !== "local") return { refused: outsideByHandLine(worker) };
+          const why = outsideHelperRefusal(first.person, worker, brief, request.title);
+          if (why) return { refused: why };
+          // A card the person presses, every time and in every mode: Plans only refuses.
+          const card = outsideHelperCard(first.person, turn.sessionId, { worker, brief, ...(request.title ? { title: request.title } : {}), ...(request.model ? { model: request.model } : {}), ...(request.effort ? { effort: request.effort } : {}) });
+          if (await host.permit({ effect: "command", once: true, start_helper: worker, detail: { command: card }, onInstead: (words) => { instead = words; } }) !== "allow") return instead ? { refused: `The person said no and asked for something else: ${instead}` } : null;
+        }
         // The same gate as any command: ask mode shows a card, a refusal starts nothing.
-        if (await host.permit({ effect: "command", once: true, detail: { command: `${HELPER_TOOL} ${JSON.stringify({ title: request.title, brief: request.brief })}` } }) !== "allow") return null;
+        else if (await host.permit({ effect: "command", once: true, detail: { command: `${HELPER_TOOL} ${JSON.stringify({ title: request.title, brief })}` } }) !== "allow") return null;
         const now = eligible();
         if (!now || abandoned || turn.abort.signal.aborted) return null;
         const { row, person } = now;
         try {
-          const made = await spawnChild(person, row.id, { worker: "local", brief: request.brief, ...(request.title ? { title: request.title } : {}) }, { via: "agent", signal: turn.abort.signal });
+          const made = await spawnChild(person, row.id, { worker, brief, ...(request.title ? { title: request.title } : {}), ...(request.model ? { model: request.model } : {}), ...(request.effort ? { effort: request.effort } : {}) }, { via: "agent", signal: turn.abort.signal, approvedOutside: isOutsideWorker(worker) });
           return { child_session_id: made.child.id, state: made.child.state };
         } catch (e) { return e instanceof CodingSessionError ? { refused: e.message } : null; }
         finally { quiet.touch(); sessionActive(turn.sessionId); }
@@ -562,7 +579,7 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
     // Only the ACP workers take prompt blocks; any other agent (the local coder, Claude API on the Pi path) is told the file names in the message instead.
     const blocks = takesBlocks(getSessionRow(turn.personId, turn.sessionId)?.worker);
     agentRunning = true; ranAt = Date.now(); quiet.touch();
-    const result = await runWithIdleWatch({ agent: rt.agent, sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
+    const result = await runWithIdleWatch({ agent: rt.agent, sessionId: turn.sessionId, personId: turn.personId, turnId: turn.id, signal: turn.abort.signal, host, run: (signal, watchedHost) => raceAfterAbort(rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: `${turn.helperNote ? `${turn.helperNote}\n\n` : ""}${promptFor(turn.sessionId, context, turn.message)}${blocks ? "" : fileNoteFor(turn.attachments)}`, ...(blocks && turn.attachments?.length ? { attachments: turn.attachments } : {}), signal, host: watchedHost }), signal) });
     if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); recordTurnUsage(turn.personId, turn.sessionId, undefined, ranAt); stopped(); await checkpointWithin(turn.sessionId, turn.personId, turn.id); settle(turn, "cancelled"); endOfTurn(); return; }
     // Purged while the agent ran: the finish has nothing to write to (usage, changes, tests, a restore point), so the turn just ends, like a stop.
     if (!sessionRowExists(turn.sessionId)) { log("turn_stopped", turn, "reason=session_gone"); settle(turn, "cancelled"); endOfTurn(); return; }
@@ -681,6 +698,11 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
     queueReason: null, position: null, startedAt: null, pauseAfter: false, sendNowPending: false, advanceOnCancel: false, stopReason: null, abort: new AbortController(), done, finish };
   turns.set(turn.id, turn);
   startTaint(sessionId, computerOfEnvironment(session.environmentId) ? "github" : (session.repo as { kind?: string }).kind ?? "none");
+  // Read before this message is written, so each helper's answer reaches exactly one turn. A slash command takes no note and does not move the mark.
+  if (!message.startsWith("/")) {
+    const said = readCodingTranscriptForTurn(person.id, sessionId).filter((m) => m.role === "user" && !m.parts.some((p) => p.type === "text" && p.text.startsWith("/")));
+    turn.helperNote = childResultNote(person.id, sessionId, said.at(opts.retry ? -2 : -1)?.created_at ?? null);
+  }
   // A retry runs the message already in the transcript again: it is not written twice.
   if (!opts.retry) saveAttachments(sessionId, "last", opts.attachments ?? []);
   if (!opts.retry) appendCodingMessage({ sessionId, personId: person.id, role: "user", parts: [{ type: "text", text: message }, ...(opts.attachments ?? []).map((a) => attachmentPart(a, session.worker))] });

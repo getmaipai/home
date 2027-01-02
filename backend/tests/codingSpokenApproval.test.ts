@@ -77,6 +77,20 @@ describe("spoken approval", () => {
   });
 });
 
+describe("a request too long to be seen at once", () => {
+  test("is never allowed by voice, and can still be refused by voice", async () => {
+    const t = setup();
+    for (const command of [`echo ${"a".repeat(250)}`, "one\ntwo\nthree\nfour"]) {
+      const answer = t.ask(command);
+      const mic = openSpokenApproval(t.person, t.session.id, t.waiting()[0]!.request_id, null)!;
+      expect(mic.hear("approve")).toBeNull();
+      expect(t.waiting()).toHaveLength(1);
+      expect(mic.hear("don't approve")).toBe("deny");
+      expect(await answer).toBe("deny");
+    }
+  });
+});
+
 describe("the spoken end-of-turn line", () => {
   test("a waiting card is said, and unread facts are never claimed", async () => {
     const t = setup();

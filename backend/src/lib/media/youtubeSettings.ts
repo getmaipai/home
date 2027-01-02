@@ -19,17 +19,21 @@ export const ownHidden = (personId: string, key: string): string[] => {
 };
 
 export function thumbnailRow(personId: string) {
-  const plain = youtubeChoice<string>(personId, THUMBNAILS_KEY, "uploader") === "plain";
-  return { id: THUMBNAILS_KEY, key: THUMBNAILS_KEY, title: "Video pictures", value: plain ? "Hidden. Change to show them." : "As the uploader chose. Change to hide them.", next: plain ? "uploader" : "plain" };
+  const mode = youtubeChoice<string>(personId, THUMBNAILS_KEY, "uploader");
+  const [value, next] = mode === "frame" ? ["A still from the video. Change to hide pictures.", "plain"]
+    : mode === "plain" ? ["Hidden. Change to show the uploader's.", "uploader"]
+      : ["As the uploader chose. Change to use a still from the video.", "frame"];
+  return { id: THUMBNAILS_KEY, key: THUMBNAILS_KEY, title: "Video pictures", value, next };
 }
 
-/** A person who hid video pictures gets rows without them. */
-export const plainThumbnails: MiddlewareHandler<AppEnv> = async (c, next) => {
+/** A person who chose stills or no pictures gets rows that ask for that. A still has its own address, so no cached picture is reused. */
+export const chosenThumbnails: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
   const person = c.get("person");
-  if (!person || !c.res.ok || youtubeChoice<string>(person.id, THUMBNAILS_KEY, "uploader") !== "plain") return;
+  const mode = person ? youtubeChoice<string>(person.id, THUMBNAILS_KEY, "uploader") : "uploader";
+  if (!c.res.ok || (mode !== "plain" && mode !== "frame")) return;
   const text = await c.res.clone().text();
-  c.res = new Response(text.replace(/"\/api\/media\/youtube\/thumb\/[A-Za-z0-9_-]+"/g, '""'), { status: c.res.status, headers: { "content-type": "application/json" } });
+  c.res = new Response(text.replace(/"(\/api\/media\/youtube\/thumb\/[A-Za-z0-9_-]+)"/g, mode === "frame" ? '"$1?frame=1"' : '""'), { status: c.res.status, headers: { "content-type": "application/json" } });
 };
 
 const RESTRICTIONS: Record<string, string> = { strict: "Strict: videos rated for your age", unfiltered: "No family limit", approved: "Only channels an adult approved" };
@@ -56,7 +60,7 @@ registerMediaAppData("video", (person: PersonRow, dataId, params) => {
 });
 
 export function registerYouTubeSettingsRoutes(routes: Hono<AppEnv>): void {
-  routes.use("/data/*", plainThumbnails);
+  routes.use("/data/*", chosenThumbnails);
   routes.post("/actions/personal-video-hide", requireAuth, async (c) => {
     const person = c.get("person");
     if (person.role === "child" || onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen, or ask an adult." }, 403);

@@ -28,13 +28,14 @@ export async function keepYouTubePicture(id: string, source: string | null | und
 export type Picture = { bytes: Uint8Array; contentType: string };
 const asking = new Map<string, Promise<Picture | null>>();
 
-async function load(kind: "video" | "channel" | "banner", id: string): Promise<Picture | null> {
-  if (kind === "video") {
+async function load(kind: "video" | "channel" | "banner", id: string, frame: boolean): Promise<Picture | null> {
+  // A saved copy kept the uploader's picture, so a still is asked for like any other.
+  if (kind === "video" && !frame) {
     const kept = join(savedFolder(), `video-${id}`);
     try { return { bytes: await readFile(kept), contentType: await readFile(`${kept}.type`, "utf8") }; } catch { /* not a saved copy */ }
   }
   const folder = join(classDir("cache"), "youtube-pictures");
-  const file = join(folder, `${kind}-${id}`);
+  const file = join(folder, `${kind}-${id}${frame ? "-frame" : ""}`);
   let old: Picture | null = null;
   try {
     const kept = { bytes: await readFile(file), contentType: await readFile(`${file}.type`, "utf8") };
@@ -42,7 +43,7 @@ async function load(kind: "video" | "channel" | "banner", id: string): Promise<P
     old = kept;
   } catch { /* not kept yet */ }
   // A Stack that is not set up, is older or refuses is the same as no picture.
-  const image = await (async () => getStackClient().youtubeImage?.({ kind, id }))().catch(() => undefined);
+  const image = await (async () => getStackClient().youtubeImage?.({ kind, id, ...(frame ? { frame } : {}) }))().catch(() => undefined);
   if (!image || !/^image\/[a-z+.-]+$/.test(image.contentType)) return old;
   try {
     mkdirSync(folder, { recursive: true });
@@ -54,12 +55,12 @@ async function load(kind: "video" | "channel" | "banner", id: string): Promise<P
 }
 
 /** Callers pass the gate first: this only fetches and keeps. */
-export function youtubePictureBytes(kind: "video" | "channel" | "banner", id: string): Promise<Picture | null> {
+export function youtubePictureBytes(kind: "video" | "channel" | "banner", id: string, frame = false): Promise<Picture | null> {
   if (!ID.test(id)) return Promise.resolve(null);
-  const key = `${kind}-${id}`;
+  const key = `${kind}-${id}-${frame}`;
   let pending = asking.get(key);
   if (!pending) {
-    pending = load(kind, id).finally(() => asking.delete(key));
+    pending = load(kind, id, frame).finally(() => asking.delete(key));
     asking.set(key, pending);
   }
   return pending;
