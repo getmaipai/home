@@ -51,6 +51,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Browse Shorts",
       "bind": {
         "source": "package",

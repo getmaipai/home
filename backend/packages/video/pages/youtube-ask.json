@@ -31,6 +31,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Moments",
       "bind": {
         "source": "package",

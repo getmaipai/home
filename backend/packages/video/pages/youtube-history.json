@@ -41,6 +41,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Watched videos",
       "bind": {
         "source": "package",
@@ -53,6 +54,8 @@
       "item_key_field": "id",
       "item_label_field": "title",
       "item_media_field": "thumbnail",
+      "item_avatar_field": "channel_avatar",
+      "item_avatar_name_field": "channel",
       "item_subtitle_field": "{day} \u00b7 {channel}",
       "row_actions": [
         {
@@ -90,6 +93,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Watched on your account",
       "bind": {
         "source": "package",
@@ -102,6 +106,8 @@
       "item_label_field": "title",
       "item_subtitle_field": "{channel}",
       "item_media_field": "thumbnail",
+      "item_avatar_field": "channel_avatar",
+      "item_avatar_name_field": "channel",
       "on_select": {
         "navigate": {
           "to": "/apps/video/youtube-watch",

@@ -5,6 +5,7 @@
   "body": [
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Downloads in progress",
       "bind": {
         "source": "package",
@@ -48,6 +49,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "heading": "Saved videos",
               "bind": {
                 "source": "package",
@@ -89,6 +91,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "heading": "Saved by hand",
               "bind": {
                 "source": "package",
@@ -112,6 +115,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "heading": "Channel auto-save",
               "bind": {
                 "source": "package",

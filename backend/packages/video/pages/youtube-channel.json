@@ -71,6 +71,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -184,6 +185,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -297,6 +299,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -410,6 +413,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -523,6 +527,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "bind": {
                 "source": "package",
                 "path": "channels",

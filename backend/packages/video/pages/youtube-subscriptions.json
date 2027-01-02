@@ -13,6 +13,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "heading": "Latest",
               "bind": {
                 "source": "package",
@@ -105,6 +106,7 @@
           "body": [
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "heading": "Channels",
               "bind": {
                 "source": "package",
@@ -148,6 +150,7 @@
             },
             {
               "type": "media_shelf",
+      "fallback_art": "icon",
               "heading": "Shorts",
               "bind": {
                 "source": "package",

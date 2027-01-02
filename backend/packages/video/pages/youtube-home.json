@@ -41,6 +41,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Search results",
       "bind": {
         "source": "package",
@@ -150,6 +151,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Continue watching",
       "bind": {
         "source": "package",
@@ -243,6 +245,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Latest from channels you follow",
       "bind": {
         "source": "package",
@@ -351,6 +354,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Recommended",
       "bind": {
         "source": "package",
@@ -457,6 +461,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Shorts",
       "bind": {
         "source": "package",
@@ -566,6 +571,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Channels",
       "bind": {
         "source": "package",
@@ -592,6 +598,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Topics",
       "bind": {
         "source": "package",

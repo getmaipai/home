@@ -23,6 +23,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Your playlists and playlists shared with you",
       "bind": {
         "source": "package",

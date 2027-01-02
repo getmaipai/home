@@ -114,6 +114,7 @@
     },
     {
       "type": "media_shelf",
+      "fallback_art": "icon",
       "heading": "Playlist",
       "bind": {
         "source": "package",
