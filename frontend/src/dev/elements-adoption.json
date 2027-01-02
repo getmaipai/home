@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T10:47:52.496Z",
-  "kitTag": "ui-v0.5.1099",
+  "generatedAt": "2027-01-02T11:03:43.421Z",
+  "kitTag": "ui-v0.5.1100",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -1825,6 +1825,14 @@
       "verdict": "support",
       "verdictReason": "Supporting file for the shipped kit UI; it is not a standalone Home adoption target.",
       "implemented": false
+    },
+    {
+      "file": "read-along.ts",
+      "name": "read-along",
+      "group": "read",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1100; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": true
     },
     {
       "file": "read-aloud.tsx",
