@@ -386,7 +386,8 @@
                   "item_label_field": "title",
                   "item_subtitle_field": "{meta}",
                   "item_media_field": "thumbnail",
-                  "aspect": "wide", "caption_lines": 2,
+                  "aspect": "wide",
+                  "caption_lines": 2,
                   "variant": "plain",
                   "layout": "grid",
                   "hide_when_empty": true,
@@ -439,8 +440,8 @@
               ]
             },
             {
-              "id": "summary",
-              "label": "Summary",
+              "id": "insights",
+              "label": "Insights",
               "body": [
                 {
                   "type": "list",
@@ -500,44 +501,6 @@
                   }
                 },
                 {
-                  "type": "media_shelf",
-                  "fallback_art": "icon",
-                  "bind": {
-                    "source": "package",
-                    "path": "channels",
-                    "params": {
-                      "scope": "youtube-clips",
-                      "id": "$state.id"
-                    }
-                  },
-                  "item_key_field": "id",
-                  "item_label_field": "title",
-                  "item_media_field": "thumbnail",
-                  "variant": "plain",
-                  "orientation": "vertical",
-                  "on_select": {
-                    "navigate": {
-                      "to": "/apps/video/youtube-watch",
-                      "state": {
-                        "id": "$state.id",
-                        "t": "{seconds}"
-                      }
-                    }
-                  },
-                  "hide_when_empty": true,
-                  "empty_state": {
-                    "type": "empty_state",
-                    "icon": "film",
-                    "text": "Nothing to show for this video."
-                  }
-                }
-              ]
-            },
-            {
-              "id": "ask",
-              "label": "Ask",
-              "body": [
-                {
                   "type": "prompt_bar",
                   "label": "Question about the video",
                   "placeholder": "Ask a question",
@@ -550,7 +513,7 @@
                       "state": {
                         "id": "$state.id",
                         "question": "{question}",
-                        "tab": "ask"
+                        "tab": "insights"
                       }
                     }
                   }
@@ -572,7 +535,7 @@
                   "empty_state": {
                     "type": "empty_state",
                     "icon": "message-circle-question",
-                    "text": "Summary and catch-up recap appear here when available. Ask a question for an answer and moments."
+                    "text": "Ask a question about this video for an answer and the moments it came from."
                   }
                 },
                 {
@@ -606,8 +569,8 @@
               ]
             },
             {
-              "id": "moments",
-              "label": "Moments",
+              "id": "timeline",
+              "label": "Timeline",
               "body": [
                 {
                   "type": "prompt_bar",
@@ -655,6 +618,38 @@
                     "type": "empty_state",
                     "icon": "bookmark",
                     "text": "No saved moments for this video yet."
+                  }
+                },
+                {
+                  "type": "media_shelf",
+                  "fallback_art": "icon",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-clips",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_media_field": "thumbnail",
+                  "variant": "plain",
+                  "orientation": "vertical",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-watch",
+                      "state": {
+                        "id": "$state.id",
+                        "t": "{seconds}"
+                      }
+                    }
+                  },
+                  "hide_when_empty": true,
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "film",
+                    "text": "Nothing to show for this video."
                   }
                 }
               ]
