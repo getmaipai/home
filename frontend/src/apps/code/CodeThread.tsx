@@ -34,6 +34,8 @@ import { useComposerDraftRestore } from "@/apps/chat/composerDraftRestore";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
+import { ComposerQuotePreview, SelectionToolbar } from "@maipai/ui/src/elements/quote.aui";
+import { withQuote } from "@/apps/chat/quoteText";
 import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
 import { rememberSentFiles, sentFor, storedAttachments, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
@@ -456,7 +458,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, SelectionToolbar, ComposerQuotePreview, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
@@ -579,7 +581,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const suggestion = running ? null : next.data?.suggestion;
   const send = async (message: AppendMessage) => {
     const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
-    const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
+    const sent = sendPayload(text && withQuote(message.metadata?.custom?.quote, text), (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
     if (!sent) return;
     // The picture is kept before the send so the new row finds it the moment the hub lists the message.
     rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));

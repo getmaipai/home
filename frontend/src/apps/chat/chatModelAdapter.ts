@@ -1,6 +1,7 @@
 import { emitCompanionCue } from "@/lib/companionCue";
 import { i18n } from "@lingui/core";
 import { codeSessionParts } from "@/apps/chat/chatCodeParts";
+import { withQuote } from "@/apps/chat/quoteText";
 import { z } from "zod";
 import type { ChatModelAdapter, ChatModelRunOptions, ChatModelRunResult, ThreadAssistantMessagePart } from "@assistant-ui/react";
 import { offerCarry, withdrawCarry } from "./chatCarry";
@@ -87,16 +88,13 @@ function lastUserText(messages: ChatModelRunOptions["messages"], includeQuote = 
   if (!last || last.role !== "user") return undefined;
   // A chosen @mention travels as its own id field; the model reads it as plain "@Name".
   const typed = unstable_defaultDirectiveFormatter.parse(messageText(last)).map((segment) => (segment.kind === "mention" ? `@${segment.label}` : segment.text)).join("");
-  const selectedQuote = includeQuote ? userQuote(last) : undefined;
-  const quoteText = selectedQuote
-    ? `> ${selectedQuote.replace(/\r\n?/g, "\n").split("\n").join("\n> ")}`
-    : "";
   const attachmentText = last.attachments
     .flatMap((attachment) => attachment.content ?? [])
     .filter((part): part is { type: "text"; text: string } => part.type === "text")
     .map((part) => part.text)
     .join("\n\n");
-  return [quoteText, typed, attachmentText].filter(Boolean).join("\n\n") || undefined;
+  const words = [typed, attachmentText].filter(Boolean).join("\n\n");
+  return (includeQuote ? withQuote(last.metadata.custom.quote, words) : words) || undefined;
 }
 
 export interface ChatModelAdapterDeps {
