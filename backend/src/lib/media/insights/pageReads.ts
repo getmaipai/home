@@ -8,13 +8,15 @@ import { studyRows, clipsRows, type InsightSource } from "./mediaInsights";
 import { worthWithPromotion } from "./promotion";
 import { knownSegments } from "./filler";
 import { librarySource } from "./library";
+import { thumbOf } from "@/lib/media/youtubeBrowse";
 
 const KINDS: Record<string, string> = { "youtube-worth": "worth", "youtube-study": "study", "youtube-clips": "clips" };
 
 function read(person: PersonRow, kind: unknown, key: string, source: InsightSource): Promise<unknown[]> {
   if (kind === "worth") return worthWithPromotion(person, key, source, { segments: knownSegments(key) });
   if (kind === "study") return studyRows(person, source);
-  if (kind === "clips") return clipsRows(person, source);
+  // A library item has no YouTube picture; a YouTube one shows its video's, through the picture proxy.
+  if (kind === "clips") return clipsRows(person, source).then((rows) => key.startsWith("youtube:") ? rows.map((row) => ({ ...row, thumbnail: thumbOf(key.slice("youtube:".length)) })) : rows);
   return Promise.resolve([]);
 }
 

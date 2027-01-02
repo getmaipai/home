@@ -32,7 +32,7 @@ import { hashSessionToken } from "@/lib/session";
 import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
-import { BROWSE_SCOPES, markNotInterested, snoozeChannel, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows, playlistNext } from "@/lib/media/youtubeBrowse";
+import { BROWSE_SCOPES, markNotInterested, snoozeChannel, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows, playlistNext, thumbOf } from "@/lib/media/youtubeBrowse";
 import { videoBillboard } from "@/lib/videos/billboard";
 import { momentsOf, keptVideo, keptMediaId } from "@/lib/videos/moments";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
@@ -301,7 +301,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const video = await webWatchEntry(person, c.get("deviceId"), typeof body.id === "string" ? body.id : "", webVideoLookup);
       if (!video) return c.json([] as never, 200);
       const answer = await askAboutVideo({ person, video, question: "What is this video about?" });
-      return c.json([{ id: "summary", title: "AI summary", text: answer.summary ?? "A summary is not available for this video yet." }] as never, 200);
+      return c.json([{ id: "summary", title: "Summary", text: answer.summary ?? "A summary is not available for this video yet." }] as never, 200);
     }
     if (body.scope === "youtube-starting") {
       const person = c.get("person");
@@ -371,7 +371,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const id = typeof body.id === "string" ? body.id : "";
       const saved = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === id);
       if (!saved || onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
-      return c.json(momentsOf(person, saved.id).map((moment) => ({ id: `${saved.id}-${moment.at_s}`, title: moment.label, seconds: moment.at_s })) as never, 200);
+      return c.json(momentsOf(person, saved.id).map((moment) => ({ id: `${saved.id}-${moment.at_s}`, title: moment.label, seconds: moment.at_s, thumbnail: thumbOf(id) })) as never, 200);
     }
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
     return next();

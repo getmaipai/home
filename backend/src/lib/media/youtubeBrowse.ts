@@ -80,7 +80,7 @@ const noShorts = (person: PersonRow) => layeredWebSetting("youtube.no_shorts", p
 const minor = (person: PersonRow) => !isAdultBand(audienceBand(person));
 const audience = (person: PersonRow): "adult" | "child" => (minor(person) ? "child" : "adult");
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
-const thumbOf = (videoId: string) => `/api/media/youtube/thumb/${videoId}`;
+export const thumbOf = (videoId: string) => `/api/media/youtube/thumb/${videoId}`;
 const artOf = (channelId: string) => `/api/media/channel-art/${channelId}`;
 
 function readList(personId: string, key: string): string[] {

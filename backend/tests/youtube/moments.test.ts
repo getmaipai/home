@@ -13,7 +13,7 @@ test("saved YouTube moments are listed for their owner and jump to the saved tim
   const owner = new TestClient();
   expect((await owner.post("/api/auth/verify-secret", { personId: adult.id, secret: "0000" })).status).toBe(200);
   const rows = await owner.post("/api/plugins/video/data/channels", { scope: "youtube-saved-moments", id: video.videoId });
-  expect(await rows.json()).toEqual([{ id: `${mediaId}-12`, title: "0:12", seconds: 12 }]);
+  expect(await rows.json()).toEqual([{ id: `${mediaId}-12`, title: "0:12", seconds: 12, thumbnail: `/api/media/youtube/thumb/${video.videoId}` }]);
   const minor = new TestClient();
   expect((await minor.post("/api/auth/verify-secret", { personId: child.id, secret: "0000" })).status).toBe(200);
   expect(await (await minor.post("/api/plugins/video/data/channels", { scope: "youtube-saved-moments", id: video.videoId })).json()).toEqual([]);

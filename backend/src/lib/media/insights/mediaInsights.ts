@@ -35,8 +35,8 @@ export async function studyRows(person: PersonRow, source: InsightSource): Promi
   const noteList = notes && typeof notes === "object" && Array.isArray((notes as { notes?: unknown }).notes) ? (notes as { notes: string[] }).notes : [];
   const topicList = topics && typeof topics === "object" && Array.isArray((topics as { topics?: unknown }).topics) ? (topics as { topics: string[] }).topics : [];
   return [
-    ...noteList.map((note, index) => ({ id: `note-${index}`, title: "Note", text: note })),
-    ...topicList.map((topic, index) => ({ id: `topic-${index}`, title: "Topic to explore", text: topic })),
+    ...noteList.map((note, index) => ({ id: `note-${index}`, title: `Key point ${index + 1}`, text: note })),
+    ...topicList.map((topic, index) => ({ id: `topic-${index}`, title: "Tell me more", text: topic })),
   ];
 }
 
