@@ -52,10 +52,10 @@ Open a session and pick **Files** in the side panel. You can read files there bu
 - **All files** shows the whole folder. **Changed** shows only what the session changed.
 - Type in **Filter files** to find a file by name or folder.
 - Each file you open gets its own tab. **Close file** removes it.
-- A markdown or HTML file opens as a page. Pick **Source** to see the text.
+- A markdown file opens as a page. Pick **Source** to see the text.
 - **Copy** and **Download** take the text. Home removes passwords and keys first.
 - **Ask about this file** adds the file's name to your message.
-- Pictures and PDF files open as pictures and pages. An HTML file opens as a still page: its scripts and links do not work.
+- Pictures and PDF files open as pictures and pages. An HTML file opens as text.
 - When a folder is too big to list, type in **Filter files** to search all of it.
 
 The line above a file shows where it is. If that is not the file you picked, Home says so.

@@ -68,17 +68,8 @@ describe("preview bytes", () => {
     setHouseholdSettingValue("coding.enabled", false);
     expect((await client.get(url("a.png"))).status).toBe(403);
   });
-  test("HTML goes out as text with no script, frame, link address or refresh, its own policy, and credentials removed", async () => {
-    put("page.html", `<!doctype html><html><head><meta http-equiv="refresh" content="0;url=https://example.com"><base href="https://example.com/"><link rel="preconnect" href="https://example.com"><style>p{color:red}</style></head>
-<body onload="x()"><p>Hello</p><noscript><a HREF="https://example.com/n">n</a></noscript><A HREF="https://example.com/u">U</A><a href="https://example.com/?q=1" ping="https://example.com/p">go</a><svg><a xlink:href="javascript:x()"><script>x()</script></a></svg><script src="e.js"></script><iframe srcdoc="<script>x()</script>"></iframe><object data="x"></object><form action="https://example.com"><button formaction="https://example.com">s</button></form>
-key maipai_${"a1B2".repeat(6)}</body></html>`);
-    const res = await client.get(url("page.html"));
-    expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
-    const text = await res.text();
-    expect(text).toContain("<p>Hello</p>");
-    expect(text).toContain("p{color:red}");
-    expect(text).toContain("default-src 'none'");
-    for (const bad of ["<script", "<iframe", "<object", "<base", "<link", "refresh", "href=", "ping=", "action=", "onload", "srcdoc", "maipai_a1B2"]) expect([bad, text.toLowerCase().includes(bad.toLowerCase())]).toEqual([bad, false]);
+  test("an HTML file is not previewed", async () => {
+    put("page.html", "<p>Hello</p>"); put("page.HTM", "<p>Hello</p>");
+    for (const name of ["page.html", "page.HTM"]) expect([name, (await client.get(url(name))).status]).toEqual([name, 400]);
   });
 });

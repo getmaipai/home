@@ -39,7 +39,9 @@ export function stillHtml(page: string): string {
 
 export async function sessionPreview(person: PersonRow, sessionId: string, relative: string): Promise<{ type: string; body: Uint8Array | string }> {
   const ending = /\.([a-z0-9]+)$/i.exec(relative)?.[1]?.toLowerCase() ?? "";
-  const html = ending === "html" || ending === "htm";
+  // Off for now: the cleaner below can be fooled into keeping a link, so a page opens as source only (the text view) until it is rebuilt.
+  if (ending === "html" || ending === "htm") throw new CodingSessionError("bad_input", "Home shows an HTML file as source only. Pick it in the file list to read it, or open it on the computer to see the page.");
+  const html = false as boolean;
   const listed = PICTURES_AND_PDF[ending];
   const bytes = await openSessionBytes(person, sessionId, relative, html ? PREVIEW_HTML_CAP : PREVIEW_BYTES_CAP);
   if (listed) {
