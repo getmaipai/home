@@ -28,7 +28,7 @@ import { hashSessionToken } from "@/lib/session";
 import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
-import { BROWSE_SCOPES, markNotInterested, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows } from "@/lib/media/youtubeBrowse";
+import { BROWSE_SCOPES, markNotInterested, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows, playlistNext } from "@/lib/media/youtubeBrowse";
 import { momentsOf } from "@/lib/videos/moments";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
@@ -114,6 +114,7 @@ function deviceKeyOf(c: Context): string {
 function paramsOf(body: Body): DataParams {
   return {
     id: typeof body.id === "string" ? body.id : undefined,
+    list: typeof body.list === "string" ? body.list : undefined,
     scope: typeof body.scope === "string" && body.scope !== "" ? body.scope : undefined,
     channel: typeof body.channel === "string" && body.channel !== "" ? body.channel : undefined,
     query: typeof body.query === "string" ? body.query.slice(0, 120) : typeof body.q === "string" ? body.q.slice(0, 120) : undefined,
@@ -260,7 +261,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (body.scope === "youtube-watch-problem") return c.json(await youtubeWatchProblemData(person, device, id, height, t, audio) as never, 200);
       const row = await youtubeWatchData(person, device, id, height, t, audio);
       if (body.scope === "youtube-watch-audio") return c.json((row?.audio_options ?? []) as never, 200);
-      return c.json(row ?? [], 200);
+      const queued = row && typeof body.list === "string" ? await playlistNext(person, body.list, id, device) : null;
+      return c.json(row ? (queued ? { ...row, up_next: queued } : row) : [], 200);
     }
     if (body.scope === "youtube-summary") {
       const person = c.get("person");

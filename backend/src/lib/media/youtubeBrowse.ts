@@ -17,7 +17,7 @@ import { listFollows } from "./youtubeSaved";
 import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from "./youtubeSearchChannel";
 
 export const BROWSE_SCOPES = new Set([
-  "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist",
+  "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist", "youtube-queue",
   "youtube-video", "youtube-comments", "youtube-comment-count", "youtube-suggest", "youtube-moments", "youtube-popular", "youtube-trending", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
@@ -425,6 +425,29 @@ function moments(person: PersonRow, shared: boolean, query: string): unknown[] {
 }
 
 /** The rows of one browse scope. An off household switch, or a shared screen, gets nothing. */
+const QUEUE_PAGES = 5;
+
+/** A public playlist in order, up to a few pages, through the same gates as its own screen. */
+async function playlistRows(person: PersonRow, list: string, deviceId?: string): Promise<Array<BrowseRow & { list?: string; cursor?: string }>> {
+  const all: Array<BrowseRow & { list?: string; cursor?: string }> = [];
+  if (!PLAYLIST_ID.test(list)) return all;
+  let after: string | undefined;
+  for (let page = 0; page < QUEUE_PAGES; page++) {
+    const rows = await youtubeBrowseRows(person, { scope: "youtube-playlist", id: list, after }, deviceId) as Array<BrowseRow & { cursor?: string }>;
+    all.push(...rows);
+    after = rows[0]?.cursor;
+    if (!after) break;
+  }
+  return all;
+}
+
+/** The video after this one in the playlist, or null at the end or outside it. */
+export async function playlistNext(person: PersonRow, list: string, videoId: string, deviceId?: string): Promise<unknown | null> {
+  const all = await playlistRows(person, list, deviceId);
+  const at = all.findIndex((row) => row.id === videoId);
+  return at < 0 ? null : all[at + 1] ?? null;
+}
+
 export async function youtubeBrowseRows(person: PersonRow, params: DataParams, deviceId?: string): Promise<unknown[]> {
   const scope = params.scope ?? "";
   if (["youtube-search-title", "youtube-channel-header", "youtube-channel-saved"].includes(scope)) return await youtubeSearchChannelData(person, params, deviceId) as never;
@@ -479,7 +502,14 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
   }
   if (scope === "youtube-playlist") {
     const id = params.id ?? "";
-    return PLAYLIST_ID.test(id) ? readPage((more) => getStackClient().youtubePlaylist?.({ id, audience: who, ...more }), `playlist:${id}`, params.after, person, shared) : [];
+    if (!PLAYLIST_ID.test(id)) return [];
+    const page = await readPage((more) => getStackClient().youtubePlaylist?.({ id, audience: who, ...more }), `playlist:${id}`, params.after, person, shared);
+    return page.map((row) => ({ ...row, list: id }));
+  }
+  if (scope === "youtube-queue") {
+    const all = await playlistRows(person, params.list ?? "", deviceId);
+    const at = all.findIndex((row) => row.id === params.id);
+    return at < 0 ? [] : all.map((row, index) => ({ ...row, cursor: "", meta: `${index === at ? "Playing now, " : ""}${index + 1} of ${all.length}` }));
   }
   if (scope === "youtube-video" || scope === "youtube-comments" || scope === "youtube-comment-count") {
     const id = params.id ?? "";

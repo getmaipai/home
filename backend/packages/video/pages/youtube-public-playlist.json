@@ -24,7 +24,8 @@
         "navigate": {
           "to": "/apps/video/{page}",
           "state": {
-            "id": "{id}"
+            "id": "{id}",
+            "list": "{list}"
           }
         }
       },

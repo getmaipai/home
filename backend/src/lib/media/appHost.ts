@@ -407,6 +407,8 @@ export interface DataParams {
   /** HANDOFF-01: the screen asking, so `continue-here` never offers it what it is itself playing. */
   screen?: string;
   id?: string;
+  /** The playlist the watch page is playing through. */
+  list?: string;
   /** What `id` names, for a data id that serves more than one page (Audio's `header`: album, artist or playlist). */
   scope?: string;
   channel?: string;
