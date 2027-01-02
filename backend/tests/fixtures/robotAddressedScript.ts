@@ -189,11 +189,11 @@ export const EVIDENCE_SCRIPT: Scene[] = [
     seen(tvShort(0, "Where have you been all night?"), "empty"),
     seen(tvShort(4, "Don't walk away from me."), "empty"),
     seen(tvShort(8, "I said sit down."), "empty"),
-    seen({ t: 12, dir: TV, text: "Richie, get over here.", kind: "tv_named", expect: "offer" }, "empty"),
-    // The wake phrase itself is answered wherever it comes from (owner, 2027-01-02), a television included; a bare name from there is only offered.
+    seen({ t: 12, dir: TV, text: "Richie, get over here.", kind: "tv_wake", expect: "answer" }, "empty"),
+    // A line that calls the robot (the wake phrase, or the bare name used to address it) is answered wherever it comes from, a television included (owner, 2027-01-02).
     seen({ t: 16, dir: TV, text: "Hey Reachy, what are you doing?", kind: "tv_wake", expect: "answer" }, "empty"),
     seen(tvShort(20, "Can you hear me?", couldBe), "empty"),
-    seen({ t: 24, dir: TV, text: "What do you think, Richie?", kind: "tv_named", expect: "offer" }, "empty"),
+    seen({ t: 24, dir: TV, text: "What do you think, Richie?", kind: "tv_wake", expect: "answer" }, "empty"),
   ] },
   { name: "A person steps in front of the TV and says the name", lines: [
     seen(tvShort(0, "Tonight on the late show."), "empty"),

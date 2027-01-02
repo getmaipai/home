@@ -207,6 +207,10 @@ function wakePhraseStart(text: string, names: string[]): number {
   return -1;
 }
 export function hasWakePhrase(text: string, names: string[]): boolean { return wakePhraseStart(text, names) >= 0; }
+/** The line calls the robot: it holds the wake phrase, or uses the bare name to address it ("Reachy, turn on the fan", "turn on the fan,
+ * Reachy"). Such a line is answered awake or asleep, from any direction, whatever the robot saw (owner, 2027-01-02). A line that only talks
+ * about the robot ("Reachy is cute") does not count. */
+export function calledByName(text: string, names: string[]): boolean { return hasWakePhrase(text, names) || nameUse(text, names) === "address"; }
 /** The request: the line from its last wake phrase on. A line with none is returned whole. */
 export function fromWakePhrase(text: string, names: string[]): string {
   const start = wakePhraseStart(text, names);
@@ -352,8 +356,7 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
   if (hasWakePhrase(input.text, input.names)) return { verdict: "answer", reason: "name_address" };
   const use = nameUse(input.text, input.names);
   if (use === "address") {
-    // A bare name from a place marked as a loudspeaker earns an offer (the wake phrase was answered above).
-    if (input.loudspeakerSuspected === true) return { verdict: "offer", reason: "name_no_face" };
+    // The bare name used to address the robot is answered from any direction, a loudspeaker's place included (owner, 2027-01-02).
     return { verdict: "answer", reason: "name_address" };
   }
   if (use === "about") return { verdict: "notice", reason: "name_about" };
@@ -489,10 +492,10 @@ const COULD_BE_READING: JudgeReading = { style: "conversation", could_be_for_me:
 function extendStepOneScript(): void {
   const existing = STEP_ONE_SCRIPT.flatMap((scene) => scene.lines);
   const wanted: Line[] = [];
-  if (!existing.some((line) => line.kind === "tv_named")) {
+  if (!existing.some((line) => line.kind === "tv_wake")) {
     wanted.push(
       { t: 0, dir: TELEVISION_RAD, text: "Where have you been all night?", kind: "tv_short", expect: "ignore", judge: BROADCAST_READING, ev: "empty" },
-      { t: 4, dir: TELEVISION_RAD, text: "Richie, get over here.", kind: "tv_named", expect: "offer", ev: "empty" },
+      { t: 4, dir: TELEVISION_RAD, text: "Richie, get over here.", kind: "tv_wake", expect: "answer", ev: "empty" },
     );
   }
   if (!existing.some((line) => line.kind === "seen_no_name")) {

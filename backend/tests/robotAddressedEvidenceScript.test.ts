@@ -14,7 +14,7 @@ describe("talk timing step 2: the labeled script with what the robot saw", () =>
   test("the script covers the four cases", () => {
     const lines = EVIDENCE_SCRIPT.flatMap((s) => s.lines);
     expect(lines.every((l) => l.ev !== undefined)).toBe(true);
-    for (const kind of ["tv_named", "seen_no_name", "unseen_named"]) expect(lines.some((l) => l.kind === kind)).toBe(true);
+    for (const kind of ["tv_wake", "seen_no_name", "unseen_named"]) expect(lines.some((l) => l.kind === kind)).toBe(true);
     expect(lines.some((l) => l.ev === "elsewhere" && l.kind === "tv_short")).toBe(true);
   });
 
@@ -31,7 +31,7 @@ describe("talk timing step 2: the labeled script with what the robot saw", () =>
     expect(missed).toEqual([]);
     expect(off).toEqual([]);
     const reasons = new Map(rows.map((r) => [r.line.text, r.got.reason]));
-    expect(reasons.get("Richie, get over here.")).toBe("name_no_face");
+    expect(reasons.get("Richie, get over here.")).toBe("name_address");
     expect(reasons.get("What's the weather like tomorrow?")).toBe("face_could_be");
     expect(reasons.get("Did you feed the dog?")).toBe("judge_could_be");
   });

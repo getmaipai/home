@@ -42,7 +42,7 @@ test("a television line and a person's line each leave their source, cues and ve
   expect(written).not.toContain("council");
 }, 30_000);
 
-test("the wake phrase from the screen's direction is answered; a bare name from there is only offered", async () => {
+test("the wake phrase and the bare name are both answered from the screen's direction", async () => {
   const woke = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Hey Rivet, what is the weather today", TV]] });
   expect(woke.turns).toEqual(["Hey Rivet, what is the weather today"]);
   const answered = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "addressed").map((s) => s.reason));
@@ -51,11 +51,7 @@ test("the wake phrase from the screen's direction is answered; a bare name from 
 
   __resetTurnTraceForTests();
   const bare = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Rivet, get over here", TV]] });
-  expect(bare.turns).toEqual([]);
-  const reasons = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "not_addressed").map((s) => s.reason));
-  expect(reasons).toContain("name_no_face");
-  expect(reasons).toContain("name:address");
-  expect(reasons).not.toContain("source_screen");
+  expect(bare.turns).toEqual(["Rivet, get over here"]);
 }, 60_000);
 
 // The owner's failing turn, 2027-01-02 (tr-476b42938d): name:address, src:screen, cue:map_screen, no face, set aside as name_no_face.

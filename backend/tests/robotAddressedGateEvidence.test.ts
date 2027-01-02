@@ -39,17 +39,17 @@ beforeEach(() => { resetOfferStates(); now = 1_000_000; logs = []; clearAttentio
 afterEach(() => { clearAttentionStates(); clearDevice(); });
 
 describe("the addressed gate with what the robot saw", () => {
-  test("a name from a place found empty twice earns a look, not a reply, and the log names every cue", async () => {
+  test("a bare name from a place found empty twice is answered, and the log names every cue", async () => {
     const g = gate();
     expect(await g.decide({ text: "Get out.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "offer" });
     now += 4000;
     expect(await g.decide({ text: "Sit down.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "offer" });
     now += 4000;
-    expect(await g.decide({ text: "Richie, get over here.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "offer", reason: "name_no_face" });
-    expect(logs.at(-1)).toMatch(/^\[robot-addressed\] verdict=offer reason=name_no_face chars=22 judged=false ms=\d+ cues=name_address,looked,no_face_at_voice,loudspeaker offer=[a-z_]+ cue=[a-z,]+$/u);
+    expect(await g.decide({ text: "Richie, get over here.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "answer", reason: "name_address" });
+    expect(logs.at(-1)).toMatch(/^\[robot-addressed\] verdict=answer reason=name_address chars=22 judged=false ms=\d+ cues=name_address,looked,no_face_at_voice,loudspeaker/u);
     // The same words through the fast path get the same answer.
     now += 4000;
-    expect(g.decideSync({ text: "Reachy, come here.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "offer", reason: "name_no_face" });
+    expect(g.decideSync({ text: "Reachy, come here.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "answer", reason: "name_address" });
   });
 
   test("a person in view at the voice is answered with no name, even while the TV talks from an empty place", async () => {

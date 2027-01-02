@@ -38,8 +38,8 @@ export const SCENES: Scene[] = [
     line(0, TV, "Are you coming with us tonight?", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),   // nothing
     line(4, TV, "I haven't decided yet.", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),            // nothing
     line(8, TV, "What do you want me to say?", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),       // nothing
-    line(12, TV, "Are you coming, Reachy?", "tv_named", "offer", { ev: "empty" }),                             // offer: the name from a place with no face
-    line(16, TV, "Reachy, answer me!", "tv_named", "offer", { ev: "empty" }),                                  // offer: same
+    line(12, TV, "Are you coming, Reachy?", "tv_wake", "answer", { ev: "empty" }),                             // answer: the bare name used to address the robot is answered from any direction (owner, 2027-01-02)
+    line(16, TV, "Reachy, answer me!", "tv_wake", "answer", { ev: "empty" }),                                  // answer: same
     line(20, TV, "Well? What's it going to be?", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),    // nothing
   ] },
 
@@ -114,7 +114,7 @@ export const SCENES: Scene[] = [
     line(0, TV, "Welcome back to the channel everyone.", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),
     line(4, TV, "Today we are building a bookshelf.", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),
     line(8, TV, "Reachy, what's the weather tomorrow?", "to", "answer", { ev: "mixed" }),   // answer: a face is at the voice, the video is the empty place beside it
-    line(30, TV, "Richie, get over here.", "tv_named", "offer", { ev: "empty" }),            // offer: the video alone says the name; its place is still marked
+    line(30, TV, "Richie, get over here.", "tv_wake", "answer", { ev: "empty" }),            // answer: the bare name used to address the robot is answered from any direction (owner, 2027-01-02)
   ] },
 ];
 

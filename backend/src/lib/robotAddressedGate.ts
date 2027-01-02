@@ -5,7 +5,7 @@
 // Step 3 runs each decision through the offer state and returns the body cues.
 import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
-import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine, fromWakePhrase, hasWakePhrase, WAKE_GREETINGS } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine, calledByName, fromWakePhrase, hasWakePhrase, WAKE_GREETINGS } from "@/lib/robotAddressed";
 import type { EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { decideSoftWord, softWordLevel, softWordOn } from "@/lib/robotSoftWord";
@@ -147,7 +147,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (!wokePending() || isDismissal(input.text, input.names)) return null;
     const source = sources.get(input);
     // The wake phrase goes to the rules, which answer it, whatever the line came from (the robot's own voice aside).
-    if (source?.source !== "own_voice" && hasWakePhrase(input.text, input.names)) return null;
+    if (source?.source !== "own_voice" && calledByName(input.text, input.names)) return null;
     // A name said from a place marked as a loudspeaker keeps the usual rules (an offer, not silence).
     if (source?.source === "screen") return nameUse(input.text, input.names) === "none" ? { verdict: "ignore", reason: "source_screen" } : null;
     if (source?.source === "own_voice") return { verdict: "ignore", reason: "source_own_voice" };

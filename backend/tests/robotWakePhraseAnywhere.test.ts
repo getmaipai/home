@@ -22,12 +22,14 @@ describe("the wake phrase is answered wherever it comes from", () => {
     expect(decideByRules(input("Hey Reachy, turn off the dining room light", { loudspeakerSuspected: true, noFaceAtVoice: true }))).toEqual({ verdict: "answer", reason: "name_address" });
     expect(decideByRules(input("tonight on the news hey richie turn off the dining room light", { loudspeakerSuspected: true, noFaceAtVoice: true, faceElsewhere: true }))).toEqual({ verdict: "answer", reason: "name_address" });
   });
-  test("a bare name from a loudspeaker's place is still only offered", () => {
-    expect(decideByRules(input("Reachy, come here", { loudspeakerSuspected: true }))).toEqual({ verdict: "offer", reason: "name_no_face" });
+  test("the bare name used to address the robot is answered from a loudspeaker's place too, at the start or the end of the request", () => {
+    for (const said of ["Reachy, turn on the fan", "turn on the fan Reachy", "turn on the fan, Richie"]) expect(decideByRules(input(said, { loudspeakerSuspected: true, noFaceAtVoice: true }))).toEqual({ verdict: "answer", reason: "name_address" });
+    expect(decideByRules(input("I told you about Reachy yesterday", { loudspeakerSuspected: true }))?.verdict).not.toBe("answer");
   });
-  test("a kept clip that holds the wake phrase wakes the robot from any direction; a bare name from a loudspeaker's place does not", () => {
+  test("a kept clip that calls the robot wakes it from any direction with nobody seen or known; a clip that only talks about it does not", () => {
     const clip = { overheard: { secondsBeforeLook: 1 } } as Partial<AddressedInput>;
     expect(decideSoftWord(input("Hey Reachy, turn off the light", { ...clip, loudspeakerSuspected: true, noFaceAtVoice: true }), null, "low")).toMatchObject({ verdict: "answer", reason: "overheard_answer" });
-    expect(decideSoftWord(input("Reachy, turn off the light", { ...clip, loudspeakerSuspected: true }), null, "low")).toMatchObject({ verdict: "ignore" });
+    for (const said of ["Reachy, turn on the fan", "turn on the fan Reachy"]) expect(decideSoftWord(input(said, { ...clip, loudspeakerSuspected: true, noFaceAtVoice: true }), null, "low")).toMatchObject({ verdict: "answer", reason: "overheard_answer" });
+    expect(decideSoftWord(input("I told you about Reachy yesterday", clip), null, "low")).toMatchObject({ verdict: "ignore" });
   });
 });

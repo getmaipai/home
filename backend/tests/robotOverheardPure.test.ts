@@ -92,8 +92,8 @@ for (const woke of ["soft_word", undefined] as const) {
       spies.push(spyOn(speakerNow, "metSpeakerFor").mockReturnValue({ id: "person-nadia-pu", name: "Nadia" }) as never);
       setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true);
       spies.push(spyOn(llm, "complete").mockResolvedValue({ ok: true, value: { text: JSON.stringify({ background: true, screenWithoutPerson: true }) } } as never));
-      const r = await run(judge("yes", "to"), woke, `Rivet, ${TEXT}`, []);
-      expect(r.result).toBe("drop");
+      const r = await run(judge("yes", "to"), woke, `I think Rivet might know ${TEXT}`, []);
+      expect(r.result).not.toBe("allow");
       expect(r.after).toBe(r.before);
     });
   });

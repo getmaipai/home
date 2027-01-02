@@ -3,7 +3,7 @@
 // addressed rules and judge. Anything else is a drop: the robot is sent `relax` and sleeps again with no sound. Who is speaking is Home's own
 // computation (the gate's `speakerKnown` and `speakerAdult`); nothing the robot says about the speaker is read.
 import type { AddressedDecision, AddressedInput, JudgeReading } from "@/lib/robotAddressed";
-import { nameUse, hasWakePhrase } from "@/lib/robotAddressed";
+import { calledByName, nameUse } from "@/lib/robotAddressed";
 import { getDeviceSettingValue } from "@/lib/settings";
 
 export const SOFT_WORD_KEY = "robot.wake.soft_word";
@@ -34,8 +34,8 @@ const drop: AddressedDecision = { verdict: "ignore", reason: "overheard_drop" };
 export function decideSoftWord(input: AddressedInput, reading: JudgeReading | null, level: SoftWordLevel): AddressedDecision {
   const overheard = input.overheard;
   // A kept clip that holds the wake phrase wakes the robot from any direction, seen or not: when the robot's own detector misses, this is
-  // the person's only way in (owner, 2027-01-02). A bare name keeps the rules below.
-  if (overheard && hasWakePhrase(input.text, input.names)) return { verdict: "answer", reason: "overheard_answer" };
+  // the person's only way in (owner, 2027-01-02). The bare name used to address the robot counts the same; an unsure use keeps the rules below.
+  if (overheard && calledByName(input.text, input.names)) return { verdict: "answer", reason: "overheard_answer" };
   if (!overheard || input.loudspeakerSuspected === true) return drop;
   const use = nameUse(input.text, input.names);
   if (use === "none" || use === "about") return drop;

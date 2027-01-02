@@ -108,10 +108,9 @@ describe("soft wake word on the two-way socket", () => {
     expect(result.cues).toEqual(["relax", "offer"]);
   });
 
-  test("a voice nobody matched, with nobody seen at it (a television saying the name), is dropped: the sleeping robot asks nothing aloud", async () => {
+  test("a voice nobody matched, with nobody seen at it, that calls the robot by name is answered (owner, 2027-01-02)", async () => {
     const result = await softWake({ text: "Reachy, what time is it?" });
-    expect(result.turns).toEqual([]);
-    expect(result.cues).toEqual(["relax"]);
+    expect(result.turns).toEqual(["Reachy, what time is it?"]);
   });
 
   test("the same voice with a face seen at it is answered", async () => {
@@ -139,9 +138,12 @@ describe("soft wake word judgement and sensitivity", () => {
     expect((await gate(judgeSays("yes")).decide({ text: "Reachy, what time is it?", overheard: adult }))?.verdict).toBe("ignore");
   });
 
-  test("a child, teen or unmatched voice with nobody seen at it is dropped, never answered and never asked", async () => {
+  test("a child, teen or unmatched voice with nobody seen at it is answered when it calls the robot by name, and dropped on an unsure use", async () => {
     const unknown = { secondsBeforeLook: 2, speakerKnown: false, speakerAdult: false, woke: "soft_word" as const };
-    for (const overheard of [child, unknown]) expect((await gate(judgeSays("yes")).decide({ text: "Reachy, what time is it?", overheard }))?.verdict).toBe("ignore");
+    for (const overheard of [child, unknown]) {
+      expect((await gate(judgeSays("yes")).decide({ text: "Reachy, what time is it?", overheard }))?.verdict).toBe("answer");
+      expect((await gate(judgeSays("yes")).decide({ text: "I wonder if Reachy can hear us over the forecast", overheard }))?.verdict).toBe("ignore");
+    }
   });
 
   test("sensitivity sets how sure the judge must be for a name the rules cannot place", async () => {
