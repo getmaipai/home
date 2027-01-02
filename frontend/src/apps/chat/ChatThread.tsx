@@ -7,6 +7,7 @@ import { useJumpOffset } from "@/apps/chat/threadJumpBand";
 import { i18n } from "@lingui/core";
 import { ChatWorkspaceCards } from "@/shell/ChatWorkspaceCards";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
+import { useChatHeaderData } from "@/apps/chat/chatHeaderData";
 import { ReplyAnnouncer } from "@/shell/ReplyAnnouncer";
 import { api } from "@/lib/api";
 import { isMinor } from "@/lib/audience";
@@ -147,6 +148,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
   const skillCommands = useMemo<ThreadSlashCommand[]>(() => usableSkills.map((skill) => ({ id: skill.id, label: `/${skill.name.toLowerCase().replace(/\s+/g, "-")}`, description: skill.when_to_use, execute: () => setSkillPick({ id: skill.id, name: skill.name }) })), [usableSkills]);
   const allSlashCommands = useMemo(() => (workspaceCommands || composerCommands || skillCommands.length ? [...(workspaceCommands ?? []), ...(composerCommands ?? []), ...skillCommands] : undefined), [workspaceCommands, composerCommands, skillCommands]);
   const speakerMarker = useSpeakerMarker();
+  const headerData = useChatHeaderData();
   // A new or switched chat (also from a menu item, which closes after the click) is an arrival too.
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
   useComposerFocus(rootRef, `${focusKey ?? ""}:${mainThreadId}`);
@@ -414,7 +416,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
       <ChatExtrasContext.Provider value={extraContext}>
         {originMissing ? <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{i18n._({ id: "That message is no longer available. This chat is open at the end.", message: "That message is no longer available. This chat is open at the end." })}</p> : null}
         {originHighlight ? <div data-origin-highlight data-origin-message-id={originHighlight.messageId} aria-hidden="true" className="pointer-events-none z-50 rounded-lg border-2 border-primary bg-primary/10 motion-reduce:transition-none" style={{ "--origin-left": originHighlight["--origin-left"], "--origin-top": originHighlight["--origin-top"], "--origin-width": originHighlight["--origin-width"], "--origin-height": originHighlight["--origin-height"] } as CSSProperties} /> : null}
-        <ReadAloudBar />
+        <ReadAloudBar autoSpoken={headerData?.autoReadReplies ?? false} />
         <ChatViewerOwnershipContext.Provider value={viewerIsOwner}>
         <ComposerModeOverrideContext.Provider value={modeOverrides}>
         <Thread

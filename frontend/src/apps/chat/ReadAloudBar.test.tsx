@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { AssistantRuntimeProvider, useAui, useLocalRuntime, type ChatModelAdapter } from "@assistant-ui/react";
+import type { ReactNode } from "react";
 
 import { createReadAloudQueue, type ReadAloudSnapshot, type SentencePlayback, type SentencePlayer } from "@/lib/readAloudQueue";
 import { readAloudQueue } from "@/lib/readAloudPlayer";
+import { createChatSpeechAdapter } from "./chatSpeechAdapter";
 import { ReadAloudBar } from "./ReadAloudBar";
+import { audioSession } from "@/shell/audioSession";
 
 type Queue = typeof readAloudQueue;
 
@@ -33,6 +37,7 @@ function loadingQueue(inner: Queue): Queue {
     previous: inner.previous,
     stop: inner.stop,
     subscribe: inner.subscribe,
+    lastEnd: inner.lastEnd,
     getSnapshot() {
       const now = inner.getSnapshot();
       if (now !== source) {
@@ -44,20 +49,127 @@ function loadingQueue(inner: Queue): Queue {
   };
 }
 
+const NO_MODEL: ChatModelAdapter = { async run() { return { content: [{ type: "text", text: "Fresh reply." }] }; } };
+const REPLIES = [
+  { role: "user" as const, content: "q1" },
+  { role: "assistant" as const, id: "a1", content: "First reply." },
+  { role: "user" as const, content: "q2" },
+  { role: "assistant" as const, id: "a2", content: "Second reply." },
+];
+let thread: ReturnType<typeof useAui>;
+function Grab() {
+  thread = useAui();
+  return null;
+}
+function Harness({ queue, children }: { queue: Queue; children: ReactNode }) {
+  const runtime = useLocalRuntime(NO_MODEL, { initialMessages: REPLIES, adapters: { speech: createChatSpeechAdapter(null, queue) } });
+  return <AssistantRuntimeProvider runtime={runtime}><Grab />{children}</AssistantRuntimeProvider>;
+}
+const renderBar = (queue: Queue, bar: ReactNode) => render(<Harness queue={queue}>{bar}</Harness>);
+const speak = (id: string) => act(() => { thread.thread().message({ id }).speak(); });
+
+/** A player the test finishes sentence by sentence. */
+function makeSteppedPlayer() {
+  const spoken: string[] = [];
+  const finish: Array<() => void> = [];
+  const player: SentencePlayer = {
+    play(sentence: string): SentencePlayback {
+      spoken.push(sentence);
+      const done = new Promise<void>((resolve) => { finish.push(resolve); });
+      return { done, pause() {}, resume() {} };
+    },
+  };
+  const end = () => act(async () => { finish.shift()?.(); await Promise.resolve(); });
+  return { player, spoken, end };
+}
+
+describe("ReadAloudBar player", () => {
+  afterEach(() => { cleanup(); audioSession._reset(); });
+
+  test("steps to the next and previous reply", () => {
+    const { player, spoken } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    const view = renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    expect((view.getByRole("button", { name: "Previous reply" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(view.getByRole("button", { name: "Next reply" }));
+    expect(spoken).toEqual(["First reply.", "Second reply."]);
+    expect((view.getByRole("button", { name: "Next reply" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(view.getByRole("button", { name: "Previous reply" }));
+    expect(spoken.at(-1)).toBe("First reply.");
+  });
+
+  test("the speed button steps through the speeds of spoken replies", () => {
+    const { player } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    const view = renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    fireEvent.click(view.getByRole("button", { name: /playback speed, currently 1 times/i }));
+    expect(audioSession.speedFor("spoken_reply")).toBe(1.25);
+    expect(view.getByRole("button", { name: /playback speed, currently 1.25 times/i })).toBeTruthy();
+  });
+
+  test("without keep reading the player goes away when the reply ends", async () => {
+    const { player, spoken, end } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    const view = renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    await end();
+    expect(view.queryByRole("button", { name: "Play" })).toBeNull();
+    expect(spoken).toEqual(["First reply."]);
+  });
+
+  test("keep reading goes on to later replies and waits for new ones", async () => {
+    const { player, spoken, end } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    const view = renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    fireEvent.click(view.getByRole("button", { name: "Keep reading" }));
+    await end();
+    expect(spoken).toEqual(["First reply.", "Second reply."]);
+    await end();
+    // Nothing left: the player stays, ready for the next one.
+    expect(view.getByRole("button", { name: "Play" })).toBeTruthy();
+    act(() => { thread.thread().append("q3"); });
+    await waitFor(() => expect(spoken.at(-1)).toBe("Fresh reply."));
+  });
+
+  test("keep reading stays quiet while replies are already spoken as they arrive", async () => {
+    const { player, spoken, end } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    const view = renderBar(queue, <ReadAloudBar queue={queue} autoSpoken />);
+    speak("a1");
+    expect(view.queryByRole("button", { name: "Keep reading" })).toBeNull();
+    await end();
+    expect(spoken).toEqual(["First reply."]);
+  });
+
+  test("stop closes a player that is waiting for the next reply", async () => {
+    const { player, end } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    const view = renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a2");
+    fireEvent.click(view.getByRole("button", { name: "Keep reading" }));
+    await end();
+    fireEvent.click(view.getByRole("button", { name: "Stop" }));
+    expect(view.queryByRole("button", { name: "Play" })).toBeNull();
+  });
+});
+
 describe("ReadAloudBar", () => {
   afterEach(cleanup);
 
   test("renders nothing while no reading runs", () => {
     const { player } = makeFakePlayer();
     const queue = createReadAloudQueue(player);
-    const { container } = render(<ReadAloudBar queue={queue} />);
+    const { container } = renderBar(queue, <ReadAloudBar queue={queue} />);
     expect(container.innerHTML).toBe("");
   });
 
   test("shows every sentence once reading starts", () => {
     const { player, spoken } = makeFakePlayer();
     const queue = createReadAloudQueue(player);
-    const { getAllByTestId } = render(<ReadAloudBar queue={queue} />);
+    const { getAllByTestId } = renderBar(queue, <ReadAloudBar queue={queue} />);
     act(() => {
       queue.start("One. Two.");
     });
@@ -69,7 +181,7 @@ describe("ReadAloudBar", () => {
   test("the stop button clears the bar", () => {
     const { player } = makeFakePlayer();
     const queue = createReadAloudQueue(player);
-    const { container, getAllByTestId, getByRole } = render(<ReadAloudBar queue={loadingQueue(queue)} />);
+    const { container, getAllByTestId, getByRole } = renderBar(queue, <ReadAloudBar queue={loadingQueue(queue)} />);
     act(() => {
       queue.start("One. Two.");
     });

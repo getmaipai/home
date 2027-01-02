@@ -252,6 +252,15 @@ export function createAudioSession() {
     publish();
   }
 
+  /** The person picks a speed for a kind: applied to everything of that kind and saved, whether or not it has focus. */
+  function setKindSpeed(kind: SpeedKind, rate: number): void {
+    const next = clampRate(rate);
+    speeds = { ...speeds, [kind]: next };
+    for (const entry of entries) if (entry.kind === kind && !entry.ownRate) applyRate(entry, next);
+    writer?.(kind, next);
+    publish();
+  }
+
   function onRateChange(entry: Entry): void {
     const el = entry.el;
     if (!el || !isSpeedKind(entry.kind)) return;
@@ -522,6 +531,7 @@ export function createAudioSession() {
     startSleepTimer: startSleep,
     cancelSleepTimer: cancelSleep,
     setSpeeds,
+    setKindSpeed,
     /** The shell wires this once (the provider): how a rate the person chose is saved. */
     setSpeedWriter(next: Writer | null): void { writer = next; },
     speedFor,
