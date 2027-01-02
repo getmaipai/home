@@ -180,7 +180,8 @@ export type WebVideoLookup = (videoId: string, person: PersonRow) => WebVideo | 
 export type WebVideoEnv = { Variables: AppEnv["Variables"] & { webVideo: WebVideo } };
 
 const GUARD = Symbol.for("maipai.webVideoGuard");
-type GuardApp = "video" | "audio" | ((videoId: string, token?: string) => "video" | "audio");
+/** The app whose grant an id route, or a signed address, is served under. */
+export type WebVideoUse = "video" | "audio";
 export const isWebVideoGuard = (handler: unknown): boolean => typeof handler === "function" && GUARD in handler;
 
 /** A screen the whole room sees: its viewer is whoever is in front of it, not the person its session names. */
@@ -196,14 +197,13 @@ async function videoAppAllowed(person: PersonRow): Promise<boolean> {
 
 /** The route guard: runs after `requireAuth`, reads `:videoId`, and sets `webVideo` only when this viewer may have it. An adult
  * whose server record is missing still passes (unfiltered); anyone else does not. */
-export function webVideoGuard(lookup: WebVideoLookup, appId: GuardApp = "video") {
+export function webVideoGuard(lookup: WebVideoLookup, appId: WebVideoUse = "video") {
   const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
     const videoId = c.req.param("videoId") ?? "";
     if (!VIDEO_ID.test(videoId)) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const person = c.get("person");
     // The Video app's own access grant: a person refused the app is refused every id route, signed addresses included.
-    const requiredApp = typeof appId === "function" ? appId(videoId, c.req.param("token")) : appId;
-    if (!(await (requiredApp === "video" ? videoAppAllowed(person) : (await import("./appHost")).mediaAppAllowed(person, requiredApp)))) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    if (!(await (appId === "video" ? videoAppAllowed(person) : (await import("./appHost")).mediaAppAllowed(person, appId)))) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const shared = onSharedScreen(c.get("deviceId"));
     const found = await lookup(videoId, person);
     const known = found && found.videoId === videoId ? found : null;
@@ -238,11 +238,10 @@ export async function webWatchEntry(person: PersonRow, deviceId: string | undefi
 /** A signed playback address is a bearer capability for players that cannot send Home's cookie (Apple TV). `resolve` verifies the
  * signature and its binding; this then repeats the ordinary judgement on every request, as `webVideoGuard` does. */
 export function signedWebVideoGuard(
-  lookup: WebVideoLookup,
-  resolve: (token: string, videoId: string) => Promise<{ person: PersonRow; deviceId: string | null } | null>,
-  appId: GuardApp = "video",
+  lookups: Record<WebVideoUse, WebVideoLookup>,
+  resolve: (token: string, videoId: string) => Promise<{ person: PersonRow; deviceId: string | null; use: WebVideoUse } | null>,
 ) {
-  const inner = webVideoGuard(lookup, appId);
+  const inner = { video: webVideoGuard(lookups.video), audio: webVideoGuard(lookups.audio, "audio") };
   const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
     const videoId = c.req.param("videoId") ?? "";
     if (getHouseholdSettingValue("youtube.enabled") !== true) return c.json({ error: WEB_VIDEO_GONE }, 404);
@@ -250,7 +249,7 @@ export function signedWebVideoGuard(
     if (!capability) return c.json({ error: WEB_VIDEO_GONE }, 404);
     c.set("person", capability.person);
     if (capability.deviceId) c.set("deviceId", capability.deviceId);
-    return inner(c, next);
+    return inner[capability.use](c, next);
   });
   return Object.assign(guard, { [GUARD]: true });
 }

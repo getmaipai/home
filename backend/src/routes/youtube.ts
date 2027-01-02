@@ -292,7 +292,7 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   const address = (kind: string, track = "") => `/api/youtube/video/${s.video}/signed/${encodeURIComponent(signed(id, s.video, person.id, device ?? null, expiry, kind, track))}`;
   const progressItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
   const progress = progressItem ? getProgress(person.id, progressItem.id) : null;
-  const captions = incomingTracks.flatMap((track) => {
+  const captions = (music ? [] : incomingTracks).flatMap((track) => {
     if (track.kind !== "subtitle" && track.subtitle !== true) return [];
     const language = typeof track.language === "string" ? track.language : "";
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(language)) return [];
@@ -544,7 +544,7 @@ youtubeRelayRoutes.post(
       }, 403);
     }
     const found = [...sessions.entries()].find(([, s]) =>
-      s.video === c.req.param("videoId") && s.person === person.id &&
+      !s.music && s.video === c.req.param("videoId") && s.person === person.id &&
       s.device === (device ?? null)
     );
     if (!found) return err(c);
@@ -644,8 +644,9 @@ youtubeRelayRoutes.delete(
   },
 );
 
+// The session behind an address says which use it was issued for (never the video id); that use's grant and record are checked.
 const signedGate = signedWebVideoGuard(
-  (id) => webVideoLookup(id) ?? knownYouTubeMusic(id),
+  { video: (id) => webVideoLookup(id), audio: (id) => webVideoLookup(id) ?? knownYouTubeMusic(id) },
   async (token, video) => {
     let payload: string;
     try {
@@ -658,18 +659,15 @@ const signedGate = signedWebVideoGuard(
     const track = parts.slice(6).join("|");
     if (!id || signedVideo !== video || !personId || !kind) return null;
     const deviceId = deviceRaw || null;
-    if (
-      !verify(token, video, personId, deviceId, kind, track ?? "")
-    ) return null;
+    const session = verify(token, video, personId, deviceId, kind, track ?? "");
+    if (!session) return null;
     const person = db.select().from(people).where(
       and(eq(people.id, personId), isNull(people.deletedAt)),
     ).get();
     return person
-      ? { person: person as import("@/types").PersonRow, deviceId }
+      ? { person: person as import("@/types").PersonRow, deviceId, use: session.music ? "audio" : "video" }
       : null;
   },
-  // Which app's grant applies comes from the session the address was made for, never from the video id.
-  (_id, token) => sessions.get(Buffer.from((token ?? "").split(".")[0]!, "base64url").toString().split("|")[0]!)?.music ? "audio" : "video",
 );
 
 youtubeRelayRoutes.get(
@@ -707,6 +705,7 @@ youtubeRelayRoutes.get(
     );
     if (
       !s ||
+      (s.music && raw !== "track") ||
       (raw === "track" && !s.tracks.some((t) =>
         t.id === trackId &&
         (t.kind !== "video" || !t.height || t.height <= s.height)
