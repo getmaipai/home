@@ -46,3 +46,13 @@ test("U8-7/PAR9: every Audio shelf that shows art draws an id-seeded generated c
   for (const name of readdirSync(new URL("../packages/audio/pages/", import.meta.url))) if (name.endsWith(".json")) walk(name, read(`pages/${name}`));
   expect(missing).toEqual([]);
 });
+
+test("MUSIC-LOOK-01: song lists are dense rows that show a duration and a Play button", () => {
+  const short: string[] = [];
+  for (const [file, heading] of [["youtube-station", "Station songs"], ["youtube-genre", "Songs in this genre"], ["liked", "Liked songs"], ["history", "Recently played"]] as const) {
+    const shelf = (read(`pages/${file}.json`) as { body: Array<Record<string, any>> }).body.find((node) => node.heading === heading)!;
+    const play = (shelf.row_actions as Array<{ icon: string }> | undefined)?.some((action) => action.icon === "play");
+    if (shelf.density !== "compact" || !shelf.item_meta_field || !play) short.push(file);
+  }
+  expect(short).toEqual([]);
+});

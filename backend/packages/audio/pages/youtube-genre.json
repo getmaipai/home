@@ -23,6 +23,13 @@
       "aspect": "square",
       "variant": "plain",
       "orientation": "vertical",
+      "density": "compact",
+      "item_meta_field": "duration",
+      "row_actions": [
+        {"icon": "play", "label": "Play", "action": {"play": {"media_id": "{id}"}}},
+        {"icon": "radio", "label": "Start station", "action": {"play": {"media_id": "ytm-radio:{id}"}}, "group": "More"},
+        {"icon": "eye-off", "label": "Block this song", "action": {"call": {"target": "/api/plugins/audio/youtube-music/block", "args": {"kind": "song", "id": "{id}"}, "success_label": "Song blocked"}}, "group": "More"}
+      ],
       "on_select": {
         "play": {
           "media_id": "{id}"
