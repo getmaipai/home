@@ -41,7 +41,7 @@ test("active downloads expose Stack progress and cancel through guarded app rout
   __setStackClientForTests({
     privacy: async () => ({ rows: [{ id: "youtube-read" }] }),
     submitJob: async () => ({ id: "held-job", kind: "media.fetch", state: "running", reason: null }),
-    job: async () => { polls++; started(); return { id: "held-job", kind: "media.fetch", state: "running", reason: null, percent: 37, bytes: 1234, total_bytes: 5000 }; },
+    job: async () => { polls++; started(); return { id: "held-job", kind: "media.fetch", state: "running", reason: null, completedBytes: 1850, totalBytes: 5000 }; },
     cancelJob: async (id: string) => { cancelled.push(id); getJob(); return { id, kind: "media.fetch", state: "cancelled", reason: "cancelled" }; },
     releaseMediaOutput: async () => ({ released: true }),
   } as never);
@@ -50,7 +50,7 @@ test("active downloads expose Stack progress and cancel through guarded app rout
   const { id } = await follow.json() as { id: string };
   const listPath = "/api/plugins/video/downloads";
   expect((await child.client.get(listPath)).status).toBe(403);
-  expect((await owner.get(listPath).then(async (r) => ({ status: r.status, rows: await r.json() })))).toMatchObject({ status: 200, rows: [{ source_id: id, percent: 37, bytes: 1234, total_bytes: 5000 }] });
+  expect((await owner.get(listPath).then(async (r) => ({ status: r.status, rows: await r.json() })))).toMatchObject({ status: 200, rows: [{ source_id: id, percent: 37, bytes: 1850, total_bytes: 5000 }] });
   expect((await child.client.post(`${listPath}/${id}/cancel`, {})).status).toBe(403);
   expect((await owner.post(`${listPath}/${id}/cancel`, {})).status).toBe(200);
   await drain();
