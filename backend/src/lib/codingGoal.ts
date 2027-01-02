@@ -3,9 +3,9 @@
 // never goes to an outside provider. The model sees the person's message only: no output, file text or agent prose. A later message changes the goal
 // only when the plan it leads to replaces the whole old one (lib/codingPlan.ts).
 import { statusChanged } from "@/lib/codingStatusSignal";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { codingSessions, people } from "@/db/schema";
+import { codingSessions, conversations, people } from "@/db/schema";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { isMinorBand } from "@/lib/audience";
 import { redactCredentials } from "@/lib/codingRedact";
@@ -64,6 +64,17 @@ async function label(sessionId: string, personId: string, message: string, at: s
   if (gate.effective.action !== "allow") return;
   if (rowOf(sessionId)?.goal?.at !== at) return; // a newer goal, or the session is gone
   write(sessionId, { text, source: "generated", at, ...(about ? { about } : {}) });
+  nameAfterWork(sessionId, message, text);
+}
+
+// A session opens named after the first line of its first message. The worded goal replaces that automatic name only: a name anyone chose is
+// different from the first line and stays (a rename on the chat list reaches the session too, so it is covered).
+function nameAfterWork(sessionId: string, message: string, title: string): void {
+  if (rowOf(sessionId)?.title !== message.split("\n")[0]!.slice(0, 100).trim()) return;
+  db.update(codingSessions).set({ title, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(codingSessions.id, sessionId)).run();
+  statusChanged(sessionId);
+  // Written here, not through codeWorkspaceConversations: that import would widen the turn code's import cycle.
+  db.update(conversations).set({ title, hlc: nextHlc() }).where(and(eq(conversations.codingSessionId, sessionId), ne(conversations.status, "deleted"))).run();
 }
 
 /** A person's message was sent: it names the goal when the session has none yet. */

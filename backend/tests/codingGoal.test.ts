@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { goalLabelsSettled, noteGoal, setGoalLabelModel } from "@/lib/codingGoal";
 import { acceptPlan } from "@/lib/codingPlan";
-import { createCodingSession, getCodingSession } from "@/lib/codingSessions";
+import { createCodingSession, getCodingSession, renameSession } from "@/lib/codingSessions";
 import { appendCodingMessage } from "@/lib/codingTranscript";
 import { input, owner, startRig } from "./codingRig";
 
@@ -30,6 +30,25 @@ describe("the coding goal line", () => {
     await goalLabelsSettled();
     expect(asked).toContain("keep the pinned one on top");
     expect(t.goal()).toMatchObject({ text: "Sort notes newest first", source: "generated", about: "The notes list will show the newest note at the top." });
+  });
+
+  test("the label also names a session still called after its first line", async () => {
+    const t = setup();
+    const line = MESSAGE.split("\n")[0]!;
+    renameSession(t.me, t.session.id, line);
+    setGoalLabelModel(async () => ({ ok: true, text: "Sort notes newest first" }));
+    noteGoal(t.session.id, t.me.id, MESSAGE);
+    await goalLabelsSettled();
+    expect(getCodingSession(t.me, t.session.id)!.title).toBe("Sort notes newest first");
+  });
+
+  test("a name the person chose is kept", async () => {
+    const t = setup();
+    renameSession(t.me, t.session.id, "My notes work");
+    setGoalLabelModel(async () => ({ ok: true, text: "Sort notes newest first" }));
+    noteGoal(t.session.id, t.me.id, MESSAGE);
+    await goalLabelsSettled();
+    expect(getCodingSession(t.me, t.session.id)!.title).toBe("My notes work");
   });
 
   test("with the engine down the clip stays", async () => {
