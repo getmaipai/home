@@ -96,6 +96,44 @@
       ]
     },
     {
+      "type": "action_bar",
+      "primary": {
+        "label": "Edit playlist",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/playlist-edit",
+            "state": {
+              "id": "$state.id",
+              "title": "$state.title",
+              "description": "$state.description",
+              "return_to": "/apps/video/playlists"
+            }
+          }
+        }
+      },
+      "secondary": {
+        "label": "Delete playlist",
+        "action": {
+          "confirm": {
+            "prompt": "Delete this playlist? Its videos stay in your library.",
+            "on_confirm": {
+              "call": {
+                "target": "/api/plugins/video/playlists/delete",
+                "args": {
+                  "playlist_id": "$state.id"
+                },
+                "then": {
+                  "navigate": {
+                    "to": "/apps/video/playlists"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "type": "media_shelf",
       "heading": "Videos",
       "bind": {

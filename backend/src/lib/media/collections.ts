@@ -59,6 +59,10 @@ export function createCollection(personId: string, kind: (typeof MADE_KINDS)[num
   return collectionFromRow(db.select().from(mediaCollections).where(eq(mediaCollections.id, id)).get()!);
 }
 
+export function describeCollection(collection: MediaCollection, description: string): MediaCollection {
+  return save(collection.id, { description });
+}
+
 export function save(id: string, patch: Partial<typeof mediaCollections.$inferInsert>): MediaCollection {
   db.update(mediaCollections).set({ ...patch, hlc: nextHlc() }).where(eq(mediaCollections.id, id)).run();
   return collectionFromRow(db.select().from(mediaCollections).where(eq(mediaCollections.id, id)).get()!);

@@ -33,7 +33,7 @@ function header(person: PersonRow, id: string): unknown[] {
   const rows = playlistEntryRows(person, collection);
   const owner = db.select().from(people).where(eq(people.id, collection.person_id)).get();
   return [{
-    id: collection.id, title: collection.title, play_id: rows[0]?.id ?? "", share_id: encodeURIComponent(collection.id),
+    id: collection.id, title: collection.title, description: collection.description ?? "", play_id: rows[0]?.id ?? "", share_id: encodeURIComponent(collection.id),
     creator: { name: owner?.displayName ?? "Someone" }, art: rows[0]?.thumbnail ?? null, meta: `Playlist · ${count(rows.length, "video")}`,
     visibility: videoPlaylistVisibility(person, collection), candidates: videoMemberCandidates(person, collection), made_at: collection.created_at,
   }];

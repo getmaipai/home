@@ -4,6 +4,44 @@
   "title": "Playlists",
   "body": [
     {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "New playlist name",
+      "placeholder": "Name this playlist.",
+      "prompt_state": "title",
+      "max_length": 100,
+      "submit_label": "Create playlist",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/playlists/new",
+          "args": {
+            "title": "{title}",
+            "description": "{description}"
+          },
+          "success_label": "Created",
+          "then": {
+            "navigate": {
+              "to": "/apps/video/playlist",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          }
+        }
+      },
+      "fields": [
+        {
+          "state": "description",
+          "kind": "text",
+          "label": "Description",
+          "placeholder": "What is this playlist for?",
+          "max_length": 300
+        }
+      ]
+    },
+    {
       "type": "media_shelf",
       "heading": "Start a playlist",
       "bind": {

@@ -583,6 +583,14 @@
         "nav": false,
         "kind": "schema",
         "module": "youtube-settings"
+      },
+      {
+        "id": "playlist-edit",
+        "label": "Edit playlist",
+        "icon": "square-pen",
+        "nav": false,
+        "kind": "schema",
+        "module": "playlist-edit"
       }
     ],
     "data": [

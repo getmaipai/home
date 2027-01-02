@@ -3071,6 +3071,7 @@ export const mediaCollections = sqliteTable(
     personId: text("person_id").notNull().references(() => people.id),
     kind: text("kind").notNull(), // liked | watch_later | queue | playlist | watchlist | pins
     title: text("title").notNull(),
+    description: text("description").notNull().default(""),
     items: text("items").notNull().default("[]"), // JSON [{media_id, added_at, position, status}]
     pointer: integer("pointer"),
     sharedTo: text("shared_to"), // JSON: null (private), "household" or a list of person ids

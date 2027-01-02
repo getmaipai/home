@@ -15,7 +15,7 @@ export function videoPlaylistRoutes() {
   const routes = apiRouter();
   routes.get("/history/youtube", requireAuth, (c) => c.json(youtubeHistory(c.get("person"), c.req.query("q") ?? "", onSharedScreen(c.get("deviceId"))) as never, 200));
   routes.post("/history/youtube/clear", requireAuth, (c) => respond(c, clearYoutubeHistory(c.get("person"), onSharedScreen(c.get("deviceId")))));
-  routes.post("/playlists/new", requireAuth, async (c) => respond(c, createVideoPlaylist(c.get("person"), (await jsonBody(c)).title)));
+  routes.post("/playlists/new", requireAuth, async (c) => { const body = await jsonBody(c); return respond(c, createVideoPlaylist(c.get("person"), body.title, body.description)); });
   routes.post("/playlists/clone", requireAuth, async (c) => respond(c, cloneVideoPlaylist(c.get("person"), await jsonBody(c), onSharedScreen(c.get("deviceId")))));
   routes.get("/playlists/:id/play", requireAuth, async (c) => respond(c, playVideoPlaylist(c.get("person"), c.req.param("id"), c.req.query("shuffle") === "1", onSharedScreen(c.get("deviceId")))));
   routes.post("/playlists/play", requireAuth, async (c) => {

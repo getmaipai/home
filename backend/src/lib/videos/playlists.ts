@@ -7,7 +7,7 @@ import { listActivePeople } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import type { PersonRow } from "@/types";
 import { mediaBandOf, trips } from "@/lib/media/band";
-import { addItem, createCollection, deleteCollection, listCollections, playlistsWithMember, removeItemFrom, renameCollection, reorderItems, resolveCollection, setPlaylistMembers } from "@/lib/media/collections";
+import { addItem, createCollection, deleteCollection, describeCollection, listCollections, playlistsWithMember, removeItemFrom, renameCollection, reorderItems, resolveCollection, setPlaylistMembers } from "@/lib/media/collections";
 import type { MediaCollection, MediaItem } from "@/lib/media/model";
 import { stampsForPage } from "@/lib/media/access";
 import { madeFileFor, madeFiles, madeVideoRow, readableIn, rowOf, contextFor, type ActionResult, type MediaRow } from "@/lib/media/appHost";
@@ -156,12 +156,12 @@ function ownerOf(collection: MediaCollection): PersonRow | undefined {
 }
 
 /** A new empty playlist. A minor cannot pick a name that trips the floor. */
-export function createVideoPlaylist(person: PersonRow, rawTitle: unknown): PlaylistResult {
+export function createVideoPlaylist(person: PersonRow, rawTitle: unknown, rawDescription: unknown = ""): PlaylistResult {
   if (person.role === "guest") return { ok: false, status: 403, error: "Guests cannot make playlists. Ask someone in the household to sign you in." };
   const asked = typeof rawTitle === "string" ? rawTitle.trim().slice(0, TITLE_MAX) : "";
   const title = asked || `Playlist ${ownVideoPlaylists(person).length + 1}`;
   if (mediaBandOf(person) !== "adult" && trips(title)) return { ok: false, status: 422, error: "Pick another name for this playlist." };
-  const made = createCollection(person.id, "playlist", title, "video");
+  const made = describeCollection(createCollection(person.id, "playlist", title, "video"), typeof rawDescription === "string" ? rawDescription.trim().slice(0, 2000) : "");
   return { ok: true, value: { id: made.id, title: made.title } };
 }
 
@@ -230,6 +230,7 @@ export function renameVideoPlaylist(person: PersonRow, args: Record<string, unkn
   if (!title) return { ok: false, status: 400, error: "Type a name for the playlist, then try again." };
   if (mediaBandOf(person) !== "adult" && trips(title)) return { ok: false, status: 422, error: "Pick another name for this playlist." };
   const renamed = renameCollection(found.collection, title);
+  if (typeof args.description === "string") describeCollection(renamed, args.description.trim().slice(0, 2000));
   return { ok: true, value: { id: renamed.id, title: renamed.title } };
 }
 

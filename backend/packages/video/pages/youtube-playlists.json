@@ -4,17 +4,59 @@
   "title": "YouTube playlists",
   "body": [
     {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "New playlist name",
+      "placeholder": "Name this playlist.",
+      "prompt_state": "title",
+      "max_length": 100,
+      "submit_label": "Create playlist",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/playlists/new",
+          "args": {
+            "title": "{title}",
+            "description": "{description}"
+          },
+          "success_label": "Created",
+          "then": {
+            "navigate": {
+              "to": "/apps/video/youtube-playlist",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          }
+        }
+      },
+      "fields": [
+        {
+          "state": "description",
+          "kind": "text",
+          "label": "Description",
+          "placeholder": "What is this playlist for?",
+          "max_length": 300
+        }
+      ]
+    },
+    {
       "type": "action_bar",
       "primary": {
         "label": "Create playlist",
         "action": {
           "call": {
             "target": "/api/plugins/video/playlists/new",
-            "args": { "title": "YouTube playlist" },
+            "args": {
+              "title": "YouTube playlist"
+            },
             "then": {
               "navigate": {
                 "to": "/apps/video/youtube-playlist",
-                "state": { "id": "{id}" }
+                "state": {
+                  "id": "{id}"
+                }
               }
             }
           }
@@ -28,7 +70,9 @@
       "bind": {
         "source": "package",
         "path": "library",
-        "params": { "scope": "youtube-playlists" }
+        "params": {
+          "scope": "youtube-playlists"
+        }
       },
       "item_key_field": "id",
       "item_label_field": "title",
@@ -37,10 +81,16 @@
       "on_select": {
         "navigate": {
           "to": "/apps/video/youtube-playlist",
-          "state": { "id": "{id}" }
+          "state": {
+            "id": "{id}"
+          }
         }
       },
-      "empty_state": { "type": "empty_state", "icon": "list", "text": "No playlists yet. Create one to get started." },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "list",
+        "text": "No playlists yet. Create one to get started."
+      },
       "layout": "grid"
     }
   ]

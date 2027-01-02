@@ -16,6 +16,10 @@ export type MediaCollectionRow = typeof mediaCollections.$inferSelect;
 export type MediaKind = MediaItem["kind"];
 export type Band = MediaItem["band_ok"];
 
+// YTUI-19: the pinned shared MediaCollection schema has additionalProperties=false and
+// cannot carry descriptions yet. Keep this hub-only extension on video playlist records.
+export type HubMediaCollection = MediaCollection & { description?: string };
+
 function json<T>(text: string | null, fallback: T): T {
   if (text === null || text === undefined) return fallback;
   try {
@@ -116,7 +120,7 @@ export function progressFromRow(row: MediaProgressRow): MediaProgress {
   });
 }
 
-export function collectionFromRow(row: MediaCollectionRow): MediaCollection {
+export function collectionFromRow(row: MediaCollectionRow): HubMediaCollection {
   const rawItems = json<unknown[]>(row.items, []);
   const items = rawItems.flatMap((entry, index) => {
     const parsed = MediaCollection.shape.items.element.safeParse(entry);
@@ -124,8 +128,9 @@ export function collectionFromRow(row: MediaCollectionRow): MediaCollection {
     console.warn("[media] skipped an invalid collection entry", row.id, index);
     return [];
   });
-  return MediaCollection.parse({
+  const record = MediaCollection.parse({
     id: row.id, person_id: row.personId, kind: row.kind, title: row.title, items, pointer: row.pointer, shared_to: json(row.sharedTo, null),
     rules: json(row.rules, null), media_kind: row.mediaKind, members: json(row.members, []), cover_file_id: row.coverFileId, deleted_at: row.deletedAt, trash_until: row.trashUntil, created_at: row.createdAt, hlc: row.hlc, provenance: row.provenance,
   });
+  return { ...record, ...(row.mediaKind === "video" ? { description: row.description ?? "" } : {}) };
 }

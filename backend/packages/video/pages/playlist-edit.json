@@ -1,0 +1,47 @@
+{
+  "type": "page",
+  "id": "playlist-edit",
+  "title": "Edit playlist",
+  "body": [
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "Playlist name",
+      "placeholder": "Type the playlist name.",
+      "prompt_state": "title",
+      "max_length": 100,
+      "allow_empty": false,
+      "fields": [
+        {
+          "state": "description",
+          "kind": "text",
+          "label": "Description",
+          "placeholder": "Describe this playlist.",
+          "max_length": 300
+        }
+      ],
+      "submit_label": "Save changes",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/playlists/rename",
+          "args": {
+            "playlist_id": "$state.id",
+            "title": "{title}",
+            "description": "{description}"
+          },
+          "success_label": "Playlist updated",
+          "then": {
+            "navigate": {
+              "to": "/apps/video/playlist",
+              "state": {
+                "id": "$state.id"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
