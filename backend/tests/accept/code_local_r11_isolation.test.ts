@@ -48,6 +48,8 @@ const SESSION_ROUTES: R[] = [
   { method: "GET", suffix: "/stream" }, { method: "POST", suffix: "/warm" }, { method: "GET", suffix: "/events" },
   { method: "GET", suffix: "/changes" }, { method: "GET", suffix: "/handoff" }, { method: "GET", suffix: "/files" },
   { method: "GET", suffix: "/file", query: "?path=notes.txt" }, { method: "GET", suffix: "/context" },
+  { method: "GET", suffix: "/file/download", query: "?path=notes.txt" }, { method: "GET", suffix: "/file/preview", query: "?path=notes.txt" },
+  { method: "GET", suffix: "/files/search", query: "?q=notes" }, { method: "GET", suffix: "/commits" }, { method: "GET", suffix: "/commits/:commit" },
   { method: "POST", suffix: "/upload", body: "form" }, { method: "POST", suffix: "/stop" },
   { method: "GET", suffix: "/allowances" }, { method: "DELETE", suffix: "/allowances/:allowance", item: "allowance" },
   { method: "POST", suffix: "/requests/:request", body: { answer: "allow", scope: "session" }, item: "request" },
@@ -176,7 +178,7 @@ async function bothBusy(): Promise<{ s: Mine; m: Mine }> {
   return { s, m };
 }
 const idsOf = (p: Mine): Ids => ({ id: p.id, request: pendingRequestsFor(p.who.id, p.id)[0]?.request_id ?? "creq-abcdef1234", allowance: listAllowances(p.id)[0]?.id ?? "callow-abcdef1234", message: queuedMessages(p.who, p.id)[0]?.id ?? "cqm-abcdef1234" });
-const urlOf = (r: R, ids: Ids): string => `/api/code/sessions/${ids.id}${r.suffix.replace(/:(allowance|request|message)/, (_, k: keyof Ids) => ids[k])}${r.query ?? ""}`;
+const urlOf = (r: R, ids: Ids): string => `/api/code/sessions/${ids.id}${r.suffix.replace(/:(allowance|request|message)/, (_, k: keyof Ids) => ids[k]).replace(":commit", "0".repeat(40))}${r.query ?? ""}`;
 
 /** Everything of one session that an intruder could change. */
 const snapshot = (p: Mine): string => JSON.stringify({

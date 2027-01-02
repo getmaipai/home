@@ -12,9 +12,9 @@ beforeEach(() => resetDb());
 
 const page = (app: string) => readFileSync(new URL(`../packages/${app}/pages/library.json`, import.meta.url), "utf8");
 
-test("Image and Video Library group by day, so their rows must carry created_at; a-z order turns the day groups off", async () => {
+test("Image Library groups by day and Video Library does not (design review, 2027-01-02); rows still carry created_at except in a-z order", async () => {
   expect(page("image")).toContain('"group_by_field": "created_at"');
-  expect(page("video")).toContain('"group_by_field": "created_at"');
+  expect(page("video")).not.toContain('"group_by_field": "created_at"');
   const { row, client } = await owner();
   db.insert(attachments).values({ id: "img-day", ownerPersonId: row.id, mediaType: "image/jpeg", size: 1, sha256: "img-day", storagePath: "x/img-day", provenance: "generated", createdAt: new Date().toISOString(), hlc: "h" } as never).run();
   const pictures = imageAppData(row, "library", {}) as Array<{ id: string; created_at?: string }>;

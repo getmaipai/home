@@ -7,14 +7,15 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { I18nProvider } from "@lingui/react";
 import { activateLocale, i18n } from "@/i18n";
 import { createQueryClient } from "@/lib/queryClient";
-import { PersonLocale } from "@/App";
+import { LocaleKey, PersonLocale } from "@/App";
 import { SignInPage } from "@/shell/pages/SignInPage";
 import { SetupWizard } from "@/apps/setup/SetupWizard";
 
 (globalThis as unknown as { __SETUP_PREVIEW__: boolean }).__SETUP_PREVIEW__ = false;
 const original = globalThis.fetch;
 beforeEach(() => { sessionStorage.setItem("maipai:setup-before-start-read", "true"); });
-afterEach(async () => { cleanup(); globalThis.fetch = original; await activateLocale("en-US"); });
+// localStorage holds the language this browser used last (UI-SPEED-05): no test inherits another's.
+afterEach(async () => { cleanup(); globalThis.fetch = original; localStorage.clear(); await activateLocale("en-US"); });
 
 const sage = { id: "p1", display_name: "Sage", nickname: null, role: "owner", avatar_seed: "p1", source: "hub", local_only: false, enabled: true, hasSecret: true, pinDigits: null };
 const now = new Date().toISOString();
@@ -35,7 +36,7 @@ function signedOutRoot(page: React.ReactElement, path: string) {
   return render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={createQueryClient()}>
-        <PersonLocale person={null}><MemoryRouter initialEntries={[path]}><Routes><Route path="*" element={page} /></Routes></MemoryRouter></PersonLocale>
+        <PersonLocale person={null}><LocaleKey><MemoryRouter initialEntries={[path]}><Routes><Route path="*" element={page} /></Routes></MemoryRouter></LocaleKey></PersonLocale>
       </QueryClientProvider>
     </I18nProvider>,
   );
