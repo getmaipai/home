@@ -28,6 +28,10 @@ Tap the microphone next to the message box to dictate. Home turns your words int
 
 To hear one reply read aloud, tap **Listen** under it. To have every reply read aloud, open the chat menu at the top and choose **Read replies aloud**.
 
+While Home reads a reply, a small player sits over the chat. You can pause it, step back or ahead one sentence, or jump to the reply before or after. Tap the speed number to read faster or slower. Home remembers your speed.
+
+Turn on **Keep reading** to have later replies read one after another. The player waits for the next one until you tap Stop. If **Read replies aloud** is already on, Home reads new replies itself, so the **Keep reading** button is hidden.
+
 ## When people talk to each other
 
 A robot that hears two people talking to each other, not to it, does not start a conversation on its own. It waits for a real pause. Call it by name and it answers right away. If you look at it after saying something that was not meant for it, it may stay quiet.

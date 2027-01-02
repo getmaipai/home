@@ -5,7 +5,7 @@ import { readAloudQueue } from "@/lib/readAloudPlayer";
  * through POST /api/tts, with the sentence bar (ReadAloudBar) showing where it is. The runtime tracks which message is speaking
  * (`s.message.speech`) from this adapter's status, so the kit's own primitives work without Home re-implementing that bookkeeping. */
 /** `voiceId` (a Code session's companion) is spoken with; without it the hub picks the voice as before. */
-export function createChatSpeechAdapter(voiceId?: string | null): SpeechSynthesisAdapter {
+export function createChatSpeechAdapter(voiceId?: string | null, queue: typeof readAloudQueue = readAloudQueue): SpeechSynthesisAdapter {
   return {
     speak(text: string): SpeechSynthesisAdapter.Utterance {
       const subscribers = new Set<() => void>();
@@ -16,7 +16,7 @@ export function createChatSpeechAdapter(voiceId?: string | null): SpeechSynthesi
         state.status = next;
         for (const callback of subscribers) callback();
       };
-      readAloudQueue.start(text, (reason) => setStatus({ type: "ended", reason }), voiceId ?? undefined);
+      queue.start(text, (reason) => setStatus({ type: "ended", reason }), voiceId ?? undefined);
       setStatus({ type: "running" });
       return {
         get status() {
@@ -24,7 +24,7 @@ export function createChatSpeechAdapter(voiceId?: string | null): SpeechSynthesi
         },
         cancel: () => {
           // Only the reply being read stops the queue: a finished or replaced one has nothing of its own left to stop.
-          if (state.status.type !== "ended") readAloudQueue.stop();
+          if (state.status.type !== "ended") queue.stop();
         },
         subscribe: (callback) => {
           subscribers.add(callback);

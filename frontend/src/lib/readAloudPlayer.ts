@@ -22,7 +22,7 @@ function playSentence(sentence: string, signal: AbortSignal, voice?: string, cli
     failDone = reject;
   });
 
-  const handle = audioSession.registerVoice({ pause, resume });
+  const handle = audioSession.registerVoice({ pause, resume, setRate });
 
   function pause(): void {
     if (!audio) {
@@ -36,6 +36,10 @@ function playSentence(sentence: string, signal: AbortSignal, voice?: string, cli
     heldPaused = false;
     if (!audio) return;
     void audio.play().catch(() => {});
+  }
+
+  function setRate(rate: number): void {
+    if (audio) audio.playbackRate = rate;
   }
 
   handle.requestFocus();

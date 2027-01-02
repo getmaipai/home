@@ -88,6 +88,8 @@ export function createReadAloudQueue(player: SentencePlayer): {
   stop(): void;
   subscribe(listener: () => void): () => void;
   getSnapshot(): ReadAloudSnapshot;
+  /** How the last reading ended; null while one runs or before any. */
+  lastEnd(): ReadAloudEnd | null;
 } {
   const listeners = new Set<() => void>();
   let sentences: string[] = [];
@@ -114,6 +116,7 @@ export function createReadAloudQueue(player: SentencePlayer): {
 
   const clips = new Map<number, { controller: AbortController; clip: Promise<Blob> }>();
   let playedAny = false;
+  let ended: ReadAloudEnd | null = null;
 
   const dropClip = (i: number) => {
     clips.get(i)?.controller.abort();
@@ -147,6 +150,7 @@ export function createReadAloudQueue(player: SentencePlayer): {
 
   const finish = (reason: ReadAloudEnd) => {
     running = false;
+    ended = reason;
     dropClips();
     refreshSnapshot();
     const onEnd = currentOnEnd;
@@ -202,6 +206,7 @@ export function createReadAloudQueue(player: SentencePlayer): {
       sentences = splitSentences(text);
       currentOnEnd = onEnd ?? null;
       running = true;
+      ended = null;
       if (sentences.length === 0) {
         finish("finished");
         return;
@@ -247,6 +252,9 @@ export function createReadAloudQueue(player: SentencePlayer): {
     },
     getSnapshot() {
       return snapshotCache;
+    },
+    lastEnd() {
+      return ended;
     },
   };
 }
