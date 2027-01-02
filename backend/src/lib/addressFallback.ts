@@ -5,6 +5,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { guardedFetch, SsrfBlockedError, type DnsLookup, type GuardedFetchOptions, type PinnedRequest } from "@maipai/core/src/ssrfGuard";
+import { isLiveVideoName } from "@/lib/liveVideoHosts";
 
 export interface ResolvedAddress { address: string; family: number }
 export type AllLookup = (hostname: string) => Promise<ResolvedAddress[]>;
@@ -41,17 +42,29 @@ export interface AddressFallbackDeps {
   onAttempt?: (family: number) => void;
 }
 
+/** RULES V2: a live video host is reached only through the Stack's limiter. Final, like any SSRF block. */
+export class LiveVideoRefusedError extends SsrfBlockedError {
+  constructor(hostname: string) {
+    super(hostname);
+    this.message = `Home does not fetch ${hostname} itself. Open it from the Videos or YouTube pages.`;
+  }
+}
+const refuseLiveVideo = (hostname: string): void => { if (isLiveVideoName(hostname)) throw new LiveVideoRefusedError(hostname); };
+
 /** guardedFetch over each resolved address of the URL's host in turn, IPv4 first. */
 export async function fetchTryingEachAddress(input: string | URL, options: GuardedFetchOptions = {}, deps: AddressFallbackDeps = {}): Promise<Response> {
   const url = new URL(input);
   const lookupAll = deps.lookupAll ?? systemLookupAll;
   const bare = url.hostname.replace(/^\[|\]$/g, "");
-  if (isIP(bare)) return guardedFetch(url, options, undefined, deps.request);
+  // Asked for every host: the first one here, and each redirect hop when guardedFetch resolves it.
   const firstOf = async (hostname: string): Promise<ResolvedAddress> => {
+    refuseLiveVideo(hostname);
     const [first] = ipv4First(await lookupAll(hostname));
     if (!first) throw Object.assign(new Error(`no address found for ${hostname}`), { code: "ENOTFOUND" });
     return first;
   };
+  if (isIP(bare)) return guardedFetch(url, options, firstOf, deps.request);
+  refuseLiveVideo(url.hostname);
   const candidates = ipv4First(await lookupAll(url.hostname));
   if (candidates.length === 0) throw Object.assign(new Error(`no address found for ${url.hostname}`), { code: "ENOTFOUND" });
   for (let i = 0; ; i++) {

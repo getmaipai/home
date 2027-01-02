@@ -1,3 +1,4 @@
+import { isLiveVideoName } from "@/lib/liveVideoHosts";
 import { tryConsume } from "@/lib/rateLimiter";
 import { assertNotPrivateHost, guardedFetch, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 
@@ -12,7 +13,7 @@ let testDeps: RadioArtDeps = {};
 export function __setRadioArtDepsForTests(deps: RadioArtDeps): void { testDeps = deps; }
 export function __resetRadioArtForTests(): void { cache.clear(); }
 export function radioArtAddressOk(address: string): boolean {
-  try { const url = new URL(address); return url.protocol === "https:" && url.username === "" && url.password === ""; } catch { return false; }
+  try { const url = new URL(address); return url.protocol === "https:" && url.username === "" && url.password === "" && !isLiveVideoName(url.hostname); } catch { return false; }
 }
 
 export async function fetchRadioArt(address: string, deps: RadioArtDeps = testDeps): Promise<{ bytes: Uint8Array; type: string } | null> {

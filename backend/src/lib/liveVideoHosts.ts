@@ -17,6 +17,13 @@ const LIVE_VIDEO_HOSTS = new Set([
 /** Instance networks: any host whose first labels start with these words (invidious.snopyta.org, pipedapi.kavin.rocks). */
 const LIVE_VIDEO_LABEL = /^(invidious|piped)[a-z0-9-]*$/;
 
+/** True for a live video service's host name. Home's own fetchers refuse these: only the Stack's household limiter reaches one (RULES.md V1, V2). */
+export function isLiveVideoName(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  if (host.split(".").some((label) => LIVE_VIDEO_LABEL.test(label))) return true;
+  return LIVE_VIDEO_HOSTS.has(host) || [...LIVE_VIDEO_HOSTS].some((known) => host.endsWith(`.${known}`));
+}
+
 /** True when the url or host serves live video, so the browser should not open it. Unparsable input returns true (refuse). */
 export function isLiveVideoHost(urlOrHost: string): boolean {
   const trimmed = String(urlOrHost ?? "").trim().toLowerCase();
@@ -24,7 +31,5 @@ export function isLiveVideoHost(urlOrHost: string): boolean {
   let host = trimmed.includes("://") ? trimmed.split("://")[1]!.split("/")[0] : trimmed.split("/")[0];
   host = (host?.split("?")[0] ?? "").split(":")[0]!.replace(/\.$/, "");
   if (!host || ! /^[a-z0-9.-]+$/.test(host)) return true;
-  const labels = host.split(".");
-  if (labels.some((label) => LIVE_VIDEO_LABEL.test(label))) return true;
-  return LIVE_VIDEO_HOSTS.has(host) || [...LIVE_VIDEO_HOSTS].some((h) => host.endsWith(`.${h}`));
+  return isLiveVideoName(host);
 }
