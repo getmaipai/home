@@ -4,6 +4,8 @@ All notable changes to the Video package, in [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+- YTUI-14/08/09/23: YouTube Home has the full topic set, a search entry, metadata-rich rails, Subscriptions tabs, and an Offline view over saved local videos. Stack view counts and known upload metadata flow to cards. Popular and Trending have no Stack browse source; action support for unsaved videos is incomplete.
+
 - A YouTube page with search, topics, continue watching, followed channels and suggestions; channel, playlist, video and Shorts pages; comments on request; per-person "Not interested" and follow levels; search, channel, playlist and Shorts lists load more as you scroll. Every row passes the web video gate. Unsaved videos do not play yet.
 
 - Removed the Quick and Better Make clearer buttons from the Studio page.

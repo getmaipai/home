@@ -54,3 +54,22 @@ test("a child gets nothing from a topic", async () => {
   const { child } = await household(); enable(); fakeStack();
   expect(await rows(child.client, { scope: "youtube-topics", q: "science" })).toEqual([]);
 });
+
+test("browse cards keep Stack views, date, duration, quality and avatar metadata", async () => {
+  const { owner } = await household(); enable();
+  __setStackClientForTests({ youtubeSearch: async () => ({ items: [{ id: "aaaaaaaaaaa", type: "video", title: "Garden tour", author: "Fixture channel", channel_id: CHANNEL_ID, duration_s: 185, view_count: 12345, published_at: new Date(Date.now() - 3 * 86_400_000).toISOString(), quality: "1080p" }] }) } as never);
+  const [card] = await rows(owner, { scope: "youtube-search", q: "gardens" });
+  expect(card).toMatchObject({ duration: "3:05", views: 12345, badge: "1080p", channel_avatar: `/api/media/channel-art/${CHANNEL_ID}` });
+  expect(card?.meta).toContain("12.3K views");
+  expect(card?.meta).toContain("3 days ago");
+});
+
+test("YouTube Home declares all requested topics and supported navigation pages", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { resolve } = await import("node:path");
+  const root = resolve(import.meta.dir, "../../packages/video");
+  const home = JSON.parse(readFileSync(resolve(root, "pages/youtube-home.json"), "utf8")) as { body: Array<{ chips?: { options?: Array<{ label: string }> } }> };
+  const labels = home.body.flatMap((node) => node.chips?.options?.map((option) => option.label) ?? []);
+  for (const label of ["Music", "Science", "Cooking", "Nature", "Sports", "How to", "Podcasts", "News", "Gaming", "Trailers", "Live", "Comedy", "Technology", "Documentary"]) expect(labels).toContain(label);
+  for (const page of ["youtube-subscriptions", "youtube-offline"]) expect(readFileSync(resolve(root, `pages/${page}.json`), "utf8")).toContain(`"id": "${page}"`);
+});

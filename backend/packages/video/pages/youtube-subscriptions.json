@@ -1,0 +1,117 @@
+{
+  "type": "page",
+  "id": "youtube-subscriptions",
+  "title": "Subscriptions",
+  "body": [
+    {
+      "type": "tabs",
+      "state": "tab",
+      "tabs": [
+        {
+          "id": "latest",
+          "label": "Latest",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Latest",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-latest"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "meta",
+              "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_meta_field": "duration",
+              "item_badge_field": "badge",
+              "item_progress_field": "progress",
+              "layout": "rail",
+              "paging": {
+                "page_size": 20
+              },
+              "hide_when_empty": true
+            }
+          ]
+        },
+        {
+          "id": "channels",
+          "label": "Channels",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Channels",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-rail"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "author",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "rail",
+              "hide_when_empty": true
+            }
+          ]
+        },
+        {
+          "id": "shorts",
+          "label": "Shorts",
+          "body": [
+            {
+              "type": "prompt_bar",
+              "placement": "inline",
+              "layout": "chat",
+              "label": "Search followed channel Shorts",
+              "placeholder": "Search Shorts",
+              "prompt_state": "query",
+              "max_length": 120,
+              "submit_label": "Search",
+              "submit": {
+                "navigate": {
+                  "to": "/apps/video/youtube-subscriptions",
+                  "state": {
+                    "tab": "shorts",
+                    "query": "{query}"
+                  }
+                }
+              }
+            },
+            {
+              "type": "media_shelf",
+              "heading": "Shorts",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-shorts",
+                  "q": "$state.query"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "meta",
+              "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_meta_field": "duration",
+              "item_badge_field": "badge",
+              "item_progress_field": "progress",
+              "layout": "rail",
+              "paging": {
+                "page_size": 20
+              },
+              "hide_when_empty": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

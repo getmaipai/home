@@ -9,14 +9,14 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
 import { discoveryAllowed, readableItem } from "./access";
-import type { DataParams } from "./appHost";
-import { recentProgress } from "./progress";
+import { queryItems, type DataParams } from "./appHost";
+import { percentOf, recentProgress } from "./progress";
 import { filterWebVideos, layeredWebSetting, onSharedScreen, webCollectionAllowed, webVideoSearchMode, type WebVideo } from "./webWatch";
 import { listFollows } from "./youtubeSaved";
 
 export const BROWSE_SCOPES = new Set([
   "youtube-search", "youtube-topics", "youtube-shorts", "youtube-links", "youtube-channel", "youtube-playlist",
-  "youtube-video", "youtube-comments", "youtube-continue", "youtube-subscriptions", "youtube-rail", "youtube-recommended",
+  "youtube-video", "youtube-comments", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -28,7 +28,7 @@ const MAX_KNOWN = 2000;
 const HOME_ROWS = 20;
 
 type StackRow = Record<string, unknown>;
-export type BrowseRow = { id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string };
+export type BrowseRow = { id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string };
 
 /** What the server itself was told about a video. Never built from anything a client sent. */
 const knownVideos = new Map<string, WebVideo>();
@@ -67,6 +67,31 @@ function videoRow(id: string, title: string, author: string, duration = ""): Bro
   return { id, title, label: title, type: "video", page: "youtube-video", author, duration, thumbnail: thumbOf(id) };
 }
 
+function durationLabel(value: unknown): string {
+  const seconds = typeof value === "number" ? value : typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value) ? Number(value) : NaN;
+  if (!Number.isFinite(seconds) || seconds <= 0) return text(value);
+  const whole = Math.floor(seconds), hours = Math.floor(whole / 3600), minutes = Math.floor((whole % 3600) / 60), secs = whole % 60;
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}` : `${minutes}:${String(secs).padStart(2, "0")}`;
+}
+
+function ageLabel(value: unknown): string {
+  const stamp = typeof value === "string" ? Date.parse(value) : NaN;
+  if (!Number.isFinite(stamp)) return "";
+  const days = Math.max(0, Math.floor((Date.now() - stamp) / 86_400_000));
+  return days === 0 ? "Today" : days === 1 ? "1 day ago" : `${days} days ago`;
+}
+
+function cardProgress(person: PersonRow, videoId: string): number {
+  const known = recentProgress(person.id, 200).find((entry) => {
+    const item = readableItem(person, entry.media_id);
+    return item?.external?.extractor === "youtube" && item.external.id === videoId;
+  });
+  if (!known) return 0;
+  const item = readableItem(person, known.media_id);
+  const percent = percentOf(known.position, known.duration_s ?? item?.duration_s ?? null);
+  return percent === null ? 0 : Math.max(0, Math.min(100, percent));
+}
+
 /** Upstream rows to page rows: Shorts, hidden videos and anything this viewer may not see are dropped without a word. */
 function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[] {
   const dropShorts = noShorts(person);
@@ -80,16 +105,23 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
     const channelId = text(row.channel_id) || (row.type === "channel" ? id : "") || null;
     if (row.type === "video") {
       if (!VIDEO_ID.test(id) || hidden.has(id) || (dropShorts && row.short === true)) continue;
-      const video: WebVideo = { videoId: id, channelId, title, channelTitle: author || null };
+      const video: WebVideo = { videoId: id, channelId, title, channelTitle: author || null, durationS: typeof row.duration_s === "number" ? row.duration_s : undefined, short: row.short === true };
       if (!filterWebVideos(viewer, [video]).length) continue;
       knownVideos.delete(id);
       knownVideos.set(id, video);
       while (knownVideos.size > MAX_KNOWN) knownVideos.delete(knownVideos.keys().next().value!);
-      out.push(videoRow(id, title, author, text(row.duration)));
+      const card = videoRow(id, title, author, durationLabel(row.duration_s ?? row.duration));
+      card.channel_avatar = channelId && CHANNEL_ID.test(channelId) ? artOf(channelId) : "";
+      card.meta = [author, row.view_count ?? row.views, ageLabel(row.published_at ?? row.published ?? row.upload_date)].filter((part) => part !== "" && part != null).map((part) => typeof part === "number" ? `${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(part)} views` : String(part)).join(" · ");
+      card.badge = [text(row.quality), row.short === true ? "Short" : ""].filter(Boolean).join(" · ");
+      card.progress = cardProgress(person, id);
+      const views = row.view_count ?? row.views;
+      if (typeof views === "number" || typeof views === "string") card.views = views;
+      out.push(card);
     } else if (row.type === "channel" || row.type === "playlist") {
       if (!(row.type === "channel" ? CHANNEL_ID : PLAYLIST_ID).test(id) || !webCollectionAllowed(viewer, { channelId, title })) continue;
       const art = row.type === "channel" ? artOf(id) : "";
-      out.push({ id, title, label: title, type: row.type, page: `youtube-${row.type}`, author, duration: "", thumbnail: art });
+      out.push({ id, title, label: title, type: row.type, page: `youtube-${row.type}`, author, duration: "", thumbnail: art, meta: row.type === "channel" ? "Channel" : "Playlist" });
     } else continue;
     if (channelId && CHANNEL_ID.test(channelId)) {
       const seen = shownChannels.get(person.id) ?? new Set<string>();
@@ -162,9 +194,9 @@ type Saved = { row: BrowseRow; sourceId: string; published: string };
 /** One saved YouTube video this person may read. It opens in the ordinary player. */
 function savedVideo(person: PersonRow, mediaId: string): Saved | null {
   const item = readableItem(person, mediaId);
-  const external = item?.external as { extractor?: string; channel_name?: string | null; published_at?: string | null } | null | undefined;
+  const external = item?.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null; published_at?: string | null } | null | undefined;
   if (!item || external?.extractor !== "youtube") return null;
-  const row: BrowseRow = { id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: "", thumbnail: item.artwork?.thumbnail ?? "" };
+  const row: BrowseRow = { id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: item.artwork?.thumbnail ?? "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
   return { row, sourceId: item.source_id, published: external.published_at ?? item.added_at };
 }
 
@@ -173,7 +205,7 @@ function continueWatching(person: PersonRow): BrowseRow[] {
 }
 
 /** Saved videos of followed channels, newest first. The follow levels filter before the page is cut. */
-function subscriptions(person: PersonRow): BrowseRow[] {
+function subscriptions(person: PersonRow, latestOnly = false): BrowseRow[] {
   const levels = homeLevels(person.id);
   const follows = new Set(listFollows(person).map(({ row }) => row.id));
   if (!follows.size) return [];
@@ -183,7 +215,7 @@ function subscriptions(person: PersonRow): BrowseRow[] {
   return saved.filter(({ sourceId }) => {
     const level = levels[sourceId];
     if (level?.hidden) return false;
-    if (level?.newest && taken.has(sourceId)) return false;
+    if ((latestOnly || level?.newest) && taken.has(sourceId)) return false;
     taken.add(sourceId);
     return true;
   }).slice(0, HOME_ROWS).map((s) => s.row);
@@ -259,6 +291,11 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
   }
   if (scope === "youtube-continue") return continueWatching(person);
   if (scope === "youtube-subscriptions") return subscriptions(person);
+  if (scope === "youtube-latest") return subscriptions(person, true);
+  if (scope === "youtube-saved") {
+    return queryItems(person, "video").filter((item) => item.external?.extractor === "youtube" && item.playable === "original")
+      .flatMap((item) => savedVideo(person, item.id)?.row ?? []);
+  }
   if (scope === "youtube-rail") return channelRail(person);
   if (scope === "youtube-recommended") return recommended(person, shared);
   return [];

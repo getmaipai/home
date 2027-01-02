@@ -1,0 +1,33 @@
+{
+  "type": "page",
+  "id": "youtube-offline",
+  "title": "Offline",
+  "body": [
+    {
+      "type": "media_shelf",
+      "heading": "Saved videos",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-saved"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "meta",
+      "item_media_field": "thumbnail",
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "layout": "rail",
+      "hide_when_empty": true,
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "download",
+        "text": "No saved YouTube videos are available offline."
+      }
+    }
+  ]
+}

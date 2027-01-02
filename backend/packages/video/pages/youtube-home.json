@@ -4,9 +4,26 @@
   "title": "YouTube",
   "body": [
     {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "label": "Search YouTube or paste a video link",
+      "placeholder": "Search YouTube or paste a video link",
+      "prompt_state": "query",
+      "max_length": 300,
+      "submit_label": "Search",
+      "submit": {
+        "navigate": {
+          "to": "/apps/video/youtube-home",
+          "state": {
+            "query": "{query}"
+          }
+        }
+      }
+    },
+    {
       "type": "action_bar",
       "primary": {
-        "label": "Saved from YouTube",
+        "label": "Saved",
         "action": {
           "navigate": {
             "to": "/apps/video/youtube"
@@ -14,7 +31,7 @@
         }
       },
       "secondary": {
-        "label": "YouTube history",
+        "label": "History",
         "action": {
           "navigate": {
             "to": "/apps/video/youtube-history"
@@ -24,7 +41,256 @@
     },
     {
       "type": "media_shelf",
-      "heading": "By topic",
+      "heading": "Search results",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-search",
+          "q": "$state.query"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "aspect": "wide",
+      "variant": "plain",
+      "layout": "rail",
+      "paging": {
+        "page_size": 20
+      },
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Continue watching",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-continue"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "layout": "rail"
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Latest from channels you follow",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-latest"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "layout": "rail",
+      "paging": {
+        "page_size": 20
+      },
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "row_actions": [
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Recommended",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-recommended"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "You will not see it in these lists again"
+            }
+          }
+        }
+      ],
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "layout": "rail"
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Shorts",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-shorts",
+          "q": "$state.query"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "aspect": "poster",
+      "variant": "plain",
+      "layout": "rail",
+      "paging": {
+        "page_size": 20
+      },
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Channels",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-rail"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{author}",
+      "item_media_field": "thumbnail",
+      "aspect": "square",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Explore topics",
       "bind": {
         "source": "package",
         "path": "channels",
@@ -83,22 +349,35 @@
           {
             "value": "how to",
             "label": "How to"
+          },
+          {
+            "value": "podcasts",
+            "label": "Podcasts"
+          },
+          {
+            "value": "news",
+            "label": "News"
+          },
+          {
+            "value": "gaming",
+            "label": "Gaming"
           }
         ]
       },
       "paging": {
         "page_size": 10
       },
-      "layout": "grid"
+      "layout": "rail"
     },
     {
       "type": "media_shelf",
-      "heading": "Continue watching",
+      "heading": "More topics",
       "bind": {
         "source": "package",
         "path": "channels",
         "params": {
-          "scope": "youtube-continue"
+          "scope": "youtube-topics",
+          "q": "$state.topic_more"
         }
       },
       "item_key_field": "id",
@@ -115,100 +394,41 @@
           }
         }
       },
-      "hide_when_empty": true
-    },
-    {
-      "type": "media_shelf",
-      "heading": "From channels you follow",
-      "bind": {
-        "source": "package",
-        "path": "channels",
-        "params": {
-          "scope": "youtube-subscriptions"
-        }
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "film",
+        "text": "Choose a topic."
       },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{author}",
-      "item_media_field": "thumbnail",
-      "aspect": "wide",
-      "variant": "plain",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/{page}",
-          "state": {
-            "id": "{id}"
+      "chips": {
+        "state": "topic_more",
+        "label": "More topics",
+        "options": [
+          {
+            "value": "trailers",
+            "label": "Trailers"
+          },
+          {
+            "value": "live",
+            "label": "Live"
+          },
+          {
+            "value": "comedy",
+            "label": "Comedy"
+          },
+          {
+            "value": "technology",
+            "label": "Technology"
+          },
+          {
+            "value": "documentary",
+            "label": "Documentary"
           }
-        }
+        ]
       },
-      "hide_when_empty": true
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Channels",
-      "bind": {
-        "source": "package",
-        "path": "channels",
-        "params": {
-          "scope": "youtube-rail"
-        }
+      "paging": {
+        "page_size": 10
       },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{author}",
-      "item_media_field": "thumbnail",
-      "aspect": "square",
-      "variant": "plain",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/{page}",
-          "state": {
-            "id": "{id}"
-          }
-        }
-      },
-      "hide_when_empty": true
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Recommended",
-      "bind": {
-        "source": "package",
-        "path": "channels",
-        "params": {
-          "scope": "youtube-recommended"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{author}",
-      "item_media_field": "thumbnail",
-      "aspect": "wide",
-      "variant": "plain",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/{page}",
-          "state": {
-            "id": "{id}"
-          }
-        }
-      },
-      "hide_when_empty": true,
-      "row_actions": [
-        {
-          "icon": "eye-off",
-          "label": "Not interested",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/not-interested",
-              "args": {
-                "id": "{id}"
-              },
-              "success_label": "You will not see it in these lists again"
-            }
-          }
-        }
-      ]
+      "layout": "rail"
     },
     {
       "type": "list",

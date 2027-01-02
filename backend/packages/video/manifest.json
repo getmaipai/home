@@ -50,7 +50,9 @@
         "version": 1,
         "title": "Show me around Video Create",
         "starts_on": "page:video-create",
-        "audience": ["adult"],
+        "audience": [
+          "adult"
+        ],
         "steps": [
           {
             "id": "describe-video",
@@ -66,7 +68,9 @@
             "try_it": {
               "label": "Try a prompt",
               "navigate": "/apps/video/create",
-              "state": { "prompt": "a calm lake at sunrise" }
+              "state": {
+                "prompt": "a calm lake at sunrise"
+              }
             }
           },
           {
@@ -83,7 +87,9 @@
             "try_it": {
               "label": "Try Film look",
               "navigate": "/apps/video/create",
-              "state": { "look": "film" }
+              "state": {
+                "look": "film"
+              }
             }
           }
         ]
@@ -93,7 +99,10 @@
         "version": 1,
         "title": "Show me around the Edit hub",
         "starts_on": "page:video-edit",
-        "audience": ["adult", "teen"],
+        "audience": [
+          "adult",
+          "teen"
+        ],
         "steps": [
           {
             "id": "edit-tools",
@@ -123,7 +132,10 @@
         "version": 1,
         "title": "Show me around Studio",
         "starts_on": "page:videos-studio",
-        "audience": ["adult", "teen"],
+        "audience": [
+          "adult",
+          "teen"
+        ],
         "steps": [
           {
             "id": "picture",
@@ -186,7 +198,10 @@
             "playlists",
             "watch-later",
             "liked",
-            "history", "youtube-home"
+            "history",
+            "youtube-home",
+            "youtube-subscriptions",
+            "youtube-offline"
           ]
         },
         {
@@ -439,16 +454,87 @@
         "kind": "schema",
         "module": "edit"
       },
-      { "id": "youtube", "label": "From YouTube", "icon": "download", "min_role": "adult", "nav": true, "kind": "schema", "module": "youtube" },
-      { "id": "youtube-history", "label": "YouTube history", "icon": "history", "nav": false, "kind": "schema", "module": "youtube-history" },
-      { "id": "youtube-home", "label": "YouTube", "icon": "search", "nav": true, "kind": "schema", "module": "youtube-home" },
-      { "id": "youtube-channel", "label": "YouTube channel", "icon": "film", "nav": false, "kind": "schema", "module": "youtube-channel" },
-      { "id": "youtube-playlist", "label": "YouTube playlist", "icon": "list-video", "nav": false, "kind": "schema", "module": "youtube-playlist" },
-      { "id": "youtube-playlists", "label": "YouTube playlists", "icon": "list-video", "nav": false, "kind": "schema", "module": "youtube-playlists" },
-      { "id": "youtube-video", "label": "YouTube video", "icon": "play", "nav": false, "kind": "schema", "module": "youtube-video" },
-      { "id": "youtube-watch", "label": "Watch", "icon": "play", "nav": false, "kind": "schema", "module": "youtube-watch" },
-      { "id": "youtube-ask", "label": "Ask about video", "icon": "message-circle-question", "nav": false, "kind": "schema", "module": "youtube-ask" },
-      { "id": "youtube-shorts", "label": "Shorts", "icon": "clapperboard", "nav": false, "kind": "schema", "module": "youtube-shorts" },
+      {
+        "id": "youtube",
+        "label": "From YouTube",
+        "icon": "download",
+        "min_role": "adult",
+        "nav": true,
+        "kind": "schema",
+        "module": "youtube"
+      },
+      {
+        "id": "youtube-history",
+        "label": "YouTube history",
+        "icon": "history",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-history"
+      },
+      {
+        "id": "youtube-home",
+        "label": "YouTube",
+        "icon": "search",
+        "nav": true,
+        "kind": "schema",
+        "module": "youtube-home"
+      },
+      {
+        "id": "youtube-channel",
+        "label": "YouTube channel",
+        "icon": "film",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-channel"
+      },
+      {
+        "id": "youtube-playlist",
+        "label": "YouTube playlist",
+        "icon": "list-video",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-playlist"
+      },
+      {
+        "id": "youtube-playlists",
+        "label": "YouTube playlists",
+        "icon": "list-video",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-playlists"
+      },
+      {
+        "id": "youtube-video",
+        "label": "YouTube video",
+        "icon": "play",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-video"
+      },
+      {
+        "id": "youtube-watch",
+        "label": "Watch",
+        "icon": "play",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-watch"
+      },
+      {
+        "id": "youtube-ask",
+        "label": "Ask about video",
+        "icon": "message-circle-question",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-ask"
+      },
+      {
+        "id": "youtube-shorts",
+        "label": "Shorts",
+        "icon": "clapperboard",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-shorts"
+      },
       {
         "id": "settings",
         "label": "Settings",
@@ -457,6 +543,22 @@
         "nav": true,
         "kind": "schema",
         "module": "settings"
+      },
+      {
+        "id": "youtube-subscriptions",
+        "label": "Subscriptions",
+        "icon": "users",
+        "nav": true,
+        "kind": "schema",
+        "module": "youtube-subscriptions"
+      },
+      {
+        "id": "youtube-offline",
+        "label": "Offline",
+        "icon": "download",
+        "nav": true,
+        "kind": "schema",
+        "module": "youtube-offline"
       }
     ],
     "data": [
