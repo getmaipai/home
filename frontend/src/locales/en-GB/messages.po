@@ -4606,7 +4606,7 @@ msgid "An encyclopedia written for children."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:485
+#: src/shell/mediaHost.tsx:495
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr ""
 
@@ -8243,7 +8243,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:710
+#: src/shell/mediaHost.tsx:720
 msgid "Choose a clip"
 msgstr ""
 
@@ -8527,7 +8527,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:711
+#: src/shell/mediaHost.tsx:721
 msgid "Choose one of your own pictures, or add a new one."
 msgstr ""
 
@@ -12015,6 +12015,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/MakeConvertedVoiceForm.tsx:58
 msgid "Could not start the training. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:317
+msgid "Could not start the transcript. Save the video, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -17002,7 +17007,7 @@ msgid "Getting the talking tools ready. The first time takes about a minute and 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:344
+#: src/shell/mediaHost.tsx:351
 msgid "Getting this episode ready. It will start without ads when it is done."
 msgstr ""
 
@@ -26710,7 +26715,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:490
+#: src/shell/mediaHost.tsx:500
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr ""
 
@@ -30753,7 +30758,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:711
+#: src/shell/mediaHost.tsx:721
 msgid "Pick one of your own clips to put after this one."
 msgstr ""
 
@@ -44021,12 +44026,12 @@ msgid "setting.generation.kid_enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:372
+#: src/shell/mediaHost.tsx:379
 msgid "This collection has no songs right now. Try again later."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:369
+#: src/shell/mediaHost.tsx:376
 msgid "This collection is not available. Go back and try again."
 msgstr ""
 
@@ -44102,12 +44107,12 @@ msgid "This device's camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:494
+#: src/shell/mediaHost.tsx:504
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:487
+#: src/shell/mediaHost.tsx:497
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr ""
 
@@ -44488,8 +44493,8 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:384
-#: src/shell/mediaHost.tsx:422
+#: src/shell/mediaHost.tsx:391
+#: src/shell/mediaHost.tsx:429
 msgid "This song is not available. Go back to Music and choose another."
 msgstr ""
 
@@ -44504,7 +44509,7 @@ msgid "This station did not start. Check your connection, then press Retry."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:362
+#: src/shell/mediaHost.tsx:369
 #: src/shell/music/MusicPlayerBar.tsx:345
 msgid "This station has no songs right now. Choose another song and try again."
 msgstr ""
@@ -45008,6 +45013,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/skip/AdDetailsSheet.tsx:59
 msgid "Transcribing episode"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:316
+msgid "Transcribing. Open this video again in a little while."
 msgstr ""
 
 #. js-lingui-explicit-id
