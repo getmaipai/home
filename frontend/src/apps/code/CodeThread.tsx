@@ -39,7 +39,7 @@ import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ComposerQuotePreview, SelectionToolbar } from "@maipai/ui/src/elements/quote.aui";
-import { withQuote } from "@/apps/chat/quoteText";
+import { splitQuote, withQuote } from "@/apps/chat/quoteText";
 import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
 import { rememberSentFiles, sentFor, storedAttachments, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
@@ -167,7 +167,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
     if (m.role === "system") { if (pushRewindRow(out, m, messages)) return; if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
     if (m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
-    if (m.role === "user") { const words = splitPastes(m.parts.map((p) => (p.type === "text" ? p.text : "")).join(""), m.id); const attachments = [...storedAttachments(m.id, m.parts), ...words.attachments]; out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: words.text }], ...(attachments.length ? { attachments } : {}) }); return; }
+    if (m.role === "user") { const quoted = splitQuote(m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")); const words = splitPastes(quoted.text, m.id); const attachments = [...storedAttachments(m.id, m.parts), ...words.attachments]; out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: words.text }], ...(quoted.quote ? { metadata: { custom: { quote: quoted.quote } } } : {}), ...(attachments.length ? { attachments } : {}) }); return; }
     type Content = Exclude<ThreadMessageLike["content"], string> extends readonly (infer P)[] ? P[] : never;
     let content: Content = [];
     // Decision 22: a companion's side answer or picture is its own turn in the thread; the agent's parts around it stay the agent's.
@@ -642,7 +642,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     const sent = sendPayload(words && withQuote(message.metadata?.custom?.quote, words), (message.attachments ?? []).filter((a) => !isPaste(a)).map((a) => ({ id: uploadedPath(a), name: a.name })));
     if (!sent) return;
     // The picture is kept before the send so the new row finds it the moment the hub lists the message.
-    rememberSentFiles(sessionId, splitPastes(sent.text, "").text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
+    rememberSentFiles(sessionId, splitPastes(splitQuote(sent.text).text, "").text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
     sentTurn();
     const went = await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
     // A send that did not go keeps its pasted cards.
