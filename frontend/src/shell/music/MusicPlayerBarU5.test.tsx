@@ -294,3 +294,14 @@ describe("queue pane", () => {
     expect(names).not.toContain("Save as playlist");
   });
 });
+
+describe("online music radio", () => {
+  test("the player bar starts radio for the current online song", async () => {
+    const online = { ...song, key: "ytm:aaaaaaaaaaa", mediaId: "ytm:aaaaaaaaaaa", url: "/api/plugins/audio/youtube-music/stream/aaaaaaaaaaa" };
+    act(() => musicPlayer.toggle(online, [online]));
+    const view = mount();
+    const button = view.getByTestId("music-bar-radio");
+    expect(button.getAttribute("aria-label")).toBe("Start radio");
+    expect(button.title).toBe("Start radio");
+  });
+});

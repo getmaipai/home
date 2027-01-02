@@ -26,6 +26,8 @@ import { useVisualizerEnabled } from "@/shell/media/AudioVisualizer";
 import { studioAddress } from "@/shell/pages/musicAddresses";
 import { musicPlayer, useMusicClock, useMusicPlayer, useMusicRate, useMusicVolume } from "./musicPlayer";
 import type { Track } from "./musicQueue";
+import { request } from "@/lib/api";
+import { youtubeMusicTracks, youtubeRadio } from "./musicHandoff";
 import { WaveformSeek, usePeaks } from "./WaveformSeek";
 import { musicPaneTabs, useTrackArtwork } from "./MusicQueuePane";
 import { say } from "./MusicQueuePane.helpers";
@@ -218,6 +220,7 @@ export function MusicPlayerBar() {
   const { push } = useToast();
   const phone = useIsPhoneLayout();
   const snap = useMusicPlayer();
+  const preparedNext = useRef("");
   const musicRate = useMusicRate();
   const mode = usePlayMode();
   const [eqSettings, setEqSettings] = useState<EqSettings>(() => loadEqSettings());
@@ -233,6 +236,16 @@ export function MusicPlayerBar() {
   const spectrum = useMemo(() => createSpectrum({ analyser: getAnalyser, playing: () => musicPlayer.get().playing }), [getAnalyser]);
   const held = dock.current;
   const track = snap.track;
+  const nextTrack = snap.index >= 0 ? snap.queue[snap.index + 1] : undefined;
+  // Only a song that will be streamed is prepared; an offline copy needs nothing.
+  const nextVideoId = nextTrack?.mediaId?.startsWith("ytm:") && nextTrack.url.includes("/youtube-music/stream/") ? nextTrack.mediaId.slice(4) : null;
+  useEffect(() => {
+    if (!snap.playing || !nextVideoId || !track) return;
+    const key = `${track.key}:${nextTrack?.key}`;
+    if (preparedNext.current === key) return;
+    preparedNext.current = key;
+    void request(`/api/plugins/audio/youtube-music/prepare/${encodeURIComponent(nextVideoId)}`, { method: "POST" }).catch(() => undefined);
+  }, [nextVideoId, nextTrack?.key, snap.playing, track?.key]);
   const cover = useTrackArtwork(track);
   const { liked, toggle: toggleLike } = useLike(track);
   const likeLabel = liked ? i18n._({ id: "Unlike", message: "Unlike" }) : i18n._({ id: "Like", message: "Like" });
@@ -319,6 +332,20 @@ export function MusicPlayerBar() {
   // A phone bar has no Previous (swipe-right for previous becomes a no-op there); the kit draws Previous only when onPrevious is set.
   const barCommon = { ...common, ...(phone && !expanded ? {} : { onPrevious: () => musicPlayer.previous() }) };
   const likeSlot = track.mediaId ? { liked, onLike: () => { void toggleLike().then((kept) => { if (!kept) push(i18n._({ id: "That could not be saved. Try again.", message: "That could not be saved. Try again." })); }); } } : {};
+  const onlineVideoId = track.mediaId?.startsWith("ytm:") ? track.mediaId.slice(4) : null;
+  const startRadio = async () => {
+    if (!onlineVideoId) return;
+    try {
+      const page = await request<{ items: Array<Record<string, unknown>>; continuation?: string }>("/api/plugins/audio/youtube-music/search", { method: "POST", body: JSON.stringify({ radio: true, video_id: onlineVideoId }) });
+      const tracks = youtubeMusicTracks(page.items ?? []).filter((row) => row.key !== track.key);
+      if (!tracks.length) { push(i18n._({ id: "This station has no songs right now. Choose another song and try again.", message: "This station has no songs right now. Choose another song and try again." })); return; }
+      // The song playing carries on; the station follows it in place of what was queued.
+      musicPlayer.clearQueue("all");
+      for (const row of tracks) musicPlayer.addToQueue(row);
+      youtubeRadio.active = page.continuation ? { seed: onlineVideoId, continuation: page.continuation, busy: false } : null;
+    } catch { push(i18n._({ id: "Radio could not be started. Try again.", message: "Radio could not be started. Try again." })); }
+  };
+  const radioButton = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-radio" aria-label={i18n._({ id: "Start radio", message: "Start radio" })} title={i18n._({ id: "Start radio", message: "Start radio" })} onClick={() => { void startRadio(); }}>{icon("radio")}</Button> : null;
   const shortcutsLabel = i18n._({ id: "Shortcuts", message: "Shortcuts" });
   const shortcutsButton = () => <Button type="button" variant="ghost" size="icon" data-testid="music-bar-shortcuts" aria-label={shortcutsLabel} title={shortcutsLabel} onClick={() => setShortcutsOpen(true)}>{icon("keyboard")}</Button>;
   const body = (
@@ -327,10 +354,11 @@ export function MusicPlayerBar() {
         ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, ...(vizOn ? { spectrum: { levels: spectrum.levels } } : {}), ...(lyrics ? { lyrics } : {}),
           ...likeSlot, onQueue: () => { setExpanded(false); pressQueue(); }, rate: musicRate, onRateChange: musicPlayer.setRate,
           ...(phone ? { size: "full" as const, rateVariant: "chips" as const, onClose: () => setExpanded(false) } : { audioLayout: "container" as const }),
-          actionsSlot: <>{equalizer}<VisualizerMenu /><VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
+          actionsSlot: <>{radioButton}{equalizer}<VisualizerMenu /><VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
           actionsSlot: <>
+            {radioButton}
             {track.mediaId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-like" aria-label={likeLabel} title={likeLabel} aria-pressed={liked}
               onClick={() => { void toggleLike().then((kept) => { if (!kept) push(i18n._({ id: "That could not be saved. Try again.", message: "That could not be saved. Try again." })); }); }}>{icon("heart", liked ? "fill-primary text-primary" : undefined)}</Button> : null}
             <span className="hidden lg:contents">

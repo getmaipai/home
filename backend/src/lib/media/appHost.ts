@@ -178,7 +178,8 @@ export interface ItemFilter {
 /** Items of the app's kinds this person may read, filtered by the stored stamp and the stored band (no word check runs here), in the given order. */
 export function queryItems(person: PersonRow, appId: MediaAppId, filter: ItemFilter = {}): MediaItem[] {
   let sources = allowedSources(person);
-  if (appId === "audio") sources = sources.filter((source) => source.kind === "root");
+  // A song only played from YouTube Music is in history, not in the library.
+  if (appId === "audio") sources = sources.filter((source) => source.kind === "root" && source.provenance !== "youtube-music-heard");
   if (filter.followedOnly) sources = sources.filter((source) => source.kind !== "root");
   if (sources.length === 0) return [];
   const conditions: SQL[] = [

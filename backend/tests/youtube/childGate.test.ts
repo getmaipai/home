@@ -203,6 +203,8 @@ const LISTS: string[] = [
   // The stream route is not listed: it carries the guard itself.
   "GET /api/plugins/audio/youtube-music/art/:videoId", "POST /api/plugins/audio/youtube-music/search", "POST /api/plugins/audio/youtube-music/save",
   "POST /api/plugins/audio/youtube-music/remove", "ALL /api/plugins/audio/youtube-music/*",
+  // The import searches through the filtered music search; the video "save to Music" entry is the app gate, its route carries the guard.
+  "POST /api/plugins/audio/youtube-music/import", "ALL /api/plugins/video/youtube-music-save/*",
 ];
 function unguarded(table: { method: string; path: string; handler: unknown }[]): string[] {
   const chains = new Map<string, unknown[]>();

@@ -225,6 +225,26 @@
               }
             }
           ]
+        },
+        {
+          "type": "action_bar",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-watch",
+              "id": "$state.id"
+            }
+          },
+          "primary": {
+            "label": "Save to Music",
+            "action": {
+              "call": {
+                "target": "/api/plugins/video/youtube-music-save/{id}",
+                "success_label": "Saved to your Audio library"
+              }
+            }
+          }
         }
       ],
       "aside": [

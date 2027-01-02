@@ -44,6 +44,7 @@ import { onSharedScreen, webVideoGuard } from "@/lib/media/webWatch";
 import { webVideoOfItem } from "@/lib/media/webVideos";
 import { knownWebVideo, wasShownChannel, youtubeEnabled } from "@/lib/media/youtubeBrowse";
 import { PICTURE_MAX_AGE_S, youtubePictureBytes } from "@/lib/media/youtubePictures";
+import { saveYouTubeMusic } from "@/lib/media/youtubeMusic";
 
 export const mediaRoutes = apiRouter();
 
@@ -503,7 +504,12 @@ const putProgressRoute = createRoute({
 mediaRoutes.openapi(putProgressRoute, (c) => {
   const actor = c.get("person");
   const body = c.req.valid("json");
-  const item = readableItem(actor, c.req.valid("param").media_id);
+  const mediaId = c.req.valid("param").media_id;
+  let item = readableItem(actor, mediaId);
+  if (!item && mediaId.startsWith("ytm:") && !onSharedScreen(c.get("deviceId"))) {
+    const saved = saveYouTubeMusic(actor, mediaId, { heard: true });
+    if (saved) item = readableItem(actor, saved);
+  }
   // ADULT-LOCK-05: nothing is saved for an adult-only item (no place, no history); the answer is the same as for a title that is not there.
   if (!item || fileIsAdultOnly((item.location as { file_id?: string }).file_id ?? item.id)) return c.json({ error: REFUSAL_LINES.no_such_title }, 404);
   const now = new Date();
@@ -693,8 +699,9 @@ mediaRoutes.openapi(addToCollectionRoute, (c) => {
   const collection = resolveCollection(actor.id, c.req.valid("param").id);
   if (!collection || collection.person_id !== actor.id) return c.json({ error: "That collection is not there." }, 404);
   const body = c.req.valid("json");
-  if (!readableItem(actor, body.media_id)) return c.json({ error: REFUSAL_LINES.no_such_title }, 404);
-  return c.json(addItem(collection, body.media_id, { at: body.at, status: body.status ?? undefined }), 200);
+  const mediaId = body.media_id.startsWith("ytm:") ? saveYouTubeMusic(actor, body.media_id) : body.media_id;
+  if (!mediaId || !readableItem(actor, mediaId)) return c.json({ error: REFUSAL_LINES.no_such_title }, 404);
+  return c.json(addItem(collection, mediaId, { at: body.at, status: body.status ?? undefined }), 200);
 });
 
 const reorderRoute = createRoute({

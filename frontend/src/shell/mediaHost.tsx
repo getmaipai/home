@@ -49,7 +49,7 @@ import { seedEqPreset, setEqWriter, useEqPreset } from "@/shell/media/eqPreset";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { musicPlayer } from "@/shell/music/musicPlayer";
 import { trackIsPlayable, type Track } from "@/shell/music/musicQueue";
-import { musicListOf, musicTrackOf, pendingTrackOf, youtubeMusicTracks, type AudioItemView } from "@/shell/music/musicHandoff";
+import { musicListOf, musicTrackOf, pendingTrackOf, youtubeMusicTracks, youtubeRadio, type AudioItemView } from "@/shell/music/musicHandoff";
 import { analyseThenPlay, parsePlayId, skipAdsThisPlay, useAnalyseThenPlay } from "@/shell/skip/playSkip";
 
 const EpisodeMoreIcon = getIcon("more-horizontal");
@@ -205,26 +205,24 @@ export const MAKING_NOT_READY_LINE = { picture: "Pictures are not ready yet. Try
 
 /** `personId` lets the picker (VIDEO-CREATE-02: `pickMedia`) list only the signed-in person's own Library pictures; without it no picker is offered.
  * `ageBand` picks the words of the not-ready line (K8 `makingNotice`, read from the same ["health"] query `useMakingAvailability` reads). */
-let activeYouTubeRadio: { seed: string; continuation?: string; busy: boolean } | null = null;
-
 export function MediaHostProvider({ children, personId, ageBand }: { children: ReactNode; personId?: string; ageBand?: Roster["age_band"] }) {
   const person = useContext(WakeWordPersonContext);
   const navigate = useNavigate();
   const location = useLocation();
   const [store] = useState(createMediaStore);
   useEffect(() => musicPlayer.subscribeClock(() => {
-    const active = activeYouTubeRadio, snap = musicPlayer.get();
+    const active = youtubeRadio.active, snap = musicPlayer.get();
     if (!active || active.busy || !snap.playing || !snap.track?.key.startsWith("ytm:")) return;
     if (snap.queue.length - snap.index - 1 > 3) return;
     active.busy = true;
     void request<{ items: Array<Record<string, unknown>>; continuation?: string }>("/api/plugins/audio/youtube-music/search", { method: "POST", body: JSON.stringify({ radio: true, video_id: active.seed, ...(active.continuation ? { continuation: active.continuation } : {}) }) })
       .then((page) => {
-        if (activeYouTubeRadio !== active || !musicPlayer.get().playing) return;
+        if (youtubeRadio.active !== active || !musicPlayer.get().playing) return;
         active.continuation = page.continuation;
         for (const track of youtubeMusicTracks(page.items ?? [])) musicPlayer.addToQueue(track);
         // A page that adds nothing ends the station, so an empty answer is never asked for again and again.
-        if (!page.continuation || !page.items?.length) activeYouTubeRadio = null;
-      }).catch(() => { activeYouTubeRadio = null; /* a failed refill is not retried, and never interrupts the song playing */ }).finally(() => { active.busy = false; });
+        if (!page.continuation || !page.items?.length) youtubeRadio.active = null;
+      }).catch(() => { youtubeRadio.active = null; /* a failed refill is not retried, and never interrupts the song playing */ }).finally(() => { active.busy = false; });
   }), []);
   const hlsRef = useRef<Hls | null>(null);
   const pathRef = useRef(location.pathname);
@@ -362,12 +360,12 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
           const rows = [...(item.id ? [{ ...item, id: `ytm:${seed}`, title: item.title }] : []), ...(page.items ?? [])];
           const queue = youtubeMusicTracks(rows);
           if (!queue.length) throw new Error(i18n._({ id: "This station has no songs right now. Choose another song and try again.", message: "This station has no songs right now. Choose another song and try again." }));
-          activeYouTubeRadio = page.continuation ? { seed, continuation: page.continuation, busy: false } : null;
+          youtubeRadio.active = page.continuation ? { seed, continuation: page.continuation, busy: false } : null;
           musicPlayer.toggle(queue[0]!, queue, null);
           return;
         }
         if (mediaId.startsWith("ytm:")) {
-          activeYouTubeRadio = null;
+          youtubeRadio.active = null;
           const q = (location.state as { pageState?: Record<string, unknown> } | null)?.pageState?.asked ?? new URLSearchParams(location.search).get("asked") ?? "";
           const rows = await api.appData<Array<Record<string, unknown>>>("audio", "songs", { scope: "youtube-music-search", q: String(q) });
           // A saved song names its own address (`media_url`), so its offline copy plays.

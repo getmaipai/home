@@ -18,6 +18,7 @@ const LONG_RUNNING: RegExp[] = [
   /^\/api\/(voice\/(make|cloned|rank|span-text|hf-token)|voice-prints\/enroll|biometric-prints)\b/,
   // Transcription, captions and podcast processing.
   /^\/api\/(transcripts|transcript-translations|transcript-burn-ins|plugins\/podcasts\/processing)\b/,
+  /^\/api\/plugins\/audio\/youtube-music\/(prepare\/|import\b)/,
   // Imports and uploads.
   /^\/api\/(library\/uploads?|code\/import|conversations\/[^/]+\/workspace)\b/,
   // Searches that wait on the web.

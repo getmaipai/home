@@ -180,6 +180,7 @@ export type WebVideoLookup = (videoId: string, person: PersonRow) => WebVideo | 
 export type WebVideoEnv = { Variables: AppEnv["Variables"] & { webVideo: WebVideo } };
 
 const GUARD = Symbol.for("maipai.webVideoGuard");
+type GuardApp = "video" | "audio" | ((videoId: string, token?: string) => "video" | "audio");
 export const isWebVideoGuard = (handler: unknown): boolean => typeof handler === "function" && GUARD in handler;
 
 /** A screen the whole room sees: its viewer is whoever is in front of it, not the person its session names. */
@@ -195,13 +196,13 @@ async function videoAppAllowed(person: PersonRow): Promise<boolean> {
 
 /** The route guard: runs after `requireAuth`, reads `:videoId`, and sets `webVideo` only when this viewer may have it. An adult
  * whose server record is missing still passes (unfiltered); anyone else does not. */
-export function webVideoGuard(lookup: WebVideoLookup, appId: "video" | "audio" | ((videoId: string) => "video" | "audio") = "video") {
+export function webVideoGuard(lookup: WebVideoLookup, appId: GuardApp = "video") {
   const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
     const videoId = c.req.param("videoId") ?? "";
     if (!VIDEO_ID.test(videoId)) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const person = c.get("person");
     // The Video app's own access grant: a person refused the app is refused every id route, signed addresses included.
-    const requiredApp = typeof appId === "function" ? appId(videoId) : appId;
+    const requiredApp = typeof appId === "function" ? appId(videoId, c.req.param("token")) : appId;
     if (!(await (requiredApp === "video" ? videoAppAllowed(person) : (await import("./appHost")).mediaAppAllowed(person, requiredApp)))) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const shared = onSharedScreen(c.get("deviceId"));
     const found = await lookup(videoId, person);
@@ -239,7 +240,7 @@ export async function webWatchEntry(person: PersonRow, deviceId: string | undefi
 export function signedWebVideoGuard(
   lookup: WebVideoLookup,
   resolve: (token: string, videoId: string) => Promise<{ person: PersonRow; deviceId: string | null } | null>,
-  appId: "video" | "audio" | ((videoId: string) => "video" | "audio") = "video",
+  appId: GuardApp = "video",
 ) {
   const inner = webVideoGuard(lookup, appId);
   const guard = createMiddleware<WebVideoEnv>(async (c, next) => {

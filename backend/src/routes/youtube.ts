@@ -87,6 +87,7 @@ export function __resetYouTubeRelayForTests() {
 const sessions = new Map<
   string,
   {
+    music?: boolean;
     video: string;
     stackSession: string;
     exp: number;
@@ -249,7 +250,7 @@ function parseStart(s: string | undefined): number | null {
 }
 export const youtubeRelayRoutes = new Hono<WebVideoEnv>();
 const gate = webVideoGuard((id) => webVideoLookup(id));
-export async function createYouTubePlaySession(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
+export async function createYouTubePlaySession(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number, music = false) {
   if (getHouseholdSettingValue("youtube.enabled") !== true) return null;
   let res: Response;
   let data: StackJson;
@@ -280,12 +281,13 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   const candidates = incomingTracks.filter((t) => t.kind !== "subtitle" && (t.kind !== "video" || !t.height || t.height <= height));
   const audio = candidates.filter((track) => track.kind === "audio");
   const originalAudio = audio.find((track) => track.default) ?? audio[0];
-  const tracks = candidates.filter((track) => track.kind !== "audio" || track.id === originalAudio?.id);
+  // A song session holds sound only: it is opened under the Audio grant, never the Video one.
+  const tracks = candidates.filter((track) => (track.kind !== "audio" || track.id === originalAudio?.id) && (!music || track.kind === "audio"));
   pruneState();
   const id = randomBytes(18).toString("base64url");
   const expiry = Math.min(Date.parse(data.expires_at), Date.now() + 3 * 3600000);
   if (!Number.isFinite(expiry) || expiry <= Date.now()) return null;
-  const s = { video: videoId, stackSession: data.session, exp: expiry, person: person.id, device: device ?? null, tracks, height, duration: typeof data.duration === "number" ? data.duration : null, pulled: { video: 0, audio: 0, counted: 0 } };
+  const s = { music, video: videoId, stackSession: data.session, exp: expiry, person: person.id, device: device ?? null, tracks, height, duration: typeof data.duration === "number" ? data.duration : null, pulled: { video: 0, audio: 0, counted: 0 } };
   sessions.set(id, s);
   const address = (kind: string, track = "") => `/api/youtube/video/${s.video}/signed/${encodeURIComponent(signed(id, s.video, person.id, device ?? null, expiry, kind, track))}`;
   const progressItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
@@ -666,7 +668,8 @@ const signedGate = signedWebVideoGuard(
       ? { person: person as import("@/types").PersonRow, deviceId }
       : null;
   },
-  (id) => webVideoLookup(id) || !knownYouTubeMusic(id) ? "video" : "audio",
+  // Which app's grant applies comes from the session the address was made for, never from the video id.
+  (_id, token) => sessions.get(Buffer.from((token ?? "").split(".")[0]!, "base64url").toString().split("|")[0]!)?.music ? "audio" : "video",
 );
 
 youtubeRelayRoutes.get(

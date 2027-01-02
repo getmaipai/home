@@ -410,13 +410,29 @@
     },
     {
       "type": "media_shelf",
+      "heading": "YouTube Music artists",
+      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artists", "query": "$state.asked" } },
+      "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id",
+      "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
+      "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "$state.asked", "kind": "artist", "value": "{title}" } } }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "YouTube Music albums",
+      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-albums", "query": "$state.asked" } },
+      "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id",
+      "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
+      "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "$state.asked", "kind": "album", "value": "{title}" } } }
+    },
+    {
+      "type": "media_shelf",
       "heading": "YouTube Music",
       "bind": {
         "source": "package",
         "path": "songs",
         "params": {
           "scope": "youtube-music-search",
-          "q": "$state.asked"
+          "query": "$state.asked"
         }
       },
       "item_key_field": "id",
@@ -459,17 +475,16 @@
           }
         },
         {
-          "icon": "pin",
-          "label": "Save station",
+          "icon": "heart",
+          "label": "Like",
           "action": {
             "call": {
-              "target": "/api/plugins/audio/youtube-music/save",
+              "target": "/api/plugins/audio/like",
               "args": {
-                "station": true,
-                "id": "{id}",
-                "name": "{title}"
+                "media_id": "{id}",
+                "on": true
               },
-              "success_label": "Station saved"
+              "success_label": "Liked"
             }
           }
         }

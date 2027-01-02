@@ -90,3 +90,6 @@ export function pendingTrackOf(item: { title?: string | null; subtitle?: string 
     artworkUrl: artworkUrlOf({ thumbnail: item.thumbnail, poster: item.poster }),
   };
 }
+
+/** The YouTube Music station now playing, if any; the host asks for its next page while it plays. */
+export const youtubeRadio: { active: { seed: string; continuation?: string; busy: boolean } | null } = { active: null };

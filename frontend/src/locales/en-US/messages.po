@@ -3036,7 +3036,7 @@ msgid "area.Account"
 msgstr "Account"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:168
+#: src/shell/music/MusicPlayerBar.tsx:170
 msgid "Acoustic"
 msgstr "Acoustic"
 
@@ -3486,7 +3486,7 @@ msgid "Add to project"
 msgstr "Add to project"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:303
+#: src/shell/mediaHost.tsx:301
 msgid "Add to queue"
 msgstr "Add to queue"
 
@@ -4610,7 +4610,7 @@ msgid "An encyclopedia written for children."
 msgstr "An encyclopedia written for children."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:477
+#: src/shell/mediaHost.tsx:475
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr "An episode you asked for is ready. Use Play without ads when you want to listen."
 
@@ -5779,7 +5779,7 @@ msgid "Back to Activity"
 msgstr "Back to Activity"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:351
+#: src/shell/music/MusicPlayerBar.tsx:379
 msgid "Back to current line"
 msgstr "Back to current line"
 
@@ -6055,7 +6055,7 @@ msgstr "Bass"
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:10
-#: src/shell/music/MusicPlayerBar.tsx:166
+#: src/shell/music/MusicPlayerBar.tsx:168
 #: src/shell/pages/MusicStudioView.tsx:40
 msgid "Bass boost"
 msgstr "Bass boost"
@@ -6421,7 +6421,7 @@ msgid "area.Book downloads"
 msgstr "Book downloads"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:306
+#: src/shell/mediaHost.tsx:304
 msgid "Bookmark"
 msgstr "Bookmark"
 
@@ -7371,7 +7371,7 @@ msgid "Change PIN"
 msgstr "Change PIN"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:151
+#: src/shell/music/MusicPlayerBar.tsx:153
 msgid "Change repeat"
 msgstr "Change repeat"
 
@@ -8241,7 +8241,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr "Chit Chat"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:702
+#: src/shell/mediaHost.tsx:700
 msgid "Choose a clip"
 msgstr "Choose a clip"
 
@@ -8525,7 +8525,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Choose one computer, or add a bigger one for the AI."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:703
+#: src/shell/mediaHost.tsx:701
 msgid "Choose one of your own pictures, or add a new one."
 msgstr "Choose one of your own pictures, or add a new one."
 
@@ -12547,7 +12547,7 @@ msgstr "Dairy and eggs"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:44
-#: src/shell/music/MusicPlayerBar.tsx:169
+#: src/shell/music/MusicPlayerBar.tsx:171
 msgid "Dance"
 msgstr "Dance"
 
@@ -13755,7 +13755,7 @@ msgstr "down for {time} ({percent}% up)"
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/music/MusicPendingBar.tsx:39
-#: src/shell/music/MusicPlayerBar.tsx:121
+#: src/shell/music/MusicPlayerBar.tsx:123
 #: src/shell/pages/MusicLibrary.tsx:118
 #: src/shell/pages/MusicLibrary.tsx:118
 #: src/shell/pages/MusicSongDetails.tsx:186
@@ -13801,7 +13801,7 @@ msgid "Download CSV"
 msgstr "Download CSV"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:305
+#: src/shell/mediaHost.tsx:303
 msgid "Download episode"
 msgstr "Download episode"
 
@@ -14708,19 +14708,19 @@ msgid "EQ preset"
 msgstr "EQ preset"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:292
-#: src/shell/music/MusicPlayerBar.tsx:292
-#: src/shell/music/MusicPlayerBar.tsx:303
+#: src/shell/music/MusicPlayerBar.tsx:305
+#: src/shell/music/MusicPlayerBar.tsx:305
+#: src/shell/music/MusicPlayerBar.tsx:316
 msgid "Equalizer"
 msgstr "Equalizer"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:305
+#: src/shell/music/MusicPlayerBar.tsx:318
 msgid "Equalizer preset"
 msgstr "Equalizer preset"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:293
+#: src/shell/music/MusicPlayerBar.tsx:306
 msgid "Equalizer settings"
 msgstr "Equalizer settings"
 
@@ -15731,7 +15731,7 @@ msgstr "Flash attention override"
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:13
-#: src/shell/music/MusicPlayerBar.tsx:166
+#: src/shell/music/MusicPlayerBar.tsx:168
 msgid "Flat"
 msgstr "Flat"
 
@@ -16998,7 +16998,7 @@ msgid "Getting the talking tools ready. The first time takes about a minute and 
 msgstr "Getting the talking tools ready. The first time takes about a minute and only happens once."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:346
+#: src/shell/mediaHost.tsx:344
 msgid "Getting this episode ready. It will start without ads when it is done."
 msgstr "Getting this episode ready. It will start without ads when it is done."
 
@@ -20664,7 +20664,7 @@ msgid "setting.tts.voice_id.option_label.javert"
 msgstr "Javert"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:169
+#: src/shell/music/MusicPlayerBar.tsx:171
 msgid "Jazz"
 msgstr "Jazz"
 
@@ -21197,7 +21197,7 @@ msgid "Key: {value}"
 msgstr "Key: {value}"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:274
+#: src/shell/music/MusicPlayerBar.tsx:287
 #: src/shell/pages/ChatShortcutReference.tsx:50
 #: src/shell/pages/settings/ChatShortcutsView.tsx:11
 msgid "Keyboard shortcuts"
@@ -22390,14 +22390,14 @@ msgstr "Lights"
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
 #: src/shell/music/MusicPendingBar.tsx:24
-#: src/shell/music/MusicPlayerBar.tsx:238
+#: src/shell/music/MusicPlayerBar.tsx:251
 #: src/shell/pages/MusicLibrary.tsx:108
 #: src/shell/pages/MusicSongDetails.tsx:149
 msgid "Like"
 msgstr "Like"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:149
+#: src/shell/music/MusicPlayerBar.tsx:151
 msgid "Like or unlike"
 msgstr "Like or unlike"
 
@@ -23518,7 +23518,7 @@ msgstr "Loops without a seam"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:133
-#: src/shell/music/MusicPlayerBar.tsx:168
+#: src/shell/music/MusicPlayerBar.tsx:170
 msgid "Loud"
 msgstr "Loud"
 
@@ -23711,8 +23711,8 @@ msgstr "lyrics"
 #: src/apps/chat/MusicCardView.tsx:106
 #: src/shell/media/NowPlayingStage.tsx:148
 #: src/shell/media/NowPlayingStage.tsx:199
-#: src/shell/music/MusicPlayerBar.tsx:339
-#: src/shell/music/MusicPlayerBar.tsx:339
+#: src/shell/music/MusicPlayerBar.tsx:367
+#: src/shell/music/MusicPlayerBar.tsx:367
 #: src/shell/pages/MusicComposer.tsx:289
 #: src/shell/pages/MusicComposer.tsx:298
 #: src/shell/pages/MusicSongDetails.tsx:122
@@ -25435,7 +25435,7 @@ msgid "More actions"
 msgstr "More actions"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:301
+#: src/shell/mediaHost.tsx:299
 msgid "More actions for this episode"
 msgstr "More actions for this episode"
 
@@ -25754,7 +25754,7 @@ msgid "setting.music.dj.label"
 msgstr "Music DJ"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:273
+#: src/shell/music/MusicPlayerBar.tsx:286
 msgid "Music keyboard shortcuts"
 msgstr "Music keyboard shortcuts"
 
@@ -25790,7 +25790,7 @@ msgstr "mute"
 
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:35
-#: src/shell/music/MusicPlayerBar.tsx:160
+#: src/shell/music/MusicPlayerBar.tsx:162
 #: src/shell/pages/ActivityPage.tsx:34
 msgid "Mute"
 msgstr "Mute"
@@ -25803,7 +25803,7 @@ msgid "Mute microphone"
 msgstr "Mute microphone"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:148
+#: src/shell/music/MusicPlayerBar.tsx:150
 msgid "Mute or unmute"
 msgstr "Mute or unmute"
 
@@ -26700,7 +26700,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:482
+#: src/shell/mediaHost.tsx:480
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr "No ads were found in this episode. Playing it as it is."
 
@@ -27185,7 +27185,7 @@ msgid "No places yet. Set the robot down in a room and it looks around."
 msgstr "No places yet. Set the robot down in a room and it looks around."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:44
+#: src/shell/music/MusicPlayerBar.tsx:46
 msgid "No playable songs are left. Check the song files and try again."
 msgstr "No playable songs are left. Check the song files and try again."
 
@@ -28334,7 +28334,7 @@ msgid "Now"
 msgstr "Now"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:352
+#: src/shell/music/MusicPlayerBar.tsx:380
 msgid "Now playing"
 msgstr "Now playing"
 
@@ -29499,7 +29499,7 @@ msgid "Open DNS settings"
 msgstr "Open DNS settings"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:152
+#: src/shell/music/MusicPlayerBar.tsx:154
 msgid "Open equalizer"
 msgstr "Open equalizer"
 
@@ -29531,8 +29531,8 @@ msgid "Open in Stack admin"
 msgstr "Open in Stack admin"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:100
-#: src/shell/music/MusicPlayerBar.tsx:100
+#: src/shell/music/MusicPlayerBar.tsx:102
+#: src/shell/music/MusicPlayerBar.tsx:102
 #: src/shell/pages/MakeSongPage.tsx:100
 #: src/shell/pages/MusicLibrary.tsx:114
 #: src/shell/pages/MusicSongDetails.tsx:184
@@ -30743,7 +30743,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr "Pick one and it goes into the bar above."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:703
+#: src/shell/mediaHost.tsx:701
 msgid "Pick one of your own clips to put after this one."
 msgstr "Pick one of your own clips to put after this one."
 
@@ -31291,7 +31291,7 @@ msgid "Play in the player"
 msgstr "Play in the player"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:144
+#: src/shell/music/MusicPlayerBar.tsx:146
 msgid "Play or pause"
 msgstr "Play or pause"
 
@@ -31308,7 +31308,7 @@ msgstr "Play this range"
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:38
 #: src/shell/music/MusicPendingBar.tsx:38
-#: src/shell/music/MusicPlayerBar.tsx:107
+#: src/shell/music/MusicPlayerBar.tsx:109
 msgid "Playback speed"
 msgstr "Playback speed"
 
@@ -31744,7 +31744,7 @@ msgid "Previous"
 msgstr "Previous"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:146
+#: src/shell/music/MusicPlayerBar.tsx:148
 msgid "Previous or next song"
 msgstr "Previous or next song"
 
@@ -32057,7 +32057,7 @@ msgstr "Questions and answers on cooking, repairs, gardens and computers."
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:80
 #: src/shell/music/MusicPendingBar.tsx:33
-#: src/shell/music/MusicPlayerBar.tsx:270
+#: src/shell/music/MusicPlayerBar.tsx:283
 msgid "Queue"
 msgstr "Queue"
 
@@ -32274,12 +32274,17 @@ msgid "setting.content.own_ceiling.web.option_label.R"
 msgstr "R"
 
 #. js-lingui-explicit-id
+#: src/shell/music/MusicPlayerBar.tsx:346
+msgid "Radio could not be started. Try again."
+msgstr "Radio could not be started. Try again."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2928
 msgid "setting.tts.voice_id.option_label.rafael"
 msgstr "Rafael"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:147
+#: src/shell/music/MusicPlayerBar.tsx:149
 msgid "Raise or lower volume"
 msgstr "Raise or lower volume"
 
@@ -33029,7 +33034,7 @@ msgid "Remove folder"
 msgstr "Remove folder"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:303
+#: src/shell/mediaHost.tsx:301
 msgid "Remove from queue"
 msgstr "Remove from queue"
 
@@ -33080,7 +33085,7 @@ msgid "Remove the connected Hugging Face token?"
 msgstr "Remove the connected Hugging Face token?"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:304
+#: src/shell/mediaHost.tsx:302
 msgid "Remove the saved copy"
 msgstr "Remove the saved copy"
 
@@ -33286,7 +33291,7 @@ msgstr "Repeat"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:125
-#: src/shell/music/MusicPlayerBar.tsx:127
+#: src/shell/music/MusicPlayerBar.tsx:129
 msgid "Repeat all songs"
 msgstr "Repeat all songs"
 
@@ -33308,7 +33313,7 @@ msgstr "Repeat ends"
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:125
 #: src/shell/music/MusicPendingBar.tsx:32
-#: src/shell/music/MusicPlayerBar.tsx:127
+#: src/shell/music/MusicPlayerBar.tsx:129
 msgid "Repeat off"
 msgstr "Repeat off"
 
@@ -33319,7 +33324,7 @@ msgstr "Repeat on"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:125
-#: src/shell/music/MusicPlayerBar.tsx:127
+#: src/shell/music/MusicPlayerBar.tsx:129
 msgid "Repeat one song"
 msgstr "Repeat one song"
 
@@ -34335,7 +34340,7 @@ msgstr "Research, discoveries, space, physics, chemistry, biology and how things
 #: src/apps/clock/StopwatchTab.tsx:69
 #: src/apps/clock/TimersTab.tsx:126
 #: src/apps/clock/TimersTab.tsx:138
-#: src/shell/music/MusicPlayerBar.tsx:113
+#: src/shell/music/MusicPlayerBar.tsx:115
 msgid "Reset"
 msgstr "Reset"
 
@@ -35130,7 +35135,7 @@ msgid "Robots: {list}."
 msgstr "Robots: {list}."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:169
+#: src/shell/music/MusicPlayerBar.tsx:171
 msgid "Rock"
 msgstr "Rock"
 
@@ -35661,7 +35666,7 @@ msgid "Save name and area"
 msgstr "Save name and area"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:304
+#: src/shell/mediaHost.tsx:302
 msgid "Save on the hub"
 msgstr "Save on the hub"
 
@@ -36576,12 +36581,12 @@ msgstr "Seed {seed}. Take {index} of {total}."
 #: src/shell/GlobalMiniPlayer.tsx:174
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPendingBar.tsx:28
-#: src/shell/music/MusicPlayerBar.tsx:176
+#: src/shell/music/MusicPlayerBar.tsx:178
 msgid "Seek"
 msgstr "Seek"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:145
+#: src/shell/music/MusicPlayerBar.tsx:147
 msgid "Seek 5 seconds"
 msgstr "Seek 5 seconds"
 
@@ -37591,7 +37596,7 @@ msgstr "Short: the hook, the first verse and the chorus."
 
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:40
-#: src/shell/music/MusicPlayerBar.tsx:322
+#: src/shell/music/MusicPlayerBar.tsx:349
 msgid "Shortcuts"
 msgstr "Shortcuts"
 
@@ -37732,7 +37737,7 @@ msgid "Show in the sidebar"
 msgstr "Show in the sidebar"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:153
+#: src/shell/music/MusicPlayerBar.tsx:155
 msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
@@ -38028,7 +38033,7 @@ msgstr "Shows your companion at the top right of every page. Hover or tap it to 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:184
 #: src/shell/music/MusicPendingBar.tsx:31
-#: src/shell/music/MusicPlayerBar.tsx:129
+#: src/shell/music/MusicPlayerBar.tsx:131
 msgid "Shuffle"
 msgstr "Shuffle"
 
@@ -39661,6 +39666,12 @@ msgstr "Start over"
 #: src/shell/pages/MusicRemix.tsx:46
 msgid "Start over with these words"
 msgstr "Start over with these words"
+
+#. js-lingui-explicit-id
+#: src/shell/music/MusicPlayerBar.tsx:348
+#: src/shell/music/MusicPlayerBar.tsx:348
+msgid "Start radio"
+msgstr "Start radio"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:16
@@ -41382,9 +41393,9 @@ msgid "That could not be made again. Try again in a minute."
 msgstr "That could not be made again. Try again in a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:263
-#: src/shell/music/MusicPlayerBar.tsx:321
-#: src/shell/music/MusicPlayerBar.tsx:335
+#: src/shell/music/MusicPlayerBar.tsx:276
+#: src/shell/music/MusicPlayerBar.tsx:334
+#: src/shell/music/MusicPlayerBar.tsx:363
 #: src/shell/pages/MusicSongDetails.tsx:150
 msgid "That could not be saved. Try again."
 msgstr "That could not be saved. Try again."
@@ -43443,7 +43454,7 @@ msgid "The song goes under the video as a new version. Your first video is kept.
 msgstr "The song goes under the video as a new version. Your first video is kept."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:353
+#: src/shell/music/MusicPlayerBar.tsx:381
 msgid "The song, its words and the player controls."
 msgstr "The song, its words and the player controls."
 
@@ -43923,7 +43934,7 @@ msgid "This browser cannot receive push alerts. Try a browser with push notifica
 msgstr "This browser cannot receive push alerts. Try a browser with push notifications enabled."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:290
+#: src/shell/music/MusicPlayerBar.tsx:303
 msgid "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 msgstr "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 
@@ -44071,12 +44082,12 @@ msgid "This device's camera"
 msgstr "This device's camera"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:486
+#: src/shell/mediaHost.tsx:484
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr "This episode could not be made ready for ad skipping. It still plays, with its ads."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:479
+#: src/shell/mediaHost.tsx:477
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr "This episode is ready. Press Play to listen without ads."
 
@@ -44437,7 +44448,7 @@ msgid "This song could not be made. Open it to try again."
 msgstr "This song could not be made. Open it to try again."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:256
+#: src/shell/music/MusicPlayerBar.tsx:269
 msgid "This song could not be played. Check the file and try again."
 msgstr "This song could not be played. Check the file and try again."
 
@@ -44457,8 +44468,8 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr "This song is locked. Unlock it from the Library to open it."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:376
-#: src/shell/mediaHost.tsx:414
+#: src/shell/mediaHost.tsx:374
+#: src/shell/mediaHost.tsx:412
 msgid "This song is not available. Go back to Music and choose another."
 msgstr "This song is not available. Go back to Music and choose another."
 
@@ -44473,7 +44484,8 @@ msgid "This station did not start. Check your connection, then press Retry."
 msgstr "This station did not start. Check your connection, then press Retry."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:364
+#: src/shell/mediaHost.tsx:362
+#: src/shell/music/MusicPlayerBar.tsx:341
 msgid "This station has no songs right now. Choose another song and try again."
 msgstr "This station has no songs right now. Choose another song and try again."
 
@@ -44764,7 +44776,7 @@ msgid "Today's items"
 msgstr "Today's items"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:150
+#: src/shell/music/MusicPlayerBar.tsx:152
 msgid "Toggle shuffle"
 msgstr "Toggle shuffle"
 
@@ -45085,7 +45097,7 @@ msgstr "Treble"
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:11
-#: src/shell/music/MusicPlayerBar.tsx:167
+#: src/shell/music/MusicPlayerBar.tsx:169
 #: src/shell/pages/MusicStudioView.tsx:40
 msgid "Treble boost"
 msgstr "Treble boost"
@@ -45848,7 +45860,7 @@ msgstr "Unknown browser"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
-#: src/shell/music/MusicPlayerBar.tsx:238
+#: src/shell/music/MusicPlayerBar.tsx:251
 #: src/shell/pages/MusicLibrary.tsx:108
 #: src/shell/pages/MusicSongDetails.tsx:149
 msgid "Unlike"
@@ -45905,7 +45917,7 @@ msgid "unmute"
 msgstr "unmute"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:160
+#: src/shell/music/MusicPlayerBar.tsx:162
 msgid "Unmute"
 msgstr "Unmute"
 
@@ -46529,7 +46541,7 @@ msgid "Use the starter list"
 msgstr "Use the starter list"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:274
+#: src/shell/music/MusicPlayerBar.tsx:287
 msgid "Use these keys while Music is active and focus is outside a text field."
 msgstr "Use these keys while Music is active and focus is outside a text field."
 
@@ -46980,7 +46992,7 @@ msgstr "Visualizer: {name}"
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:12
-#: src/shell/music/MusicPlayerBar.tsx:167
+#: src/shell/music/MusicPlayerBar.tsx:169
 msgid "Vocal"
 msgstr "Vocal"
 
@@ -47194,7 +47206,7 @@ msgstr "Voices with full power."
 #. js-lingui-explicit-id
 #: src/shell/media/MusicVisualizerSection.tsx:71
 #: src/shell/music/MusicPendingBar.tsx:36
-#: src/shell/music/MusicPlayerBar.tsx:161
+#: src/shell/music/MusicPlayerBar.tsx:163
 #: src/shell/pages/MusicStudioView.tsx:35
 msgid "Volume"
 msgstr "Volume"

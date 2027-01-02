@@ -4,6 +4,27 @@
   "title": "Playlists",
   "body": [
     {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "Import a song list",
+      "placeholder": "One song a line: Artist - Title",
+      "prompt_state": "prompt",
+      "max_length": 4000,
+      "submit_label": "Import",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/import",
+          "method": "POST",
+          "args": {
+            "text": "{prompt}"
+          },
+          "success_label": "{message}"
+        }
+      }
+    },
+    {
       "type": "media_shelf",
       "heading": "Start a playlist",
       "bind": {

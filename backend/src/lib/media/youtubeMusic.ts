@@ -11,6 +11,7 @@ import { getStamps } from "@/lib/filter/stamps";
 import { newMediaItemId, newMediaSourceId } from "@/lib/id";
 import { MediaItem, itemFromRow, itemToRow } from "./model";
 import { mediaAppAllowed } from "./appHost";
+import { addItem, createCollection } from "./collections";
 import { mediaFetch, youtubeMediaFetchRefusal } from "./youtubeSaved";
 import { createFetchedFileFromPath, removeFetchedFile } from "./fetchedFiles";
 
@@ -24,6 +25,7 @@ const videoIdOf = (id: string) => (id.startsWith("ytm:") ? id.slice(4) : id);
 const records = new Map<string, WebVideo>();
 const explicitIds = new Set<string>();
 const searches = new Map<string, { query: string; rows: Row[] }>();
+const songMatches = new Map<string, Row | null>();
 type RadioPage = { items: Song[]; continuation?: string };
 const radioSessions = new Map<string, { seed: string; continuation?: string; seen: Set<string>; tailArtist: string; busy: boolean }>();
 const junkPhrase = /\b(type ?beat|sound ?effects?|sound ?fx|sfx|foley|backing track|jam track|practice track|play[- ]?along|drumless|guitar backing|karaoke|made famous by|in the style of|originally performed|tribute to|cover band|lullaby version|white noise|brown noise|nature sounds?|rain sounds?|ocean sounds?|asmr|full album|mega ?mix|continuous mix|dj mix|mixtape mix|chart hits|best selling|top \d{2,}|\d+\s*hours?\b|ringtone|no copyright|royalty[- ]free|\bncs\b|\bbgm\b|\bplaylist\b)/i;
@@ -110,7 +112,8 @@ function stationSeed(id: string): WebVideo | null {
 export function savedYouTubeMusicSongs(person: PersonRow, deviceId?: string): Row[] {
   if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return [];
   return db.select().from(mediaItems).where(and(eq(mediaItems.provenance, "youtube-music"), isNull(mediaItems.deletedAt))).all().flatMap((item) => {
-    const owner = db.select({ id: mediaSources.ownerPersonId }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get()?.id;
+    const from = db.select({ owner: mediaSources.ownerPersonId, provenance: mediaSources.provenance }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get();
+    const owner = from?.provenance === "youtube-music" ? from.owner : null;
     const video = owner === person.id && item.externalId ? knownYouTubeMusic(item.externalId) : null;
     if (!video || !filterWebVideos({ person }, [video]).length) return [];
     // `media_url` answers with the offline copy when there is one, and with the stream when there is not.
@@ -131,7 +134,7 @@ export const knownYouTubeMusic = (id: string): WebVideo | null => {
   const cached = records.get(id);
   if (cached) return cached;
   const item = db.select().from(mediaItems).where(and(eq(mediaItems.externalId, id), isNull(mediaItems.deletedAt))).all().find((row) => {
-    return db.select({ provenance: mediaSources.provenance }).from(mediaSources).where(eq(mediaSources.id, row.sourceId)).get()?.provenance === "youtube-music";
+    return row.provenance === "youtube-music";
   });
   if (!item) return stationSeed(id);
   const known: WebVideo = { videoId: id, channelId: null, title: item.title, channelTitle: item.subtitle ?? null, durationS: item.durationS ?? null, rating: getStamps("media_item", [item.id]).get(item.id) ?? null };
@@ -167,12 +170,57 @@ export async function searchYouTubeMusic(person: PersonRow, deviceId: string | u
   try { const reply = await client.youtubeMusicSearch({ query: q, audience: band(person) }); const items = clean(reply.items ?? [], person, false); searches.set(person.id, { query: q, rows: items }); return items; }
   catch (error) { if ((error as { status?: number }).status === 404) throw new Error(oldStack); throw error; }
 }
-export function forgetYouTubeMusicForTests() { records.clear(); explicitIds.clear(); searches.clear(); streams.clear(); radioSessions.clear(); }
+const normalized = (value: string) => value.toLocaleLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const words = (value: string) => new Set(normalized(value).split(/\s+/).filter(Boolean));
+const overlap = (left: string, right: string) => {
+  const a = words(left), b = words(right);
+  if (!a.size || !b.size) return 0;
+  const common = [...a].filter((word) => b.has(word)).length;
+  return common / Math.max(a.size, b.size);
+};
+/** Match one catalogue song against one person-started Stack search. No lookup happens outside the Stack music search. */
+export async function matchYouTubeMusicSong(person: PersonRow, deviceId: string | undefined, input: { title: string; artist: string; duration?: number | null }): Promise<Row | null> {
+  const title = input.title.trim().slice(0, 180), artist = input.artist.trim().slice(0, 180);
+  if (!title || !artist || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return null;
+  const key = `${person.id}:${band(person)}:${normalized(title)}:${normalized(artist)}:${input.duration ?? ""}`;
+  if (songMatches.has(key)) {
+    const held = songMatches.get(key) ?? null;
+    const known = held ? knownYouTubeMusic(videoIdOf(held.id)) : null;
+    return known && filterWebVideos({ person }, [known]).length ? held : null;
+  }
+  const candidates = await searchYouTubeMusic(person, deviceId, `${artist} ${title}`);
+  const duration = typeof input.duration === "number" && Number.isFinite(input.duration) ? input.duration : null;
+  const scored = candidates.filter((row) => !junkSong({ id: videoIdOf(row.id), title: row.title, artist: row.artist, explicit: row.explicit })).map((row) => {
+    const t = overlap(title, row.title), a = overlap(artist, row.artist ?? "");
+    const secondsFound = seconds(row.duration);
+    const d = duration !== null && secondsFound !== null ? Math.max(0, 1 - Math.abs(duration - secondsFound) / Math.max(duration, secondsFound, 1)) : 0.5;
+    return { row, score: t * 0.56 + a * 0.34 + d * 0.1, t, a };
+  }).filter((candidate) => candidate.t >= 0.45 && candidate.a >= 0.34)
+    .sort((a, b) => b.score - a.score);
+  const result = scored[0]?.row ?? null;
+  songMatches.set(key, result);
+  return result;
+}
+export function forgetYouTubeMusicForTests() { records.clear(); explicitIds.clear(); searches.clear(); songMatches.clear(); streams.clear(); radioSessions.clear(); }
 /** The last submitted search's rows, only for the same words, judged again on every read. */
 export function youtubeMusicSearchRows(person: PersonRow, deviceId: string | undefined, query: string): Row[] {
   const held = searches.get(person.id);
   if (!held || held.query !== query.trim().slice(0, 120) || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId)) return [];
   return held.rows.filter((row) => { const known = knownYouTubeMusic(videoIdOf(row.id)); return !!known && filterWebVideos({ person }, [known]).length > 0; });
+}
+export function youtubeMusicSearchGroups(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album"): Array<{ id: string; title: string; count: number }> {
+  const rows = youtubeMusicSearchRows(person, deviceId, query);
+  const values = new Map<string, number>();
+  for (const row of rows) {
+    const value = kind === "artist" ? row.artist : row.album;
+    if (value?.trim()) values.set(value.trim(), (values.get(value.trim()) ?? 0) + 1);
+  }
+  return [...values].map(([title, count]) => ({ id: title, title, count }));
+}
+export function youtubeMusicSearchGroupSongs(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album", value: string): Row[] {
+  const rows = youtubeMusicSearchRows(person, deviceId, query);
+  const field = kind === "artist" ? "artist" : "album";
+  return rows.filter((row) => row[field]?.trim() === value.trim());
 }
 
 /** One relay session per person, screen and song, reused until shortly before it ends, so a player's range requests do not open new ones. */
@@ -182,7 +230,7 @@ export async function youtubeMusicStreamUrl(person: PersonRow, deviceId: string 
   const held = streams.get(key);
   if (held && held.until > Date.now()) return held.url;
   const { createYouTubePlaySession } = await import("@/routes/youtube");
-  const session = await createYouTubePlaySession(person, deviceId, id).catch(() => null);
+  const session = await createYouTubePlaySession(person, deviceId, id, undefined, undefined, true).catch(() => null);
   const audio = session?.tracks.filter((track) => track.kind === "audio") ?? [];
   const url = (audio.find((track) => track.mime.startsWith("audio/mp4")) ?? audio[0])?.url;
   if (!session || !url) return null;
@@ -197,20 +245,34 @@ export async function youtubeMusicArt(id: string, person: PersonRow, deviceId?: 
   if (!client?.youtubeImage) return null;
   try { return await client.youtubeImage({ kind: "video", id }); } catch { return null; }
 }
-export function saveYouTubeMusic(person: PersonRow, rowId: string) {
+const HEARD = "youtube-music-heard";
+/** This person's own source for saved songs, or for songs only played. */
+function musicSource(person: PersonRow, heard: boolean) {
+  const provenance = heard ? HEARD : "youtube-music";
+  const find = () => db.select().from(mediaSources).where(and(eq(mediaSources.kind, "root"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, provenance), isNull(mediaSources.deletedAt))).get();
+  const found = find();
+  if (found) return found;
+  db.insert(mediaSources).values({ id: newMediaSourceId(), kind: "root", scope: "person", ownerPersonId: person.id, label: "YouTube Music", rootPath: provenance, rootKinds: JSON.stringify(["track"]), paused: true, visibleTo: JSON.stringify([person.id]), createdAt: new Date().toISOString(), hlc: nextHlc(), provenance }).run();
+  return find()!;
+}
+
+/** `heard` is a song only played: it is kept for history, not listed in the library, until the person saves or likes it. */
+export function saveYouTubeMusic(person: PersonRow, rowId: string, options: { heard?: boolean; video?: WebVideo } = {}) {
   const id = videoIdOf(rowId);
+  // The guard stands in a blank record for a video nothing has listed; only a real one is kept.
+  if (options.video?.title && options.video.videoId === id) records.set(id, options.video);
   const known = knownYouTubeMusic(id);
   if (!known || (band(person) !== "adult" && explicitIds.has(id)) || getHouseholdSettingValue("youtube.enabled") !== true || !mediaAppAllowed(person, "audio") || !filterWebVideos({ person, shared: false }, [known]).length) return null;
-  let source = db.select().from(mediaSources).where(and(eq(mediaSources.kind, "root"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music"), isNull(mediaSources.deletedAt))).get();
-  if (!source) {
-    const now = new Date().toISOString();
-    const sourceId = newMediaSourceId();
-    db.insert(mediaSources).values({ id: sourceId, kind: "root", scope: "person", ownerPersonId: person.id, label: "YouTube Music", rootPath: "youtube-music", rootKinds: JSON.stringify(["track"]), paused: true, visibleTo: JSON.stringify([person.id]), createdAt: now, hlc: nextHlc(), provenance: "youtube-music" }).run();
-    source = db.select().from(mediaSources).where(eq(mediaSources.id, sourceId)).get();
+  const held = db.select().from(mediaItems).where(and(eq(mediaItems.externalId, id), eq(mediaItems.provenance, "youtube-music"), isNull(mediaItems.deletedAt))).all()
+    .find((candidate) => db.select({ owner: mediaSources.ownerPersonId }).from(mediaSources).where(eq(mediaSources.id, candidate.sourceId)).get()?.owner === person.id);
+  if (held) {
+    if (!options.heard) {
+      const at = db.select({ provenance: mediaSources.provenance }).from(mediaSources).where(eq(mediaSources.id, held.sourceId)).get()?.provenance;
+      if (at === HEARD) db.update(mediaItems).set({ sourceId: musicSource(person, false).id, addedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaItems.id, held.id)).run();
+    }
+    return held.id;
   }
-  if (!source) return null;
-  const existing = db.select().from(mediaItems).where(and(eq(mediaItems.sourceId, source.id), eq(mediaItems.externalId, id), isNull(mediaItems.deletedAt))).get();
-  if (existing) return existing.id;
+  const source = musicSource(person, options.heard === true);
   const now = new Date().toISOString();
   const item = MediaItem.parse({ id: newMediaItemId(), kind: "track", title: known.title, subtitle: known.channelTitle ?? null, source_id: source.id, location: { url: `https://music.youtube.com/watch?v=${id}` }, media_type: "audio/mp4", duration_s: known.durationS ?? null, playable: "original", locator_kind: "none", external: { extractor: "youtube", id, url: `https://music.youtube.com/watch?v=${id}`, channel_id: null, channel_name: known.channelTitle ?? null, published_at: null }, advisory: { explicit: false, source: "platform" }, band_ok: "child", added_at: now, created_at: now, hlc: nextHlc(), provenance: "youtube-music" });
   db.insert(mediaItems).values(itemToRow(item)).run();
@@ -290,4 +352,20 @@ export async function saveYouTubeMusicStationOffline(person: PersonRow, seed: st
     if (!continuation || !result.items.length) break;
   }
   return { saved };
+}
+
+/** A pasted track list, "Artist - Title" a line: each line is matched one at a time, and the matches become a playlist. */
+export async function importYouTubeMusicPlaylist(person: PersonRow, deviceId: string | undefined, text: string): Promise<{ id: string | null; added: number; unmatched: string[] }> {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 50);
+  const found: string[] = [], unmatched: string[] = [];
+  for (const line of lines) {
+    const [artist, ...rest] = line.split(" - ");
+    const row = rest.length ? await matchYouTubeMusicSong(person, deviceId, { artist: artist!, title: rest.join(" - ") }) : null;
+    const id = row ? saveYouTubeMusic(person, row.id) : null;
+    if (id) found.push(id); else unmatched.push(line);
+  }
+  if (!found.length) return { id: null, added: 0, unmatched };
+  let playlist = createCollection(person.id, "playlist", `Imported ${new Date().toISOString().slice(0, 10)}`);
+  for (const id of found) playlist = addItem(playlist, id);
+  return { id: playlist.id, added: found.length, unmatched };
 }

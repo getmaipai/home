@@ -3,6 +3,7 @@ import { __setStackClientForTests } from "@/lib/stackEngine";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { forgetYouTubeMusicForTests } from "@/lib/media/youtubeMusic";
 import { __resetYouTubeRelayForTests } from "@/routes/youtube";
+import { __forgetYouTubeBrowseForTests } from "@/lib/media/youtubeBrowse";
 import { resetDb } from "../../reset-db";
 import { TestClient } from "../../client";
 
@@ -10,7 +11,7 @@ export const song = (letter: string, title: string, extra: Record<string, unknow
 export const API = "/api/plugins/audio/youtube-music";
 
 export async function musicHousehold(stack: Record<string, unknown>) {
-  resetDb(); forgetYouTubeMusicForTests(); __resetYouTubeRelayForTests();
+  resetDb(); forgetYouTubeMusicForTests(); __forgetYouTubeBrowseForTests(); __resetYouTubeRelayForTests();
   const owner = new TestClient();
   await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
   const { id } = await (await owner.post("/api/people", { displayName: "Pippa", role: "child", secret: "0000" })).json() as { id: string };
