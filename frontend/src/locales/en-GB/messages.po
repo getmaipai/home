@@ -286,9 +286,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/FilesTab.tsx:73
-#: src/apps/code/SessionTabs.tsx:54
-
-#: src/apps/code/SessionTabs.tsx:56
+#: src/apps/code/SessionTabs.tsx:55
 #: src/apps/projects/WorktreeRow.tsx:21
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr ""
@@ -726,9 +724,7 @@ msgid "{feature} level"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
-
-#: src/apps/code/SessionTabs.tsx:56
+#: src/apps/code/SessionTabs.tsx:55
 msgid "{files} files changed, +{additions} -{deletions}"
 msgstr ""
 
@@ -2008,9 +2004,7 @@ msgid "1 file changed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
-
-#: src/apps/code/SessionTabs.tsx:56
+#: src/apps/code/SessionTabs.tsx:55
 msgid "1 file changed, +{additions} -{deletions}"
 msgstr ""
 
@@ -2701,9 +2695,7 @@ msgid "A session needs you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:111
-
-#: src/apps/code/SessionTabs.tsx:114
+#: src/apps/code/SessionTabs.tsx:113
 msgid "A session on a folder or repository can keep notes for next time. This one has neither."
 msgstr ""
 
@@ -4149,9 +4141,7 @@ msgid "All archived. Show archived."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:51
-
-#: src/apps/code/SessionTabs.tsx:53
+#: src/apps/code/SessionTabs.tsx:52
 msgid "All changes"
 msgstr ""
 
@@ -6270,9 +6260,7 @@ msgid "Bills due"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:62
-
-#: src/apps/code/SessionTabs.tsx:64
+#: src/apps/code/SessionTabs.tsx:63
 msgid "binary file"
 msgstr ""
 
@@ -7508,9 +7496,6 @@ msgid "Changed. Now: {proposed}."
 msgstr ""
 
 #. js-lingui-explicit-id
-
-
-#: src/apps/code/SessionTabs.tsx:51
 #: src/apps/code/SessionView.tsx:246
 #: src/apps/code/useCodingPanel.tsx:55
 msgid "Changes"
@@ -10113,9 +10098,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:29
-#: src/apps/code/SessionTabs.tsx:83
-
-#: src/apps/code/SessionTabs.tsx:86
+#: src/apps/code/SessionTabs.tsx:85
 msgid "Context"
 msgstr ""
 
@@ -10559,9 +10542,7 @@ msgid "Could not change the morning brief. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:107
-
-#: src/apps/code/SessionTabs.tsx:110
+#: src/apps/code/SessionTabs.tsx:109
 msgid "Could not change the note. Try again."
 msgstr ""
 
@@ -11557,9 +11538,7 @@ msgid "Could not read that watch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:55
-
-#: src/apps/code/SessionTabs.tsx:57
+#: src/apps/code/SessionTabs.tsx:56
 msgid "Could not read the changes. Check that the session is still running, then try again."
 msgstr ""
 
@@ -11574,9 +11553,7 @@ msgid "Could not read the progress. Close this and open it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:109
-
-#: src/apps/code/SessionTabs.tsx:112
+#: src/apps/code/SessionTabs.tsx:111
 msgid "Could not read the project note. Try again."
 msgstr ""
 
@@ -14813,9 +14790,7 @@ msgstr ""
 #: src/apps/code/NewSession.tsx:64
 #: src/apps/code/NewSessionChoices.tsx:65
 #: src/apps/code/NewSessionChoices.tsx:66
-#: src/apps/code/SessionTabs.tsx:77
-
-#: src/apps/code/SessionTabs.tsx:80
+#: src/apps/code/SessionTabs.tsx:79
 msgid "Environment"
 msgstr ""
 
@@ -27015,9 +26990,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/FilesTab.tsx:70
-#: src/apps/code/SessionTabs.tsx:54
-
-#: src/apps/code/SessionTabs.tsx:56
+#: src/apps/code/SessionTabs.tsx:55
 msgid "No changes yet."
 msgstr ""
 
@@ -27300,9 +27273,7 @@ msgid "No next run"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:122
-
-#: src/apps/code/SessionTabs.tsx:125
+#: src/apps/code/SessionTabs.tsx:124
 msgid "No note yet. The agent saves one when it learns something worth keeping about this project."
 msgstr ""
 
@@ -29799,9 +29770,7 @@ msgid "Open one to play it and see everything you can do."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:72
-
-#: src/apps/code/SessionTabs.tsx:74
+#: src/apps/code/SessionTabs.tsx:73
 msgid "Open pull request"
 msgstr ""
 
@@ -32188,9 +32157,7 @@ msgid "Push alerts are not available from this Home server. Ask an admin to chec
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:71
-
-#: src/apps/code/SessionTabs.tsx:73
+#: src/apps/code/SessionTabs.tsx:72
 #: src/apps/projects/WorktreeRow.tsx:93
 msgid "Push branch"
 msgstr ""
@@ -33155,9 +33122,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
 #: src/apps/code/LineComment.tsx:62
-#: src/apps/code/SessionTabs.tsx:120
-
-#: src/apps/code/SessionTabs.tsx:123
+#: src/apps/code/SessionTabs.tsx:122
 #: src/apps/reminders/PriceWatchesView.tsx:66
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
@@ -35990,9 +35955,7 @@ msgid "Saved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:117
-
-#: src/apps/code/SessionTabs.tsx:120
+#: src/apps/code/SessionTabs.tsx:119
 msgid "Saved {ago}"
 msgstr ""
 
@@ -38460,16 +38423,12 @@ msgid "Since {date}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:52
-
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:53
 msgid "Since my last message"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:65
-
-#: src/apps/code/SessionTabs.tsx:67
+#: src/apps/code/SessionTabs.tsx:66
 msgid "since your last message"
 msgstr ""
 
@@ -40537,9 +40496,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:36
-#: src/apps/code/SessionTabs.tsx:87
-
-#: src/apps/code/SessionTabs.tsx:90
+#: src/apps/code/SessionTabs.tsx:89
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:21
 #: src/shell/library/LibraryStorage.tsx:31
@@ -41585,16 +41542,12 @@ msgid "Testing…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:92
-
-#: src/apps/code/SessionTabs.tsx:95
+#: src/apps/code/SessionTabs.tsx:94
 msgid "Tests failed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:92
-
-#: src/apps/code/SessionTabs.tsx:95
+#: src/apps/code/SessionTabs.tsx:94
 msgid "Tests passed"
 msgstr ""
 
@@ -42271,9 +42224,7 @@ msgid "The agent is asking first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:114
-
-#: src/apps/code/SessionTabs.tsx:117
+#: src/apps/code/SessionTabs.tsx:116
 msgid "The agent keeps this note about the project and reads it when a new session starts here."
 msgstr ""
 
@@ -42659,10 +42610,8 @@ msgid "The details you want MaiPai to remember."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:69
-
 #: src/apps/code/CommitList.tsx:43
-#: src/apps/code/SessionTabs.tsx:71
+#: src/apps/code/SessionTabs.tsx:70
 msgid "The diff is long, so only the first part is shown."
 msgstr ""
 
@@ -44764,9 +44713,7 @@ msgid "This show is no longer available. Search for it again or choose another s
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
-
-#: src/apps/code/SessionTabs.tsx:56
+#: src/apps/code/SessionTabs.tsx:55
 msgid "This shows when the agent finishes. Switch to All changes to look now."
 msgstr ""
 
@@ -46131,9 +46078,7 @@ msgid "Undo the last apply"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:119
-
-#: src/apps/code/SessionTabs.tsx:122
+#: src/apps/code/SessionTabs.tsx:121
 msgid "Undo the last save"
 msgstr ""
 
@@ -47562,9 +47507,7 @@ msgid "Volume"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:65
-
-#: src/apps/code/SessionTabs.tsx:67
+#: src/apps/code/SessionTabs.tsx:66
 msgid "vs {branch}"
 msgstr ""
 
@@ -48716,9 +48659,7 @@ msgid "setting.weather.unit.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:50
-
-#: src/apps/code/SessionTabs.tsx:52
+#: src/apps/code/SessionTabs.tsx:51
 msgid "Which changes to show"
 msgstr ""
 
@@ -50257,9 +50198,7 @@ msgid "area.Your keys"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
-
-#: src/apps/code/SessionTabs.tsx:56
+#: src/apps/code/SessionTabs.tsx:55
 msgid "Your last message changed no files."
 msgstr ""
 
