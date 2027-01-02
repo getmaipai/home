@@ -1,3 +1,4 @@
+import { hiddenAsk } from "@/apps/code/hiddenAsk";
 import { i18n } from "@lingui/core";
 import { useContext, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -94,8 +95,8 @@ export function useChatActivity() {
   const sessionId = picked?.kind === "waiting" && picked.row.id.startsWith("code:") ? picked.row.id.slice("code:".length) : "";
   const held = useHeld(sessionId);
   const words = held ? [approvalWords(held.effect).title, held.approval.where ? computerWords(held.approval.where) : "", held.approval.detail ?? ""].filter(Boolean).join(" · ") : "";
-  // A change (an edit, a delete) is only allowed from a card that shows it, so the row offers no answer for one.
-  const pick = picked && held && !held.approval.change ? { ...picked, row: withHeldRequest(picked.row, { requestId: held.requestId, words }) } : picked;
+  // A change (an edit, a delete) is only allowed from a card that shows it, so the row offers no answer for one; nor for an ask with hidden characters.
+  const pick = picked && held && !held.approval.change && !hiddenAsk(held.approval) ? { ...picked, row: withHeldRequest(picked.row, { requestId: held.requestId, words }) } : picked;
   const backgroundRuns: BackgroundRun[] = view?.running
     .filter((row) => pick?.kind !== "running" || row.id !== pick.row.id)
     .map((row) => ({

@@ -4,6 +4,7 @@
 // The agent and the sandbox are interfaces: the real Pi bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
+import { hasHiddenChars } from "@/lib/hiddenChars";
 import { testRunOf } from "@/lib/codingSpoken";
 import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
@@ -802,6 +803,9 @@ export function answerQuestion(person: PersonRow, sessionId: string, requestId: 
   if (target.part.answered !== undefined) throw new CodingSessionError("busy", "That question is already answered. Send a message instead.");
   const trimmed = answer.trim();
   if (!trimmed) throw new CodingSessionError("bad_input", "Write an answer first.");
+  // A question with hidden characters takes the person's own words only: picking one of its ready-made answers could say yes to text that reads as something else.
+  const asked = target.part;
+  if (asked.options.some((option) => option.trim() === trimmed) && [asked.question, ...asked.options].some(hasHiddenChars)) throw new CodingSessionError("bad_input", "This question has hidden characters in it, so its ready-made answers are off. Type your own answer.");
   replaceCodingMessageParts(person.id, target.messageId, target.parts.map((p) => (p.type === "question" && p.request_id === requestId ? { ...p, answered: trimmed } : p)));
   recordCodingEvent({ sessionId, personId: person.id, kind: "approval", detail: { what: "question", answer: trimmed } });
   appendLogLine(`coding question_answered request=${requestId} session=${sessionId} person=${person.id}`);

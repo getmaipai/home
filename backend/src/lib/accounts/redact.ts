@@ -3,6 +3,7 @@
 // hidden, and known credential shapes go through the household detector in lib/codingRedact.
 // INBOUND-FENCE-01: invisible characters are stripped first, fence-shaped lines are defused, and wrap() puts
 // untrusted text inside a nonce-marked block the content itself cannot close early.
+import { STRIPPED_CHARS } from "@/lib/hiddenChars";
 import { redactCredentials } from "@/lib/codingRedact";
 
 export const HIDDEN_CODE = "[hidden: sign-in code]";
@@ -29,10 +30,8 @@ const CODE_RE = /(?<![A-Za-z\d-])(?:\d{3,4}[ -]\d{3,4}|\d{4,8})(?![\d-])/g;
 // After "token", "reset" or "key", a 16+ char run that holds a digit.
 const TOKEN_RE = /(\b(?:token|reset|key)\b[^\S\n]{0,3}[:=]?[^\S\n]{0,2})([A-Za-z0-9_-]{16,})/g;
 
-// Zero-width and bidi formatting marks, BOM, soft hyphen, Mongolian vowel separator, the tag block
-// (U+E0000-U+E007F), and C0/C1 control characters except \n and \t. Emoji and normal text survive.
-const INVISIBLE_RE =
-  /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u{E0000}-\u{E007F}]/gu;
+// INBOUND-FENCE-01: the set lives in lib/hiddenChars.ts. Emoji and normal text survive.
+const INVISIBLE_RE = new RegExp(`[${STRIPPED_CHARS}]`, "gu");
 
 // Line starts that look like a prompt or data fence; a defused line gets "· " in front so it can never
 // open or close a wrapper on its own.

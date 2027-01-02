@@ -17,6 +17,7 @@ import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
 import { newCodingRequestId, randomSuffix } from "@/lib/id";
 import { redactDeep } from "@/lib/codingRedact";
+import { askTexts, hasHiddenChars } from "@/lib/hiddenChars";
 import { cleanOutput, storeCommandOutput } from "@/lib/codingOutputStore";
 import { appendCodingMessage, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
 import { readReviewPartsFromParts } from "@/lib/codingReadFromParts";
@@ -188,6 +189,7 @@ export function answerHostRequest(person: PersonRow, sessionId: string, requestI
   // The owner may answer on the session that asked, or on its parent (P2-T8: a child's ask bubbles up).
   if (!p || p.personId !== person.id || (p.sessionId !== sessionId && parentIdOf(p.sessionId) !== sessionId)) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
   if (answer === "allow" && p.change?.complete === false) throw new CodingSessionError("bad_input", "This change cannot be shown in full, so it cannot be allowed. Say no, or say what to do instead.");
+  if (answer === "allow" && askTexts(p.detail, p.change).some(hasHiddenChars)) throw new CodingSessionError("bad_input", "This request has hidden characters in it, so it cannot be allowed. Say no, or say what to do instead.");
   if (answer === "deny" && instead?.trim()) { p.instead = instead.trim(); p.onInstead?.(p.instead); }
   const detail = detailOf(p.detail);
   const kept = answer === "allow" && scope === "session" && !p.once && SESSION_SCOPED.includes(p.effect) && !!detail;
@@ -405,7 +407,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         return "allow";
       }
       // The hub agent's Ask mode does not stop for a command that only reads, inside its sandbox (a paired computer's grant and an outside agent still ask).
-      if (!computer && (session.worker ?? "local") === "local" && level === "ask" && request.effect === "command" && request.detail?.command && isReadOnlyCommand(request.detail.command)) return "allow";
+      if (!computer && (session.worker ?? "local") === "local" && level === "ask" && request.effect === "command" && request.detail?.command && !hasHiddenChars(request.detail.command) && isReadOnlyCommand(request.detail.command)) return "allow";
       // A change holding a credential would be shown with parts blanked out, which is not whole.
       const change = request.change && redactDeep(request.change).found > 0 ? { kind: request.change.kind, complete: false } : request.change;
       const whole = change?.complete !== false;
