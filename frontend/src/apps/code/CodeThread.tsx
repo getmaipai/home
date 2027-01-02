@@ -15,6 +15,7 @@ import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDi
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ComposerMentionSink } from "./composerMention";
+import { useFileSearch } from "./useFileSearch";
 import { openProgress } from "@/apps/progress/progressEvents";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WaitingLine } from "./WaitingLine";
@@ -469,9 +470,20 @@ export function codeFieldCandidates(long: string, phone: boolean): string[] {
   const short = i18n._({ id: "Message", message: "Message" });
   return phone ? [short, ""] : [long, short, ""];
 }
+/** The words after the last @ the person is still typing, or nothing. */
+export const typedMention = (text: string): string => /(?:^|\s)@([^\s@]*)$/.exec(text)?.[1] ?? "";
 function CodeInput() {
-  const mentions = useContext(MentionsContext);
+  const listed = useContext(MentionsContext);
   const state = useContext(StateContext);
+  // The tree stops at a cap, so what is typed after @ is also searched in the whole folder; those lead the list.
+  const typed = useAuiState((s) => typedMention(s.composer.text));
+  const found = useFileSearch(state?.session.id ?? "", typed, Boolean(state));
+  const mentions = useMemo(() => {
+    if (found.entries.length === 0) return listed;
+    const first = mentionItems(found.entries);
+    const seen = new Set(first.map((item) => item.id));
+    return [...first, ...listed.filter((item) => !seen.has(item.id))];
+  }, [found.entries, listed]);
   const waiting = useContext(WaitingContext);
   const phone = useIsPhoneLayout();
   const dictationProblem = useDictationProblemCard();

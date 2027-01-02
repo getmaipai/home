@@ -18,6 +18,7 @@ import { codeApi, type CodeSession } from "./codeApi";
 import { codeErrorLine } from "./codeShared";
 import { fileTreeOf, languageOf, type SessionActivity } from "./codeTranscript";
 import { askAboutFile } from "./composerMention";
+import { useFileSearch } from "./useFileSearch";
 import { changedNodes, filterNodes, leavesFolder } from "./filesView";
 import { Stack } from "./layout";
 
@@ -37,15 +38,18 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
   const [query, setQuery] = useState("");
   const tree = useQuery({ queryKey: ["code-tree", session.id, session.last_activity_at], queryFn: () => codeApi.tree(session.id), retry: false });
   const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at], queryFn: () => codeApi.changes(session.id), retry: false });
+  const found = useFileSearch(session.id, query, which === "all" && Boolean(tree.data?.truncated));
 
   const changed = changes.data?.available ? changedNodes(changes.data.files, activity.files.filter(leavesFolder)) : changedNodes([], activity.files);
   const all = tree.data && tree.data.entries.length > 0 ? tree.data.entries : fileTreeOf(activity.files.filter((path) => !leavesFolder(path)));
   const nodes = which === "changed" ? changed : all;
+  const searchAll = which === "all" && Boolean(tree.data?.truncated) && query.trim() !== "";
   if (all.length === 0 && changed.length === 0) return <EmptyState icon="file-text" text={i18n._({ id: "The files in the folder show here.", message: "The files in the folder show here." })} />;
-  const shown = filterNodes(nodes, query);
+  // A tree that stopped at its cap cannot be filtered for what it left out, so the hub searches the folder.
+  const shown = searchAll && found.entries.length > 0 ? fileTreeOf(found.entries.map((entry) => entry.path)) : filterNodes(nodes, query);
 
   const open = (path: string) => {
-    if (nodes.find((node) => node.path === path)?.kind !== "file") return;
+    if ((searchAll ? shown : nodes).find((node) => node.path === path)?.kind !== "file" && nodes.find((node) => node.path === path)?.kind !== "file") return;
     keep({ paths: opened.paths.includes(path) ? opened.paths : [...opened.paths, path], active: path });
   };
   const close = (path: string) => {
@@ -62,12 +66,12 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
       <ToggleGroupItem value="changed">{i18n._({ id: "Changed", message: "Changed" })}</ToggleGroupItem>
     </ToggleGroup>
     {shown.length === 0
-      ? <p className="text-body text-muted-foreground">{query.trim() ? i18n._({ id: "No file matches.", message: "No file matches." }) : i18n._({ id: "No changes yet.", message: "No changes yet." })}</p>
+      ? <p className="text-body text-muted-foreground">{found.searching ? i18n._({ id: "Looking through the folder...", message: "Looking through the folder..." }) : query.trim() ? i18n._({ id: "No file matches.", message: "No file matches." }) : i18n._({ id: "No changes yet.", message: "No changes yet." })}</p>
       : <FileTree nodes={shown} live selectedPath={opened.active ?? undefined} onSelect={open} totalAdditions={session.changes.additions} totalDeletions={session.changes.deletions}
           summary={(count) => which === "changed"
             ? i18n._({ id: "{count, plural, one {# file changed} other {# files changed}}", message: "{count, plural, one {# file changed} other {# files changed}}", values: { count } })
             : i18n._({ id: "{count, plural, one {# file} other {# files}}", message: "{count, plural, one {# file} other {# files}}", values: { count } })} />}
-    {which === "all" && tree.data?.truncated ? <p className="text-body text-muted-foreground">{i18n._({ id: "Only the first files are listed.", message: "Only the first files are listed." })}</p> : null}
+    {which === "all" && tree.data?.truncated ? <p className="text-body text-muted-foreground">{!searchAll ? i18n._({ id: "Only the first files are listed. Type in the filter to search them all.", message: "Only the first files are listed. Type in the filter to search them all." }) : found.truncated ? i18n._({ id: "Only the first matches are listed. Type more of the name.", message: "Only the first matches are listed. Type more of the name." }) : null}</p> : null}
     {opened.active ? <Tabs value={opened.active} onValueChange={(path) => keep({ ...opened, active: path })}>
       <div className="max-w-full overflow-x-auto overflow-y-hidden">
         <TabsList aria-label={i18n._({ id: "Open files", message: "Open files" })}>

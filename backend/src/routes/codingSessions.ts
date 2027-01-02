@@ -45,7 +45,7 @@ import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
 import { replayAgentServing } from "@/lib/codingReplay";
-import { isDemoSession, sessionChanges, sessionFile, sessionDownload, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
+import { isDemoSession, sessionChanges, sessionFile, sessionDownload, sessionTree, sessionFileSearch, workspaceBranch } from "@/lib/codingWorkspaceView";
 import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { sessionHandoff } from "@/lib/codingHandoff";
@@ -495,6 +495,15 @@ const treeR = createRoute({
 });
 codingSessionsRoutes.openapi(treeR, async (c) => {
   try { return c.json(await sessionTree(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const searchR = createRoute({
+  method: "get", path: "/{id}/files/search", tags: ["Code"], summary: "Files whose path holds the words, from the whole folder (names only, links never followed, .git left out, result capped)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, query: z.object({ q: z.string().trim().min(1).max(200) }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ entries: z.array(z.object({ path: z.string(), name: z.string(), depth: z.number(), kind: z.enum(["folder", "file"]) })), truncated: z.boolean() }) } }, description: "Matching files, shallowest first." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(searchR, async (c) => {
+  try { c.header("cache-control", "private, no-store"); return c.json(await sessionFileSearch(c.get("person"), c.req.valid("param").id, c.req.valid("query").q), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const fileR = createRoute({

@@ -42,3 +42,11 @@ test("outside paths and the words put in the composer", () => {
   expect(mentionText("look at", "src/a.ts")).toBe("look at @src/a.ts ");
   expect(mentionText("look at \n", "src/a.ts")).toBe("look at \n@src/a.ts ");
 });
+
+import { typedMention } from "./CodeThread";
+test("the words after the last @ still being typed are what the folder is searched for", () => {
+  expect(typedMention("look at @src/ne")).toBe("src/ne");
+  expect(typedMention("@needle")).toBe("needle");
+  expect(typedMention("mail a@b")).toBe("");
+  expect(typedMention("@file done")).toBe("");
+});

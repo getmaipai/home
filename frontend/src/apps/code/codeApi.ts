@@ -188,6 +188,8 @@ export const codeApi = {
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
   changes: (id: string, since?: "last_message") => request<CodeChanges>(`${base}/${id}/changes${since ? `?since=${since}` : ""}`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
+  /** Files anywhere in the folder whose path holds the words (the tree stops at a cap; this does not). */
+  search: (id: string, q: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files/search?q=${encodeURIComponent(q)}`),
   file: (id: string, path: string) => request<{ path: string; resolved?: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
   /** The same file as a download (credentials removed); an address for a link, not a call. */
   downloadUrl: (id: string, path: string) => `${base}/${id}/file/download?path=${encodeURIComponent(path)}`,

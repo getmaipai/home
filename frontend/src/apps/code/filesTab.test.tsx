@@ -105,3 +105,18 @@ describe("the file panel", () => {
     expect((globalThis.fetch as unknown as ReturnType<typeof mock>).mock.calls.some(([u]) => String(u).includes("hosts"))).toBe(false);
   });
 });
+
+describe("a folder too big for the tree", () => {
+  test("the filter searches the whole folder and shows what the tree left out", async () => {
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://x");
+      if (url.pathname.endsWith("/files/search")) return Promise.resolve(Response.json({ entries: url.searchParams.get("q") === "needle" ? [{ path: "far/needle.ts", name: "needle.ts", depth: 1, kind: "file" }] : [], truncated: false }));
+      if (url.pathname.endsWith("/files")) return Promise.resolve(Response.json({ entries, truncated: true }));
+      return Promise.resolve(Response.json({ available: false, files: [], diff: "", truncated: false }));
+    }) as unknown as typeof fetch;
+    const view = open();
+    await view.findByRole("treeitem", { name: /guide\.md/ });
+    fireEvent.change(view.getByRole("searchbox", { name: "Filter files" }), { target: { value: "needle" } });
+    expect(await view.findByRole("treeitem", { name: /needle\.ts/ })).toBeTruthy();
+  });
+});

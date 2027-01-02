@@ -1029,7 +1029,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingWorkerOut.ts` | workerOutLine |
 | `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkers/claudeCodeOffer.ts` | claudeOfferOf, claudeInstalledVersion, __resetClaudeOffersForTests, readClaudeOffer |
-| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, FILE_DOWNLOAD_CAP, isDemoSession, sessionChanges, workspaceBranch, sessionTree |
+| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, FILE_DOWNLOAD_CAP, SEARCH_RESULT_CAP, isDemoSession, sessionChanges, workspaceBranch |
 | `backend/src/lib/comingUp.ts` | createTimer, extendTimer, doneComingUp, snoozeComingUp |
 | `backend/src/lib/comingUpList.ts` | JOB_KINDS, parseInputs, listComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |
