@@ -120,3 +120,42 @@ test("sits flush in the column's footer: no line or indent of its own", async ()
   expect(classes).not.toContain("border-t");
   expect(classes).not.toContain("px-3");
 });
+
+/** An API key has no 5 hour or weekly limit: its row carries only what Home recorded, and says it is paid per use. */
+async function renderKeys(agents: unknown[], used: unknown[]) {
+  const original = globalThis.fetch;
+  globalThis.fetch = ((input: RequestInfo | URL) => {
+    const url = new URL(typeof input === "string" ? input : input.toString(), "http://hub.example.com");
+    if (url.pathname === "/api/code/accounts") return Promise.resolve(Response.json({ allowed: true, agents }));
+    if (url.pathname === "/api/code/accounts/usage") return Promise.resolve(Response.json({ totals: {}, agents: used }));
+    return Promise.resolve(Response.json({ error: "Not connected." }, { status: 403 }));
+  }) as unknown as typeof fetch;
+  const view = renderWithQueryClient(<MemoryRouter><SidebarUsage personId="person-abc123" /></MemoryRouter>);
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 60)); });
+  globalThis.fetch = original;
+  return view;
+}
+const key = (id: string, state = "ready") => ({ id, kind: "api_key", state });
+const tokens = (agent: string, input: number, output: number) => ({ agent, input_tokens: input, output_tokens: output, cached_tokens: 0, cost_usd: null });
+
+test("a saved API key has its own row: pay per use and the tokens recorded, with no bar", async () => {
+  const view = await renderKeys([key("claude_api"), key("openai_api", "not_set_up")], [tokens("claude_api", 11_000, 1_400), tokens("codex", 5, 5)]);
+  const row = rowFor(view.container, "Claude API");
+  expect(row.textContent).toContain("Pay per use");
+  expect(figureOf(row)).toBe("12K · 7 days");
+  expect(row.querySelector('[data-slot="progress-indicator"]')).toBeNull();
+  expect(barRows(view.container).length).toBe(1);
+  const card = await openCard(view);
+  expect(card.querySelector('[data-worker="claude-api"]')!.textContent).toContain("12K tokens, last 7 days");
+});
+
+test("a key with nothing recorded shows a dash, never a number", async () => {
+  const view = await renderKeys([key("openai_api")], []);
+  expect(figureOf(rowFor(view.container, "OpenAI API"))).toBe("–");
+  expect((await openCard(view)).querySelector('[data-worker="openai-api"]')!.textContent).toContain("Nothing recorded in the last 7 days");
+});
+
+test("no key and no subscription: nothing drawn", async () => {
+  const view = await renderKeys([key("claude_api", "not_set_up")], []);
+  expect(view.container.querySelector('[data-slot="sidebar-usage"]')).toBeNull();
+});

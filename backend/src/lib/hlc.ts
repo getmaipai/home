@@ -40,6 +40,8 @@ export const HLC_BEARING_TABLES = [
   "coding_sessions",
   "coding_credentials",
   "coding_usage",
+  "coding_limit_readings",
+  "coding_outside_offs",
   "coding_computers",
   "computer_access",
   "coding_messages",

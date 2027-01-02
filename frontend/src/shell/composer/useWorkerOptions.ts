@@ -30,8 +30,8 @@ export function useChatLevels(enabled = true): readonly string[] {
 
 const ACCOUNT_OF = { codex: "codex", "claude-code": "claude_code", "claude-api": "claude_api" } as const;
 
-/** S1: the picker's agent list with the live lists merged in. A route the hub refuses (403: off for this person) keeps that agent's fixture, which
- * the menu does not list. One that only fails, for an agent the person has connected or saved a key for, is listed with the reason. */
+/** S1: the picker's agent list with the live lists merged in. An agent the person has connected or saved a key for whose lists do not come back is
+ * listed with the reason. A refusal (403) keeps a sign-in agent's fixture, which the menu does not list; a saved API key is never hidden by one. */
 export function useLiveAgents(codingOn: boolean, sessionId?: string | null): readonly CodeAgentFixture[] {
   const routes = { codex: useWorkerOptions("codex"), "claude-code": useWorkerOptions("claude-code"), "claude-api": useWorkerOptions("claude-api") };
   const person = useContext(WakeWordPersonContext);
@@ -39,7 +39,7 @@ export function useLiveAgents(codingOn: boolean, sessionId?: string | null): rea
   const live = Object.fromEntries(Object.entries(routes).flatMap(([route, query]): [string, Pick<WorkerOptions, "state" | "line" | "models" | "efforts" | "current" | "limits">][] => {
     if (query.data) return [[route, query.data]];
     const setUp = accounts?.agents?.some((a) => a.id === ACCOUNT_OF[route as keyof typeof ACCOUNT_OF] && a.state === "ready");
-    return setUp && query.error && !(query.error instanceof ApiError && query.error.status === 403) ? [[route, { state: "offline", line: query.error.message, models: [], efforts: [], current: { model: null, effort: null }, limits: null }]] : [];
+    return setUp && query.error && (route === "claude-api" || !(query.error instanceof ApiError && query.error.status === 403)) ? [[route, { state: "offline", line: query.error.message, models: [], efforts: [], current: { model: null, effort: null }, limits: null }]] : [];
   }));
   // A session's levels are coding's; with none open the next message is a chat turn, so the chat levels are the menu's.
   const coding = useQuery({ queryKey: ["code-tiers"], queryFn: () => codeApi.tiers(), enabled: Boolean(sessionId), staleTime: 60_000, retry: false }).data;
@@ -53,4 +53,23 @@ export function useWorkerUsage(codingOn: boolean): WorkerUsage[] {
   const codex = useWorkerOptions("codex", codingOn).data;
   const claude = useWorkerOptions("claude-code", codingOn).data;
   return workerUsage(codingOn, { codex, "claude-code": claude });
+}
+
+const API_NAMES = [{ id: "claude-api", account: "claude_api", label: "Claude API" }, { id: "openai-api", account: "openai_api", label: "OpenAI API" }] as const;
+/** A saved API key's use: only what Home recorded in the last 7 days. An API key has no 5 hour or weekly limit. tokens null: nothing recorded. */
+export interface ApiUsage { id: "claude-api" | "openai-api"; label: string; tokens: number | null }
+
+export function useApiUsage(codingOn: boolean, personId: string | undefined): ApiUsage[] {
+  const enabled = codingOn && Boolean(personId);
+  const accounts = useQuery({ queryKey: ["coding-accounts", personId], queryFn: codingAccountsApi.status, enabled, retry: false, staleTime: 60_000 }).data;
+  const saved = API_NAMES.filter((n) => accounts?.agents?.some((a) => a.id === n.account && a.state === "ready"));
+  const used = useQuery({
+    queryKey: ["coding-usage-week", personId], enabled: enabled && saved.length > 0, retry: false, staleTime: 60_000, refetchInterval: 60_000,
+    queryFn: () => codingAccountsApi.usage(new Date(Date.now() - 7 * 86_400_000), new Date()),
+  }).data;
+  if (!enabled || !used) return [];
+  return saved.map(({ id, account, label }) => {
+    const sum = used.agents.find((a) => a.agent === account);
+    return { id, label, tokens: sum ? sum.input_tokens + sum.output_tokens + sum.cached_tokens : null };
+  });
 }

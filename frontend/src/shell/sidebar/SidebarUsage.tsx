@@ -6,7 +6,8 @@ import { Link } from "react-router-dom";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
 import { Progress, ProgressLabel, ProgressValue, SplitProgress } from "@maipai/ui/src/dashboard/components/ui/progress";
 import { windowMeters, type UsageWindow, type WorkerUsage } from "@/shell/composer/workerUsage";
-import { useWorkerUsage } from "@/shell/composer/useWorkerOptions";
+import { useApiUsage, useWorkerUsage, type ApiUsage } from "@/shell/composer/useWorkerOptions";
+import { formatNumber } from "@/lib/format";
 
 const t = (message: string) => i18n._({ id: message, message });
 const used = (percent: number) => i18n._({ id: "{percent}% used", message: "{percent}% used", values: { percent } });
@@ -73,14 +74,38 @@ function Bar({ worker }: { worker: WorkerUsage }) {
   );
 }
 
-export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
+const compact = (tokens: number) => formatNumber(tokens, { notation: "compact", maximumFractionDigits: 0 });
+
+/** An API key's line in the sidebar: paid per use, so no bar, only the tokens Home recorded. */
+function ApiBar({ api }: { api: ApiUsage }) {
+  return (
+    <span data-slot="sidebar-usage-row" className="grid grid-cols-[6rem_minmax(1.5rem,1fr)_5rem] items-center gap-x-2">
+      <span className="whitespace-nowrap text-foreground">{api.label}</span>
+      <span className="min-w-0 truncate text-muted-foreground">{t("Pay per use")}</span>
+      <span className="whitespace-nowrap text-right tabular-nums text-muted-foreground">{api.tokens === null ? "–" : i18n._({ id: "{tokens} · 7 days", message: "{tokens} · 7 days", values: { tokens: compact(api.tokens) } })}</span>
+    </span>
+  );
+}
+
+function ApiRow({ api }: { api: ApiUsage }) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex items-center justify-between gap-2"><span data-slot="usage-name" className="whitespace-nowrap">{api.label}</span><span className="text-supporting text-muted-foreground">{t("Pay per use")}</span></span>
+      <span data-slot="usage-figure" className="text-supporting tabular-nums text-muted-foreground">{api.tokens === null ? i18n._({ id: "Nothing recorded in the last 7 days", message: "Nothing recorded in the last 7 days" }) : i18n._({ id: "{tokens} tokens, last 7 days", message: "{tokens} tokens, last 7 days", values: { tokens: compact(api.tokens) } })}</span>
+    </span>
+  );
+}
+
+export function SidebarUsage({ codingOn = true, personId }: { codingOn?: boolean; personId?: string | undefined }) {
   const workers = useWorkerUsage(codingOn).filter((w) => w.ready);
-  if (!workers.some((w) => w.windows)) return null;
+  const apis = useApiUsage(codingOn, personId);
+  if (!workers.some((w) => w.windows) && apis.length === 0) return null;
   return (
     <div data-slot="sidebar-usage" role="group" aria-label={t("Usage")} className="px-2 py-1 text-supporting">
       <DropdownMenu>
         <DropdownMenuTrigger openOnHover delay={0} nativeButton={false} render={<div data-slot="sidebar-usage-trigger" className="flex cursor-default flex-col gap-1.5" />}>
           {workers.map((each) => <Bar key={each.id} worker={each} />)}
+          {apis.map((each) => <ApiBar key={each.id} api={each} />)}
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" width="auto" data-slot="sidebar-usage-card">
           <div className="flex w-64 flex-col">
@@ -95,6 +120,11 @@ export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent><Details worker={each} /></DropdownMenuSubContent>
               </DropdownMenuSub>
+            ))}
+            {apis.map((each) => (
+              <DropdownMenuItem key={each.id} data-worker={each.id} render={<Link to="/settings/agent-accounts" />}>
+                <ApiRow api={each} />
+              </DropdownMenuItem>
             ))}
           </div>
         </DropdownMenuContent>

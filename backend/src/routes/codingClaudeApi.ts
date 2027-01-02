@@ -7,6 +7,7 @@ import { isOutsideAgentAudience } from "@/lib/audience";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { claudeOffer, type ClaudeModel } from "@/lib/codingClaudeApi";
 import { getSessionRow, setWorkerChoice, workerChoiceOf } from "@/lib/codingSessions";
+import { healSavedKeySwitch } from "@/lib/codingOutsideAdmin";
 import type { PersonRow } from "@/types";
 
 export const codingClaudeApiRoutes = apiRouter();
@@ -31,7 +32,8 @@ const optionsR = createRoute({
   responses: { 200: { content: { "application/json": { schema: Offer } }, description: "Anthropic's own list. A state other than ready comes with a line that says what to do." }, ...errorResponses(errors) },
 });
 codingClaudeApiRoutes.openapi(optionsR, async (c) => {
-  const person = c.get("person"); const no = refusal(person); if (no) return c.json({ error: no }, 403);
+  const person = c.get("person"); healSavedKeySwitch(person);
+  const no = refusal(person); if (no) return c.json({ error: no }, 403);
   const offer = await claudeOffer(person, c.req.valid("query").fresh === "1");
   c.header("cache-control", "no-store");
   return c.json({ state: offer.state, line: offer.line, models: offer.models.map((m) => ({ id: m.id, name: m.name })), efforts: effortsOf(offer.models), current: { model: offer.models[0]?.id ?? null, effort: defaultEffort(offer.models[0]) }, limits: null }, 200);

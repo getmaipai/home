@@ -1570,7 +1570,7 @@ msgid "{path}, line {line}"
 msgstr "{path}, linha {line}"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:18
+#: src/shell/sidebar/SidebarUsage.tsx:19
 msgid "{percent}% 5 hour"
 msgstr "{percent}% de 5 horas"
 
@@ -1587,7 +1587,7 @@ msgid "{percent}% uptime"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:12
+#: src/shell/sidebar/SidebarUsage.tsx:13
 msgid "{percent}% used"
 msgstr "{percent}% usado"
 
@@ -1597,7 +1597,7 @@ msgid "{percent}% used."
 msgstr "{percent}% usado."
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:18
+#: src/shell/sidebar/SidebarUsage.tsx:19
 msgid "{percent}% weekly"
 msgstr "{percent}% semanal"
 
@@ -1851,9 +1851,19 @@ msgid "{to} did not start, so Home went back to {from}. Try again after the next
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/sidebar/SidebarUsage.tsx:85
+msgid "{tokens} · 7 days"
+msgstr "{tokens} · 7 dias"
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:962
 msgid "{tokens} tokens"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/sidebar/SidebarUsage.tsx:94
+msgid "{tokens} tokens, last 7 days"
+msgstr "{tokens} tokens, últimos 7 dias"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:150
@@ -28373,6 +28383,11 @@ msgstr "Nada novo para aplicar."
 #: src/apps/reminders/ListMain.tsx:82
 msgid "Nothing on the list yet"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/sidebar/SidebarUsage.tsx:94
+msgid "Nothing recorded in the last 7 days"
+msgstr "Nada registrado nos últimos 7 dias"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:269

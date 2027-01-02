@@ -1,4 +1,4 @@
-// A provider the hub refuses (403: off for this person) is not in the "who answers" list; one that is set up and merely fails stays, with its reason.
+// A provider with a saved key or a sign-in that cannot answer stays in the "who answers" list with the reason; one with nothing set up stays out.
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -27,8 +27,10 @@ async function agents(keySaved: boolean, status: number) {
 }
 
 describe("a provider whose lists fail", () => {
-  test("one the hub refuses is not offered, even with a key saved", async () => {
-    expect((await agents(true, 403)).find((a) => a.id === "claude-api")!.confirmed).toBeUndefined();
+  test("one the hub refuses but the person saved a key for is listed, with the hub's reason and nothing to pick", async () => {
+    const found = (await agents(true, 403)).find((a) => a.id === "claude-api")!;
+    expect([found.confirmed, found.ready, found.models.length]).toEqual([true, false, 0]);
+    expect(found.note).toContain("not turned on for you");
   });
   test("a hub error is shown too", async () => {
     expect((await agents(true, 500)).find((a) => a.id === "claude-api")!.confirmed).toBe(true);

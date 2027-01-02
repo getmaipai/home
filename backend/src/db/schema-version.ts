@@ -63,7 +63,8 @@ import type { Database } from "bun:sqlite";
 // CODE-PR-04: coding_pull_requests table (the one stored pull request, copied from coding_sessions.pull_request; the column stays, unwritten)
 // YT-SYNC-01 and SERVICE-WALL-02 landed together: video_account_* tables and service_walls
 // YTUI-19: media_collections.description
-export const CURRENT_SCHEMA_VERSION = 261;
+// coding_limit_readings: the last usage-limit reading per person and coding program, so the sidebar bars survive a restart
+export const CURRENT_SCHEMA_VERSION = 262;
 
 export class SchemaTooNewError extends Error {
   constructor(

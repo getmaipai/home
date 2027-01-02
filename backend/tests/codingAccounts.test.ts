@@ -11,7 +11,7 @@ import {
   setApiKey, usageSummary,
 } from "@/lib/codingAccounts";
 import { outsideWorkerAllowed } from "@/lib/codingOutsideAdmin";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import { TestClient } from "./client";
 import { person, startRig } from "./codingRig";
 
@@ -210,7 +210,9 @@ describe("routes", () => {
   });
   test("a saved key whose switch is off reads as turned off, not just ready", async () => {
     const turnedOff = async () => ((await (await client.get("/api/code/accounts")).json()) as { agents: { id: string; turned_off?: boolean }[] }).agents.find((a) => a.id === "claude_api")!.turned_off;
-    setApiKey(db.select().from(people).where(eq(people.id, actor.id)).get()! as never, "anthropic", ANT);
+    const me = db.select().from(people).where(eq(people.id, actor.id)).get()! as never;
+    setValue(me, `person:${actor.id}`, "coding.person.outside_workers", ["claude-api"]); setValue(me, `person:${actor.id}`, "coding.person.outside_workers", []);
+    setApiKey(me, "anthropic", ANT);
     expect(await turnedOff()).toBe(true);
     await client.put("/api/code/accounts/anthropic/key", { key: ANT });
     expect(await turnedOff()).toBeUndefined();
