@@ -143,13 +143,15 @@ describe("previews", () => {
     expect(asked).not.toContain("file");
   });
 
-  test("HTML opens as source only: no frame is drawn and no preview is asked for", async () => {
-    const asked = answer(["a.html"]);
+  test("HTML sits in a frame with an empty sandbox, and its source is one tap away", async () => {
+    answer(["a.html"]);
     const view = open();
     await pick(view, "a\\.html");
-    await view.findByRole("button", { name: "Copy" });
-    expect(view.container.querySelector("iframe")).toBeNull();
-    expect(asked.filter((path) => path.endsWith("preview"))).toEqual([]);
+    const frame = await view.findByTitle("Preview of a.html");
+    expect(frame.getAttribute("sandbox")).toBe("");
+    expect(frame.getAttribute("srcdoc")).toBe("<p>still</p>");
+    fireEvent.click(await view.findByRole("radio", { name: "Source" }));
+    expect(view.queryByTitle("Preview of a.html")).toBeNull();
   });
 
   test("the PDF reader, which covers the screen on a phone, has a way back", async () => {

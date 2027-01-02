@@ -1,6 +1,6 @@
 // Code file panel: pictures, PDF and HTML are shown from bytes an agent wrote, so every one is held to the folder guard, a closed type list and a size cap.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
@@ -8,7 +8,9 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { __setWorkspaceRootForTests, codingWorkspace } from "@/lib/codingShare";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { sessionPreview } from "@/lib/codingFilePreview";
+import { sessionPreview, stillPage } from "@/lib/codingFilePreview";
+import { sessionDownload, sessionFile } from "@/lib/codingWorkspaceView";
+import { __setWorkspaceReadHooksForTests } from "@/lib/workspaceFs";
 import { TestClient } from "./client";
 import { ENV, person, startRig } from "./codingRig";
 
@@ -68,8 +70,33 @@ describe("preview bytes", () => {
     setHouseholdSettingValue("coding.enabled", false);
     expect((await client.get(url("a.png"))).status).toBe(403);
   });
-  test("an HTML file is not previewed", async () => {
-    put("page.html", "<p>Hello</p>"); put("page.HTM", "<p>Hello</p>");
-    for (const name of ["page.html", "page.HTM"]) expect([name, (await client.get(url(name))).status]).toEqual([name, 400]);
+  test("HTML goes out as text with no script, frame, link address or refresh, its own policy, and credentials removed", async () => {
+    put("page.html", `<!doctype html><html><head><meta http-equiv="refresh" content="0;url=https://example.com"><base href="https://example.com/"><link rel="preconnect" href="https://example.com"><style>p{color:red}</style></head>
+<body onload="x()"><p>Hello</p><noscript><a HREF="https://example.com/n">n</a></noscript><A HREF="https://example.com/u">U</A><a href="https://example.com/?q=1" ping="https://example.com/p">go</a><svg><a xlink:href="javascript:x()"><script>x()</script></a></svg><script src="e.js"></script><iframe srcdoc="<script>x()</script>"></iframe><object data="x"></object><form action="https://example.com"><button formaction="https://example.com">s</button></form>
+key maipai_${"a1B2".repeat(6)}</body></html>`);
+    const res = await client.get(url("page.html"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    const text = await res.text();
+    expect(text).toContain("<p>Hello</p>");
+    expect(text).toContain("p{color:red}");
+    expect(text).toContain("default-src 'none'");
+    for (const bad of ["<script", "<iframe", "<object", "<base", "<link", "refresh", "href=", "ping=", "action=", "onload", "srcdoc", "maipai_a1B2"]) expect([bad, text.toLowerCase().includes(bad.toLowerCase())]).toEqual([bad, false]);
+  });
+  test("a page that would hold the cleaner for too long is given up on, and the hub keeps answering", async () => {
+    const slow = `<p ${Array.from({ length: 150_000 }, (_, at) => `a${at.toString(36)}`).join(" ")}>`;
+    let ticks = 0; const beat = setInterval(() => ticks++, 20); const from = Date.now();
+    try { await expect(stillPage(slow, 600)).rejects.toThrow("Pick Source"); } finally { clearInterval(beat); }
+    expect(Date.now() - from).toBeLessThan(5000);
+    expect(ticks).toBeGreaterThan(5);
+  });
+  test("a folder swapped for .git between the check and the open is refused, in every reader", async () => {
+    mkdirSync(join(ws, ".git")); put(".git/x.png", PNG); put(".git/x.txt", "remote"); mkdirSync(join(ws, "src")); put("src/x.png", PNG); put("src/x.txt", "mine");
+    const swap = () => { renameSync(join(ws, "src"), join(ws, "moved")); symlinkSync(join(ws, ".git"), join(ws, "src")); };
+    const back = () => { rmSync(join(ws, "src")); renameSync(join(ws, "moved"), join(ws, "src")); };
+    for (const read of [() => sessionPreview(actor, id, "src/x.png"), () => sessionFile(actor, id, "src/x.txt"), () => sessionDownload(actor, id, "src/x.txt")]) {
+      __setWorkspaceReadHooksForTests({ beforeOpen: swap });
+      try { await expect(read()).rejects.toThrow("git's own records"); } finally { __setWorkspaceReadHooksForTests({}); back(); }
+    }
   });
 });

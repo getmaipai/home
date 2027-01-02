@@ -17,17 +17,23 @@ function credentialSpans(text: string): { start: number; end: number }[] {
   }
 }
 
-/** The text with every detected credential replaced, and how many were found (a count, never a value). */
-export function redactCredentials(text: string): { text: string; found: number } {
+/** Where the credentials in a text are: in order, overlaps merged. */
+export function credentialRanges(text: string): { start: number; end: number }[] {
   const spans = credentialSpans(text);
   for (const m of text.matchAll(OWN_KEY)) spans.push({ start: m.index!, end: m.index! + m[0].length });
-  if (spans.length === 0) return { text, found: 0 };
   spans.sort((a, b) => a.start - b.start);
   const merged: { start: number; end: number }[] = [];
   for (const span of spans) {
     const last = merged[merged.length - 1];
     if (last && span.start <= last.end) last.end = Math.max(last.end, span.end); else merged.push({ ...span });
   }
+  return merged;
+}
+
+/** The text with every detected credential replaced, and how many were found (a count, never a value). */
+export function redactCredentials(text: string): { text: string; found: number } {
+  const merged = credentialRanges(text);
+  if (merged.length === 0) return { text, found: 0 };
   let out = ""; let at = 0;
   for (const span of merged) { out += text.slice(at, span.start) + REDACTED; at = span.end; }
   return { text: out + text.slice(at), found: merged.length };

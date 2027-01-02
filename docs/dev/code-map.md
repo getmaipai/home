@@ -935,7 +935,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingFailedNotice.ts` | __setFailedNoticeTriggerForTests, noticeSessionFailed, noticeSessionLimitStop, noticeSessionBlocked |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingFence.ts` | FENCE_RUNTIME, CODEX_FENCED_ENV, PROVIDER_HOSTS, FENCE_UNAVAILABLE_LINE, assertModeAllowed, assertConfigAllowed |
-| `backend/src/lib/codingFilePreview.ts` | PREVIEW_BYTES_CAP, PREVIEW_HTML_CAP, stillHtml, sessionPreview |
+| `backend/src/lib/codingFilePreview.ts` | PREVIEW_BYTES_CAP, PREVIEW_HTML_CAP, stillPage, sessionPreview |
 | `backend/src/lib/codingFullAccess.ts` | __setFullAccessPolicyForTests, FULL_ACCESS_WARNING, FULL_ACCESS_OFF_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WORKER_LINE, FULL_ACCESS_ADULT_LINE |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, secretCheckTrouble, secretScannerPath, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
@@ -989,7 +989,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingReadOnlyCommand.ts` | isReadOnlyCommand |
 | `backend/src/lib/codingReadiness.ts` | readinessFrom, codingReadiness, readinessLineFor, __setCodingReadinessForTests, __READY_FOR_TESTS |
 | `backend/src/lib/codingReconnect.ts` | resumeAfterReconnect |
-| `backend/src/lib/codingRedact.ts` | REDACTED, redactCredentials, redactDeep |
+| `backend/src/lib/codingRedact.ts` | REDACTED, credentialRanges, redactCredentials, redactDeep |
 | `backend/src/lib/codingReplay.ts` | REPLAY_SCRIPT, replayAgentServing, markReplayServing, createReplayAgent |
 | `backend/src/lib/codingReplayFixtures.ts` | REPLAY_FILE_DIFFS, REPLAY_QUEUED_MESSAGES, REPLAY_SESSION_FILES, diffCounts, replayWorkerOffer, replayChangesOf |
 | `backend/src/lib/codingReviewComments.ts` | readReviewComments |
@@ -1005,6 +1005,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingSpoken.ts` | spokenTurnSummary, testRunOf, APPROVE_PHRASES, DENY_PHRASES, matchApprovalPhrase |
 | `backend/src/lib/codingSpokenApproval.ts` | openSpokenApproval, spokenLineFor |
 | `backend/src/lib/codingStatusSignal.ts` | statusChanged |
+| `backend/src/lib/codingStillPage.ts` | STILL_POLICY, stillCss, offTheLists, stillHtml |
 | `backend/src/lib/codingStream.ts` | codingStatusRev, notifyCodingStatus, notifyCodingChange, waitForCodingChange, codingChangesSince, codingChangeGeneration |
 | `backend/src/lib/codingStreamDelta.ts` | newStreamState, streamDelta |
 | `backend/src/lib/codingTerminalRelay.ts` | MAX_INPUT_BYTES, terminalUpstream, terminalRefusal, stackErrorReason, inputKind, TerminalRelays |

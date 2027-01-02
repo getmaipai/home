@@ -6,7 +6,7 @@ import { computerChanges } from "@/lib/codingComputerHistory";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { readFile } from "node:fs/promises";
 import { realpath } from "node:fs/promises";
-import { basename, join, relative as relativeTo } from "node:path";
+import { basename, join, relative as relativeTo, sep } from "node:path";
 import { codingWorkspace } from "@/lib/codingShare";
 import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import { diffBranchAgainstBase, GitHostError, type BranchDiff } from "@/lib/gitHost";
@@ -118,24 +118,22 @@ export async function sessionFileSearch(person: PersonRow, sessionId: string, qu
 }
 
 /** The tree leaves .git out, so the readers do too: it can hold a remote's address with its sign-in. Judged on where the file really is, in any case. */
-async function refuseGitRecords(root: string, relative: string): Promise<void> {
-  const real = relativeTo(await realpath(root).catch(() => root), await resolveInsideWorkspace(root, relative));
-  if (real.split("/").some((part) => part.toLowerCase() === ".git")) throw new CodingSessionError("bad_input", "That file is part of git's own records, so Home does not open it here. Pick a file from the list.");
+function refuseGitRecords(real: string): void {
+  if (real.split(sep).some((part) => part.toLowerCase() === ".git")) throw new CodingSessionError("bad_input", "That file is part of git's own records, so Home does not open it here. Pick a file from the list.");
 }
 
 /** The bytes of one file of the session's folder, behind the same gate and folder guard as the text read (the preview reads through this). */
 export async function openSessionBytes(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<Buffer> {
   ownedSession(person, sessionId);
   const root = codingWorkspace(person.id, sessionId);
-  try { await refuseGitRecords(root, relative); return await readWorkspaceFile(root, relative, cap); } catch (e) { return plain(e); }
+  try { return await readWorkspaceFile(root, relative, cap, refuseGitRecords); } catch (e) { return plain(e); }
 }
 
 /** One text file of the session's folder, credentials removed: the one reader behind both the view and the download, so neither can do what the other refuses. */
 async function readSessionText(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<{ text: string; root: string }> {
   ownedSession(person, sessionId);
   const root = codingWorkspace(person.id, sessionId);
-  await refuseGitRecords(root, relative);
-  const buffer = await readWorkspaceFile(root, relative, cap);
+  const buffer = await readWorkspaceFile(root, relative, cap, refuseGitRecords);
   if (buffer.subarray(0, 8000).includes(0)) throw new CodingSessionError("bad_input", "That file is not text, so Home does not show it here.");
   let text: string;
   try { text = new TextDecoder("utf-8", { fatal: true }).decode(buffer); } catch { throw new CodingSessionError("bad_input", "That file is not text, so Home does not show it here."); }

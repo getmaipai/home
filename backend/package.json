@@ -59,6 +59,7 @@
     "onnxruntime-web": "^1.29.0",
     "openid-client": "6.9.1",
     "otpauth": "^9.5.2",
+    "parse5": "7.3.0",
     "remark-frontmatter": "5.0.0",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",

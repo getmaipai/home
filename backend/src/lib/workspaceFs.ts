@@ -35,10 +35,12 @@ const LEAVES = "That path changed while Home was opening it, so Home did not rea
 
 /** Reads a regular file inside the workspace, at most `maxBytes`. O_NOFOLLOW stops a final link, O_NONBLOCK stops a pipe from hanging the open,
  * and after the open the real path is checked again against the real root and against the opened file's identity (a folder swapped for a link
- * between the check and the open lands outside and is refused). The read itself is bounded by `maxBytes`, whatever the size was a moment ago. */
-export async function readWorkspaceFile(root: string, relative: string, maxBytes = 1_048_576): Promise<Buffer> {
+ * between the check and the open lands outside and is refused). The read itself is bounded by `maxBytes`, whatever the size was a moment ago.
+ * `refuse` is given the file's real path inside the folder, before the open and again after it, and throws to stop the read. */
+export async function readWorkspaceFile(root: string, relative: string, maxBytes = 1_048_576, refuse: (real: string) => void = () => {}): Promise<Buffer> {
   const real = await resolveInsideWorkspace(root, relative);
   const realRoot = await fs.realpath(root);
+  refuse(path.relative(realRoot, real));
   hooks.beforeOpen?.();
   const handle = await fs.open(real, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(() => { throw new WorkspacePathError("That path is a link, and Home does not follow links in this folder. Open the real file instead."); });
   try {
@@ -47,6 +49,7 @@ export async function readWorkspaceFile(root: string, relative: string, maxBytes
     const again = await fs.realpath(real).catch(() => { throw new WorkspacePathError(LEAVES); });
     const now = await fs.stat(again).catch(() => { throw new WorkspacePathError(LEAVES); });
     if (!inside(realRoot, again) || now.ino !== info.ino || now.dev !== info.dev) throw new WorkspacePathError(LEAVES);
+    refuse(path.relative(realRoot, again));
     if (info.size > maxBytes) throw new WorkspacePathError("That file is too large to open here. Choose a smaller file.");
     hooks.afterStat?.();
     const buffer = Buffer.alloc(maxBytes + 1); let filled = 0;

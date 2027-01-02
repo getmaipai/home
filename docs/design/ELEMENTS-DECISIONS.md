@@ -72,6 +72,7 @@ reason; its status is `being removed` and it points at its item in the ELEMENTS 
 | ED-038 | Dashboard, status, performance, people and page cards | `*Card` components returning `<Card>`, `CardHeader border-b border-border`, table row borders, tab and collapsible classes | NO REASON: to be removed. Baseline text only said "retire in the Elements program" | None recorded | Cleanup item 10 | being removed |
 | ED-039 | Small sweeps (shell menus, status, dev panel) | `Button w-fit`, `Checkbox mt-*`, `Separator my-1`, `Input w-*`, shell menu Buttons, `ElementsAdoptionPanel`, `ThemeToggle` | NO REASON: to be removed | None recorded | Cleanup item 11 | being removed |
 | ED-040 | Destructive button and badge in dark mode | Background rules in `shell/tokens.css` for `[data-variant="destructive"]` | NO REASON: to be removed; belongs in kit tokens | None recorded | Cleanup item 10 | being removed |
+| ED-041 | web-preview | A still HTML file is an `<iframe sandbox="" srcdoc>` inside the kit `Card`, `apps/code/FilePreview.tsx` | The Element draws an address bar, reload and open in a new tab (`web-preview.tsx`). A still file has no address, nothing to reload, and must not open in a tab | Design note [code-file-preview-2027-01-02.md](code-file-preview-2027-01-02.md), CODE-FILE-PREVIEW-01 | CODE-UX-07 (a running dev server) adopts the Element | active exception |
 
 
 ## Not in the baselines

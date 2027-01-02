@@ -4,6 +4,7 @@ import { i18n } from "@lingui/core";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
+import { Card } from "@maipai/ui/src/primitives/Card";
 import { Reader } from "@maipai/ui/src/primitives/Reader";
 import { codeApi, type CodeSession } from "./codeApi";
 import { codeErrorLine } from "./codeShared";
@@ -31,6 +32,6 @@ export function FilePreview({ session, path, kind, name, onClose }: { session: C
     {error || !file.data ? null
       : kind === "pdf" ? <Reader src={codeApi.previewUrl(session.id, path)} format="pdf" title={name} onClose={onClose} />
       : kind === "picture" ? (address ? <img src={address} alt={name} className="max-w-full" onError={() => setBroken(true)} /> : null)
-      : page === undefined ? null : <iframe title={i18n._({ id: "Preview of {name}", message: "Preview of {name}", values: { name } })} sandbox="" srcDoc={page} className="h-[60vh] w-full rounded-md border border-border" />}
+      : page === undefined ? null : <Card><iframe title={i18n._({ id: "Preview of {name}", message: "Preview of {name}", values: { name } })} sandbox="" srcDoc={page} className="h-[60vh] w-full" /></Card>}
   </Stack>;
 }

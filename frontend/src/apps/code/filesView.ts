@@ -42,5 +42,5 @@ export type PreviewKind = "picture" | "pdf" | "html";
 export function previewKind(path: string): PreviewKind | null {
   if (/\.(png|jpe?g|gif|webp)$/i.test(path)) return "picture";
   if (/\.pdf$/i.test(path)) return "pdf";
-  return null; // HTML is source only for now (lib/codingFilePreview.ts on the hub).
+  return /\.html?$/i.test(path) ? "html" : null;
 }
