@@ -572,16 +572,20 @@ export async function importYouTubeMusicPlaylist(person: PersonRow, deviceId: st
   return { id: playlist.id, added: found.length, unmatched };
 }
 
-/** The station and explore pages' list reads, one answer per scope. */
-const PAGE_SCOPES: Record<string, (person: PersonRow, deviceId: string | undefined, id: string) => unknown> = {
+/** The YouTube Music pages' list reads that ask the Stack or a saved station, one answer per scope. */
+type PageParams = { id?: string; query?: string; value?: string };
+const PAGE_SCOPES: Record<string, (person: PersonRow, deviceId: string | undefined, params: PageParams) => unknown> = {
   "youtube-music-explore-songs": async (person, deviceId) => (await youtubeMusicExplore(person, deviceId)).songs,
   "youtube-music-explore-genres": async (person, deviceId) => (await youtubeMusicExplore(person, deviceId)).genres,
-  "youtube-music-genre": async (person, deviceId, id) => (await youtubeMusicGenre(person, deviceId, id)).songs,
+  "youtube-music-genre": async (person, deviceId, { id }) => (await youtubeMusicGenre(person, deviceId, id ?? "")).songs,
+  "youtube-music-artist-songs": (person, deviceId, { query, value }) => youtubeMusicBrowseSongs(person, deviceId, query ?? "", "artist", value ?? ""),
+  "youtube-music-album-songs": (person, deviceId, { query, value }) => youtubeMusicBrowseSongs(person, deviceId, query ?? "", "album", value ?? ""),
+  "youtube-music-artist-albums": (person, deviceId, { query, value }) => youtubeMusicArtistAlbums(person, deviceId, query ?? "", value ?? ""),
   "youtube-music-stations": (person, deviceId) => savedYouTubeMusicStations(person, deviceId, false),
   "youtube-music-shared-stations": (person, deviceId) => savedYouTubeMusicStations(person, deviceId, true),
   "youtube-music-made-for-you": (person, deviceId) => savedYouTubeMusicSongs(person, deviceId).slice(0, 20).map((row) => ({ ...row, play_id: `ytm-radio:${videoIdOf(row.id)}` })),
-  "youtube-music-station-header": (person, deviceId, id) => youtubeMusicStationHeader(person, deviceId, id) ?? [],
-  "youtube-music-station": (person, deviceId, id) => youtubeMusicStationPreview(person, deviceId, id),
+  "youtube-music-station-header": (person, deviceId, { id }) => youtubeMusicStationHeader(person, deviceId, id ?? "") ?? [],
+  "youtube-music-station": (person, deviceId, { id }) => youtubeMusicStationPreview(person, deviceId, id ?? ""),
 };
 export const isYouTubeMusicPageScope = (scope: string | undefined): scope is string => !!scope && Object.hasOwn(PAGE_SCOPES, scope);
-export const youtubeMusicPageData = async (person: PersonRow, deviceId: string | undefined, scope: string, id: string) => PAGE_SCOPES[scope]!(person, deviceId, id);
+export const youtubeMusicPageData = async (person: PersonRow, deviceId: string | undefined, scope: string, params: PageParams) => PAGE_SCOPES[scope]!(person, deviceId, params);
