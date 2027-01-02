@@ -100654,12 +100654,17 @@
                     "path": {
                       "type": "string"
                     },
+                    "resolved": {
+                      "type": "string",
+                      "description": "Where the file really is inside the folder; differs from `path` when a folder link points elsewhere."
+                    },
                     "content": {
                       "type": "string"
                     }
                   },
                   "required": [
                     "path",
+                    "resolved",
                     "content"
                   ]
                 }
