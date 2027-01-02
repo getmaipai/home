@@ -5779,7 +5779,7 @@ msgid "Back to Activity"
 msgstr "Back to Activity"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:379
+#: src/shell/music/MusicPlayerBar.tsx:389
 msgid "Back to current line"
 msgstr "Back to current line"
 
@@ -14708,19 +14708,19 @@ msgid "EQ preset"
 msgstr "EQ preset"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:305
-#: src/shell/music/MusicPlayerBar.tsx:305
-#: src/shell/music/MusicPlayerBar.tsx:316
+#: src/shell/music/MusicPlayerBar.tsx:306
+#: src/shell/music/MusicPlayerBar.tsx:306
+#: src/shell/music/MusicPlayerBar.tsx:317
 msgid "Equalizer"
 msgstr "Equalizer"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:318
+#: src/shell/music/MusicPlayerBar.tsx:319
 msgid "Equalizer preset"
 msgstr "Equalizer preset"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:306
+#: src/shell/music/MusicPlayerBar.tsx:307
 msgid "Equalizer settings"
 msgstr "Equalizer settings"
 
@@ -21197,7 +21197,7 @@ msgid "Key: {value}"
 msgstr "Key: {value}"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:287
+#: src/shell/music/MusicPlayerBar.tsx:288
 #: src/shell/pages/ChatShortcutReference.tsx:50
 #: src/shell/pages/settings/ChatShortcutsView.tsx:11
 msgid "Keyboard shortcuts"
@@ -22390,7 +22390,7 @@ msgstr "Lights"
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
 #: src/shell/music/MusicPendingBar.tsx:24
-#: src/shell/music/MusicPlayerBar.tsx:251
+#: src/shell/music/MusicPlayerBar.tsx:252
 #: src/shell/pages/MusicLibrary.tsx:108
 #: src/shell/pages/MusicSongDetails.tsx:149
 msgid "Like"
@@ -23711,8 +23711,8 @@ msgstr "lyrics"
 #: src/apps/chat/MusicCardView.tsx:106
 #: src/shell/media/NowPlayingStage.tsx:148
 #: src/shell/media/NowPlayingStage.tsx:199
-#: src/shell/music/MusicPlayerBar.tsx:367
-#: src/shell/music/MusicPlayerBar.tsx:367
+#: src/shell/music/MusicPlayerBar.tsx:377
+#: src/shell/music/MusicPlayerBar.tsx:377
 #: src/shell/pages/MusicComposer.tsx:289
 #: src/shell/pages/MusicComposer.tsx:298
 #: src/shell/pages/MusicSongDetails.tsx:122
@@ -25754,7 +25754,7 @@ msgid "setting.music.dj.label"
 msgstr "Music DJ"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:286
+#: src/shell/music/MusicPlayerBar.tsx:287
 msgid "Music keyboard shortcuts"
 msgstr "Music keyboard shortcuts"
 
@@ -28334,7 +28334,7 @@ msgid "Now"
 msgstr "Now"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:380
+#: src/shell/music/MusicPlayerBar.tsx:390
 msgid "Now playing"
 msgstr "Now playing"
 
@@ -32057,7 +32057,7 @@ msgstr "Questions and answers on cooking, repairs, gardens and computers."
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:80
 #: src/shell/music/MusicPendingBar.tsx:33
-#: src/shell/music/MusicPlayerBar.tsx:283
+#: src/shell/music/MusicPlayerBar.tsx:284
 msgid "Queue"
 msgstr "Queue"
 
@@ -32274,7 +32274,7 @@ msgid "setting.content.own_ceiling.web.option_label.R"
 msgstr "R"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:346
+#: src/shell/music/MusicPlayerBar.tsx:347
 msgid "Radio could not be started. Try again."
 msgstr "Radio could not be started. Try again."
 
@@ -37596,7 +37596,7 @@ msgstr "Short: the hook, the first verse and the chorus."
 
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:40
-#: src/shell/music/MusicPlayerBar.tsx:349
+#: src/shell/music/MusicPlayerBar.tsx:359
 msgid "Shortcuts"
 msgstr "Shortcuts"
 
@@ -39668,8 +39668,8 @@ msgid "Start over with these words"
 msgstr "Start over with these words"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:348
-#: src/shell/music/MusicPlayerBar.tsx:348
+#: src/shell/music/MusicPlayerBar.tsx:358
+#: src/shell/music/MusicPlayerBar.tsx:358
 msgid "Start radio"
 msgstr "Start radio"
 
@@ -41393,9 +41393,9 @@ msgid "That could not be made again. Try again in a minute."
 msgstr "That could not be made again. Try again in a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:276
-#: src/shell/music/MusicPlayerBar.tsx:334
-#: src/shell/music/MusicPlayerBar.tsx:363
+#: src/shell/music/MusicPlayerBar.tsx:277
+#: src/shell/music/MusicPlayerBar.tsx:335
+#: src/shell/music/MusicPlayerBar.tsx:373
 #: src/shell/pages/MusicSongDetails.tsx:150
 msgid "That could not be saved. Try again."
 msgstr "That could not be saved. Try again."
@@ -43454,7 +43454,7 @@ msgid "The song goes under the video as a new version. Your first video is kept.
 msgstr "The song goes under the video as a new version. Your first video is kept."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:381
+#: src/shell/music/MusicPlayerBar.tsx:391
 msgid "The song, its words and the player controls."
 msgstr "The song, its words and the player controls."
 
@@ -43934,7 +43934,7 @@ msgid "This browser cannot receive push alerts. Try a browser with push notifica
 msgstr "This browser cannot receive push alerts. Try a browser with push notifications enabled."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:303
+#: src/shell/music/MusicPlayerBar.tsx:304
 msgid "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 msgstr "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 
@@ -44448,7 +44448,7 @@ msgid "This song could not be made. Open it to try again."
 msgstr "This song could not be made. Open it to try again."
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:269
+#: src/shell/music/MusicPlayerBar.tsx:270
 msgid "This song could not be played. Check the file and try again."
 msgstr "This song could not be played. Check the file and try again."
 
@@ -44485,7 +44485,7 @@ msgstr "This station did not start. Check your connection, then press Retry."
 
 #. js-lingui-explicit-id
 #: src/shell/mediaHost.tsx:362
-#: src/shell/music/MusicPlayerBar.tsx:341
+#: src/shell/music/MusicPlayerBar.tsx:342
 msgid "This station has no songs right now. Choose another song and try again."
 msgstr "This station has no songs right now. Choose another song and try again."
 
@@ -45860,7 +45860,7 @@ msgstr "Unknown browser"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
-#: src/shell/music/MusicPlayerBar.tsx:251
+#: src/shell/music/MusicPlayerBar.tsx:252
 #: src/shell/pages/MusicLibrary.tsx:108
 #: src/shell/pages/MusicSongDetails.tsx:149
 msgid "Unlike"
@@ -46541,7 +46541,7 @@ msgid "Use the starter list"
 msgstr "Use the starter list"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:287
+#: src/shell/music/MusicPlayerBar.tsx:288
 msgid "Use these keys while Music is active and focus is outside a text field."
 msgstr "Use these keys while Music is active and focus is outside a text field."
 
@@ -47460,6 +47460,12 @@ msgstr "Was tilted"
 #: src/apps/reminders/PriceWatchesView.tsx:47
 msgid "Watch price"
 msgstr "Watch price"
+
+#. js-lingui-explicit-id
+#: src/shell/music/MusicPlayerBar.tsx:357
+#: src/shell/music/MusicPlayerBar.tsx:357
+msgid "Watch video"
+msgstr "Watch video"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/PriceWatchesView.tsx:16

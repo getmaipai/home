@@ -4,7 +4,7 @@ import { i18n } from "@lingui/core";
 // the karaoke lyrics, shuffle and repeat. This file adds what Music needs beside them: the waveform seek bar, time, volume, shuffle and
 // repeat on the bar, Open in Studio, and the keys. The song list, the details and the Studio all press play on `musicPlayer`; the bar only draws it.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Player } from "@maipai/ui/src/primitives/Player";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
@@ -218,6 +218,7 @@ export function MusicPlayerBar() {
   const session = useAudioSession();
   const dock = useMediaDock();
   const { push } = useToast();
+  const navigate = useNavigate();
   const phone = useIsPhoneLayout();
   const snap = useMusicPlayer();
   const preparedNext = useRef("");
@@ -345,6 +346,15 @@ export function MusicPlayerBar() {
       youtubeRadio.active = page.continuation ? { seed: onlineVideoId, continuation: page.continuation, busy: false } : null;
     } catch { push(i18n._({ id: "Radio could not be started. Try again.", message: "Radio could not be started. Try again." })); }
   };
+  // The same song as a video, from the same second; the sound stops so the two never play over each other.
+  const watchVideo = () => {
+    if (!onlineVideoId) return;
+    const at = Math.floor(musicPlayer.element().currentTime);
+    if (musicPlayer.get().playing) musicPlayer.playPause();
+    setExpanded(false);
+    navigate(`/apps/video/youtube-watch?id=${encodeURIComponent(onlineVideoId)}&t=${at}`);
+  };
+  const videoButton = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-video" aria-label={i18n._({ id: "Watch video", message: "Watch video" })} title={i18n._({ id: "Watch video", message: "Watch video" })} onClick={watchVideo}>{icon("tv")}</Button> : null;
   const radioButton = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-radio" aria-label={i18n._({ id: "Start radio", message: "Start radio" })} title={i18n._({ id: "Start radio", message: "Start radio" })} onClick={() => { void startRadio(); }}>{icon("radio")}</Button> : null;
   const shortcutsLabel = i18n._({ id: "Shortcuts", message: "Shortcuts" });
   const shortcutsButton = () => <Button type="button" variant="ghost" size="icon" data-testid="music-bar-shortcuts" aria-label={shortcutsLabel} title={shortcutsLabel} onClick={() => setShortcutsOpen(true)}>{icon("keyboard")}</Button>;
@@ -354,7 +364,7 @@ export function MusicPlayerBar() {
         ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, ...(vizOn ? { spectrum: { levels: spectrum.levels } } : {}), ...(lyrics ? { lyrics } : {}),
           ...likeSlot, onQueue: () => { setExpanded(false); pressQueue(); }, rate: musicRate, onRateChange: musicPlayer.setRate,
           ...(phone ? { size: "full" as const, rateVariant: "chips" as const, onClose: () => setExpanded(false) } : { audioLayout: "container" as const }),
-          actionsSlot: <>{radioButton}{equalizer}<VisualizerMenu /><VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
+          actionsSlot: <>{videoButton}{radioButton}{equalizer}<VisualizerMenu /><VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
           actionsSlot: <>

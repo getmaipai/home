@@ -305,3 +305,18 @@ describe("online music radio", () => {
     expect(button.title).toBe("Start radio");
   });
 });
+
+describe("an online song", () => {
+  test("Watch video pauses and opens the video at the same second", () => {
+    let at = "";
+    const Where = () => { const where = useLocation(); at = where.pathname + where.search; return null; };
+    const view = render(providers(<><MusicPlayerBar /><Where /></>));
+    const online = { ...song, mediaId: "ytm:aaaaaaaaaaa" };
+    act(() => musicPlayer.toggle(online, [online]));
+    fireEvent.click(view.container.querySelector('[data-testid="music-bar-lyrics"]')!);
+    const button = body().querySelector<HTMLElement>('[data-testid="music-bar-video"]');
+    expect(button).not.toBeNull();
+    fireEvent.click(button!);
+    expect(at).toBe("/apps/video/youtube-watch?id=aaaaaaaaaaa&t=0");
+  });
+});
