@@ -3,6 +3,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { ZodError } from "zod";
 import { __drainBackgroundWorkForTests } from "@/lib/backgroundWork";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { resetDb } from "../../reset-db";
@@ -60,4 +61,17 @@ test("a still from the video has its own address and asks the engine for a frame
   __setStackClientForTests({ youtubeImage: async (body: unknown) => { asked.push(body); return { bytes: new Uint8Array([1]), contentType: "image/jpeg" }; } } as never);
   expect((await home.owner.get(`/api/media/youtube/thumb/${VIDEOS[0]}?frame=1`)).status).toBe(200);
   expect(asked).toEqual([{ kind: "video", id: VIDEOS[0], frame: true }]);
+});
+
+test("a malformed engine answer shows Home's sentence, and the add boxes have headings", async () => {
+  followStack(recent().slice(0, 1));
+  const home = await followChannel();
+  __setStackClientForTests({ privacy: async () => ({ rows: [{ id: "youtube-read" }] }), submitJob: async () => { throw new ZodError([{ code: "custom", path: [], message: "Invalid input" }]); } } as never);
+  await home.owner.post("/api/plugins/video/follows", { url: "https://www.youtube.com/watch?v=eeeeeeeeeee", kind: "link" });
+  await __drainBackgroundWorkForTests();
+  const shown = JSON.stringify(await rows(home.owner, "youtube-problems"));
+  expect(shown).toContain("Home could not save this video. Try again later.");
+  expect(shown).not.toContain("Invalid input");
+  const page = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../packages/video/pages/youtube-settings.json"), "utf8")) as { body: Array<{ type: string; heading?: string }> };
+  expect(page.body.filter((node) => node.type === "section").map((node) => node.heading)).toEqual(["Hide a channel", "Hide a word", "Bring in followed channels"]);
 });

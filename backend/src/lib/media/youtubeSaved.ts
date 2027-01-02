@@ -667,7 +667,8 @@ async function runOne(sourceId: string, personInitiated: boolean, listings: Map<
       return false;
     }
     // What the service or the engine said is for the log, not the page: only Home's own sentences are shown.
-    const own = error instanceof Error && !(error instanceof StackError) && !(error instanceof FetchFailed);
+    // Home throws plain Errors. A schema, parse, file or engine error is a subclass or carries a code.
+    const own = error instanceof Error && error.constructor === Error && !("code" in error);
     mark("failed", null, own ? (error as Error).message : source.kind === "channel" ? "Home could not check this channel. Try again later." : "Home could not save this video. Try again later.");
     return true;
   } finally {
