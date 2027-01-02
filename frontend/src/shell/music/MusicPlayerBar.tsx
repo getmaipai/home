@@ -440,7 +440,7 @@ export function MusicPlayerBar() {
     };
     return (
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end p-4 max-sm:pb-24 print:hidden">
-        <Button type="button" variant="secondary" className="pointer-events-auto rounded-full" onClick={backToAudio}>{i18n._({ id: "Back to audio", message: "Back to audio" })}</Button>
+        <Button type="button" variant="secondary" className="pointer-events-auto" onClick={backToAudio}>{i18n._({ id: "Back to audio", message: "Back to audio" })}</Button>
       </div>
     );
   }
