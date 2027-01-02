@@ -27,7 +27,6 @@ const BASELINE: Record<string, number> = {
   "unnamed_face.test.ts": 1,
   "voiceFaceRig.ts": 1,
   "wake_face.test.ts": 3,
-  "watch_me.test.ts": 1,
   "whats_playing.test.ts": 1,
 };
 

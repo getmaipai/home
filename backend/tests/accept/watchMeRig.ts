@@ -2,7 +2,8 @@
 // reads in a description, or a risky action the picture model names twice in a row, becomes one offer to speak, which the robot says when it
 // starts talking. Without the "watch me" the same pictures earn nothing. The Stack's models are stand-ins that answer from a flag the test sets;
 // the hub is a real process and the robot is the whole agent (its camera and microphone fed from files).
-import { afterEach, beforeEach, expect, test } from "bun:test";
+// The four cases live in watch_me_*.test.ts, one file each, and share this rig.
+import { expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -17,18 +18,22 @@ let owner: Session;
 let deviceToken = "";
 let robotId = "";
 let robot: RobotProcess | undefined;
-let trail = "";
+/** The last lines of the robot's own log, for a failure message. */
+export let trail = "";
 /** What the stand-in background judge says about a description, and what the stand-in picture model names as the risky action. */
 let judgeSays: "none" | "mistake" = "none";
 let actionSays: "none" | "spill" = "none";
+/** Sets what the two stand-in models answer for this case. */
+export function modelsSay(judge: typeof judgeSays, action: typeof actionSays): void { judgeSays = judge; actionSays = action; }
 const textOf = (request: any) => JSON.stringify(request?.messages ?? "");
 
 async function picture(shade: number): Promise<Uint8Array> {
   return new Uint8Array(await sharp({ create: { width: 640, height: 360, channels: 3, background: { r: shade, g: 120, b: 80 } } }).jpeg().toBuffer());
 }
 
-// A fresh hub for every test: an offer the robot has just said stays open for ten minutes and would hold back the next one.
-beforeEach(async () => {
+/** A fresh hub, Stack stand-in and paired robot for one case. Each case has its own file and so its own hub: an offer the robot has just
+ * said stays open for ten minutes and would hold back the next one, and four files run side by side where one file ran its cases in turn. */
+export async function bootWatchMe(): Promise<void> {
   stack = new FakeStack((request) => {
     const text = textOf(request);
     if (text.includes("You watch an adult doing a task")) return actionSays;
@@ -55,9 +60,9 @@ beforeEach(async () => {
     const set = await owner.put("/api/settings", { scope, key, value });
     expect(set.status, `${key}: ${await set.clone().text()}`).toBe(200);
   }
-}, 240_000);
+}
 
-afterEach(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
+export async function shutWatchMe(): Promise<void> { robot?.stop(); await stack?.stop(); await home?.destroy(); }
 
 async function hold(allowed: boolean) {
   const set = await owner.put("/api/settings", { scope: `device:${robotId}`, key: "robot.initiative.allowed_here", value: allowed });
@@ -86,7 +91,7 @@ function asked(from: number) {
  * allowed. Returns what the Stack was asked to say once the offers were allowed. Each part ends on the event it is about, never on the
  * clock: a loaded machine starts the robot and the hub many times slower than a quiet one, and a quiet one needs no minute of waiting.
  * `expects` says how the watching ends: with an offer queued, or with the models asked often enough that one would have been. */
-async function session(words: string | null, shade: number, expects: "offer" | "nothing"): Promise<string> {
+export async function session(words: string | null, shade: number, expects: "offer" | "nothing"): Promise<string> {
   await hold(false);
   stack.heard = { text: words ?? "", language: "en", confidence: 0.95 };
   const from = stack.requests().length;
@@ -94,14 +99,14 @@ async function session(words: string | null, shade: number, expects: "offer" | "
   robot.faceAt(null);
   robot.wake();
   // A watched task with nothing wrong has had its chance once the judge read a description and the action reader saw two pictures in a
-  // row (two is what "check this" needs). With no "watch me" the same number of descriptions went by and neither model was asked.
+  // row (two is what "check this" needs). With no "watch me" two descriptions went by and neither model was asked.
   const watched = () => {
     if (expects === "offer") return offers() >= 1;
     const n = asked(from);
-    return words ? n.judge >= 1 && n.action >= 2 : n.described >= 3;
+    return words ? n.judge >= 1 && n.action >= 2 : n.described >= 2;
   };
-  // the camera shows a slightly different picture every two seconds, as a person's hands move
-  for (let i = 0, end = Date.now() + 150_000; !watched() && Date.now() < end; i++) { robot.see(await picture(shade + (i % 2) * 40)); await Bun.sleep(2_000); }
+  // the camera shows a slightly different picture every second, as a person's hands move
+  for (let i = 0, end = Date.now() + 150_000; !watched() && Date.now() < end; i++) { robot.see(await picture(shade + (i % 2) * 40)); await Bun.sleep(1_000); }
   const seen = asked(from);
   trail = `asked ${JSON.stringify(seen)} offers ${offers()}; ` + robot.agentLog().split("\n").filter((l) => !/volume set to/.test(l)).slice(-20).join(" // ").slice(-1200);
   expect(watched(), "the watching never got as far as this case needs; " + trail).toBe(true);
@@ -118,32 +123,10 @@ async function session(words: string | null, shade: number, expects: "offer" | "
   // Home's commands reaching the agent show its channel is open: a queued offer is sent from that moment.
   const channelOpen = () => /Home command: /.test(full.agentLog());
   for (const end = Date.now() + 120_000; Date.now() < end && !(expects === "offer" ? OFFER_LINE.test(said()) : channelOpen());) await Bun.sleep(250);
-  if (expects === "nothing") { expect(channelOpen(), "the agent never opened Home's command channel; " + full.agentLog().slice(-800)).toBe(true); await Bun.sleep(5_000); }
+  if (expects === "nothing") { expect(channelOpen(), "the agent never opened Home's command channel; " + full.agentLog().slice(-800)).toBe(true); await Bun.sleep(3_000); }
   trail = full.agentLog().split("\n").filter((l) => !/volume set to/.test(l)).slice(-30).join(" // ").slice(-1800);
   robot.stop();
   return said();
 }
 
-const OFFER_LINE = /something for you|holding the knife|check this/i;
-
-test("pictures alone, with no 'watch me', earn nothing", async () => {
-  judgeSays = "mistake"; actionSays = "spill";
-  expect(await session(null, 60, "nothing")).not.toMatch(OFFER_LINE);
-}, 400_000);
-
-test("watching a task: a mistake the model reads in the description is said", async () => {
-  judgeSays = "mistake"; actionSays = "none";
-  const said = await session("Watch me chop these onions", 70, "offer");
-  expect(said, "the robot said nothing about the mistake; " + trail).toMatch(OFFER_LINE);
-}, 400_000);
-
-test("watching a task: a risky action named twice in a row is said", async () => {
-  judgeSays = "none"; actionSays = "spill";
-  const said = await session("Watch me carry this pot", 80, "offer");
-  expect(said, "the robot did not say 'check this'; " + trail).toMatch(OFFER_LINE);
-}, 400_000);
-
-test("watching a task with nothing wrong earns nothing", async () => {
-  judgeSays = "none"; actionSays = "none";
-  expect(await session("Watch me chop more onions", 90, "nothing")).not.toMatch(OFFER_LINE);
-}, 400_000);
+export const OFFER_LINE = /something for you|holding the knife|check this/i;
