@@ -12,7 +12,7 @@ import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccount
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { askAboutVideo, transcriptFor } from "@/lib/media/youtubeExtras";
-import { clipsRows, studyRows, worthWithPromotion, applyPromotionChoice } from "@/lib/media/insights/index";
+import { clipsRows, studyRows, worthWithPromotion, applyPromotionChoice, knownSegments } from "@/lib/media/insights/index";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -265,6 +265,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "Video titles", value: titleMode === "original" ? "As the uploader wrote them. Change to tidy them up." : "Tidied up. Change to see the originals.", next: titleMode === "original" ? "cleaned" : "original" });
       const autoplay = youtubeChoice(person.id, "youtube.shorts_autoplay", true);
       rows.push({ id: "youtube.shorts_autoplay", key: "youtube.shorts_autoplay", title: "Shorts autoplay", value: autoplay ? "On. Change to turn it off." : "Off. Change to turn it on.", next: String(!autoplay) });
+      const fillerAi = youtubeChoice(person.id, "media.filler.ai", false);
+      rows.push({ id: "media.filler.ai", key: "media.filler.ai", title: "Skip filler the local model finds", value: fillerAi ? "On. Change to turn it off." : "Off. Change to turn it on.", next: String(!fillerAi) });
       const promotionMode = youtubeChoice<string>(person.id, "media.promotion.mode", "label");
       const promotionOrder = ["label", "lower", "hide"] as const;
       const promotionText = { label: "Marked with a label.", lower: "Moved lower in lists.", hide: "Hidden." };
@@ -367,7 +369,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
       if (!video) return c.json([] as never, 200);
       const fetched = await transcriptFor(person, video);
-      return c.json(fetched ? await worthWithPromotion(person, `youtube:${id}`, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
+      return c.json(fetched ? await worthWithPromotion(person, `youtube:${id}`, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }, { segments: knownSegments(`youtube:${id}`) }) : [] as never, 200);
     }
     if (body.scope === "youtube-study") {
       const person = c.get("person");
@@ -401,13 +403,14 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const body = await jsonBody(c);
     const key = typeof body.key === "string" ? body.key : "";
     const value = body.value;
-    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode"]);
+    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode", "media.filler.ai"]);
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
     if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose whether to skip this part or play it." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
     if (key === "youtube.shorts_autoplay" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
+    if (key === "media.filler.ai" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if (key === "media.promotion.mode" && value !== "label" && value !== "lower" && value !== "hide") return c.json({ error: "Choose label, lower or hide." }, 400);
-    setYouTubeChoice(person.id, key, key === "youtube.shorts_autoplay" ? value === "true" || value === true : value);
+    setYouTubeChoice(person.id, key, key === "youtube.shorts_autoplay" || key === "media.filler.ai" ? value === "true" || value === true : value);
     return c.json({ ok: true }, 200);
   });
 

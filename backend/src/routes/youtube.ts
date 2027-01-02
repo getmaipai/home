@@ -40,7 +40,8 @@ import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownAltered, rememberAltered } from "@/lib/media/webWatch";
 import { allowedTrack, rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist, trackOfSegment } from "@/lib/media/youtubePlaylists";
 import { knownYouTubeMusic } from "@/lib/media/youtubeMusic";
-import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges, noSkipChannels } from "@/lib/media/youtubeExtras";
+import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges, noSkipChannels, transcriptFor } from "@/lib/media/youtubeExtras";
+import { fillerSegments, rememberSegments } from "@/lib/media/insights/index";
 import { getStackClient } from "@/lib/stackEngine";
 import { knownSubscribers, knownVideoFacts, knownWebVideo, markShownChannel, ownAutoplayOff, setYouTubeChoice, youtubeChoice } from "@/lib/media/youtubeBrowse";
 import { queryItems } from "@/lib/media/appHost";
@@ -87,6 +88,7 @@ export function __resetYouTubeRelayForTests() {
   watchDataInflight.clear();
   watchFailures.clear();
   chapterJobs.clear();
+  fillerJobs.clear();
   chapterResults.clear();
 }
 /** When the engine will release each person's stream: it holds it as long as the ads before the video last. */
@@ -171,6 +173,8 @@ function watchKey(person: PersonRow, device: string | undefined, videoId: string
   return `${person.id}|${device ?? ""}|${videoId}|${height ?? ""}|${start ?? ""}|${savedAudioChoice(person, videoId)}|${skips}|${youtubeChoice(person.id, "youtube.titles.mode", "original")}|${noSkipChannels(person.id).join(",")}`;
 }
 const chapterJobs = new Map<string, Promise<void>>();
+/** Filler runs in the background of the same open, so the first answer never waits for them either. */
+const fillerJobs = new Map<string, Promise<void>>();
 /** Made chapters kept for the next time this person opens the video: the first answer never waits for them. */
 const chapterResults = new Map<string, Array<{ start_s: number; title: string }>>();
 const SESSION_LIMIT = 500;
@@ -445,6 +449,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
   const created = local ? savedSession(local, person, startOverride) : await createYouTubePlaySession(person, device, videoId, requestedHeight, startOverride, false, audio);
   if (!created) return null;
   const asked = await askSponsorData(videoId, person).catch(() => null);
+  rememberSegments(`youtube:${videoId}`, segmentsOf(asked?.data ?? {}));
   const skip_ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}), found.channelId, isAdultBand(audienceBand(person)) ? "skip" : "off");
   const ceiling = maxHeight();
   const branding = asked?.data.branding && typeof asked.data.branding === "object" ? asked.data.branding as { title?: unknown } : null;
@@ -465,6 +470,21 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
       if (current) current.value = { ...current.value, chapters, chapters_ai_made: true };
     }).catch(() => undefined).finally(() => chapterJobs.delete(chapterKey));
     chapterJobs.set(chapterKey, job);
+  }
+  // Opted-in filler arrives in the background and merges into the cached skip ranges once the model answers.
+  if (duration >= 300 && youtubeChoice<boolean>(person.id, "media.filler.ai", false) === true && !fillerJobs.has(chapterKey)) {
+    const job = new Promise<void>((resolve) => setTimeout(resolve, 0)).then(async () => {
+      const fetched = await transcriptFor(person, found);
+      if (!fetched) return;
+      const segments = await fillerSegments(person, { title: found.title, duration: fetched.duration, cues: fetched.cues });
+      const current = watchDataCache.get(cacheKey);
+      if (!current) return;
+      const existing = Array.isArray(current.value.skip_ranges) ? current.value.skip_ranges as Array<{ id: string; kind: string; start_sec: number; end_sec: number }> : [];
+      const seen = new Set(existing.map((range) => range.id));
+      const extra = youtubeSkipRanges(person.id, segments, found.channelId, "skip").filter((range) => !seen.has(range.id));
+      current.value = { ...current.value, skip_ranges: [...existing, ...extra] };
+    }).catch(() => undefined).finally(() => fillerJobs.delete(chapterKey));
+    fillerJobs.set(chapterKey, job);
   }
   const value = { audio: created.audio, audio_options: created.audio_options, live: created.live, id: videoId, media_id: savedItem?.id, save_id: savedItem?.id ?? `yt:${videoId}`, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, thumbnails: created.thumbnails, position_s: created.start_seconds, captions: (created as typeof created & { captions?: unknown[] }).captions ?? [], skip_ranges, expires_at: created.expires_at, media_type: local?.media_type ?? "application/vnd.apple.mpegurl", chapters: made ?? parsedChapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: made !== undefined, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
   watchDataCache.set(cacheKey, { until: Date.now() + 30_000, value });

@@ -3,11 +3,28 @@
 // the audience band and the exact input, because the same item is often opened more than once in a session.
 import type { PersonRow } from "@/types";
 import { audienceBand } from "@/lib/audience";
+import { setYouTubeChoice, youtubeChoice } from "@/lib/media/youtubeBrowse";
 import { generated, parseJson, safe } from "./generate";
 
 const CACHE_LIMIT = 500;
 type CleanedText = { title: string; description: string; original: { title: string; description: string }; rewritten: boolean; hashtags: string[]; mentions: string[] };
 const cache = new Map<string, CleanedText>();
+
+// A rewrite survives a restart: each person keeps their own cleaned texts, oldest dropped past the limit.
+const PERSIST_KEY = "media.text.cache";
+const PERSIST_LIMIT = 200;
+
+function persisted(person: PersonRow): Map<string, CleanedText> {
+  const stored = youtubeChoice<Record<string, CleanedText>>(person.id, PERSIST_KEY, {});
+  return new Map(Object.entries(stored && typeof stored === "object" ? stored : {}));
+}
+
+function persist(person: PersonRow, key: string, value: CleanedText): void {
+  const map = persisted(person);
+  map.set(key, value);
+  while (map.size > PERSIST_LIMIT) map.delete(map.keys().next().value as string);
+  setYouTubeChoice(person.id, PERSIST_KEY, Object.fromEntries(map));
+}
 
 export function __resetTextCleanupForTests(): void { cache.clear(); }
 
@@ -54,6 +71,12 @@ export async function cleanItemText(person: PersonRow, item: { source: string; i
   const key = `${person.id}|${item.source}|${item.id}|${audienceBand(person)}|${hash(`${item.title ?? ""}\n${item.description ?? ""}\n${item.caption ?? ""}`)}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  const storedHit = persisted(person).get(key);
+  if (storedHit) {
+    if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+    cache.set(key, storedHit);
+    return storedHit;
+  }
   // A caption-only item carries no title or description: split it into words, tags and mentions first.
   if (item.caption !== undefined && !item.title && !item.description) {
     const split = splitCaption(item.caption);
@@ -84,6 +107,7 @@ export async function cleanItemText(person: PersonRow, item: { source: string; i
     if (rewritten) {
       if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
       cache.set(key, out);
+      persist(person, key, out);
     }
     return out;
   }
@@ -115,6 +139,7 @@ export async function cleanItemText(person: PersonRow, item: { source: string; i
   if (rewritten) {
     if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
     cache.set(key, out);
+    persist(person, key, out);
   }
   return out;
 }

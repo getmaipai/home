@@ -14,3 +14,6 @@ export { promotionCheck, promotionChoice, setPromotionChoice, worthWithPromotion
 export type { PromotionMode, PromotionCheck } from "./promotion";
 export { INSIGHT_KINDS, mediaInsight, worthRows, studyRows, clipsRows } from "./mediaInsights";
 export type { InsightKind, InsightSource } from "./mediaInsights";
+export { fillerSegments, rememberSegments, knownSegments, __resetFillerForTests } from "./filler";
+export type { FillerSegment } from "./filler";
+export { factCheck, tellMore } from "./factCheck";
