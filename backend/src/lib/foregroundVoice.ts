@@ -42,6 +42,10 @@ const SEED_MIN_S = 0.7;
 const SEED_LOW_MIN_S = 0.5;
 /** The wake word was said about this long before the robot was sure of it. */
 const WAKE_LEAD_S = 1.5;
+/** When the person went on speaking after the wake in the same line (this much sound after it), the line is the request: its words start at
+ * the wake, and the call before it is left out. Decoded with a television under it the call pulled the television's sentence into the request
+ * (spoken replay, 2027-01-02, 7 dB). A line that ends with nothing said after the wake is the call and keeps its lead, so it is read as the call. */
+const REQUEST_AFTER_WAKE_S = 0.5;
 
 export class ForegroundVoice {
   private clock = 0;
@@ -60,6 +64,10 @@ export class ForegroundVoice {
   private peakSamples = 0;
   private againstBackground = false;
   private wakeMark = 0;
+  /** Where in the line the wake came, and how much sound the line has had since. */
+  private wakeAtLine = 0;
+  private wokeInLine = false;
+  private afterWake = 0;
   /** When the background was last known to be speech that never stops (audio clock), or -1. */
   private babbleAt = -1;
   private seed: { level: number; cap: number; until: number; voiced: number } | null = null;
@@ -77,6 +85,7 @@ export class ForegroundVoice {
     this.wakeUntil = this.clock + WAKE_LISTEN_S * this.sampleRate;
     this.peak = 0; this.peakSamples = 0; this.underPeak = false;
     this.wakeMark = Math.max(0, lineSamples - WAKE_LEAD_S * this.sampleRate);
+    this.wakeAtLine = lineSamples; this.afterWake = 0; this.wokeInLine = lineSamples > 0;
   }
 
   private remembered(): boolean {
@@ -110,6 +119,7 @@ export class ForegroundVoice {
     }
     if (!voiced) { this.above = 0; return false; }
     // Once a voice was found against a background in this line, that background stands until the line ends (the voice itself is not background).
+    if (this.wokeInLine) this.afterWake += samples;
     // Whether this line is heard against a remembered background is settled as it begins: what is learned during a line (a person who talks
     // for a long time) never marks that same line.
     if (lineSamples === 0) this.lineKnown = this.remembered();
@@ -157,8 +167,9 @@ export class ForegroundVoice {
   /** Where the foreground voice began in the current line, in samples of the line, or null when the line had none. */
   startInLine(): number | null {
     // A wake in the middle of a line: whatever the line held before the call was not said to the robot, whichever way the voice is found.
-    if (this.againstBackground) return Math.max(this.start ?? 0, this.wakeMark);
-    return this.underPeak || this.wakeMark > 0 ? this.wakeMark : null;
+    const mark = this.wokeInLine && this.afterWake >= REQUEST_AFTER_WAKE_S * this.sampleRate ? this.wakeAtLine : this.wakeMark;
+    if (this.againstBackground) return Math.max(this.start ?? 0, mark);
+    return this.underPeak || mark > 0 ? mark : null;
   }
 
   /** Where the foreground voice was last clearly heard in the current line, in samples of the line, or null when the line had none. */
@@ -167,7 +178,7 @@ export class ForegroundVoice {
   /** The line now ending held only speech at the background's level: a background was known while it was heard, no voice rose above it, and
    * it is not the line a person woke the robot for. Read it before lineEnded(). In a quiet room no background is known, so this is false. */
   backgroundOnly(): boolean {
-    return this.lineKnown && !this.againstBackground && !this.underPeak && this.wakeMark === 0 && this.clock > this.wakeUntil;
+    return this.lineKnown && !this.againstBackground && !this.underPeak && !this.wokeInLine && this.clock > this.wakeUntil;
   }
 
   /** The line ended (or was dropped): the next line starts with no foreground voice. The background level is kept. */
@@ -178,6 +189,6 @@ export class ForegroundVoice {
     this.lowPower = 0; this.lowSamples = 0; this.lineKnown = false;
     // The line the person said after the wake is over: from here on the sound teaches the background as usual.
     if (this.peakSamples >= PEAK_MIN_S * this.sampleRate) this.wakeUntil = -1;
-    this.underPeak = false; this.start = null; this.wakeMark = 0; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false;
+    this.underPeak = false; this.start = null; this.wakeMark = 0; this.wakeAtLine = 0; this.afterWake = 0; this.wokeInLine = false; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false;
   }
 }

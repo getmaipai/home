@@ -66,7 +66,7 @@ test("after the woken line is over, a follow-up over the television is found aga
 });
 
 // Spoken replay, 2027-01-02 (432a1338af): a wake in the middle of a television line kept the television's words from before the wake.
-test("a wake in the middle of a line, before a background is known: the words start at the call, not at the line's start", () => {
+test("a wake in the middle of a line, before a background is known: the request starts at the wake", () => {
   const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
   feed(voice, 0.05, 1, line); // one second of television: too little to be a background
   feed(voice, 0.12, 0.8, line); // "Hey Rivet"
@@ -75,7 +75,7 @@ test("a wake in the middle of a line, before a background is known: the words st
   feed(voice, 0.12, 1.5, line); // the request
   const stopped = line.samples;
   expect(feed(voice, 0.05, 1.2, line)).toBeGreaterThan((0.6 * RATE) / FRAME);
-  expect(voice.startInLine()).toBe(Math.max(0, woke - 1.5 * RATE));
+  expect(voice.startInLine()).toBe(woke); // the person went on after the wake: the request starts there and the call is left out
   expect(Math.abs(voice.endInLine()! - stopped)).toBeLessThan(0.2 * RATE);
 });
 
@@ -87,6 +87,15 @@ test("a wake in the middle of a television line, with a background known: the te
   const began = line.samples;
   feed(voice, 0.12, 1.5, line); // the request
   expect(Math.abs(voice.startInLine()! - began)).toBeLessThan(0.3 * RATE);
+});
+
+test("a wake in a line with nothing said after it: the line is the call and keeps its lead, so it is read as the call", () => {
+  const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
+  feed(voice, 0.05, 3, line); feed(voice, 0.12, 1, line); // television, then "Hey Rivet"
+  const woke = line.samples;
+  voice.wake(line.samples);
+  feed(voice, 0.05, 0.3, line); // the line ends a moment later
+  expect(voice.startInLine()).toBeLessThanOrEqual(woke - 1 * RATE);
 });
 
 test("with no wake and no background, the same sound is never cut", () => {
