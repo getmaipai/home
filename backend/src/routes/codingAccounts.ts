@@ -87,7 +87,7 @@ const connectR = createRoute({ method: "post", path: "/{agent}/connect", tags: [
   responses: { ...ok(Connect, "The attempt: state waiting carries the link and code; failed and timed_out carry a plain message."), ...errorResponses({ 401: "Not signed in", 403: "Adults only" }) } });
 codingAccountsRoutes.openapi(connectR, async (c) => {
   const person = c.get("person");
-  if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  if (!mayConnectAgents(person)) return refuse(c) as never;
   c.header("cache-control", "no-store");
   return c.json(await startConnect(person.id, c.req.valid("param").agent), 200);
 });
@@ -96,7 +96,7 @@ const codeR = createRoute({ method: "post", path: "/{agent}/connect/code", tags:
   responses: { ...ok(Connect, "The attempt after the program answered, or still checking."), ...errorResponses({ 400: "Not valid", 401: "Not signed in", 403: "Adults only" }) } });
 codingAccountsRoutes.openapi(codeR, async (c) => {
   const person = c.get("person");
-  if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  if (!mayConnectAgents(person)) return refuse(c) as never;
   c.header("cache-control", "no-store");
   return c.json(await submitConnectCode(person.id, c.req.valid("param").agent, c.req.valid("json").code), 200);
 });

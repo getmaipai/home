@@ -83,8 +83,8 @@ describe("sign in on a headless hub", () => {
     expect(s.spawned).toHaveLength(2);
     expect(s.spawned[0]!.env.CODEX_HOME).not.toBe(s.spawned[1]!.env.CODEX_HOME);
   });
-  test("the person who manages Home turns Codex on for themself by connecting it; another adult's policy is left to the admin", async () => {
-    for (const [role, allowed] of [["owner", true], ["adult", false]] as const) {
+  test("connecting your own Codex account turns it on, for the manager and for any other adult", async () => {
+    for (const [role, allowed] of [["owner", true], ["adult", true]] as const) {
       const s = stub({ writeLogin: true }); __setLoginSpawnerForTests(s.spawner);
       const p = person(role); await startConnect(p.id, "codex");
       s.finish(0); await tick();
