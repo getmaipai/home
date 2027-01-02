@@ -226,6 +226,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/ActivityTab.tsx` | eventWords, ActivityTab |
 | `frontend/src/apps/code/ApplyBar.tsx` | ApplyBar |
 | `frontend/src/apps/code/AutoFixSwitch.tsx` | AutoFixSwitch |
+| `frontend/src/apps/code/BackgroundTasks.tsx` | BackgroundTasks |
 | `frontend/src/apps/code/ChecksFact.tsx` | ChecksFact |
 | `frontend/src/apps/code/CodeNotReadyNote.tsx` | CodeNotReadyNote |
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
@@ -916,6 +917,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingApprovalWait.ts` | AgentAsk, openAskRound, askRound |
 | `backend/src/lib/codingAttachmentStore.ts` | saveAttachments, loadAttachments, forgetAttachments, forgetSessionAttachments, savedAttachmentSessions |
 | `backend/src/lib/codingAttachments.ts` | MAX_ATTACHMENTS, MAX_IMAGE_BYTES, MAX_EMBEDDED_FILE_BYTES, IMAGE_MIMES, OUTSIDE_FOLDER_LINE, API_NO_PICTURES_LINE |
+| `backend/src/lib/codingBackground.ts` | openBackground, listBackground, stopBackground, __resetBackgroundForTests |
 | `backend/src/lib/codingBoundary.ts` | isCompanionPart, agentVisibleLine, agentVisibleThread |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, PLAN_ONLY_HELPER_LINE, PLAN_ONLY_LINE, COMPUTER_ASK_TIMEOUT_MS, __setComputerAskTimeoutForTests, CODING_STREAM_KINDS |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
