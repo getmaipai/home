@@ -154,9 +154,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/youtube-channel.json` | video | Channel |
 | `backend/packages/video/pages/youtube-history.json` | video | YouTube history |
 | `backend/packages/video/pages/youtube-home.json` | video | YouTube |
+| `backend/packages/video/pages/youtube-offline.json` | video | Offline |
 | `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
 | `backend/packages/video/pages/youtube-playlists.json` | video | YouTube playlists |
 | `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
+| `backend/packages/video/pages/youtube-subscriptions.json` | video | Subscriptions |
 | `backend/packages/video/pages/youtube-video.json` | video | Video |
 | `backend/packages/video/pages/youtube-watch.json` | video | Watch YouTube |
 | `backend/packages/video/pages/youtube.json` | video | From YouTube |
