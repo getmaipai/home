@@ -472,7 +472,8 @@ export function FilesPage({ person }: { person: Roster }) {
         {dragging ? <div role="status" className="rounded-lg border-2 border-dashed border-primary p-6 text-center text-base">{i18n._({ id: "Drop to add to your Library", message: "Drop to add to your Library" })}</div> : null}
         {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
         {status}
-        {!wide ? <div className="max-w-xl"><LibraryStorageRegion me={person} /></div> : null}
+        {/* Under the grid on a phone: drawn once the files are there, or the arriving grid pushes it down the page (layout shift 0.157). */}
+        {!wide && (trashView ? trash.data !== undefined : !list.isPending) ? <div data-slot="library-storage-under-grid" className="max-w-xl"><LibraryStorageRegion me={person} /></div> : null}
       </div>
 
       {unmarkItem ? <UnmarkDialogHost key={unmarkItem.id} item={unmarkItem} refresh={() => { void actions.refresh(); }} onClosed={() => setUnmarkItem(null)} /> : null}
