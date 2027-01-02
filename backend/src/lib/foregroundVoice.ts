@@ -15,7 +15,7 @@
 const ONGOING_MIN_S = 2;
 const ONGOING_WINDOW_S = 4;
 /** The background is the middle level of the speech heard in the last this many seconds that was not a foreground voice. */
-const BACKGROUND_WINDOW_S = 8;
+const BACKGROUND_WINDOW_S = 10;
 /** A voice this many times the background level (about 4.5 dB), held for FOREGROUND_HOLD_S, is a foreground voice. */
 const FOREGROUND_ON = 1.7;
 const FOREGROUND_HOLD_S = 0.3;
@@ -31,6 +31,15 @@ export const WAKE_LISTEN_S = 12;
 const PEAK_MIN_S = 0.4;
 const PEAK_OFF = 0.5;
 const PEAK_STRONG = 0.65;
+/** Speech that never stops is a television or a room talking, not one person's line: this much speech in the last BACKGROUND_WINDOW_S with no
+ * foreground voice in it. Its level is then remembered for BABBLE_MEMORY_S, through the robot's own answers (when the microphone is silent). */
+const BABBLE_MIN_S = 7;
+const BABBLE_MEMORY_S = 30;
+/** After a woken line ended because the sound fell under half its loudest level: when that lower sound goes on as speech for most of the next
+ * second, it was a television under the person, and its level is the background. A person who only trailed off has stopped by then. */
+const SEED_CHECK_S = 1;
+const SEED_MIN_S = 0.7;
+const SEED_LOW_MIN_S = 0.5;
 /** The wake word was said about this long before the robot was sure of it. */
 const WAKE_LEAD_S = 1.5;
 
@@ -51,6 +60,13 @@ export class ForegroundVoice {
   private peakSamples = 0;
   private againstBackground = false;
   private wakeMark = 0;
+  /** When the background was last known to be speech that never stops (audio clock), or -1. */
+  private babbleAt = -1;
+  private seed: { level: number; cap: number; until: number; voiced: number } | null = null;
+  private lowPower = 0;
+  private lowSamples = 0;
+  /** A background was known while this line was heard. */
+  private lineKnown = false;
 
   constructor(private readonly sampleRate: number) {}
 
@@ -61,6 +77,10 @@ export class ForegroundVoice {
     this.wakeUntil = this.clock + WAKE_LISTEN_S * this.sampleRate;
     this.peak = 0; this.peakSamples = 0; this.underPeak = false;
     this.wakeMark = Math.max(0, lineSamples - WAKE_LEAD_S * this.sampleRate);
+  }
+
+  private remembered(): boolean {
+    return this.background > 0 && this.babbleAt >= 0 && this.clock - this.babbleAt <= BABBLE_MEMORY_S * this.sampleRate;
   }
 
   private ongoing(): boolean {
@@ -81,9 +101,19 @@ export class ForegroundVoice {
     const fast = Math.sqrt(this.fastPower);
     const oldest = this.clock - BACKGROUND_WINDOW_S * this.sampleRate;
     while (this.levels.length > 0 && this.levels[0]!.at < oldest) this.levels.shift();
+    if (this.seed) {
+      if (voiced && level < this.seed.cap) this.seed.voiced += samples;
+      if (this.clock >= this.seed.until) {
+        if (this.seed.voiced >= SEED_MIN_S * this.sampleRate) { this.background = this.seed.level; this.babbleAt = this.clock; }
+        this.seed = null;
+      }
+    }
     if (!voiced) { this.above = 0; return false; }
     // Once a voice was found against a background in this line, that background stands until the line ends (the voice itself is not background).
-    const ready = this.againstBackground || this.ongoing();
+    // Whether this line is heard against a remembered background is settled as it begins: what is learned during a line (a person who talks
+    // for a long time) never marks that same line.
+    if (lineSamples === 0) this.lineKnown = this.remembered();
+    const ready = this.againstBackground || this.ongoing() || this.remembered();
     if (ready) {
       if (this.underPeak) { this.underPeak = false; this.strongEnd = null; } // a background is known now: it decides, not the line's own level
       if (fast >= this.background * FOREGROUND_ON && (this.againstBackground || this.above > 0)) this.strongEnd = lineSamples + samples;
@@ -106,6 +136,7 @@ export class ForegroundVoice {
       if (this.peakSamples >= PEAK_MIN_S * this.sampleRate) {
         if (fast >= this.peak * PEAK_STRONG) this.strongEnd = lineSamples + samples;
         this.underPeak = level < this.peak * PEAK_OFF; // true again only while it stays low: a dip that ends is the same voice going on
+        if (this.underPeak) { this.lowPower += level * level * samples; this.lowSamples += samples; } else { this.lowPower = 0; this.lowSamples = 0; }
         return this.underPeak;
       }
       return false;
@@ -116,6 +147,9 @@ export class ForegroundVoice {
       this.sinceMedian = 0;
       const sorted = this.levels.map((one) => one.level).sort((a, b) => a - b);
       this.background = sorted[Math.floor(sorted.length / 2)] ?? 0;
+      let speech = 0;
+      for (const one of this.levels) speech += one.samples;
+      if (speech >= BABBLE_MIN_S * this.sampleRate) this.babbleAt = this.clock;
     }
     return false;
   }
@@ -130,8 +164,18 @@ export class ForegroundVoice {
   /** Where the foreground voice was last clearly heard in the current line, in samples of the line, or null when the line had none. */
   endInLine(): number | null { return this.againstBackground || this.underPeak ? this.strongEnd : null; }
 
+  /** The line now ending held only speech at the background's level: a background was known while it was heard, no voice rose above it, and
+   * it is not the line a person woke the robot for. Read it before lineEnded(). In a quiet room no background is known, so this is false. */
+  backgroundOnly(): boolean {
+    return this.lineKnown && !this.againstBackground && !this.underPeak && this.wakeMark === 0 && this.clock > this.wakeUntil;
+  }
+
   /** The line ended (or was dropped): the next line starts with no foreground voice. The background level is kept. */
   lineEnded(): void {
+    if (this.underPeak && this.lowSamples >= SEED_LOW_MIN_S * this.sampleRate) {
+      this.seed = { level: Math.sqrt(this.lowPower / this.lowSamples), cap: this.peak * PEAK_OFF, until: this.clock + SEED_CHECK_S * this.sampleRate, voiced: 0 };
+    }
+    this.lowPower = 0; this.lowSamples = 0; this.lineKnown = false;
     // The line the person said after the wake is over: from here on the sound teaches the background as usual.
     if (this.peakSamples >= PEAK_MIN_S * this.sampleRate) this.wakeUntil = -1;
     this.underPeak = false; this.start = null; this.wakeMark = 0; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false;

@@ -615,6 +615,7 @@ export class SttSession {
     // reset() zeroes the stamps, so read them first (a stamp read after it made stt_ms the epoch time, seen on the live hub 2026-11-11)
     const lastVoicedAt = this.lastVoicedAtMs, silenceStartedAt = this.silenceStartedAtMs, finalizeStartedAt = this.finalizeStartedAtMs;
     const followGapS = this.followGapS;
+    const backgroundOnly = this.foreground?.backgroundOnly() === true;
     this.reset();
     if (this.closed) return;
     if (text && isLikelySpeech(text)) {
@@ -622,7 +623,7 @@ export class SttSession {
       this.endedVoiceAtMs = lastVoicedAt;
       const sentAt = this.now();
       this.send({ t: "timing", speech_end_to_final_ms: lastVoicedAt > 0 ? Math.max(0, sentAt - lastVoicedAt) : 0, silence_wait_ms: silenceStartedAt > 0 && finalizeStartedAt >= silenceStartedAt ? finalizeStartedAt - silenceStartedAt : 0 });
-      this.send({ t: "final", v: text });
+      this.send({ t: "final", v: text, ...(backgroundOnly ? { background_only: true } : {}) });
     }
     else {
       if (wasPaused) this.resumeReply();

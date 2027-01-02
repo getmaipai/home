@@ -604,7 +604,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     whoByLine.set(key, { who: overlap ? UNKNOWN_WHO : mine.who, memory: overlap ? NO_EVIDENCE : mine.memory, at: now, ...(wakers ? { waker: { clip: input.clip, voice: embedClip(input.clip) } } : {}) });
     return out;
   }
-  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number; heardText?: string }, out: { who: Who | null; memory: HeardMemoryDecision; source?: string; voice?: Awaited<ReturnType<typeof computeVoiceVerdict>>; inFloor?: boolean; sleep?: boolean }): Promise<GateResult> {
+  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number; heardText?: string; backgroundOnly?: boolean }, out: { who: Who | null; memory: HeardMemoryDecision; source?: string; voice?: Awaited<ReturnType<typeof computeVoiceVerdict>>; inFloor?: boolean; sleep?: boolean }): Promise<GateResult> {
     // With voice separation, `text` is what the turn uses and `heardText` what the microphone's own audio was heard to say.
     const heardText = input.heardText ?? input.text;
     const named = !input.overheard && [input.text, heardText].some((line) => nameUse(line, robotNames()) === "address");
@@ -621,6 +621,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (!input.overheard && floor.isOpen() && isDismissal(input.text, robotNames())) floor.close("dismissed");
     const inFloor = !input.overheard && floor.takes(input.saidAgoMs);
     out.inFloor = inFloor;
+    // Inside the floor every line is answered whoever said it, with one exception: a line that held only the speech of a television that
+    // never stops, with no voice above it. Answering those turned one wake into two minutes of talk with the television, and the robot's own
+    // answers kept it from hearing the person (spoken replay, 2027-01-02). It is set aside and does not renew the floor.
+    if (inFloor && input.backgroundOnly === true) {
+      noteDecision(input.traceId, { verdict: "ignore", reason: "floor_background" });
+      return { action: "drop", reason: "floor_background" };
+    }
     if (!input.overheard) setDeviceTurnTrace(robotDeviceId, input.traceId);
     if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);
     // The verdict reads the same embedding as the turn record and the gate; whether it asks for one at all is still its own rule.

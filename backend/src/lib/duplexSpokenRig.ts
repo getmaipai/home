@@ -21,7 +21,7 @@ const owner = { id: "person-marlow", role: "owner", displayName: "Marlow" } as P
 const SAMPLE_RATE = 16000;
 const frame = (): Int16Array => new Int16Array(320).fill(4000);
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-export type SttEvent = { type: "speechStart" } | { type: "speechEnd" } | { type: "partial"; text: string } | { type: "final"; text: string } | { type: "unheard" };
+export type SttEvent = { type: "speechStart" } | { type: "speechEnd" } | { type: "partial"; text: string } | { type: "final"; text: string; backgroundOnly?: boolean } | { type: "unheard" };
 
 function prepareRig(): string {
   const now = new Date().toISOString();

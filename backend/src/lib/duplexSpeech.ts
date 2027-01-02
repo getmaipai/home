@@ -55,7 +55,7 @@ export function makeTranscriber(
         buffer.push({ type: "partial", text: String(msg.v ?? ""), ...(msg.edge === true ? { edge: true } : {}) });
         return;
       case "final":
-        buffer.push({ type: "final", text: String(msg.v ?? "") });
+        buffer.push({ type: "final", text: String(msg.v ?? ""), ...(msg.background_only === true ? { backgroundOnly: true } : {}) });
         return;
       case "hold":
         buffer.push({ type: "hold" });

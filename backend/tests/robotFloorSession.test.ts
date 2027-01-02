@@ -86,6 +86,17 @@ test("a follow-up begun inside the twelve seconds and ended after them is answer
   expect(record?.outcome).toBe("answered");
 }, 60_000);
 
+// Spoken replay, 2027-01-02 (b571c318ea): inside the floor, fragments of a television were answered one after another.
+test("inside the floor a line that held only a television's speech is set aside; the person's next line is answered", async () => {
+  const r = start();
+  expect((await r.say("Hey Rivet, what is two plus two"))?.outcome).toBe("answered");
+  const tv = "two weeks ahead of schedule";
+  const fragment = await r.say(tv, { events: [[{ type: "speechStart" }], [{ type: "speechEnd" }, { type: "final", text: tv, backgroundOnly: true }]] });
+  expect(`${fragment?.outcome}:${fragment?.reason}`).toBe("dropped-not-addressed:floor_background");
+  expect(floorSetAsideTotal()).toBe(1);
+  expect((await r.say("and what is three plus three"))?.outcome).toBe("answered");
+}, 60_000);
+
 test("a dismissal closes the floor, and the next line with no name is not answered", async () => {
   const r = start();
   expect((await r.say("Hey Rivet, turn on the fan"))?.outcome).toBe("answered");

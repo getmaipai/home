@@ -125,3 +125,55 @@ test("the next line starts with no foreground voice, and keeps the background it
   feed(voice, 0.12, 1, next);
   expect(voice.startInLine()).not.toBeNull();
 });
+
+// Spoken replay, 2027-01-02 (b571c318ea): inside an open floor short television fragments were answered, and the robot's own answers kept it
+// from hearing the person. A line that holds only the television's level is marked, so the floor can set it aside.
+const quiet = (voice: ForegroundVoice, seconds: number): void => { for (let i = 0; i < (seconds * RATE) / FRAME; i += 1) voice.frame(0, FRAME, false, 0); };
+
+test("a television that never stops is remembered through the robot's answer: its next fragment is background only, a person above it is not", () => {
+  const voice = new ForegroundVoice(RATE);
+  const tv = { samples: 0 }; feed(voice, 0.05, 8, tv); voice.lineEnded();
+  quiet(voice, 4); // the robot answers: its microphone is silent
+  const fragment = { samples: 0 }; feed(voice, 0.05, 1.5, fragment);
+  expect(voice.backgroundOnly()).toBe(true);
+  voice.lineEnded(); quiet(voice, 1);
+  const person = { samples: 0 }; feed(voice, 0.05, 0.5, person); const began = person.samples; feed(voice, 0.12, 1.5, person);
+  expect(voice.backgroundOnly()).toBe(false);
+  expect(Math.abs(voice.startInLine()! - began)).toBeLessThan(0.3 * RATE);
+});
+
+test("a quiet room: a person's long line never makes their next line background only", () => {
+  const voice = new ForegroundVoice(RATE);
+  const first = { samples: 0 }; feed(voice, 0.08, 5, first);
+  expect(voice.backgroundOnly()).toBe(false);
+  voice.lineEnded(); quiet(voice, 3);
+  const next = { samples: 0 }; feed(voice, 0.07, 2, next);
+  expect(voice.backgroundOnly()).toBe(false);
+  voice.lineEnded(); quiet(voice, 1);
+  const long = { samples: 0 }; feed(voice, 0.07, 9, long); // nine seconds without a breath: still not marked, it was learned during the line
+  expect(voice.backgroundOnly()).toBe(false);
+});
+
+test("a woken line over a television teaches its level: the television going on after the person is the background", () => {
+  const voice = new ForegroundVoice(RATE);
+  voice.wake();
+  const line = { samples: 0 }; feed(voice, 0.12, 2, line); feed(voice, 0.05, 1.3, line); // the line ends three quarters of a second after the sound fell
+  expect(voice.backgroundOnly()).toBe(false); // the line the person woke the robot for
+  voice.lineEnded();
+  const after = { samples: 0 }; feed(voice, 0.05, 1.2, after); voice.lineEnded();
+  quiet(voice, 3);
+  const fragment = { samples: 0 }; feed(voice, 0.05, 1.5, fragment);
+  expect(voice.backgroundOnly()).toBe(true);
+  voice.lineEnded(); quiet(voice, 1);
+  const person = { samples: 0 }; feed(voice, 0.12, 1.5, person);
+  expect(voice.backgroundOnly()).toBe(false);
+});
+
+test("a person who only trails off after a wake teaches no background", () => {
+  const voice = new ForegroundVoice(RATE);
+  voice.wake();
+  const line = { samples: 0 }; feed(voice, 0.12, 2, line); feed(voice, 0.05, 1.3, line); // the line ends three quarters of a second after the sound fell
+  voice.lineEnded(); quiet(voice, 4);
+  const next = { samples: 0 }; feed(voice, 0.06, 2, next);
+  expect(voice.backgroundOnly()).toBe(false);
+});

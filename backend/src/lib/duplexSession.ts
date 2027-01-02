@@ -127,7 +127,7 @@ export type TranscriptEvent =
   | { type: "speechStart" }
   | { type: "speechEnd" }
   | { type: "partial"; text: string; /** The first silent stretch of a pause: the words so far are very likely the whole line. */ edge?: boolean }
-  | { type: "final"; text: string }
+  | { type: "final"; text: string; /** The line held only speech at the level of a background that never stops (a television): no voice rose above it. */ backgroundOnly?: boolean }
   | { type: "unheard" }
   /** The end-of-turn model heard a pause in the middle of a thought. */
   | { type: "hold" };
@@ -361,7 +361,7 @@ export type DuplexDeps = {
   /** Everything the deps hold about the speech so far, for tests and diagnostics (never sent anywhere). */
   snapshot?(): unknown;
   utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn; /** How long ago this line's speech began, in milliseconds (deps.now is seconds). */ saidAgoMs?: number }): GateResult;
-  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; /** Seconds since Home received each evidence sample. */ evidenceAgeS?: number[]; traceId?: string | null; overheard?: OverheardTurn; saidAgoMs?: number; /** Voice separation only: the transcript before separation, when `text` is the waker's stream. */ heardText?: string }): Promise<GateResult>;
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; /** Seconds since Home received each evidence sample. */ evidenceAgeS?: number[]; traceId?: string | null; overheard?: OverheardTurn; saidAgoMs?: number; /** Only background-level speech, no voice above it (lib/foregroundVoice.ts). */ backgroundOnly?: boolean; /** Voice separation only: the transcript before separation, when `text` is the waker's stream. */ heardText?: string }): Promise<GateResult>;
   /** Voice separation for a busy room (docs/design/voice-separation-2027-01-01.md): null at once when it is off, so nothing waits; else the words the line's turn should use. */
   separate?(input: { text: string; clip: Float32Array; /** The clip reached its cap, so its start may be missing. */ atCap: boolean; traceId?: string | null; /** Sends the bot what was decided. */ tell?: (message: DuplexMessage) => void; /** This line cannot wait: the ones ahead stop waiting too. */ hurry?: () => void }): Promise<string> | null;
   /** Whether this bot is asked for its room readings (`source_evidence_room`), and where one sample goes. */
@@ -1147,7 +1147,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * when a reply was already active: the remark is reported and nothing else
    * changes, so the reply keeps playing and no turn starts.
    */
-  async function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null, kept: KeptClip | null = null, saidAt: number | null = null, spoke: { start: number | null; end: number | null } | null = null) {
+  async function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null, kept: KeptClip | null = null, saidAt: number | null = null, spoke: { start: number | null; end: number | null } | null = null, backgroundOnly = false) {
     if (targetSearchActive && /^(?:stop|don't|dont|do not|never)\b/u.test(text.toLowerCase().trim())) {
       targetSearchStopped = true;
       send({ type: "command", name: "hold_still", command_id: "hold_still", seconds: 120 });
@@ -1170,7 +1170,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const live = !kept && !overheard;
     // deps.now() is wall clock seconds; the gate wants milliseconds.
     const saidAgoMs = live && saidAt !== null ? Math.max(0, Math.round((deps.now() - saidAt) * 1000)) : undefined;
-    const input = { text, clip: kept ? keptAudio(kept) : clipSoFar(), evidence, evidenceAgeS, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }), ...(saidAgoMs === undefined ? {} : { saidAgoMs }) };
+    const input = { text, clip: kept ? keptAudio(kept) : clipSoFar(), evidence, evidenceAgeS, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }), ...(saidAgoMs === undefined ? {} : { saidAgoMs }), ...(backgroundOnly && live ? { backgroundOnly: true } : {}) };
     const stamps = live ? hearStamps : null;
     if (stamps && !gated) stamps.final = deps.now();
     const dropped = (reason: string, gateReason?: string): void => {
@@ -1528,11 +1528,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             const gate = deps.gate;
             const input = { clip: clipSoFar(), text: event.text, sustainedMs: sustainedMsOfUtterance() };
             void runGate(gate, input).then((verdict) => {
-              if (!closed) handleFinal(event.text, verdict === "ignore", false, fromClip, null, saidAt);
+              if (!closed) handleFinal(event.text, verdict === "ignore", false, fromClip, null, saidAt, null, event.backgroundOnly === true);
             });
             break;
           }
-          handleFinal(event.text, false, false, fromClip, null, saidAt);
+          handleFinal(event.text, false, false, fromClip, null, saidAt, null, event.backgroundOnly === true);
           break;
         }
       }
