@@ -19,7 +19,7 @@ describe("information level", () => {
     for (const b of sendNow) expect(b.getAttribute("data-variant")).toBe("outline");
   });
   test("Send to agent is an outline button and the companion note sits in a card", () => {
-    const { getByText, container } = render(<CompanionPicture src="/a.webp" alt="a" />);
+    const { getByText, container } = render(<CompanionPicture src="/a.webp" alt="a" onSend={() => undefined} />);
     expect(getByText("Send to agent").closest("button")?.getAttribute("data-variant")).toBe("outline");
     const note = container.querySelector("[data-slot='code-companion-note']");
     expect(note?.className).toContain("border-border");

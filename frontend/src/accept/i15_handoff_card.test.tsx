@@ -11,7 +11,7 @@ function Harness({ messages }: { messages: ThreadMessageLike[] }) {
   const runtime = useExternalStoreRuntime({ messages, convertMessage: (m: ThreadMessageLike) => m, onNew: async () => {} });
   return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Messages>{() => <MessagePrimitive.Root>
     <MessagePrimitive.Parts components={{ tools: { by_name: { attached: () => <AttachedTurn agent="Local coder" project="Scratch folder" where="Indigo Studio" /> } } }} />
-    <CompanionFooter />
+    <CompanionFooter onSend={() => undefined} />
   </MessagePrimitive.Root>}</ThreadPrimitive.Messages></AssistantRuntimeProvider>;
 }
 
