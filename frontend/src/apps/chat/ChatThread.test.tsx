@@ -326,6 +326,8 @@ describe("ChatThread", () => {
         expect(typeof markdown).toBe("object");
         expect(typeof markdown.preprocess).toBe("function");
         expect(typeof markdown.components?.a).toBe("function");
+      } else if (name === "composerPasteCard") {
+        expect(slot).toBe(true);
       } else if (name === "composerDensity") {
         expect(slot).toBe("compact");
       } else if (name === "composerControls") {
