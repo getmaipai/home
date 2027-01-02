@@ -148,7 +148,8 @@
             }
           }
         }
-      }
+      },
+      "sticky": false
     },
     {
       "type": "media_shelf",
@@ -177,7 +178,8 @@
         },
         "id_param": "ids"
       },
-      "aspect": "wide", "caption_lines": 2,
+      "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {

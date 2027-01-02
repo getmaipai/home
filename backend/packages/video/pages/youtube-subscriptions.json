@@ -30,11 +30,15 @@
               "item_meta_field": "duration",
               "item_badge_field": "badge",
               "item_progress_field": "progress",
-              "layout": "rail",
+              "layout": "grid",
               "paging": {
                 "page_size": 20
               },
-              "empty_state": { "type": "empty_state", "icon": "users", "text": "No new videos from your subscriptions yet. New uploads show up here." },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "users",
+                "text": "No new videos from your subscriptions yet. New uploads show up here."
+              },
               "item_avatar_name_field": "author",
               "eager_count": 8,
               "row_actions": [
@@ -119,7 +123,11 @@
               "item_media_field": "thumbnail",
               "aspect": "square",
               "layout": "rail",
-              "empty_state": { "type": "empty_state", "icon": "users", "text": "You are not subscribed to any channels yet. Subscribe on a channel page and it shows up here." }
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "users",
+                "text": "You are not subscribed to any channels yet. Subscribe on a channel page and it shows up here."
+              }
             }
           ]
         },

@@ -131,7 +131,8 @@
             }
           }
         }
-      }
+      },
+      "sticky": false
     },
     {
       "type": "media_shelf",

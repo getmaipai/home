@@ -586,7 +586,8 @@
             "to": "/apps/video/youtube-playlists"
           }
         }
-      }
+      },
+      "sticky": false
     },
     {
       "type": "action_bar",
@@ -601,7 +602,8 @@
             "success_label": "Automation paused"
           }
         }
-      }
+      },
+      "sticky": false
     },
     {
       "type": "action_bar",
@@ -616,7 +618,8 @@
             "success_label": "Automation resumed"
           }
         }
-      }
+      },
+      "sticky": false
     },
     {
       "type": "media_shelf",
@@ -727,7 +730,8 @@
             "to": "/apps/video/youtube-settings"
           }
         }
-      }
+      },
+      "sticky": false
     }
   ]
 }
