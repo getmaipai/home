@@ -1,6 +1,6 @@
 {
   "id": "audio",
-  "version": "0.3.20",
+  "version": "0.3.21",
   "kind": "plugin",
   "category": "Media",
   "display": "Audio",

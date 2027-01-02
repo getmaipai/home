@@ -27,7 +27,7 @@
           "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "item_meta_field": "duration", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "vertical", "density": "compact", "hide_when_empty": true,
           "on_select": { "play": { "media_id": "{id}" } },
           "row_actions": [
-        { "icon": "eye-off", "label": "Block this song", "action": { "call": { "target": "/api/plugins/audio/youtube-music/block", "args": { "kind": "song", "id": "{id}" }, "success_label": "Song blocked" } } }, { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } }, { "icon": "radio", "label": "Start station", "action": { "play": { "media_id": "ytm-radio:{id}" } } } ]
+        { "icon": "eye-off", "label": "Block this song", "group": "More", "action": { "call": { "target": "/api/plugins/audio/youtube-music/block", "args": { "kind": "song", "id": "{id}" }, "success_label": "Song blocked" } } }, { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } }, { "icon": "radio", "label": "Start station", "group": "More", "action": { "play": { "media_id": "ytm-radio:{id}" } } } ]
         },
         {
           "type": "media_shelf", "heading": "Albums",
@@ -45,7 +45,7 @@
           "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "item_meta_field": "duration", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "vertical", "density": "compact", "hide_when_empty": true,
           "on_select": { "play": { "media_id": "{id}" } },
           "row_actions": [
-        { "icon": "eye-off", "label": "Block this song", "action": { "call": { "target": "/api/plugins/audio/youtube-music/block", "args": { "kind": "song", "id": "{id}" }, "success_label": "Song blocked" } } }, { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } }, { "icon": "radio", "label": "Start station", "action": { "play": { "media_id": "ytm-radio:{id}" } } } ]
+        { "icon": "eye-off", "label": "Block this song", "group": "More", "action": { "call": { "target": "/api/plugins/audio/youtube-music/block", "args": { "kind": "song", "id": "{id}" }, "success_label": "Song blocked" } } }, { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } }, { "icon": "radio", "label": "Start station", "group": "More", "action": { "play": { "media_id": "ytm-radio:{id}" } } } ]
         }
       ]
     }

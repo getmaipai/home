@@ -2,6 +2,12 @@
 
 All notable changes to the Audio package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.21] - 2027-01-02
+
+### Changed
+
+- YouTube Music song rows keep Play on the row; Block and Start station moved into a More menu.
+
 ## [0.3.20] - 2027-01-02
 
 ### Added
