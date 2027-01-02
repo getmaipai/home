@@ -441,6 +441,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/PageHeading.tsx` | PageHeading |
 | `frontend/src/shell/QueuedChips.tsx` | QueuedChips |
 | `frontend/src/shell/RailProfile.tsx` | RailProfile |
+| `frontend/src/shell/ReadingDock.tsx` | ReadingDock |
 | `frontend/src/shell/ReplyAnnouncer.tsx` | ReplyAnnouncer |
 | `frontend/src/shell/RouteFallback.tsx` | RouteFallback |
 | `frontend/src/shell/RouteScrollReset.tsx` | RouteScrollReset |
