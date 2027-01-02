@@ -4,8 +4,79 @@
   "title": "Station",
   "body": [
     {
+      "type": "creation_header",
+      "variant": "collection",
+      "backdrop": "art_gradient",
+      "fields": {
+        "art": "thumbnail"
+      },
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-station-header",
+          "id": "$state.id"
+        }
+      },
+      "share_change": {
+        "add": {
+          "call": {
+            "target": "/api/plugins/audio/youtube-music/save",
+            "args": {
+              "share": true,
+              "id": "{id}",
+              "person_id": "{person_id}"
+            }
+          }
+        },
+        "remove": {
+          "call": {
+            "target": "/api/plugins/audio/youtube-music/save",
+            "args": {
+              "share": true,
+              "id": "{id}",
+              "person_id": "{person_id}",
+              "off": true
+            }
+          }
+        },
+        "make_private": {
+          "call": {
+            "target": "/api/plugins/audio/youtube-music/save",
+            "args": {
+              "share": true,
+              "id": "{id}"
+            }
+          }
+        }
+      },
+      "primary": {
+        "label": "Play",
+        "icon": "play",
+        "action": {
+          "play": {
+            "media_id": "{play_id}"
+          }
+        }
+      },
+      "more": [
+        {
+          "label": "Save offline",
+          "icon": "download",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/offline/{seed}",
+              "args": {
+                "station": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "type": "media_shelf",
-      "heading": "Station preview",
+      "heading": "Station songs",
       "bind": {
         "source": "package",
         "path": "songs",

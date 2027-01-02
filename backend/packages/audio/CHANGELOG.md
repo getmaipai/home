@@ -2,6 +2,14 @@
 
 All notable changes to the Audio package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.19] - 2027-01-02
+
+### Added
+
+- Explore shows YouTube Music genres and charting songs, and a station can be made from a written description.
+- A YouTube Music station has its own page with Play and Save offline. Its owner can share it with family members, who can copy it.
+- The stations page lists your stations, those shared with you, suggestions from your saved songs and offline songs.
+
 ## [0.3.18] - 2027-01-02
 
 ### Added
@@ -188,3 +196,6 @@ All notable changes to the Audio package, in [Keep a Changelog](https://keepacha
 ## 0.3.18
 
 - Add YouTube Music Explore with charting songs and genre shelves backed by person-started Stack reads.
+
+## 0.3.19
+- Expand YouTube Music stations with shared station discovery, station detail actions, and recommendations from the person's saved YouTube Music songs.

@@ -9,6 +9,7 @@ import { filterWebVideos, forgetExplicitSongsForTests, isExplicitSong, markExpli
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { audienceBand, isAdultBand } from "@/lib/audience";
 import type { PersonRow } from "@/types";
+import { listActivePeople } from "@/lib/access";
 import { nextHlc } from "@/lib/hlc";
 import { getStamps } from "@/lib/filter/stamps";
 import { newMediaItemId, newMediaSourceId } from "@/lib/id";
@@ -145,14 +146,41 @@ export function saveYouTubeMusicStation(person: PersonRow, name: string, seed: s
   db.insert(mediaSources).values({ id, kind: "station", scope: "person", ownerPersonId: person.id, label: name.trim().slice(0, 100), url: `https://music.youtube.com/watch?v=${seed}`, station: JSON.stringify({ live: true, seed, provenance: "youtube-music", title: known.title, artist: known.channelTitle ?? null, explicit: isExplicitSong(seed) }), createdAt: now, hlc: nextHlc(), provenance: "youtube-music-radio", visibleTo: JSON.stringify([person.id]) }).run();
   return id;
 }
-export function savedYouTubeMusicStations(person: PersonRow, deviceId?: string) {
+export function savedYouTubeMusicStations(person: PersonRow, deviceId?: string, sharedOnly?: boolean) {
   if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return [];
-  return db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).all().flatMap((row) => {
+  return db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).all().flatMap((row) => {
+    let visible: unknown; try { visible = JSON.parse(row.visibleTo ?? "[]"); } catch { return []; }
+    const shared = row.ownerPersonId !== person.id;
+    if (sharedOnly !== undefined && shared !== sharedOnly) return [];
+    if (shared && (!Array.isArray(visible) || !visible.includes(person.id))) return [];
     let seed = ""; try { seed = (JSON.parse(row.station ?? "{}") as { seed?: string }).seed ?? ""; } catch { return []; }
     const known = knownYouTubeMusic(seed);
     if (!known || blockedSong(person.id, { id: known.videoId, artist: known.channelTitle ?? "" }) || !filterWebVideos({ person }, [known]).length) return [];
-    return [{ id: row.id, title: row.label, seed, thumbnail: `/api/plugins/audio/youtube-music/art/${seed}`, play_id: `ytm-radio:${seed}` }];
+    return [{ id: row.id, title: row.label, seed, thumbnail: `/api/plugins/audio/youtube-music/art/${seed}`, play_id: `ytm-radio:${seed}`, owner: row.ownerPersonId === person.id, shared }];
   });
+}
+/** Only the owner shares, and a child cannot. `off` takes one person away; no person makes the station private again. */
+export function shareYouTubeMusicStation(person: PersonRow, id: string, personId: string | null, off = false) {
+  const row = db.select().from(mediaSources).where(and(eq(mediaSources.id, id), eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).get();
+  if (!row || person.role === "child") return false;
+  let viewers: string[] = [];
+  try { const parsed = JSON.parse(row.visibleTo ?? "[]"); if (Array.isArray(parsed)) viewers = parsed.filter((value): value is string => typeof value === "string"); } catch { /* nobody else */ }
+  const others = !personId ? [] : off ? viewers.filter((viewer) => viewer !== personId)
+    : [...viewers, ...listActivePeople().filter((other) => personId === "household" || other.id === personId).map((other) => other.id)];
+  db.update(mediaSources).set({ visibleTo: JSON.stringify([...new Set([person.id, ...others])]), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
+  return true;
+}
+/** The station page's header row, with who it is shared with (drawn by the kit's share control). */
+export function youtubeMusicStationHeader(person: PersonRow, deviceId: string | undefined, id: string) {
+  const station = savedYouTubeMusicStations(person, deviceId).find((row) => row.id === id);
+  if (!station) return null;
+  const row = db.select().from(mediaSources).where(eq(mediaSources.id, id)).get();
+  const viewers = JSON.parse(row?.visibleTo ?? "[]") as string[];
+  const canManage = station.owner && person.role !== "child";
+  const others = listActivePeople().filter((other) => other.id !== person.id);
+  const chip = (other: (typeof others)[number]) => ({ id: other.id, name: other.displayName, avatar_url: null, avatar_seed: other.avatarSeed });
+  const people = canManage ? others.filter((other) => viewers.includes(other.id)).map(chip) : [];
+  return { ...station, creator: { label: "YouTube Music" }, visibility: { mode: viewers.length > 1 ? "shared" : "private", people, can_manage: canManage }, candidates: canManage ? others.map(chip) : [] };
 }
 export async function youtubeMusicStationPreview(person: PersonRow, deviceId: string | undefined, id: string) {
   if (!browseAllowed(person, deviceId)) return [];
@@ -502,7 +530,7 @@ export async function saveYouTubeMusicOffline(person: PersonRow, rowId: string, 
 
 /** A station save is a single person-requested run, bounded to its first 25 allowed songs. */
 export async function saveYouTubeMusicStationOffline(person: PersonRow, seed: string, deviceId?: string): Promise<{ saved: number; error?: string; quiet?: boolean }> {
-  const station = db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).all().some((row) => { try { return (JSON.parse(row.station ?? "{}") as { seed?: string }).seed === seed; } catch { return false; } });
+  const station = savedYouTubeMusicStations(person, deviceId).some((row) => row.seed === seed);
   if (!station || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return { saved: 0, error: "That station is not available." };
   let continuation: string | undefined;
   let saved = 0;

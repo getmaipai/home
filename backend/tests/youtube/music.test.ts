@@ -160,7 +160,7 @@ test("saved station replay is person-owned and the off switch blocks radio and s
   expect(saved.status).toBe(200);
   const savedBody = await saved.json() as { id: string };
   const listed = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-stations" });
-  expect((await listed.json() as Array<{ id: string; title: string; seed: string; thumbnail: string; play_id: string }>)).toEqual([{ id: expect.any(String), title: "Garden radio", seed: "aaaaaaaaaaa", thumbnail: "/api/plugins/audio/youtube-music/art/aaaaaaaaaaa", play_id: "ytm-radio:aaaaaaaaaaa" }]);
+  expect((await listed.json() as Array<{ id: string; title: string; seed: string; thumbnail: string; play_id: string; owner: boolean; shared: boolean }>)).toEqual([{ id: expect.any(String), title: "Garden radio", seed: "aaaaaaaaaaa", thumbnail: "/api/plugins/audio/youtube-music/art/aaaaaaaaaaa", play_id: "ytm-radio:aaaaaaaaaaa", owner: true, shared: false }]);
   expect((await owner.post("/api/plugins/audio/youtube-music/remove", { station: true, id: savedBody.id })).status).toBe(200);
   setHouseholdSettingValue("youtube.enabled", false);
   expect((await owner.post("/api/plugins/audio/youtube-music/search", { radio: true, video_id: "aaaaaaaaaaa" })).status).toBe(200);
@@ -275,4 +275,21 @@ test("a saved station stores its current songs serially", async () => {
   expect(submitted).toEqual(["ccccccccccc", "ddddddddddd"]);
   expect(maxActive).toBe(1);
   expect((await saved.json() as { saved: number }).saved).toBe(2);
+});
+
+test("a shared station is listed for the person it is shared with, who cannot change it; a child cannot share", async () => {
+  const { owner, child } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: [rows[0]!] }) } as never);
+  const { id } = await (await owner.post("/api/plugins/audio/youtube-music/search", { prompt: "gentle piano" })).json() as { id: string };
+  const pippa = await (await child.get("/api/auth/me")).json() as { id?: string; person?: { id: string } };
+  const pippaId = pippa.person?.id ?? pippa.id!;
+  const header = () => owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-station-header", id }).then((r) => r.json()) as Promise<{ visibility: { mode: string; can_manage: boolean } }>;
+  expect((await header()).visibility).toMatchObject({ mode: "private", can_manage: true });
+  const share = (client: typeof owner, extra: object) => client.post("/api/plugins/audio/youtube-music/save", { share: true, id, ...extra });
+  expect((await share(child, { person_id: pippaId })).status).toBe(403);
+  expect((await share(owner, { person_id: pippaId })).status).toBe(200);
+  expect((await header()).visibility.mode).toBe("shared");
+  expect((await child.post("/api/plugins/audio/youtube-music/remove", { station: true, id })).status).toBe(404);
+  expect((await share(owner, { person_id: pippaId, off: true })).status).toBe(200);
+  expect((await header()).visibility.mode).toBe("private");
 });
