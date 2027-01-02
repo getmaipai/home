@@ -297,7 +297,7 @@ function pastedStart(query: string): string {
   return total > 0 ? String(total) : "";
 }
 
-const notice = (title: string): BrowseRow[] => [{ id: "notice", title, label: title, type: "notice", page: "youtube-home", author: "", duration: "", thumbnail: "" }];
+const notice = (title: string): BrowseRow[] => [{ id: "notice", title, label: title, type: "notice", page: "youtube-home", author: "", duration: "", thumbnail: "", meta: "" }];
 const UNAVAILABLE = "YouTube browsing is not available. Update the AI engine in Settings, then try again.";
 
 /** One Stack read. A Stack without the route, or one that refused, becomes one plain line. */
@@ -504,10 +504,12 @@ async function billboard(person: PersonRow, shared: boolean): Promise<BrowseRow[
 }
 
 /** What is popular this week or today. Discovery: adults who allow it, one read when the person opens the page, and an empty row otherwise. */
-async function discover(person: PersonRow, shared: boolean, kind: "popular" | "trending"): Promise<BrowseRow[]> {
+// `explain` is the Video home: there a blank page left the reader with nothing to act on, so a failed or empty answer says so.
+async function discover(person: PersonRow, shared: boolean, kind: "popular" | "trending", explain = false): Promise<BrowseRow[]> {
   if (minor(person) || !discoveryAllowed(person)) return [];
   const rows = await read(() => getStackClient().youtubeDiscover?.({ kind, audience: "adult" }), person, shared);
-  return rows.filter((row) => row.type !== "notice");
+  if (!explain) return rows.filter((row) => row.type !== "notice");
+  return rows.length ? rows : notice("YouTube sent no videos just now. Use search to find one.");
 }
 
 /** The rows of one browse scope. An off household switch, or a shared screen, gets nothing. */
@@ -641,7 +643,7 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
       return scope === "youtube-comment-count" ? [] : notice(UNAVAILABLE);
     }
   }
-  if (scope === "youtube-popular" || scope === "youtube-trending") return discover(person, shared, scope === "youtube-popular" ? "popular" : "trending");
+  if (scope === "youtube-popular" || scope === "youtube-trending") return discover(person, shared, scope === "youtube-popular" ? "popular" : "trending", Boolean(params.feed));
   if (scope === "youtube-suggest") return suggest(person, query);
   if (scope === "youtube-billboard") return billboard(person, shared);
   if (scope === "youtube-moments") return moments(person, shared, query);
