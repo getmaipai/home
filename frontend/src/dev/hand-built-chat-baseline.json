@@ -19,7 +19,6 @@
   ],
   "apps/chat/composerAddMenu.tsx": [
     "ComposerAddMenuItem",
-    "GroupLabel",
     "AppsGroup"
   ],
   "shell/pages/ChatPage.tsx": [
