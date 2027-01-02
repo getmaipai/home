@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { resetDb } from "./reset-db";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { TestClient } from "./client";
 import { db } from "@/db";
 import { people as peopleTable } from "@/db/schema";
@@ -248,6 +249,7 @@ describe("the Clips page", () => {
 describe("the one Shorts feed (fable-review.md 1.6)", () => {
   test("the family's short clips are in it, each with its own file and Like address, even without YouTube", async () => {
     const { adult, row } = await household();
+    setHouseholdSettingValue("youtube.enabled", false);
     const clip = await makeClip(adult.client, row("Marlow"));
     const feed = (await (await adult.client.post("/api/plugins/video/data/channels", { scope: "youtube-shorts-feed" })).json()) as Row[];
     expect(feed).toHaveLength(1);
