@@ -197,6 +197,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     return <Navigate to={desktop && first ? pagePath(first.id) : settingsPath("account", undefined, undefined, "profile")} replace />;
   }
   if (detailId && !active?.detail) return <Navigate to={settingsPath(active?.id)} replace />;
+  if (detailId && active?.id === "devices" && !activePage && robotQuery.isSuccess && !robotQuery.data?.some((device) => device.id === detailId)) return <Navigate to={settingsPath(active.id)} replace />;
   // A page that opens from another page is only as reachable as every step above it.
   const chain = activePage && active ? pageChain(active, activePage.id) : [];
   const parentPage = chain.at(-2);
