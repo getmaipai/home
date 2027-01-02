@@ -14,6 +14,7 @@ import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { codeErrorLine } from "./codeShared";
 import { codeApi, type CodeContext, type CodeStorage, type CodeSession, type ProjectNoteView } from "./codeApi";
 import { ApplyBar } from "./ApplyBar";
+import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { useLineComment } from "./LineComment";
 import { ContextRing } from "./ContextRing";
 import { ReviewComments, reviewLineNote, useReviewComments } from "./ReviewComments"; // CODE-PR-08
@@ -30,11 +31,15 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
   const comment = useLineComment(session);
   const reviews = useReviewComments(session);
   const lineNote = reviewLineNote(reviews);
-  const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at], queryFn: () => codeApi.changes(session.id), retry: false });
+  // Restore points are what "since my last message" is read from, so the switch shows only where there are some.
+  const [scope, setScope] = useState<"all" | "last_message">("all");
+  const canScope = (session.checkpoints?.length ?? 0) > 0;
+  const recent = canScope && scope === "last_message";
+  const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at, recent], queryFn: () => codeApi.changes(session.id, recent ? "last_message" : undefined), retry: false });
   const { files, additions, deletions } = session.changes;
   const hosted = session.repo.kind === "github" || session.repo.kind === "gitea";
   const byFile = parseDiff(changes.data?.diff ?? "");
-  const listed = changes.data?.available ? changes.data.files : activity.files.map((path) => ({ path, additions: 0, deletions: 0, binary: false }));
+  const listed = changes.data?.available ? changes.data.files : recent ? [] : activity.files.map((path) => ({ path, additions: 0, deletions: 0, binary: false }));
   // A file opened from the transcript leads the list, so the person lands on it.
   const ordered = selectedPath ? [...listed].sort((a, b) => (a.path === selectedPath ? -1 : b.path === selectedPath ? 1 : 0)) : listed;
   const ask = (what: "push" | "pr", label: string, run: () => void): ReactNode => confirming === what
@@ -45,7 +50,11 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
     {comment.dialog}
     {session.repo.kind === "hub_folder" ? <ApplyBar sessionId={session.id} busy={busy} /> : null}
     <h3 className="text-body font-semibold">{i18n._({ id: "Changes", message: "Changes" })}</h3>
-    <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : (files || listed.length) === 1 ? i18n._({ id: "1 file changed, +{additions} -{deletions}", message: "1 file changed, +{additions} -{deletions}", values: { additions, deletions } }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>
+    {canScope ? <ToggleGroup type="single" variant="outline" size="sm" aria-label={i18n._({ id: "Which changes to show", message: "Which changes to show" })} value={scope} onValueChange={(next) => { if (next) { setScope(next as "all" | "last_message"); setOpenPath(undefined); } }}>
+      <ToggleGroupItem value="all">{i18n._({ id: "All changes", message: "All changes" })}</ToggleGroupItem>
+      <ToggleGroupItem value="last_message">{i18n._({ id: "Since my last message", message: "Since my last message" })}</ToggleGroupItem>
+    </ToggleGroup> : null}
+    {recent ? <p className="text-body text-muted-foreground">{!changes.data ? "" : !changes.data.available ? i18n._({ id: "This shows when the agent finishes. Switch to All changes to look now.", message: "This shows when the agent finishes. Switch to All changes to look now." }) : listed.length === 0 ? i18n._({ id: "Your last message changed no files.", message: "Your last message changed no files." }) : i18n._({ id: "{count, plural, one {# file changed} other {# files changed}}", message: "{count, plural, one {# file changed} other {# files changed}}", values: { count: listed.length } })}</p> : <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : (files || listed.length) === 1 ? i18n._({ id: "1 file changed, +{additions} -{deletions}", message: "1 file changed, +{additions} -{deletions}", values: { additions, deletions } }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>}
     {changes.isError ? <ErrorState title={codeErrorLine(changes.error, i18n._({ id: "Could not read the changes. Check that the session is still running, then try again.", message: "Could not read the changes. Check that the session is still running, then try again." }))} retrying={changes.isFetching} onRetry={() => void changes.refetch()} layout="inline" /> : null}
     <ul className="flex flex-col" data-slot="code-changed-files">
       {ordered.map((file) => {
@@ -56,7 +65,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
             <span className="min-w-0 flex-1 truncate text-start font-mono">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</span>
             {changes.data?.available ? <span className="shrink-0 tabular-nums"><span className="text-[color:var(--pro-add,var(--muted-foreground))]">+{file.additions}</span> <span className="text-[color:var(--pro-del,var(--muted-foreground))]">-{file.deletions}</span></span> : null}
           </Button>
-          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} renderLineNote={lineNote} /><ReviewComments data={reviews} path={file.path} lines={lines} /></div> : null}
+          {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={recent ? i18n._({ id: "since your last message", message: "since your last message" }) : i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} renderLineNote={lineNote} /><ReviewComments data={reviews} path={file.path} lines={lines} /></div> : null}
         </li>;
       })}
     </ul>

@@ -14,6 +14,8 @@ import { computerOfEnvironment } from "@/lib/codingComputers";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { ExecChunk } from "@/lib/codingSandbox";
+import { DIFF_BODY_CAP, type BranchDiff } from "@/lib/gitHost";
+import { redactCredentials } from "@/lib/codingRedact";
 import { SNAPSHOT_EXCLUDES as EXCLUDES } from "@/lib/codingSnapshotExcludes";
 
 type ExecFn = (input: { sessionId: string; argv: string[]; cwd?: string; env?: Record<string, string>; signal: AbortSignal }) => AsyncIterable<ExecChunk>;
@@ -210,6 +212,33 @@ export async function previewRestore(sessionId: string, id: string, opts: { to?:
   if (r.exit !== 0 || r.out === "MISSING") throw new CodingSessionError("not_found", "That restore point is no longer in the repository. Pick a newer one.");
   const lines = r.out.split("\n"); const count = Number(/^COUNT (\d+)$/.exec(lines[0] ?? "")?.[1] ?? 0);
   return { files: lines.slice(1).filter(Boolean), count };
+}
+
+// args: $1 from tree, $2 to tree. Reads two saved trees only: no file, index or branch is touched, and no diff program from the repository's config runs.
+const BETWEEN = (format: string) => `set -f
+git cat-file -e "$1^{tree}" 2>/dev/null && git cat-file -e "$2^{tree}" 2>/dev/null || { echo MISSING; exit 0; }
+git -c core.quotePath=false diff-tree -r --no-renames --no-ext-diff --no-textconv --no-color ${format} "$1" "$2" -- . ${EXCLUDES.map((e) => `'${e}'`).join(" ")} | head -c ${DIFF_BODY_CAP + 1}
+`;
+/** What the turn answering the person's last message changed. `available` is false while that turn runs and for sessions with no restore points. */
+export async function changesSinceLastMessage(sessionId: string): Promise<BranchDiff & { available: boolean }> {
+  const none = { available: false, files: [], diff: "", truncated: false };
+  const session = rowsOf(sessionId);
+  if (!session || !bound?.exec || computerOfEnvironment(session.environmentId) || bound.turnActive(sessionId)) return none;
+  const message = [...readCodingTranscriptForTurn(session.personId, sessionId)].reverse().find((m) => m.role === "user");
+  if (!message) return none;
+  const found = checkpointFor(sessionId, message.id);
+  if (!found.checkpoint) return found.reason === "unchanged" && listCheckpoints(sessionId).some((c) => c.kind === "git") ? { ...none, available: true } : none;
+  const to = await resolveTarget(session, bound.exec, found.checkpoint.id, "after");
+  const from = await resolveTarget(session, bound.exec, found.checkpoint.id, "before");
+  const stat = await run(bound.exec, sessionId, BETWEEN("--numstat"), [from.tree, to.tree]);
+  const body = await run(bound.exec, sessionId, BETWEEN("-p -U3"), [from.tree, to.tree]);
+  if (stat.out === "MISSING" || body.out === "MISSING") return none;
+  const files = stat.out.split("\n").filter(Boolean).slice(0, 2000).map((line) => {
+    const [add, del, ...rest] = line.split("\t");
+    return { path: rest.join("\t"), additions: Number(add) || 0, deletions: Number(del) || 0, binary: add === "-" };
+  });
+  const truncated = body.out.length > DIFF_BODY_CAP;
+  return { available: true, files, diff: redactCredentials(truncated ? body.out.slice(0, DIFF_BODY_CAP) : body.out).text, truncated };
 }
 
 /** Puts the session's worktree back to a checkpoint. Needs `confirm: true`. Refuses while a turn runs; holds the session for the whole restore; saves the state before the restore as its own pinned checkpoint first (undo = restore that one). Only /workspace is touched, never a protected path. */

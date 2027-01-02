@@ -1,6 +1,7 @@
 // CODE-APP-01: what the Code app's Changes and Files tabs read from a session's workspace. Both need Coding access and the session to be the person's own.
 // Changes come from a clean copy of the committed branch (lib/gitHost.ts, hooks and filters off); Files go through the link-safe reader (lib/workspaceFs.ts),
 // so a link in the workspace never leads outside it. Content is size-capped, a binary file is refused, and credentials are removed from what is shown.
+import { changesSinceLastMessage } from "@/lib/codingCheckpoints";
 import { computerChanges } from "@/lib/codingComputerHistory";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { readFile } from "node:fs/promises";
@@ -36,8 +37,9 @@ const plain = (e: unknown): never => {
   throw e;
 };
 
-export async function sessionChanges(person: PersonRow, sessionId: string): Promise<BranchDiff & { available: boolean }> {
+export async function sessionChanges(person: PersonRow, sessionId: string, since?: "last_message"): Promise<BranchDiff & { available: boolean }> {
   const row = owned(person, sessionId);
+  if (since) return changesSinceLastMessage(sessionId);
   // The dev workbench has no workspace to read: the replay agent that plays its turns also answers for what the demo sessions changed.
   if (replayAgentServing() && isDemoSession(row)) return replayChangesOf(sessionId);
   if (computerOfEnvironment(row.environmentId)) return computerChanges(sessionId);

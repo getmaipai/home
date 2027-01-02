@@ -9,7 +9,7 @@ import { codingSessions } from "@/db/schema";
 import { createCodingSession } from "@/lib/codingSessions";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
-import { checkpointBefore, checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, restoreCheckpoint } from "@/lib/codingCheckpoints";
+import { changesSinceLastMessage, checkpointBefore, checkpointFor, forkFromCheckpoint, isRestoring, listCheckpoints, previewRestore, restoreCheckpoint } from "@/lib/codingCheckpoints";
 import { fakeAgent } from "./codingFakes";
 import { startRig, input, owner, settled } from "./codingRig";
 import type { ExecChunk, ExecInput } from "@/lib/codingSandbox";
@@ -50,6 +50,18 @@ function setup(worker?: string) {
 
 const listAll = (sessionId: string) => { const p = db.select().from(codingSessions).where(eq(codingSessions.id, sessionId)).get()!; return listCodingMessages(p.personId, sessionId); };
 describe("turn-end checkpoints", () => {
+  test("changes since the last message are only that turn's, and a quiet turn shows none", async () => {
+    const { ws, session, send } = setup();
+    await send("first", () => writeFileSync(join(ws.dir, "a.txt"), "two\n"));
+    await send("second", () => writeFileSync(join(ws.dir, "new.txt"), "n\n"));
+    const last = await changesSinceLastMessage(session.id);
+    expect(last.available).toBe(true);
+    expect(last.files).toEqual([{ path: "new.txt", additions: 1, deletions: 0, binary: false }]);
+    expect(last.diff).toContain("+n"); expect(last.diff).not.toContain("a.txt");
+    await send("third", () => undefined);
+    expect(await changesSinceLastMessage(session.id)).toEqual({ available: true, files: [], diff: "", truncated: false });
+    expect(ws.sh("git diff --cached --name-only").stdout.trim()).toBe("");
+  });
   test("edits, untracked and deleted files restore; later work is gone; nothing changed means no checkpoint", async () => {
     const { ws, session, send } = setup();
     await send("first", () => { writeFileSync(join(ws.dir, "a.txt"), "two\n"); writeFileSync(join(ws.dir, "new.txt"), "n\n"); rmSync(join(ws.dir, "b.txt")); });

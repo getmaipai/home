@@ -459,12 +459,12 @@ codingSessionsRoutes.openapi(trailR, (c) => {
 });
 
 const changesR = createRoute({
-  method: "get", path: "/{id}/changes", tags: ["Code"], summary: "The session's committed changes against its base branch (from a clean copy, hooks off)", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam },
+  method: "get", path: "/{id}/changes", tags: ["Code"], summary: "The session's changes against its base branch (from a clean copy, hooks off), or since the person's last message", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, query: z.object({ since: z.enum(["last_message"]).optional() }) },
   responses: { 200: { content: { "application/json": { schema: z.object({ available: z.boolean(), files: z.array(z.object({ path: z.string(), additions: z.number(), deletions: z.number(), binary: z.boolean() })), diff: z.string(), truncated: z.boolean() }) } }, description: "Empty when the session has no repository." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(changesR, async (c) => {
-  try { return c.json(await sessionChanges(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { return c.json(await sessionChanges(c.get("person"), c.req.valid("param").id, c.req.valid("query").since), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 // P3-FO-16: the session as a Markdown file the owner saves. Plain route like the chat export (a file, not JSON); owner only, redacted, never cached.

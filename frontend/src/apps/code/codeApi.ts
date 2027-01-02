@@ -186,7 +186,7 @@ export const codeApi = {
   workerOptions: (route: string, fresh = false) => request<WorkerOptions>(`/api/code/workers/${route}/options${fresh ? "?fresh=1" : ""}`),
   setWorkerChoice: (route: string, id: string, choice: { model?: string; effort?: string }) => request<{ model: string | null; effort: string | null }>(`/api/code/workers/${route}/sessions/${id}/choice`, { method: "PUT", body: JSON.stringify(choice) }),
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
-  changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),
+  changes: (id: string, since?: "last_message") => request<CodeChanges>(`${base}/${id}/changes${since ? `?since=${since}` : ""}`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
   context: (id: string) => request<CodeContext>(`${base}/${id}/context`),
