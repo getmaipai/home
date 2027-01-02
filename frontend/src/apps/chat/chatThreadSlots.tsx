@@ -571,6 +571,7 @@ export function AnimatePictureMenuItem() {
   );
 }
 
+// eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
 const MORE_ITEM_CLASS = "aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none";
 
 const ShareAudioIcon = getIcon("share-2");
@@ -582,7 +583,6 @@ export function ShareAudioMenuItem() {
   if (!speech || !text.trim()) return null;
   return (
     <ActionBarMorePrimitive.Item
-      // eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
       className={MORE_ITEM_CLASS}
       onSelect={() => { void shareReplyAudio(text); }}
     >
@@ -651,7 +651,6 @@ export function RetryWithCurrentCompanionMenuItem() {
   const aui = useAui();
   if (!original?.companion_id || !currentId || original.companion_id === currentId || temporary) return null;
   return <ActionBarMorePrimitive.Item
-    // eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
     className={MORE_ITEM_CLASS}
       onSelect={(event) => { event.preventDefault(); retryChoice.arm(); void Promise.resolve(aui.message().reload()).catch(() => { retryChoice.consume(); }); }}
   ><RetryCurrentIcon className="size-4" />{i18n._({ id: "Retry with current companion", message: "Retry with current companion" })}</ActionBarMorePrimitive.Item>;

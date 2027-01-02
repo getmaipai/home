@@ -1,5 +1,5 @@
 // The Code panel's commit list: read only, from a clean copy of the session's branch, credentials removed, gated like every Code read.
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,6 +30,9 @@ async function ready() {
   writeFileSync(join(ws, "env.txt"), `key ${KEY}\n`); git(ws, "add", "-A"); git(ws, "commit", "-m", `add ${KEY}`);
   return { a, s, ws };
 }
+
+// Each test runs real git; on a busy machine that passes five seconds.
+setDefaultTimeout(60_000);
 
 describe("commits of the session's branch", () => {
   test("newest first with credentials removed, and one commit's diff", async () => {
