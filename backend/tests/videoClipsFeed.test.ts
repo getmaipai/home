@@ -223,10 +223,11 @@ describe("the Clips page", () => {
 
   test.skipIf(!specAllowsClipFeed)("Clips is in the Videos pages, the play group and a child may open it; the Create group keeps My clips", () => {
     const entry = manifest.contributes.pages.find((p: any) => p.id === "clips-feed");
-    expect(entry).toMatchObject({ label: "Shorts", nav: true, kind: "schema", module: "clips-feed" });
+    expect(entry).toMatchObject({ label: "Clips", nav: false, kind: "schema", module: "clips-feed" });
     expect(entry.min_role).toBeUndefined();
     const groups = manifest.contributes.sidebar.groups;
-    expect(groups.find((g: any) => g.id === "play").pages).toContain("clips-feed");
+    // The sidebar's Shorts entry is the one feed, home clips included (fable-review.md 1.6).
+    expect(groups.find((g: any) => g.id === "play").pages).toContain("youtube-shorts");
     // My clips lives in the Create group (design spec 1.3); it stays adult-only.
     expect(groups.filter((g: any) => g.mode === "create").some((g: any) => g.pages.includes("clips"))).toBe(true);
     expect(manifest.contributes.pages.find((p: any) => p.id === "clips")).toMatchObject({ min_role: "adult" });
@@ -241,5 +242,16 @@ describe("the Clips page", () => {
     expect(clips).toBeDefined();
     expect(clips!.heading).toBe("Clips");
     expect(clips!.see_all).toMatchObject({ label: "Open Clips", action: { navigate: { to: "/apps/video/clips-feed" } } });
+  });
+});
+
+describe("the one Shorts feed (fable-review.md 1.6)", () => {
+  test("the family's short clips are in it, each with its own file and Like address, even without YouTube", async () => {
+    const { adult, row } = await household();
+    const clip = await makeClip(adult.client, row("Marlow"));
+    const feed = (await (await adult.client.post("/api/plugins/video/data/channels", { scope: "youtube-shorts-feed" })).json()) as Row[];
+    expect(feed).toHaveLength(1);
+    expect(feed[0]).toMatchObject({ id: clip.fileId, src: `/api/files/${clip.fileId}/content`, like_path: "actions/favorite", save_path: "actions/favorite" });
+    expect((await action(adult.client, "favorite", { id: clip.fileId, favorite: true, list: "liked", on: true })).status).toBe(200);
   });
 });

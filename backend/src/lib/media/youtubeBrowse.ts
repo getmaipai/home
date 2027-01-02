@@ -533,10 +533,30 @@ export async function playlistNext(person: PersonRow, list: string, videoId: str
   return at < 0 ? null : all[at + 1] ?? null;
 }
 
+/** The one Shorts feed: YouTube's Shorts and the family's own short clips, turn about. A child, or a home without YouTube, gets the family's clips only.
+ * Each row says where Like and Save go, because the two sources keep them differently (a home clip has one mark: its favorite). */
+async function shortsFeed(person: PersonRow, params: DataParams): Promise<unknown[]> {
+  // Loaded here: videoCreateApp registers with the app host, which loads this module.
+  const { shortClipRows } = await import("@/lib/media/videoCreateApp");
+  const home: Array<Record<string, unknown>> = shortClipRows(person).map((row) => ({ ...row, like_path: "actions/favorite", save_path: "actions/favorite" }));
+  if (!youtubeEnabled() || noShorts(person) || minor(person)) return home;
+  const shared = false;
+  const who = audience(person);
+  const requested = params.id ? knownVideos.get(params.id) : null;
+  const page = await readPage((more) => getStackClient().youtubeSearch?.({ query: params.query?.trim() || "shorts", filter: "short", safe: webVideoSearchMode({ person, shared }), audience: who, ...more }), "shorts-feed", params.after, person, shared);
+  const ordered = requested && filterWebVideos({ person, shared }, [requested]).length && personallyVisible(person, requested)
+    ? [videoRow(requested.videoId, requested.title, requested.channelTitle ?? ""), ...page.filter((row) => row.id !== requested.videoId)] : page;
+  const online: Array<Record<string, unknown>> = ordered.map((row) => ({ id: row.id, title: row.title, subtitle: row.author, src: `/api/youtube/video/${row.id}/play`, poster: row.thumbnail, duration_s: row.duration || "0", liked: false, autoplay: youtubeShortsAutoplay(person), like_path: `actions/youtube-keep/${row.id}`, save_path: `actions/youtube-keep/${row.id}` }));
+  // The next page of YouTube Shorts is only YouTube's: the home clips came with the first one.
+  if (params.after) return online;
+  return Array.from({ length: Math.max(online.length, home.length) }, (_, i) => [online[i], home[i]]).flat().filter(Boolean);
+}
+
 export async function youtubeBrowseRows(person: PersonRow, params: DataParams, deviceId?: string): Promise<unknown[]> {
   const scope = params.scope ?? "";
   if (["youtube-search-title", "youtube-channel-header", "youtube-channel-saved"].includes(scope)) return await youtubeSearchChannelData(person, params, deviceId) as never;
   const shared = onSharedScreen(deviceId);
+  if (scope === "youtube-shorts-feed" && !shared) return shortsFeed(person, params);
   if (!youtubeEnabled() || shared) return [];
   const who = audience(person);
   let query = params.query?.trim() ?? "";
@@ -565,14 +585,6 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     // Offline, the saved videos and the line over them stand in for the "Videos" group.
     if (group === "video" && answer !== rows) return timed(answer);
     return timed(group ? answer.filter((row) => row.type === group) : answer);
-  }
-  if (scope === "youtube-shorts-feed") {
-    if (noShorts(person) || minor(person)) return [];
-    const requested = params.id ? knownVideos.get(params.id) : null;
-    const page = await readPage((more) => getStackClient().youtubeSearch?.({ query: params.query?.trim() || "shorts", filter: "short", safe: webVideoSearchMode({ person, shared }), audience: who, ...more }), "shorts-feed", params.after, person, shared);
-    const ordered = requested && filterWebVideos({ person, shared }, [requested]).length && personallyVisible(person, requested)
-      ? [videoRow(requested.videoId, requested.title, requested.channelTitle ?? ""), ...page.filter((row) => row.id !== requested.videoId)] : page;
-    return ordered.map((row) => ({ id: row.id, title: row.title, subtitle: row.author, src: `/api/youtube/video/${row.id}/play`, poster: row.thumbnail, duration_s: row.duration || "0", liked: false, autoplay: youtubeShortsAutoplay(person) }));
   }
   if (scope === "youtube-links") {
     return noShorts(person) || minor(person) ? [] : [{ id: "shorts", title: "Shorts", label: "Shorts", page: "youtube-shorts" }];

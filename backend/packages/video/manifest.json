@@ -185,7 +185,7 @@
           "mode": "play",
           "pages": [
             "index",
-            "clips-feed",
+            "youtube-shorts",
             "youtube-subscriptions",
             "family-picks",
             "library"
@@ -240,9 +240,9 @@
       },
       {
         "id": "clips-feed",
-        "label": "Shorts",
+        "label": "Clips",
         "icon": "clapperboard",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "clips-feed",
         "keywords": [
@@ -534,7 +534,7 @@
         "id": "youtube-shorts",
         "label": "Shorts",
         "icon": "clapperboard",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "youtube-shorts"
       },

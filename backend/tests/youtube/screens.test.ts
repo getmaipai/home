@@ -82,7 +82,7 @@ test("a comment never sends the browser to an outside picture", async () => {
 test("the Videos sidebar lists Home, Shorts, Following, Family and Library; downloads live in Library", () => {
   const manifest = JSON.parse(readFileSync(join(import.meta.dir, "../../packages/video/manifest.json"), "utf8"));
   const groups = manifest.contributes.sidebar.groups.filter((g: any) => g.mode === "play");
-  expect(groups.flatMap((g: any) => g.pages)).toEqual(["index", "clips-feed", "youtube-subscriptions", "family-picks", "library"]);
+  expect(groups.flatMap((g: any) => g.pages)).toEqual(["index", "youtube-shorts", "youtube-subscriptions", "family-picks", "library"]);
   expect(JSON.stringify(page("library"))).toContain('"scope":"youtube-offline"');
   expect(JSON.stringify(page("library"))).toContain('"scope":"youtube-downloads"');
 });

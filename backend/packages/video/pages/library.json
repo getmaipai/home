@@ -543,58 +543,6 @@
             {
               "type": "media_shelf",
               "fallback_art": "icon",
-              "heading": "Watched videos",
-              "bind": {
-                "source": "package",
-                "path": "channels",
-                "params": {
-                  "scope": "youtube-history",
-                  "q": "$state.q"
-                }
-              },
-              "item_key_field": "id",
-              "item_label_field": "title",
-              "item_media_field": "thumbnail",
-              "item_avatar_field": "channel_avatar",
-              "item_avatar_name_field": "channel",
-              "item_subtitle_field": "{day} · {channel}",
-              "row_actions": [
-                {
-                  "icon": "trash-2",
-                  "label": "Remove from history",
-                  "action": {
-                    "confirm": {
-                      "prompt": "Remove {title} from your YouTube history?",
-                      "on_confirm": {
-                        "call": {
-                          "target": "/api/plugins/video/history/remove",
-                          "args": {
-                            "media_id": "{mediaId}"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              ],
-              "on_select": {
-                "navigate": {
-                  "to": "/apps/video/youtube-watch",
-                  "state": {
-                    "id": "{videoId}"
-                  }
-                }
-              },
-              "layout": "grid",
-              "aspect": "wide",
-              "variant": "plain",
-              "caption_lines": 2,
-              "card_radius": "soft",
-              "hide_when_empty": true
-            },
-            {
-              "type": "media_shelf",
-              "fallback_art": "icon",
               "heading": "Watched on your account",
               "bind": {
                 "source": "package",
@@ -666,6 +614,33 @@
               ],
               "item_media_field": "thumbnail",
               "card_radius": "soft"
+            },
+            {
+              "type": "list",
+              "hide_when_empty": true,
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-problems"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{meta}",
+              "row_action": {
+                "icon": "refresh-cw",
+                "label": "Try again",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/follows/{id}/save-now",
+                    "args": {
+                      "count": 2
+                    },
+                    "success_label": "Trying now"
+                  }
+                }
+              }
             },
             {
               "type": "media_shelf",

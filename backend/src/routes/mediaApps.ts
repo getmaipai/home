@@ -649,8 +649,10 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (appId === "video" && dataParams.scope === "youtube-shorts-feed" && Array.isArray(value)) {
       // No play session is opened here: the player asks for the one clip it is about to play (`/video/:videoId/short`).
       const { youtubeLiked } = await import("@/routes/youtube");
-      value = (await Promise.all(value.slice(0, 8).map(async (row): Promise<Record<string, unknown> | null> => {
+      value = (await Promise.all(value.slice(0, 16).map(async (row): Promise<Record<string, unknown> | null> => {
         if (!row || typeof row !== "object" || typeof (row as { id?: unknown }).id !== "string") return null;
+        // A home clip already carries its own file address, picture and mark.
+        if ((row as { like_path?: unknown }).like_path === "actions/favorite") return row as Record<string, unknown>;
         const id = (row as { id: string }).id;
         const length = (row as { duration_s?: unknown }).duration_s;
         return { ...(row as Record<string, unknown>), src: `/api/plugins/video/video/${id}/short`, poster: `/api/media/youtube/thumb/${id}`, duration_s: String(length ?? 0), liked: await youtubeLiked(person, id) };

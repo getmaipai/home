@@ -27,20 +27,24 @@
       "actions": {
         "like": {
           "call": {
-            "target": "/api/plugins/video/actions/youtube-keep/{id}",
+            "target": "/api/plugins/video/{like_path}",
             "method": "POST",
             "args": {
               "list": "liked",
-              "on": "{liked}"
+              "on": "{liked}",
+              "id": "{id}",
+              "favorite": "{liked}"
             }
           }
         },
         "save": {
           "call": {
-            "target": "/api/plugins/video/actions/youtube-keep/{id}",
+            "target": "/api/plugins/video/{save_path}",
             "method": "POST",
             "args": {
-              "list": "watch_later"
+              "list": "watch_later",
+              "id": "{id}",
+              "favorite": true
             }
           }
         },
@@ -58,11 +62,11 @@
       "empty_state": {
         "type": "empty_state",
         "icon": "film",
-        "text": "No Shorts are available."
+        "text": "No Shorts yet. Make a short video and it shows up here."
       },
       "on_close": {
         "navigate": {
-          "to": "/apps/video/youtube"
+          "to": "/apps/video"
         }
       },
       "autoplay": true,
