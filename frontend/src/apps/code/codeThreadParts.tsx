@@ -142,7 +142,7 @@ function OnceButton({ act, label, done, failed }: { act: () => unknown; label: s
   };
   return <>
     <Button variant="outline" size="sm" disabled={state !== "ready"} onClick={press}>{state === "done" ? done : label}</Button>
-    {problem ? <p role="alert" className="text-supporting text-destructive basis-full">{problem}</p> : null}
+    {problem ? <p role="alert" className="text-supporting text-muted-foreground basis-full">{problem}</p> : null}
   </>;
 }
 
