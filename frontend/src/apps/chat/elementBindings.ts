@@ -162,6 +162,8 @@ export const THREAD_SLOTS = {
   composerControls: "disc",
   // The person's own bubble is solid accent; the Look holds its two colors.
   userBubble: "accent",
+  // PASTE-01: a long paste is a card in the box and on the sent message.
+  composerPasteCard: true,
   // I2: no assistantListen option. Every reply (chat and coding) gets the kit's one action bar: icons with tooltips, read aloud included, no labeled Listen.
   ReasoningGroup: ReasoningGroup,
 } as const;

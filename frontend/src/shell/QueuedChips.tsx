@@ -4,6 +4,7 @@ import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
 import { Button } from "@maipai/ui/src/ui/button";
 import { queuedWords } from "@/apps/code/codeTranscript";
+import { splitPastes } from "@/apps/chat/longPaste";
 
 export type QueuedChip = { id: string; text: string };
 
@@ -24,7 +25,7 @@ export function QueuedChips({ queued, onCancel, onSendNow, onEdit }: { queued: r
     <div data-slot="queued-chips" className={`flex w-full min-w-0 flex-col gap-1.5 overflow-x-clip${phone ? " sticky bottom-0 bg-background" : ""}`}>
       <ul className="flex min-w-0 flex-col gap-2">
         {shown.map((q) => {
-          const words = queuedWords(q.text);
+          const words = queuedWords(splitPastes(q.text, q.id).text) || i18n._({ id: "Pasted text", message: "Pasted text" });
           return (
             <li key={q.id} className="bg-card flex min-w-0 items-start gap-1.5 rounded-lg py-1 pr-1 pl-3">
               <span className="text-muted-foreground text-supporting shrink-0 py-1">{i18n._({ id: "Queued", message: "Queued" })}</span>

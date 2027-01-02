@@ -203,7 +203,8 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
     try { await action(); await refresh(); } catch (error) { setProblem(codeErrorLine(error, fallback)); await refresh(); } finally { setScreenBusy(false); }
   };
   const send = (message: string) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
-              return run(async () => { try { const picked = pickChangeForSend(getPick(), session!); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message); } catch (error) { setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })); };
+              let went = true; // a caller puts a pasted card back when the send did not go
+              return run(async () => { try { const picked = pickChangeForSend(getPick(), session!); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message); } catch (error) { went = false; setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })).then(() => went); };
 
   if (view.isError) {
     const gone = view.error instanceof ApiError && view.error.status === 404;

@@ -131,6 +131,10 @@ Open the chat's **...** menu and choose **Usage**. You get the tokens this chat 
 
 The counts come from your home's own computer. Temporary chats and deleted chats are not counted.
 
+## Paste something long
+
+Paste 20 lines or more, or about a page of text, and it becomes a **Pasted text** card above the message box. Tap the card to read all of it, or press its **x** to drop it. The sent message shows the same card. This works in Code too.
+
 ## Attach a document or picture
 
 Tap the **+** button next to the message box. The menu opens above the plus, one short row for each choice, such as **Add photos and files**, **Take a photo**, **Create image**, **Search the web** and **Start a voice conversation**. Choose a document or a picture from your device, and it appears as a small tile above the box. On a phone, **Take a photo** opens the camera. You can also paste a picture, or drag a file anywhere onto the chat page. Tap the **x** on a tile to take it back out. Type your question, then send. MaiPai reads a document and answers about it.

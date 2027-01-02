@@ -1,5 +1,6 @@
 // PREP-42: an existing chat that moves to an outside agent takes its conversation out of the home, so the person says yes first.
 // The send path asks here and useAgentHandoffConfirm answers. With no dialog on screen the answer is no.
+import { restoreToComposer } from "@/apps/chat/longPaste";
 import { unstable_defaultDirectiveFormatter, type AssistantRuntime, type ThreadMessage } from "@assistant-ui/react";
 
 export interface HandoffTurn { role: "user" | "assistant"; text: string }
@@ -76,7 +77,7 @@ export function takeBackUnsent(runtime: AssistantRuntime, userId: string, replyI
     runtime.thread.import({ headId, messages: kept });
     if (retried) return;
     const composer = runtime.thread.composer;
-    if (!composer.getState().text) composer.setText(text);
+    if (!composer.getState().text) restoreToComposer(composer, text);
     for (const file of files) void composer.addAttachment(file).catch(() => undefined);
   }, 0);
 }

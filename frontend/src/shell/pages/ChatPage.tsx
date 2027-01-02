@@ -556,7 +556,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
         createChatModelAdapter({
           onDraftSent: () => { if (!temporaryModeRef.current) discardDraft(person.id, visibleConversationIdRef.current); },
           workspaceSend: createWorkspaceSend(maxQueryClient),
-          onSendCancelled: ({ userId, replyId, text, files }) => { if (runtimeRef.current) takeBackUnsent(runtimeRef.current, userId, replyId, text, files); },
+          onSendCancelled: ({ userId, replyId, text, files, pastes }) => { if (runtimeRef.current) takeBackUnsent(runtimeRef.current, userId, replyId, [text, pastes].filter(Boolean).join("\n\n"), files); },
           getConversationId: async () => {
             const { remoteId } = await aui.threadListItem().initialize();
             await settingsWriteRef.current;

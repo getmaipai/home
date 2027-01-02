@@ -2,6 +2,7 @@ import { emitCompanionCue } from "@/lib/companionCue";
 import { i18n } from "@lingui/core";
 import { codeSessionParts } from "@/apps/chat/chatCodeParts";
 import { withQuote } from "@/apps/chat/quoteText";
+import { withPastes } from "@/apps/chat/longPaste";
 import { z } from "zod";
 import type { ChatModelAdapter, ChatModelRunOptions, ChatModelRunResult, ThreadAssistantMessagePart } from "@assistant-ui/react";
 import { offerCarry, withdrawCarry } from "./chatCarry";
@@ -101,7 +102,7 @@ export interface ChatModelAdapterDeps {
   /** CODE-STEP6B: in a conversation that holds a coding workspace, plain text goes straight to the workspace queue. True means it was sent there, so the model turn never runs. */
   workspaceSend?(text: string, conversation?: () => Promise<string>, attachments?: readonly { name: string; file?: File }[], context?: WorkspaceSendContext): Promise<WorkspaceSendResult>;
   /** PREP-42: the person said no to sending the chat outside: take the unsent message back. */
-  onSendCancelled?(unsent: { userId: string; replyId: string | undefined; text: string; files: File[] }): void;
+  onSendCancelled?(unsent: { userId: string; replyId: string | undefined; text: string; files: File[]; pastes?: string }): void;
   onDraftSent?(): void;
   onConnection?(state: { phase: "online" | "dropped" | "reconnecting" | "resumed"; attempt?: number; resumedTokens?: number }): void;
   onReplyState?(state: "waiting" | "responding" | "ready" | "error" | "idle"): void;
@@ -311,7 +312,7 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
       const forAgent = typedText || (outgoing.length ? "Please look at the attached files." : "");
       const sent = !quote && forAgent ? await deps.workspaceSend?.(forAgent, deps.getConversationId, outgoing, { history: visibleTurns(messages.slice(0, -1)), signal: abortSignal }) : false;
       if (sent) {
-        if (sent === "cancelled" && lastMessage) deps.onSendCancelled?.({ userId: lastMessage.id, replyId: unstable_assistantMessageId, text: messageText(lastMessage), files: outgoing.flatMap((a): File[] => ("file" in a && a.file instanceof File ? [a.file] : [])) });
+        if (sent === "cancelled" && lastMessage) deps.onSendCancelled?.({ userId: lastMessage.id, replyId: unstable_assistantMessageId, text: messageText(lastMessage), files: outgoing.flatMap((a): File[] => ("file" in a && a.file instanceof File ? [a.file] : [])), pastes: withPastes("", lastMessage.role === "user" ? lastMessage.attachments : []) });
         // CODE-09 voice: a spoken line sent to the workspace queue uses up its one-shot voice marks here, so the next typed message is not read as spoken.
         deps.consumeVoiceTiming?.();
         deps.consumeSpoken?.();

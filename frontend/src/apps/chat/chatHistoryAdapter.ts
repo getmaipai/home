@@ -1,4 +1,5 @@
 import { noteHistoryLoaded } from "@/apps/chat/chatQueueStore";
+import { splitPastes } from "@/apps/chat/longPaste";
 import { ExportedMessageRepository, type CompleteAttachment, type ThreadHistoryAdapter, type ThreadMessageLike } from "@assistant-ui/react";
 import { codeSessionParts } from "@/apps/chat/chatCodeParts";
 import { api, type ConversationTurnWithMemoryIds } from "@/lib/api";
@@ -168,14 +169,15 @@ export function rowsToBranchableMessages(
     const userId = `${row.id}-user`;
     const replyId = `${row.id}-reply`;
     const feedbackType = feedbackByTurn.get(row.id);
+    const sent = splitPastes(row.userText, userId);
     const userMessage: ThreadMessageLike = {
       id: userId,
       role: "user",
-      content: row.userText,
+      content: sent.text,
       // UPLOAD-IMG-02: the person's sent pictures, rebuilt as the same
       // image attachments a live send carries, so the shipped Thread's
       // UserMessageAttachments draws them above the bubble on a reload too.
-      ...((row.images?.length || (row as TurnWithAudio).audio?.length) ? { attachments: [...(row.images?.length ? sentPictureAttachments(row.images, conversationId) : []), ...((row as TurnWithAudio).audio?.length ? sentAudioAttachments((row as TurnWithAudio).audio!) : [])] } : {}),
+      ...((row.images?.length || (row as TurnWithAudio).audio?.length || sent.attachments.length) ? { attachments: [...(row.images?.length ? sentPictureAttachments(row.images, conversationId) : []), ...((row as TurnWithAudio).audio?.length ? sentAudioAttachments((row as TurnWithAudio).audio!) : []), ...sent.attachments] } : {}),
       createdAt,
       // CHAT-20: the same memory fields the reply carries below - a
       // turn's memory belongs to the whole exchange, not one side of it

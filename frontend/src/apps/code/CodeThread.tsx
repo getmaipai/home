@@ -49,6 +49,7 @@ import { useFittingPlaceholder } from "@/lib/fittingPlaceholder";
 import { messageWords, modeName, waitingWords } from "./codeWords";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "./codeCommands";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
+import { isPaste, restoreToComposer, splitPastes, withPastes } from "@/apps/chat/longPaste";
 import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
 import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
@@ -166,7 +167,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
     if (m.role === "system") { if (pushRewindRow(out, m, messages)) return; if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
     if (m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
-    if (m.role === "user") { const attachments = storedAttachments(m.id, m.parts); out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") }], ...(attachments.length ? { attachments } : {}) }); return; }
+    if (m.role === "user") { const words = splitPastes(m.parts.map((p) => (p.type === "text" ? p.text : "")).join(""), m.id); const attachments = [...storedAttachments(m.id, m.parts), ...words.attachments]; out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: words.text }], ...(attachments.length ? { attachments } : {}) }); return; }
     type Content = Exclude<ThreadMessageLike["content"], string> extends readonly (infer P)[] ? P[] : never;
     let content: Content = [];
     // Decision 22: a companion's side answer or picture is its own turn in the thread; the agent's parts around it stay the agent's.
@@ -428,7 +429,7 @@ const Queue = () => {
     {plan && s.onPlanChoice ? <PlanChoices key={plan.id} id={plan.id} onPick={async (choice) => { if (choice !== "keep") return s.onPlanChoice!(choice); plan.keep(); return true; }} /> : null}
     {s.stage && waiting.length === 0 && !lastIsReply ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
-    {s.queued.length > 0 ? <QueuedChips queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} onEdit={(item) => { s.onCancelQueued(item.id); aui.composer().setText(item.text); }} /> : null}
+    {s.queued.length > 0 ? <QueuedChips queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} onEdit={(item) => { s.onCancelQueued(item.id); restoreToComposer(aui.composer(), item.text); }} /> : null}
     {s.failure ? agentStoppedNode(s.failure, s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : s.retryAllowed === false ? undefined : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }) : null}
     {s.problem ? <ErrorState title={s.problem} retrying={false} layout="inline" /> : null}
     {draft ? <DraftRestore {...draft} /> : null}
@@ -510,7 +511,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, SelectionToolbar, ComposerQuotePreview, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, composerPasteCard: THREAD_SLOTS.composerPasteCard, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, SelectionToolbar, ComposerQuotePreview, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
@@ -580,7 +581,7 @@ export function sendPayload(text: string, files: readonly { id: string; name: st
 export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tree, earlier, embedded = false }: {
   embedded?: boolean;
   state: CodeThreadState; messages: readonly CodeMessage[]; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void;
-  onSend: (text: string, attachments?: CodeAttachment[]) => Promise<void>; onStop: () => void; tree: readonly TreeEntry[]; earlier?: ThreadEarlierOptions;
+  onSend: (text: string, attachments?: CodeAttachment[]) => Promise<unknown>; onStop: () => void; tree: readonly TreeEntry[]; earlier?: ThreadEarlierOptions;
 }) {
   const jumpOffset = useJumpOffset();
   const { session } = state;
@@ -636,12 +637,16 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const suggestion = running ? null : next.data?.suggestion;
   const send = async (message: AppendMessage) => {
     const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
-    const sent = sendPayload(text && withQuote(message.metadata?.custom?.quote, text), (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
+    // A pasted card goes in the words; only real files are attached by path.
+    const words = withPastes(text, message.attachments);
+    const sent = sendPayload(words && withQuote(message.metadata?.custom?.quote, words), (message.attachments ?? []).filter((a) => !isPaste(a)).map((a) => ({ id: uploadedPath(a), name: a.name })));
     if (!sent) return;
     // The picture is kept before the send so the new row finds it the moment the hub lists the message.
-    rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
+    rememberSentFiles(sessionId, splitPastes(sent.text, "").text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
     sentTurn();
-    await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
+    const went = await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
+    // A send that did not go keeps its pasted cards.
+    if (went === false && words !== text && !runtime.thread.composer.getState().text) restoreToComposer(runtime.thread.composer, words);
   };
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     suggestions: suggestion ? [{ prompt: suggestion }] : [],

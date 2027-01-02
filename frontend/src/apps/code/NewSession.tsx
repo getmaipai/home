@@ -19,6 +19,7 @@ import { useComposerDraftRestore } from "@/apps/chat/composerDraftRestore";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Select } from "@maipai/ui/src/primitives/Select";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
+import { restoreToComposer, withPastes } from "@/apps/chat/longPaste";
 import { ChatComposerNotice } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { OutHoldContext, OutHoldLine, useOutHold } from "@/shell/composer/useOutHold";
@@ -201,9 +202,9 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
     isRunning: false,
     convertMessage: (m) => m,
     onNew: async (message: AppendMessage) => {
-      const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").trim();
-      // The composer clears on send; a failed start puts the words back so nothing is lost.
-      if (!(await start(text)) && text) runtime.thread.composer.setText(text);
+      const text = withPastes(message.content.map((p) => (p.type === "text" ? p.text : "")).join("").trim(), message.attachments);
+      // The composer clears on send; a failed start puts the words and pasted cards back so nothing is lost.
+      if (!(await start(text)) && text) restoreToComposer(runtime.thread.composer, text);
     },
   });
   // PREP-49: a kept pick of a worker that is out of usage cannot be sent. Only a person with coding on can hold such a pick.
@@ -237,7 +238,7 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
       <WhereContext.Provider value={where}>
         <CodeComposerContexts draftId="code-new">
         <ChatShortcutRegistration onNew={() => { if (!onStarted) navigate("/apps/code"); }} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />
-        <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, ComposerFooterStart: WhereChip, ComposerFooterLead: ModelLead, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes, sendHeld: Boolean(outHold), ComposerHoldLine: OutHoldLine }} />
+        <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerPasteCard: THREAD_SLOTS.composerPasteCard, composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, ComposerFooterStart: WhereChip, ComposerFooterLead: ModelLead, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes, sendHeld: Boolean(outHold), ComposerHoldLine: OutHoldLine }} />
         </CodeComposerContexts>
       </WhereContext.Provider>
       </ProblemContext.Provider>
