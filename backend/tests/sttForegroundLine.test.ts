@@ -74,3 +74,20 @@ test("the robot call asks for it", async () => {
   const { DUPLEX_STT_CONFIG } = await import("@/lib/duplexSpeech");
   expect(DUPLEX_STT_CONFIG.foreground).toBe(true);
 });
+
+// Spoken replay, 2027-01-02 (57f07c98a1, 7 dB): "Hey Reachy." over a television, the robot's wake 260 ms after it, the request 400 ms later.
+// The line was decoded from before the call and came back as the television's sentence with the request smeared into it.
+test.each([["a television talking", TV], ["a quiet room", 0]] as const)("a wake inside a line, then the request, with %s: only the request is turned into words", async (_name, room) => {
+  const r = await run(true) as Awaited<ReturnType<typeof run>> & { finalsNow: number; finalSeconds: number };
+  await r.feed(room, 6);
+  await r.feed(PERSON, 1.04); // the call
+  await r.feed(room, 0.2);
+  r.wake();
+  await r.feed(room, 0.16);
+  await r.feed(PERSON, 1.58); // the request
+  await r.feed(room, 2);
+  expect(r.finalsNow).toBeGreaterThanOrEqual(1);
+  expect(r.finalSeconds).toBeGreaterThan(1.5);
+  expect(r.finalSeconds).toBeLessThan(2.7); // the request and its edges, not the call (another 1.04 s) before it
+  r.close();
+});
