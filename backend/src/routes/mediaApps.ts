@@ -12,7 +12,7 @@ import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccount
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { askAboutVideo, transcriptFor } from "@/lib/media/youtubeExtras";
-import { clipsRows, studyRows, worthWithPromotion, applyPromotionChoice, knownSegments } from "@/lib/media/insights/index";
+import { clipsRows, studyRows, worthWithPromotion, applyPromotionChoice, librarySource, knownSegments } from "@/lib/media/insights/index";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -362,6 +362,14 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const position = progress && "seconds" in progress.position ? progress.position.seconds : 0;
       const answer = await askAboutVideo({ person, video, ...(question ? { question } : {}), position_s: position });
       return c.json(answer.moments.map((moment, index) => ({ id: `moment-${index}`, title: `${Math.floor(moment.seconds / 60)}:${String(moment.seconds % 60).padStart(2, "0")} ${moment.text}`, seconds: moment.seconds })) as never, 200);
+    }
+    if (body.scope === "item-insight") {
+      const person = c.get("person");
+      if (onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+      const id = typeof body.id === "string" ? body.id : "";
+      const source = librarySource(person, id);
+      const read = body.kind === "worth" ? () => worthWithPromotion(person, `library:${id}`, source!) : body.kind === "study" ? () => studyRows(person, source!) : body.kind === "clips" ? () => clipsRows(person, source!) : null;
+      return c.json((source && read ? await read() : []) as never, 200);
     }
     if (body.scope === "youtube-worth") {
       const person = c.get("person");

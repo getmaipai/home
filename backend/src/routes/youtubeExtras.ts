@@ -11,7 +11,7 @@ import { getStamp } from "@/lib/filter/stamps";
 import { getProgress } from "@/lib/media/progress";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { videoChapters, askAboutVideo, rewrittenVideoTitles, transcriptFor } from "@/lib/media/youtubeExtras";
-import { mediaInsight, INSIGHT_KINDS, factCheck, tellMore } from "@/lib/media/insights/index";
+import { mediaInsight, INSIGHT_KINDS, factCheck, tellMore, translateCues } from "@/lib/media/insights/index";
 import { descriptionLinks } from "@/lib/media/descriptionLinks";
 import { requireAuth, requireRole } from "@/middleware/auth";
 import { webVideoGuard, type WebVideo, type WebVideoEnv } from "@/lib/media/webWatch";
@@ -51,8 +51,8 @@ youtubeExtrasRoutes.openapi(chapterRoute, async (c) => {
   return c.json(result, 200);
 });
 
-const askBody = z.object({ question: z.string().trim().min(1).max(2000).optional(), insight: z.enum(INSIGHT_KINDS).optional(), fact_check: z.literal(true).optional(), tell_more: z.string().trim().min(1).max(200).optional() }).strict()
-  .refine((body) => [body.question, body.insight, body.fact_check, body.tell_more].filter(Boolean).length === 1, "Send exactly one of question, insight, fact_check or tell_more.");
+const askBody = z.object({ question: z.string().trim().min(1).max(2000).optional(), insight: z.enum(INSIGHT_KINDS).optional(), fact_check: z.literal(true).optional(), tell_more: z.string().trim().min(1).max(200).optional(), translate: z.string().regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/).max(35).optional() }).strict()
+  .refine((body) => [body.question, body.insight, body.fact_check, body.tell_more, body.translate].filter(Boolean).length === 1, "Send exactly one of question, insight, fact_check, tell_more or translate.");
 const askRoute = createRoute({ method: "post", path: "/{videoId}/ask", tags: ["YouTube"], summary: "Ask about a saved video", ...common, request: { params, body: { content: { "application/json": { schema: askBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ summary: z.string().nullable(), answer: z.string().nullable(), moments: z.array(z.object({ seconds: z.number(), text: z.string() })), recap: z.string().nullable(), insight: z.unknown().nullable() }) } }, description: "Answer based on the video transcript." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached", 404: "Video unavailable", 422: "Invalid question" }) } });
 youtubeExtrasRoutes.openapi(askRoute, async (c) => {
   const person = c.get("person");
@@ -64,6 +64,11 @@ youtubeExtrasRoutes.openapi(askRoute, async (c) => {
       ? await factCheck({ person, source: { title: video.title, duration: fetched.duration, cues: fetched.cues } })
       : await mediaInsight({ person, source: { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }, kind: body.insight! })) : null;
     return c.json({ summary: null, answer: null, moments: [], recap: null, insight }, 200);
+  }
+  if (body.translate) {
+    const fetched = await transcriptFor(person, video);
+    const cues = fetched ? await translateCues(person, fetched.cues, body.translate) : null;
+    return c.json({ summary: null, answer: null, moments: [], recap: null, insight: cues ? { cues } : null }, 200);
   }
   if (body.tell_more) {
     const insight = await tellMore({ person, subject: body.tell_more });

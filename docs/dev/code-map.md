@@ -1536,7 +1536,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/fetchedFiles.ts` | createFetchedFile, createFetchedFileFromResponse, createFetchedFileFromPath, removeFetchedFile |
 | `backend/src/lib/media/heal.ts` | healMadeSources |
 | `backend/src/lib/media/ingest.ts` | fingerprintOf, isSpokenGenre, bookPathHints, draftsForDirectory, folderFingerprint |
+| `backend/src/lib/media/insights/factCheck.ts` | factCheck, tellMore |
+| `backend/src/lib/media/insights/filler.ts` | __resetFillerForTests, fillerSegments, rememberSegments, knownSegments |
 | `backend/src/lib/media/insights/generate.ts` | safe, generated, parseJson |
+| `backend/src/lib/media/insights/library.ts` | librarySource, translateCues |
 | `backend/src/lib/media/insights/mediaInsights.ts` | INSIGHT_KINDS, worthRows, studyRows, clipsRows, mediaInsight |
 | `backend/src/lib/media/insights/promotion.ts` | promotionChoice, setPromotionChoice, promotionCheck, __resetPromotionForTests, worthWithPromotion, applyPromotionChoice |
 | `backend/src/lib/media/insights/textCleanup.ts` | __resetTextCleanupForTests, cleanDescription, splitCaption, cleanItemText |
