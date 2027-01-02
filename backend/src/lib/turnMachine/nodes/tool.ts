@@ -236,6 +236,7 @@ import { runSceneTool, sceneToolStreamArgs } from "@/lib/sceneTool";
 import { listActivePeople } from "@/lib/access";
 import { getScene, observeSceneClaims } from "@/lib/scene";
 import { runSongNameTool } from "@/lib/songNameTool";
+import { noteScreenTurn } from "@/lib/perception/mediaDialogue";
 // ROBOT-LOOK-NOW-01: the one tool that makes a robot turn wait for its camera, and only when the model asks for it.
 import { runLookNow } from "@/lib/robotVision";
 
@@ -492,7 +493,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     if (tool === "song_name") {
-      const outcome = await runSongNameTool({ callId, deviceId: state.deviceId, surface: state.surface, args: args as import("@/lib/songNameTool").SongNameArgs });
+      const outcome = await runSongNameTool({ callId, deviceId: state.deviceId, surface: state.surface, args: args as import("@/lib/songNameTool").SongNameArgs, onScreenTitle: () => noteScreenTurn(state.turnId, "used") });
       outcomes.push(outcome);
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result.reply.text } });
       return;

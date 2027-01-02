@@ -46,7 +46,7 @@ async function houseTitle(deviceId: string): Promise<string | null> {
   return `That is ${playing.title}${by}${from}${on}.`;
 }
 
-export async function runSongNameTool(input: { callId: string; deviceId?: string | null; surface: string; args?: SongNameArgs; command?: (deviceId: string, text: string) => void }) {
+export async function runSongNameTool(input: { callId: string; deviceId?: string | null; surface: string; args?: SongNameArgs; command?: (deviceId: string, text: string) => void; /** Told when the answer names a title from a screen or heard in the room. */ onScreenTitle?: () => void }) {
   let text = "I can only listen through the robot right now.";
   try {
     if (input.surface === "robot" && input.deviceId) {
@@ -76,10 +76,10 @@ export async function runSongNameTool(input: { callId: string; deviceId?: string
           text = `That is ${heard.title}${heard.artist ? ` by ${heard.artist}` : ""}.`;
         } else {
           const named = await houseTitle(input.deviceId);
-          if (named) text = named;
+          if (named) { text = named; input.onScreenTitle?.(); }
           else {
             const state = getDeviceState(input.deviceId);
-            if (isDeviceConnected(input.deviceId) && state && state.reachable && !state.muted) text = songNameText(await requestListen(input.deviceId));
+            if (isDeviceConnected(input.deviceId) && state && state.reachable && !state.muted) { const outcome = await requestListen(input.deviceId); text = songNameText(outcome); if (outcome.status === "matched") input.onScreenTitle?.(); }
             else text = "The robot is not ready to listen right now.";
           }
         }

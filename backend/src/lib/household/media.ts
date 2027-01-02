@@ -2,6 +2,7 @@
 // request page. Search and recent read the person's own Plex view, cut again by a maturity cap from their age band; lookup and
 // requests read Overseerr; `request` is the one write: it asks first, runs inside the change journal so it can be undone (the
 // request is withdrawn), and a child cannot make one. Titles and summaries are untrusted data (both taint bits).
+import { noteScreenTurn } from "@/lib/perception/mediaDialogue";
 import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
 import { recordToolAudit } from "@/lib/toolAudit";
@@ -164,6 +165,7 @@ export async function runMediaTool(input: HouseholdRunInput): Promise<HouseholdR
     if (body === null) return plexDown();
     const full = FULL_SESSION_ROLES.has(input.actor.role);
     const items = (body.MediaContainer?.Metadata ?? []).slice(0, ROWS);
+    if (full && items.length > 0 && input.turnId) noteScreenTurn(input.turnId, "used");
     const rows = items.map((item, index) => ({ n: `s${index + 1}`, device: cell(item.Player?.title ?? item.title, 40), state: cell(item.Player?.state ?? item.state, 20), ...(full ? { title: cell(item.title), user: cell(item.User?.title ?? item.User?.name, 40) } : {}) }));
     return respond(rows.map((row) => (full ? `${row.device}: ${row.title} (${row.user}, ${row.state})` : `${row.device}: ${row.state}`)), rows, "Nothing is playing right now.");
   }

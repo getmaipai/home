@@ -9,10 +9,15 @@ import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { __resetAimersForTests, deliver, registerRobotAimer, setRobotBearingOffset, type AimCommand } from "@/lib/findAim";
 import { investigateInChat, type InvestigateDeps } from "@/lib/investigateScreen";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
-import { __resetMediaDialogueForTests, holdMediaTitle } from "@/lib/perception/mediaDialogue";
+import { __resetMediaDialogueForTests, holdMediaTitle, keepMediaWords, noteScreenTurn, takeScreenTurn } from "@/lib/perception/mediaDialogue";
 import { createPlace, recordSighting, robotSourceId, type SurveyView } from "@/lib/placeMemory";
 import { __resetRoomsForTests, noteFinishedSurvey } from "@/lib/placeRoom";
 import { __resetRobotGeometryForTests, DEFAULT_ROBOT_GEOMETRY, rememberGeometry } from "@/lib/robotGeometry";
+import { __resetHeardSongsForTests, noteHeardSong, noteNowPlaying } from "@/lib/music/heardSong";
+import * as playing from "@/lib/perception/whatIsPlaying";
+import { runSongNameTool } from "@/lib/songNameTool";
+import { setValue } from "@/lib/settings";
+import { ROBOT_FOLLOW_REACTIONS_KEY, ROBOT_JUST_NOW_KEY } from "@/settings/robotJustNowKeys";
 import { glanceAtTelevision } from "@/lib/robotSourceFollow";
 import { __resetSourceLabelsForTests } from "@/lib/robotSourceLabel";
 import { __resetTurnTraceForTests, beginTurnTrace, turnTraces } from "@/lib/robotTurnTrace";
@@ -37,6 +42,7 @@ beforeEach(() => {
   __resetAimersForTests();
   __resetRobotGeometryForTests();
   __resetMediaDialogueForTests();
+  __resetHeardSongsForTests();
   __resetTurnTraceForTests();
   setHouseholdSettingValue(TURN_TRACE_KEY, true);
   useDefaultScriptedStack();
@@ -131,4 +137,40 @@ test("a screen lookup that turned the head itself is not followed by a glance; o
   glanceAtTelevision(given.deviceId, "turn-elsewhere");
   // One glance only; its bearing is pinned above (what the aimed look saw may have corrected the map since).
   expect(given.sent.slice(aims).map((one) => one.hold_s)).toEqual([3]);
+});
+
+/** Every other way a turn is handed what is on the screen (backend/src/lib/turnMachine/nodes/context.ts), through the same real turn. */
+const onDevice = (given: Awaited<ReturnType<typeof bot>>, key: string, value: unknown) => expect(setValue(given.actor, `device:${given.deviceId}`, key, value).ok).toBe(true);
+const SOURCES: Array<[string, (given: Awaited<ReturnType<typeof bot>>) => void]> = [
+  ["the words heard from the television", (given) => { onDevice(given, "device.ambient", "continual"); onDevice(given, ROBOT_FOLLOW_REACTIONS_KEY, true); keepMediaWords(given.deviceId, "the keeper said goodnight to the sea"); }],
+  ["a player's title in the house", (given) => { onDevice(given, ROBOT_JUST_NOW_KEY, true); spies.push(spyOn(playing, "whatIsPlaying").mockResolvedValue({ title: "The Long Harbor", from: "home_assistant", player: "Den TV" })); }],
+  ["a song the robot heard", (given) => { noteHeardSong(given.deviceId, { title: "Harbor Song", source: "shazam", at: Date.now() }); }],
+];
+
+for (const [name, give] of SOURCES) {
+  test(`an answer given ${name} glances at the television once`, async () => {
+    const given = await bot();
+    give(given);
+    await ask(given);
+    expect(given.sent.map((one) => one.yaw_deg)).toEqual([-90]);
+  });
+}
+
+test("music from Home's own player is not on the screen: no glance", async () => {
+  const given = await bot();
+  onDevice(given, ROBOT_JUST_NOW_KEY, true);
+  noteNowPlaying(given.deviceId, { title: "Harbor Song" });
+  await ask(given);
+  expect(given.sent).toEqual([]);
+});
+
+test("the song tool marks a title it took from a screen or heard, never one from Home's own player", async () => {
+  const given = await bot();
+  const name = (turnId: string) => runSongNameTool({ callId: "c", deviceId: given.deviceId, surface: "robot", args: { action: "listen", question: "what is this" }, onScreenTitle: () => noteScreenTurn(turnId, "used") });
+  spies.push(spyOn(playing, "whatIsPlaying").mockResolvedValue({ title: "The Long Harbor", from: "home_assistant" }));
+  await name("turn-house");
+  expect(takeScreenTurn("turn-house")).toBe("used");
+  noteNowPlaying(given.deviceId, { title: "Harbor Song" });
+  await name("turn-home");
+  expect(takeScreenTurn("turn-home")).toBeNull();
 });

@@ -25,7 +25,8 @@ function playingLine(playing: WhatIsPlaying): string {
 }
 
 export async function justNowItems(
-  input: { deviceId: string; band: AgeBand; present: readonly string[] },
+  /** `onScreenTitle` is told when the line names what a player in the house is showing (not Home's own player). */
+  input: { deviceId: string; band: AgeBand; present: readonly string[]; onScreenTitle?: () => void },
   deps: { whatIsPlaying(deviceId: string): Promise<WhatIsPlaying | null> } = { whatIsPlaying },
   waitMs = PLAYERS_WAIT_MS,
 ): Promise<JustNowItem[]> {
@@ -42,7 +43,10 @@ export async function justNowItems(
     const told = playing?.from === "home" && input.present.includes("heard-song");
     if (playing && !told) {
       const line = playingLine(playing);
-      if (isAdultBand(input.band) || !evaluateSafety(line, input.band).flagged) items.push({ id: "now-playing", text: line });
+      if (isAdultBand(input.band) || !evaluateSafety(line, input.band).flagged) {
+        items.push({ id: "now-playing", text: line });
+        if (playing.from === "home_assistant") input.onScreenTitle?.();
+      }
     }
   }
   if (items.length > 0 || input.present.some((id) => RECENT_IDS.has(id))) items.push({ id: "ask-if-unsure", text: ASK_IF_UNSURE });

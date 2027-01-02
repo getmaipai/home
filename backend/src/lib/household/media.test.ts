@@ -1,5 +1,6 @@
 // HL-03: the media tool against fake Plex and Overseerr: gate, maturity cap, lookup, a parked and journaled request, undo.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { takeScreenTurn } from "@/lib/perception/mediaDialogue";
 import { maturityAllows } from "./maturity";
 import { MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaTool, mediaToolSpec, runMediaTool } from "./media";
 import { householdRunnersFor } from "./undo";
@@ -199,4 +200,14 @@ describe("limits and spec", () => {
     expect((await run({ action: "burn" })).outcome.status).toBe("rejected");
     expect(seen.length).toBe(0);
   });
+});
+
+test("now_playing that names titles marks the turn as holding what is on a screen; a list with no titles does not", async () => {
+  settings["household.plex.owner_token"] = "owner-tok";
+  routes["GET /status/sessions"] = { MediaContainer: { Metadata: [{ title: "The Long Harbor", Player: { title: "Den TV", state: "playing" }, User: { title: "Sage" } }] } };
+  const look = (role: string, turnId: string) => runMediaTool({ actor: { id: "p1", role }, band: "adult", args: { action: "now_playing" }, callId: "c1", run: {}, context: [], approved: false, turnId } as never);
+  await look("owner", "turn-full");
+  expect(takeScreenTurn("turn-full")).toBe("used");
+  await look("adult", "turn-plain");
+  expect(takeScreenTurn("turn-plain")).toBeNull();
 });
