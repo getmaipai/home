@@ -19,11 +19,11 @@ export function YouTubeConnections({ person }: SettingsViewProps) {
   const load = async () => {
     try {
       const [nextView, result] = await Promise.all([
-        fetch("/api/connections/stack/youtube/exits").then(async (response) => { if (!response.ok) throw new Error("Could not load YouTube connections."); return response.json() as Promise<View>; }),
+        fetch("/api/connections/stack/youtube/exits").then(async (response) => { if (!response.ok) throw new Error("Check that the engine is running, then reload this page."); return response.json() as Promise<View>; }),
         egress.rules() as Promise<{ rules: Rule[] }>,
       ]);
       setView(nextView); setRules(result.rules.filter((rule) => rule.match?.kind === "purpose")); setError("");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load YouTube connections."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Check that the engine is running, then reload this page."); }
   };
   useEffect(() => { if (person.role === "owner" || person.role === "admin") void load(); }, [person.role]);
   if (person.role !== "owner" && person.role !== "admin") return null;
@@ -31,13 +31,13 @@ export function YouTubeConnections({ person }: SettingsViewProps) {
     setError("");
     try {
       if (route === "automatic") await egress.deleteRule(`purpose:${job}`);
-      else await egress.putRule({ match: { kind: "purpose", purpose: job }, route, strict: false });
+      else await egress.putRule({ match: { kind: "purpose", purpose: job }, route, strict: rules.find((candidate) => candidate.match.purpose === job)?.strict ?? false });
       await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save that route."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The route was not saved. Check that the engine is running, then try again."); }
   }
   return <Section heading="YouTube connections">
     {error ? <StatusCard kind="problem" title="That did not work" line={error} /> : null}
-    {!view ? <p role="status">Loading routes…</p> : <>
+    {!view ? (error ? null : <p role="status">Loading routes…</p>) : <>
       {view.exits.map((exit) => <p key={exit.id}>{exit.id === "direct" ? "Home connection" : exit.name}: {exit.state === "resting" ? `resting until ${exit.resting_until ? new Date(exit.resting_until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "later"}` : "healthy"}; today {exit.today}</p>)}
       {view.jobs.map((job) => {
         const rule = rules.find((candidate) => candidate.match.purpose === job.job);

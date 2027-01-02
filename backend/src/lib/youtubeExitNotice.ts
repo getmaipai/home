@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { forwardToStack } from "@/lib/stackChoicesForward";
 import { trigger } from "@/lib/notifications";
+import { hubTimeZone } from "@/lib/news/dayParts";
 
 type Exit = { id: string; name: string; kind: "home" | "vpn"; state: "healthy" | "resting"; resting_until: string | null };
 type Job = { job: string; exit: string | null; strict: boolean };
@@ -28,13 +29,15 @@ export async function checkYouTubeExitNotices(): Promise<void> {
     const jobs = Object.fromEntries(view.jobs.map((job) => [job.job, job.exit]));
     for (const exit of view.exits) {
       if (exit.state === "resting" && exit.resting_until && !previous.rests.includes(`${exit.id}|${exit.resting_until}`)) {
-        await trigger("youtube.exit_resting", { exit: exit.id === "direct" ? "the home connection" : exit.name, until: new Date(exit.resting_until).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) }, { repeatKey: `youtube.exit_resting:${exit.id}:${exit.resting_until}` });
+        await trigger("youtube.exit_resting", { exit: exit.id === "direct" ? "the home connection" : exit.name, until: new Date(exit.resting_until).toLocaleString("en-US", { timeZone: hubTimeZone(), weekday: "short", hour: "numeric", minute: "2-digit" }) }, { repeatKey: `youtube.exit_resting:${exit.id}:${exit.resting_until}` });
       }
     }
-    const anyExitResting = view.exits.some((exit) => exit.state === "resting");
+    // Only a move away from a resting exit is news; an admin's own change is not.
+    const resting = new Set(view.exits.filter((exit) => exit.state === "resting").map((exit) => (exit.id === "direct" ? "direct" : exit.name)));
     for (const job of view.jobs) {
-      if (anyExitResting && Object.hasOwn(previous.jobs, job.job) && previous.jobs[job.job] !== job.exit) {
-        await trigger("youtube.exit_changed", { job: jobNames[job.job] ?? "YouTube", exit: exitName(view, job.exit) }, { repeatKey: `youtube.exit_changed:${job.job}:${previous.jobs[job.job] ?? "automatic"}:${job.exit ?? "automatic"}` });
+      const before = previous.jobs[job.job];
+      if (before && before !== job.exit && resting.has(before)) {
+        await trigger("youtube.exit_changed", { job: jobNames[job.job] ?? "YouTube", exit: exitName(view, job.exit) });
       }
     }
     writeFileSync(statePath, JSON.stringify({ rests, jobs } satisfies Previous), { mode: 0o600 });

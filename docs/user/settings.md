@@ -21,9 +21,11 @@ Settings has one column of ten pages. The top group is **You**, for your own cho
 - **Connections**: one row for each service, such as Home Assistant, cameras, mail and Telegram. See [Control your house from Home](house.md).
 - **System**: the household's name and home place, updates, backups, storage, network and a link to the engine computer's admin page.
 
-## Reach Home away from home
+## YouTube connections
 
-Owners and admins can also open **Connections** to see YouTube routes. The **YouTube connections** block shows each route's health, any rest end time, and today's count. Choose **Automatic**, a named route, or **Direct** for watching and searching, saving videos, and checking followed channels. Automatic lets Home's engine choose the route.
+Owners and admins can open **Connections** to see the **YouTube connections** block. It shows each route's health, when a rest ends and today's count. For watching and searching, saving videos and checking channels, choose **Automatic**, a named route or **Home connection**. Automatic lets Home's engine choose.
+
+## Reach Home away from home
 
 An owner or admin can open **System**, then **Network**, and choose **Set up away access**. Home guides you through installing and signing in to Tailscale, enabling its secure addresses, and opening Home on a phone or tablet. The same setup is available from the setup checklist.
 
