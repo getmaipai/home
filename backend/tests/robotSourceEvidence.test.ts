@@ -75,3 +75,17 @@ describe("source evidence on the duplex path", () => {
     expect(empty.suspected(4.0)).toBe(false);
   });
 });
+
+// The robot stamps each sample with the time since 1970 in nanoseconds (time.time_ns()), about 1.8e18 in 2027. Every earlier test here
+// used t_ns: 1, so nothing noticed that the reader rejected a real robot's samples: it counted none and no gate ever saw a face.
+describe("a sample stamped with the robot's real clock is read", () => {
+  const real = { v: 1, t_ns: 1798857060784757000, speech: true, voice_bearing_deg: 0, align_ms: 0, faces: [{ bearing_deg: -1.3, age_ms: 0 }], head_yaw_deg: 0, looked: true };
+  test("a face at the voice is counted, first and second shape", () => {
+    expect(summarizeEvidence([real, real])).toMatchObject({ samples: 2, faceAtVoice: true });
+    expect(summarizeEvidence([{ ...real, v: 2 }, { ...real, v: 2 }]).samples).toBe(2);
+  });
+  test("a stamp that is not a whole number, or is negative, is still refused", () => {
+    expect(summarizeEvidence([{ ...real, t_ns: 1.5 }]).samples).toBe(0);
+    expect(summarizeEvidence([{ ...real, t_ns: -1 }]).samples).toBe(0);
+  });
+});

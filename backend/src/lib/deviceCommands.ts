@@ -369,6 +369,9 @@ export function deviceCommandWebSocket(deviceId: string, lastEventId?: string, s
       };
       connections.set(deviceId, connection);
       if (!screen) replacePendingSettingsSnapshot(deviceId, robotSettingsSnapshot(deviceId));
+      // OFFER-SOON-01: a robot that just connected is sent what is queued for it now, not at the next minute's round. Loaded on demand
+      // because the offers module imports this one; a failure here never stops the channel from opening.
+      if (!screen) void import("@/lib/robotOffers").then((offers) => offers.dispatchRobotOffersSoon()).catch(() => undefined);
       // Every new session gets the current hub clock as a spec command;
       // subsequent heartbeat frames carry hub_time so the client can track drift.
       const hubTime = new Date().toISOString();

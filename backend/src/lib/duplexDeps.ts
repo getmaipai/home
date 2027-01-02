@@ -962,7 +962,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (robotLookToWake(robotDeviceId) && robotVisionMode(robotDeviceId) !== "none") addressed.woke();
     } } : {}),
     edge: (text: string, directionRad?: number, heard?: EdgeHeard) => { addressed?.prefetch(text, directionRad); startHeld(text, heard); },
-    wantEvidence: () => !!addressed && addressed.on(),
+    // Every robot session is asked for its source evidence (a face at the voice, the direction, its own voice). The heard-memory rule
+    // reads it for every line, so asking only while "answer when addressed" was on meant a robot with that switch off could never
+    // learn a name, a voice or a fact it heard: every line came back "no_evidence".
+    wantEvidence: () => robotDeviceId !== undefined,
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(searchTarget ? { searchTarget, isPersonSearch: (text: string) => robotDeviceId !== undefined && parsePersonSearch(text, searchablePeople(robotDeviceId)) !== null, setGeometry: (value: Geometry) => { geometry = value; if (robotDeviceId) rememberGeometry(robotDeviceId, value); } } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId), muted: () => robotMuted(robotDeviceId) } : {}),

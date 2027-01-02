@@ -60,7 +60,34 @@ export function createRobotOffer(input: CreateOfferInput): OfferRow {
     id, personId: input.personId, tier: input.tier, text: input.text, nonPersonalLine: input.nonPersonalLine, provenance: input.provenance,
     hlc, expiresAt, state: "queued", createdAt: now.toISOString(),
   }).run();
-  return db.select().from(robotOffers).where(eq(robotOffers.id, id)).get()!;
+  const row = db.select().from(robotOffers).where(eq(robotOffers.id, id)).get()!;
+  // A caller that brings its own clock (a replay, a test) sends on that clock itself; the pass below runs on the real one.
+  if (input.now === undefined) dispatchRobotOffersSoon();
+  return row;
+}
+
+/** OFFER-SOON-01: send what is queued now, not at the next round of the once-a-minute job. A new offer, or a robot opening its channel,
+ * used to wait up to 60 s for `robot.offers.tick`; the person heard "I have something for you" that much later. Several calls in one
+ * moment make one pass, it runs after the caller has finished, and the gates are the same ones the job applies (dispatchRobotOffers).
+ * The job still runs every minute for offers a gate was holding. */
+let soon: ReturnType<typeof setTimeout> | undefined;
+let soonInTests = false;
+/** Unit tests drive dispatch on their own clock, so the pass is off under them unless a test turns it on. */
+export function __setOffersSoonForTests(on: boolean): void { soonInTests = on; }
+export function dispatchRobotOffersSoon(): void {
+  if (soon || (process.env.NODE_ENV === "test" && !soonInTests)) return;
+  soon = setTimeout(() => {
+    soon = undefined;
+    void (async () => {
+      try {
+        const { dispatchRobotNotices } = await import("@/lib/robotNoticeQueue");
+        await dispatchRobotNotices();
+        await sweepRobotOffers();
+        dispatchRobotOffers();
+      } catch (error) { console.warn(`[robot-offers] could not send queued offers at once; the next minute's round will: ${error instanceof Error ? error.message : String(error)}`); }
+    })();
+  }, 0);
+  soon.unref?.();
 }
 
 function personRow(personId: string): PersonRow | undefined {

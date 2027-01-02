@@ -35,6 +35,14 @@ export async function boot(booted: HomeProcess): Promise<void> {
   for (const file of [DETECTOR_FILE, EMBEDDER_FILE]) copyFileSync(join(FACE_MODELS, file), join(dir, file));
 }
 
+/** The first thing is said SPEAK_AT seconds into the robot's microphone, and the next ones SPEAK_EVERY seconds apart. */
+const SPEAK_AT = 4;
+const SPEAK_EVERY = 7;
+/** How many things the person says in one talk: the introduction, two more, and spares for a machine that hears some in a bunch. */
+const SPOKEN = 8;
+/** Two things heard at least this far apart are two moments of talking to the hub (its own gap is 4 s). */
+const MOMENTS_APART_MS = 5_000;
+
 export async function shutDown(): Promise<void> { robot?.stop(); await stack?.stop(); await home?.destroy(); }
 
 const mouth = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><ellipse cx="219" cy="147" rx="15" ry="9" fill="#2a0d0d"/></svg>');
@@ -47,18 +55,30 @@ export const two = async (frame: Uint8Array) => new Uint8Array(await sharp({ cre
  * sightings (rule I12); the third is margin, because a busy machine can miss the pictures of one of them. */
 export async function talk(pictures: Uint8Array[]): Promise<void> {
   stack.heard = { text: "My name is Oliver", language: "en", confidence: 0.95 };
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(70, [{ at: 12, seconds: 1.8, hz: 300 }, { at: 22, seconds: 1.8, hz: 300 }, { at: 32, seconds: 1.8, hz: 300 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(SPEAK_AT + SPOKEN * SPEAK_EVERY + 20, Array.from({ length: SPOKEN }, (_, n) => ({ at: SPEAK_AT + n * SPEAK_EVERY, seconds: 1.8, hz: 300 }))) });
   robot.see(pictures[0]!);
   robot.faceAt(0);
   robot.wake();
   // The camera shows the next picture every 300 ms; the robot itself sends them while it hears somebody talking.
-  const started = Date.now();
+  // The words change once the introduction itself has reached the model. The talk ends once the person was heard twice more, far enough
+  // apart to be two moments of talking (the hub counts one sighting per moment), and a little longer for the pictures of the last one.
+  // Nothing here goes by the clock: on a loaded machine the robot starts many seconds late and the hub hears several lines in a bunch,
+  // so a fixed 17 s switched the words before the introduction was heard, and a fixed minute could hold one moment of talking only.
+  const requestsBefore = stack.requests().length;
+  const reached = (words: string) => stack.requests().slice(requestsBefore).filter((r: any) => JSON.stringify((r.messages ?? []).filter((m: any) => m.role === "user").slice(-1)).includes(words)).length;
+  const deadline = Date.now() + 150_000;
+  const heardAt: number[] = [];
   let next = 0;
-  while (Date.now() - started < 60_000) {
-    if (Date.now() - started > 17_000) stack.heard = { text: "I like pancakes", language: "en", confidence: 0.95 };
+  let enoughAt = 0;
+  while (Date.now() < deadline && !(enoughAt && Date.now() - enoughAt > 3_000)) {
+    if (reached("My name is Oliver") >= 1) stack.heard = { text: "I like pancakes", language: "en", confidence: 0.95 };
+    while (heardAt.length < reached("I like pancakes")) heardAt.push(Date.now());
+    if (!enoughAt && heardAt.length >= 2 && heardAt.at(-1)! - heardAt[0]! >= MOMENTS_APART_MS) enoughAt = Date.now();
     robot.see(pictures[next++ % pictures.length]!);
     await Bun.sleep(300);
   }
+  expect(reached("My name is Oliver"), "the introduction never reached the model").toBeGreaterThanOrEqual(1);
+  expect(enoughAt, "the person was not heard at two separate moments after the introduction").toBeGreaterThan(0);
   robot.stop();
 }
 
@@ -67,7 +87,7 @@ export async function whoIsThat(): Promise<string> {
   await home.restart();                                              // nothing of the last scene or the last sound is left
   const before = stack.requests().length;
   stack.heard = { text: "Who is that in front of you", language: "en", confidence: 0.95 };
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(40, [{ at: 12, seconds: 1.8, hz: 300 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(SPEAK_AT + 20, [{ at: SPEAK_AT, seconds: 1.8, hz: 300 }]) });
   robot.see(await shut());
   robot.faceAt(0);
   robot.wake();
@@ -81,11 +101,19 @@ export async function whoIsThat(): Promise<string> {
   return text;
 }
 
-/** Say something with nobody shown to the camera, as for "forget me". */
+/** The person says something to the robot, standing in front of it, as for "forget me". Since the heard-memory rule (2027-01-01) the hub
+ * changes what it keeps about people only for a line a live person said: a face has to be where the voice came from. */
 export async function say(text: string): Promise<void> {
   stack.heard = { text, language: "en", confidence: 0.95 };
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(40, [{ at: 12, seconds: 1.8, hz: 300 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(SPEAK_AT + 20, [{ at: SPEAK_AT, seconds: 1.8, hz: 300 }]) });
+  robot.see(await shut());
+  robot.faceAt(0);
   robot.wake();
-  await Bun.sleep(26_000);
+  // Waits until the hub has answered what was said (the model was asked and the answer was spoken), not a fixed time.
+  const before = stack.requests().length, spokenBefore = stack.spoken.length;
+  const answered = () => stack.spoken.length > spokenBefore && stack.requests().slice(before).some((r: any) => JSON.stringify(r.messages ?? r).includes(text));
+  for (const until = Date.now() + 120_000; !answered() && Date.now() < until;) await Bun.sleep(250);
+  expect(answered(), `"${text}" never reached the hub`).toBe(true);
+  await Bun.sleep(1_500);
   robot.stop();
 }

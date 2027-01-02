@@ -18,10 +18,15 @@ export const GATE_MIN_FACE_PX = 32;
 /** A face last seen longer ago than this is not live. */
 export const GATE_MAX_FACE_AGE_MS = 1500;
 
+/** A moment on the robot's clock in nanoseconds. The robot sends the time since 1970 (about 1.8e18 in 2027), which is a whole number but
+ * larger than the largest one zod's `.int()` accepts (9.0e15), so `.int()` here rejected every sample a robot sent and each gate that
+ * reads this evidence saw none. A whole, non-negative number of any size is accepted. */
+const robotClockNs = z.number().nonnegative().refine((value) => Number.isInteger(value), { message: "t_ns must be a whole number" });
+
 const sourceEvidenceV1Schema = z.object({
   v: z.literal(1),
   /** End of the speech on the robot's clock. */
-  t_ns: z.number().int().nonnegative(),
+  t_ns: robotClockNs,
   speech: z.boolean(),
   /** Base-frame bearing of the voice in degrees, left positive; null when the array gave none. */
   voice_bearing_deg: z.number().min(-180).max(180).nullable(),
@@ -39,7 +44,7 @@ const sourceEvidenceV1Schema = z.object({
 }).strict();
 const sourceEvidenceV2Schema = z.object({
   v: z.literal(2),
-  t_ns: z.number().int().nonnegative(),
+  t_ns: robotClockNs,
   speech: z.boolean(),
   voice_bearing_deg: z.number().min(-180).max(180).nullable(),
   align_ms: z.number().min(0).max(60_000),

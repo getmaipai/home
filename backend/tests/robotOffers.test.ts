@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { deviceCommands, notificationDeliveries, people, robotOffers } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { getDeviceSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
-import { answerRobotOffer, createRobotOffer, dispatchRobotOffers, sweepRobotOffers, snoozeRobotOffer, OFFER_SNOOZE_MS } from "@/lib/robotOffers";
+import { answerRobotOffer, createRobotOffer, dispatchRobotOffers, sweepRobotOffers, snoozeRobotOffer, OFFER_SNOOZE_MS, __setOffersSoonForTests, dispatchRobotOffersSoon } from "@/lib/robotOffers";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
@@ -298,5 +298,47 @@ describe("INITIATIVE-01 review findings", () => {
     expect(answerRobotOffer({ actor: adult, offerId: offer.id, text: "not now", approved: false, identified: true, turnId: "t", now: at(1) }).kind).toBe("snoozed");
     expect(await sweepRobotOffers(at(15))).toEqual([]);
     expect(dispatchRobotOffers(at(32)).sent).toEqual([offer.id]);
+  });
+});
+
+describe("OFFER-SOON-01: a queued offer goes out at once, not at the next minute's round", () => {
+  afterEach(() => { __setOffersSoonForTests(false); setSystemTime(); });
+  const stateOf = (id: string) => db.select().from(robotOffers).where(eq(robotOffers.id, id)).get()?.state;
+  const until = async (done: () => boolean) => { for (const end = Date.now() + 3000; !done() && Date.now() < end;) await Bun.sleep(10); };
+
+  test("a new offer is sent without anybody calling the job", async () => {
+    const { adult, adultRobot } = await household();
+    allowHere(adultRobot);
+    setSystemTime(NOON);
+    __setOffersSoonForTests(true);
+    const offer = createRobotOffer({ personId: adult.id, tier: 2, text: "Your package is out for delivery today.", nonPersonalLine: "I have something for you.", provenance: "heartbeat:delivery", expiresAt: at(10) });
+    expect(stateOf(offer.id)).toBe("queued");
+    await until(() => stateOf(offer.id) === "sent");
+    expect(stateOf(offer.id)).toBe("sent");
+    expect(commandsFor(adultRobot)).toHaveLength(1);
+  });
+
+  test("an offer a gate holds stays queued, and is sent when something asks again after the gate opens", async () => {
+    const { adult, adultRobot } = await household();
+    setSystemTime(NOON);
+    __setOffersSoonForTests(true);
+    const owner = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+    expect(setValue(owner, `device:${adultRobot}`, "robot.initiative.allowed_here", false).ok).toBe(true);
+    const offer = createRobotOffer({ personId: adult.id, tier: 2, text: "Your package is out for delivery today.", nonPersonalLine: "I have something for you.", provenance: "heartbeat:delivery", expiresAt: at(10) });
+    await Bun.sleep(60);
+    expect(stateOf(offer.id)).toBe("queued");
+    expect(commandsFor(adultRobot)).toHaveLength(0);
+    allowHere(adultRobot);
+    dispatchRobotOffersSoon();                       // what a robot opening its channel does
+    await until(() => stateOf(offer.id) === "sent");
+    expect(stateOf(offer.id)).toBe("sent");
+  });
+
+  test("a caller with its own clock, and a plain unit test, are left alone", async () => {
+    const { adult, adultRobot } = await household();
+    allowHere(adultRobot);
+    const offer = offerFor(adult.id);
+    await Bun.sleep(40);
+    expect(stateOf(offer.id)).toBe("queued");
   });
 });
