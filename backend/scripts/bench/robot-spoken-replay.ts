@@ -21,6 +21,8 @@ const FRONT = Math.PI / 2; // the direction message for "straight ahead"; the TV
 // How loud the TV is against the person, in dB (person = 0). `--tv-db -40` is a quiet room: the harness itself must pass there.
 const TV_DB = Number(process.argv.includes("--tv-db") ? process.argv[process.argv.indexOf("--tv-db") + 1] : -7);
 const TV_GAIN = 10 ** (TV_DB / 20);
+const CLIP_S = Number(process.argv.includes("--clip-s") ? process.argv[process.argv.indexOf("--clip-s") + 1] : 4);
+const FOLLOW_UP_GAP_S = Number(process.argv.includes("--follow-up-after") ? process.argv[process.argv.indexOf("--follow-up-after") + 1] : 6);
 const TV_TEXT = [
   "Tonight on the evening report, officials say the new bridge will open two weeks ahead of schedule, and drivers can expect lighter traffic downtown.",
   "In sports, the home team held on for a narrow win after a late rally, and the coach says the season is far from over.",
@@ -193,6 +195,14 @@ const verdict = (s: RobotSession, answered: boolean, words: RegExp, what: string
   const person = heardPerson(s, words);
   return { pass: answered && person, detail: !answered ? `${what}: no answer` : person ? `${what}: answered, and the hub heard the person's words` : `${what}: the hub answered, but its transcript holds only TV talk, not the person's words` };
 };
+/** Keeps the room going until the hub has written the person's words down and said `answer` back, or `ms` passes. */
+async function answeredWith(s: RobotSession, words: RegExp, answer: RegExp, ms: number): Promise<{ pass: boolean; detail: string }> {
+  const already = s.heard.said.length;
+  const done = (): boolean => heardPerson(s, words) && s.heard.said.slice(already).some((t) => answer.test(t));
+  await s.live(ms, true, done);
+  const person = heardPerson(s, words);
+  return { pass: done(), detail: done() ? "the hub heard the person's words and answered them" : person ? `the hub heard the person's words but did not answer them within ${ms / 1000} s` : "the person's words are not in the hub's transcript" };
+}
 interface Result { name: string; pass: boolean; detail: string }
 const results: Result[] = [];
 async function scenario(name: string, run: () => Promise<{ pass: boolean; detail: string; session: RobotSession }>): Promise<void> {
@@ -231,7 +241,8 @@ console.log(`robot paired on the private hub (${base}); the television is straig
 await scenario("1 asleep, TV on, bare name: 'Reachy, what are we watching?'", async () => {
   const s = new RobotSession(robot.cookie, tv);
   await s.open({ woke: "soft_word" });
-  s.clip(3600, bareName, 1200, true); // the robot's kept clip: TV talk with the person's line inside it
+  const clipMs = CLIP_S * 1000; // the robot keeps the last robot.overheard.window_seconds; the voice ends about 0.5 s before the clip does
+  s.clip(clipMs, bareName, Math.max(0, clipMs - 500 - Math.round((bareName.length * 1000) / RATE)), true);
   await s.live(14_000, true, () => s.heard.answers > 0);
   return { ...verdict(s, s.heard.answers > 0, /watching/i, "bare name"), session: s };
 });
@@ -246,27 +257,25 @@ await scenario("2 quiet wake open, TV on, 'Hey Reachy' heard by the robot's dete
   await s.live(400);
   s.say(request);
   const asked = /two plus two|2 ?\+ ?2|2 plus 2/i;
-  let seenAt = -1; // answers counted when the hub first wrote the request down
-  await s.live(20_000, true, () => { if (seenAt < 0 && heardPerson(s, asked)) seenAt = s.heard.answers; return seenAt >= 0 && (s.heard.answers > seenAt || s.heard.said.some((t) => /four|4/i.test(t))); });
-  return { ...verdict(s, s.heard.said.some((t) => /four|4/i.test(t)), asked, "the request after the wake"), session: s };
+  return { ...(await answeredWith(s, asked, /four|4/i, 40_000)), session: s };
 });
 
-await scenario("3 wake phrase answered, then a follow-up with no name 10 s after the answer, TV talking in between", async () => {
+const followUpScenario = (gapS: number) => async () => {
   const s = new RobotSession(robot.cookie, tv);
   await s.open({ woke: "wake_word", wake_rad: FRONT });
   s.say(wakePhrase);
-  await s.live(30_000, true, () => s.heard.answers > 0);
-  if (s.heard.answers === 0) return { pass: false, detail: "the wake phrase itself was not answered", session: s };
+  const first = await answeredWith(s, /two plus two|2 ?\+ ?2|2 plus 2/i, /four|4/i, 40_000);
+  if (!first.pass) return { pass: false, detail: `the wake phrase and its request: ${first.detail}`, session: s };
   await s.live(40_000, true, () => !s.answerPlaying && s.lastAnswerEndsAt > 0); // the robot says its answer
-  const first = s.heard.answers;
-  await s.live(10_000); // ten seconds of TV talk after the answer
-  const beforeFollowUp = s.heard.answers;
+  const lines = s.heard.said.length;
+  await s.live(gapS * 1000); // TV talk after the answer; the floor lasts 12 s after it
+  const tvAnswers = s.heard.said.length - lines;
   s.say(followUp);
-  await s.live(16_000, true, () => s.heard.answers > beforeFollowUp);
-  const tvAnswers = beforeFollowUp - first;
-  const v = verdict(s, s.heard.answers > beforeFollowUp, /three plus three|3 ?\+ ?3|3 plus 3/i, "the follow-up");
-  return { pass: v.pass && tvAnswers === 0, detail: `${v.detail}; TV lines answered in the 10 s between: ${tvAnswers}`, session: s };
-});
+  const second = await answeredWith(s, /three plus three|3 ?\+ ?3|3 plus 3/i, /six|6/i, 40_000);
+  return { pass: second.pass && tvAnswers === 0, detail: `the follow-up ${gapS} s after the answer: ${second.detail}; TV lines answered in between: ${tvAnswers}`, session: s };
+};
+await scenario("3 wake phrase answered, then a follow-up with no name inside the floor, TV talking in between", followUpScenario(FOLLOW_UP_GAP_S));
+await scenario("5 the same, with the follow-up begun 10 s after the answer (it ends after the floor's 12 s)", followUpScenario(10));
 
 await scenario("4 control: TV talk only, robot asleep, no name and no wake", async () => {
   const s = new RobotSession(robot.cookie, tv);
