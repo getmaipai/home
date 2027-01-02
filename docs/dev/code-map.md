@@ -409,7 +409,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/trackers/TrackersPage.tsx` | TrackersPage |
 | `frontend/src/lib/draft/DraftControls.tsx` | DraftControls |
 | `frontend/src/lib/media/micGate.tsx` | useMicGate, micDeviceSteps, micFixSteps, micHelp |
-| `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, activityMetersFromSummary, activityBlocked, useRunStatus, useActivityPopoverProps |
+| `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, activityMetersFromSummary, activityBlocked, computerSummaryPollMs, useRunStatus |
 | `frontend/src/shell/AdultLockHost.tsx` | unlockRequest, sendLock, AdultLockController, useAdultLockProps |
 | `frontend/src/shell/AlarmRinger.tsx` | AlarmRinger |
 | `frontend/src/shell/AmbientCompanionPane.tsx` | AMBIENT_QUICK_ACTIONS, ambientQuickActionsForApp, ambientQuickActionPrompt, companionActivityItems, readAmbientPaneState, isProtectedReply |
@@ -622,6 +622,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, RETIRED_ACCOUNT_SECTIONS, LegacySettingsRedirect, CustomizeRedirect |
 | `frontend/src/shell/pages/settings/SettingsHomePage.tsx` | SettingsHomePage |
 | `frontend/src/shell/pages/settings/SettingsLinks.tsx` | SettingsLinks |
+| `frontend/src/shell/pages/settings/SettingsLoadingRows.tsx` | SettingsLoadingRows |
 | `frontend/src/shell/pages/settings/SettingsRenderer.tsx` | SettingsRenderer |
 | `frontend/src/shell/pages/settings/SettingsSearchResults.tsx` | SettingsSearchResults |
 | `frontend/src/shell/pages/settings/SettingsSectionContent.tsx` | beforeSettingChange, SettingsSectionContent |
@@ -2181,6 +2182,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/setupJobsState.ts` | householdHasMinors, withFeatures, setupJobsFor |
 | `backend/src/lib/setupSearchAddress.ts` | SEARCH_ADDRESS_NOT_LOCAL, SEARCH_ADDRESS_NOT_AN_ADDRESS, parseSearchAddress |
 | `backend/src/lib/setupState.ts` | SETUP_STEP_IDS, PRE_OWNER_STEPS, setupCodingChoice, setSetupCodingChoice, codingClientLater, getMemoryAnswerGb |
+| `backend/src/lib/sharedRead.ts` | setSharedReadsEnabled, clearSharedReads, sharedRead |
 | `backend/src/lib/shares.ts` | createShare, deleteShare, pruneUnreachableShares, listSharesForFile, listFilesVisibleToActor, listPersonFilesVisibleToActor |
 | `backend/src/lib/shelf/canonicalUrl.ts` | canonicalUrl |
 | `backend/src/lib/shelf/feedAddresses.ts` | MAX_FEED_ADDRESSES_PER_BOX, splitFeedAddresses, checkFeedAddress, checkFeedAddressBox |
@@ -2264,7 +2266,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/statusApps.ts` | componentForNeed, deriveAppState, needStates, unionRequiredDowntime, buildAppHistory, currentNeedStates |
 | `backend/src/lib/statusBoard.ts` | StatusBoardError, postNote, clearNote, getActiveNote, createMaintenance, cancelMaintenance |
 | `backend/src/lib/statusChannel.ts` | StatusChannel |
-| `backend/src/lib/statusHistory.ts` | buildStatusHistory, componentStatesFrom, chatPauseSummary, __setStatusHistoryHealthForTests, __settleStatusSamplesForTests, recordStatusSample |
+| `backend/src/lib/statusHistory.ts` | buildStatusHistory, componentStatesFrom, chatPauseSummary, __setStatusHistoryHealthForTests, statusEventsForHistory, __settleStatusSamplesForTests |
 | `backend/src/lib/statusPhrases.ts` | pickStatusPhrase |
 | `backend/src/lib/storage.ts` | walkFiles, diskUsage, storageSummary, storageImpact, checkPersonQuota, levelOfDisk |
 | `backend/src/lib/storage/adapter.ts` | isStorageProblem |
