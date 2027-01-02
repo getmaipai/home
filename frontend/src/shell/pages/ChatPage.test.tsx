@@ -1,4 +1,3 @@
-import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { CompanionShellViewer } from "@/lib/companionShells";
 import { firstNameOf, GREETING_POOL_FOR_TESTS } from "@/apps/chat/starterGreeting";
 import { readFileSync } from "node:fs";
