@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1522,
+    "routes": 1524,
     "tables": 209,
     "settings": 424,
     "large_files_backend": 21,
@@ -332,6 +332,12 @@
       "from": 207,
       "to": 209,
       "reason": "coding_limit_readings keeps usage limits across restarts and coding_outside_offs keeps an admin's switch-off apart from never set"
+    },
+    {
+      "count": "routes",
+      "from": 1522,
+      "to": 1524,
+      "reason": "GET /code/sessions/{id}/background and its per-command POST are the new list"
     }
   ]
 }
