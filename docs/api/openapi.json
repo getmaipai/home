@@ -176235,11 +176235,19 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 2000
+                  },
+                  "insight": {
+                    "type": "string",
+                    "enum": [
+                      "worth_it",
+                      "study_notes",
+                      "clips",
+                      "facts",
+                      "related_topics",
+                      "filler"
+                    ]
                   }
                 },
-                "required": [
-                  "question"
-                ],
                 "additionalProperties": false
               }
             }
@@ -176281,6 +176289,9 @@
                     },
                     "recap": {
                       "type": "string",
+                      "nullable": true
+                    },
+                    "insight": {
                       "nullable": true
                     }
                   },
