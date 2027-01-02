@@ -1579,7 +1579,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
-| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, markShownChannel, youtubeEnabled, setYouTubeChoice |
+| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, markShownChannel, rememberSubscribers, knownSubscribers |
 | `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
 | `backend/src/lib/media/youtubeExtras.ts` | youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
