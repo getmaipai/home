@@ -21,6 +21,11 @@ describe("chat and code look", () => {
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) expect(card).toContain('textStyle="status"');
   });
+  test("the chat title wraps to a second line before it is cut, and the run cards fill the column", () => {
+    expect(source("apps/chat/chatHeaderBar.tsx").match(/line-clamp-2/g)?.length).toBeGreaterThanOrEqual(2);
+    const thread = source("apps/code/CodeThread.tsx");
+    for (const card of ["<TerminalBlock ", "<ChangedFiles "]) expect(thread.slice(thread.indexOf(card)).split("\n")[0]).toContain('width="fill"');
+  });
   test("a nearly empty context window draws no bar", () => {
     expect(source("apps/code/CodeThread.tsx")).toMatch(/contextFraction\([^)]*\) \?\? 1\) >= 0\.01/);
   });

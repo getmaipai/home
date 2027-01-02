@@ -1,4 +1,4 @@
-// I10: a waiting request (approval, question, look) is unmissable: a "Waiting for you" line with an attention dot and the elapsed time sits right above the card.
+// I10: a waiting request (approval, question, look) is unmissable: a "Waiting for you" line with an attention dot and the elapsed time sits right above the first held card.
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -55,14 +55,15 @@ describe("the waiting line above a held request", () => {
     // directly above the card
     expect(line.nextElementSibling?.getAttribute("data-slot")).toBe("approval-card");
   });
-  test("a question and a look get the same line", async () => {
+  test("several held requests share one line, above the first of them", async () => {
     transcript = [
       msg(1, [{ type: "question", request_id: "creq-q", question: "Which branch?", options: ["main", "code/x"] }]),
       msg(2, [{ type: "review", request_id: "creq-r", summary: "Ready for a look" }]),
     ];
     open();
     const cards = await waitFor(() => { const found = document.querySelectorAll('[data-waiting="true"]'); if (found.length < 2) throw new Error("cards missing"); return [...found] as HTMLElement[]; });
-    for (const card of cards) expect(lineOf(card)?.textContent).toMatch(/Waiting for you/);
+    expect(lineOf(cards[0]!)?.textContent).toMatch(/Waiting for you/);
+    expect(document.querySelectorAll('[data-slot="waiting-line"]')).toHaveLength(1);
   });
   test("a settled approval has no waiting line", async () => {
     transcript = [msg(1, [{ type: "approval", request_id: "creq-a", effect: "file_write", status: "allowed" }])];

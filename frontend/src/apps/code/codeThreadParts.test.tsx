@@ -148,6 +148,8 @@ describe("one status line (N3)", () => {
     const stage = { label: "Thinking", elapsed: "2:40" };
     expect(noticeLine(stateWord("working"), "working", stage)).toBe("");
     expect(noticeLine("Waiting in line", "queued", stage)).toBe("Waiting in line");
+    // The live line already says what it waits on; the status row does not say it again.
+    expect(noticeLine("Waiting for you", "needs_you", stage)).toBe("");
     expect(noticeLine(stateWord("working"), "working", null)).toBe(stateWord("working"));
   });
   test("a queued turn's place in line is said once, on the working line", () => {

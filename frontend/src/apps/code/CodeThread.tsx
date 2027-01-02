@@ -46,7 +46,7 @@ import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type Co
 import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord, contextFraction } from "./codeTranscript";
 import { useFittingPlaceholder } from "@/lib/fittingPlaceholder";
-import { messageWords, modeName } from "./codeWords";
+import { messageWords, modeName, waitingWords } from "./codeWords";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "./codeCommands";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
@@ -205,7 +205,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
 }
 
 /** M5-PHONEQ: a question that waits sits in the kit's capped queue above the box; it scrolls itself into view and keeps a little room under its last answer so the answer clears the composer. */
-function WaitingQuestion({ children }: { children: ReactNode }) {
+function WaitingQuestion({ children, lead }: { children: ReactNode; lead: boolean }) {
   const s = useState_();
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -219,7 +219,7 @@ function WaitingQuestion({ children }: { children: ReactNode }) {
     watch.observe(node);
     return () => watch.disconnect();
   }, []);
-  return <div ref={ref} data-waiting="true" className="pb-2"><WaitingLine since={s.session.last_activity_at} />{children}</div>;
+  return <div ref={ref} data-waiting="true" className="pb-2">{lead ? <WaitingLine since={s.session.last_activity_at} /> : null}{children}</div>;
 }
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
 function NumberedQuestion({ requestId, question, options, suggested, answered, fill = false }: { requestId: string; question: string; options: readonly string[]; suggested?: number; answered?: string; fill?: boolean }) {
@@ -285,11 +285,11 @@ function ReviewRequest({ requestId, summary, done }: { requestId: string; summar
   </>;
 }
 
-const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState, fill = false): ReactNode => {
+const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState, fill = false, lead = true): ReactNode => {
   switch (name) {
     case "command": {
       const lines = outputLines(typeof result?.output === "string" ? result.output : undefined);
-      return <TerminalBlock command={String(args.summary ?? "")} lines={lines.lines} truncated={lines.truncated} done={result !== undefined} streaming={result === undefined} exitCode={typeof result?.exit_code === "number" ? result.exit_code : 0} />;
+      return <TerminalBlock command={String(args.summary ?? "")} lines={lines.lines} truncated={lines.truncated} done={result !== undefined} streaming={result === undefined} exitCode={typeof result?.exit_code === "number" ? result.exit_code : 0} width="fill" />;
     }
     case "file_write": return fileDiffNode(String(args.summary ?? ""), result?.output);
     case "attached": return <AttachedTurn agent={workerWords(s.session.agent_kind)} project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</AttachedTurn>;
@@ -320,7 +320,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const scopes: readonly ("once" | "session")[] = args.sessionScope === true ? ["once", "session"] : ["once"];
       const where = args.where as { computer: string; level: string; folder: string } | undefined;
       const hidden = hiddenAsk({ detail, ...(args.change ? { change: args.change as ApprovalChange } : {}) });
-      const card = <ApprovalCard key={String(args.request_id)} {...(args.change ? { change: args.change as ApprovalChange } : {})} {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} {...(status === "pending" ? { tone: "attention" as const } : {})} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
+      const card = <ApprovalCard key={String(args.request_id)} {...(args.change ? { change: args.change as ApprovalChange } : {})} width="fill" state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} {...(status === "pending" ? { tone: "attention" as const } : {})} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
         {...(detail ? { detail } : {})} numbered markLookalikes
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: typeof args.instead === "string" ? i18n._({ id: "You asked for something else: {words}", message: "You asked for something else: {words}", values: { words: args.instead } }) : status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, armMs: APPROVAL_ARM_MS, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope), onInstead: (words: string) => s.onAnswer(String(args.request_id), "deny", "once", words), ...(where ? { reason: words.subtitle } : {}), ...(s.onShowScreen ? { onShowScreen: s.onShowScreen } : {}) } : {})}
@@ -328,22 +328,22 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
         // A settled card keeps the codes and drops the line about allowing; a waiting one answers with no onDecide.
         {...(!hidden ? {} : status === "pending" ? { onDecide: undefined, onDeny: () => void s.onAnswer(String(args.request_id), "deny", "once") } : { reason: undefined })} />;
       // CODE-NOTIFY-01: a held request is a waiting card, so the screen that opens from the alert can bring it to the middle.
-      return status === "pending" ? <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div> : card;
+      return status === "pending" ? <div data-waiting="true">{lead ? <WaitingLine since={s.session.last_activity_at} /> : null}{card}</div> : card;
     }
     case "stopped": return <>
       <p role="status" className="text-supporting text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
       {args.last === true && s.canResume ? <Button variant="outline" size="sm" data-slot="code-resume" onClick={() => s.onResume()}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
     </>;
-    case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
+    case "changes": return <ChangedFiles width="fill" files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
     case "question": {
       const answered = typeof result?.answered === "string" ? result.answered : undefined;
       const card = <NumberedQuestion fill={fill} requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} {...(typeof args.suggested === "number" ? { suggested: args.suggested } : {})} answered={answered} />;
-      return answered === undefined ? <WaitingQuestion>{card}</WaitingQuestion> : card;
+      return answered === undefined ? <WaitingQuestion lead={lead}>{card}</WaitingQuestion> : card;
     }
     case "review": {
       const done = result?.done === true;
       const card = <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={done} />;
-      return done ? card : <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div>;
+      return done ? card : <div data-waiting="true">{lead ? <WaitingLine since={s.session.last_activity_at} /> : null}{card}</div>;
     }
     case "rewind": return <RewindMarker sessionId={s.session.id} markerId={String(args.markerId)} undoOf={typeof args.undoOf === "string" ? args.undoOf : null} canUndo={args.canUndo === true} />;
     case "notice": return <p className="text-supporting text-muted-foreground">{String(args.text ?? "")}</p>;
@@ -418,7 +418,8 @@ const Queue = () => {
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
     {asks.length ? <><WaitingLine since={s.session.last_activity_at} /><ApprovalGroup data-waiting="true" items={asks.map(groupItem)} armMs={APPROVAL_ARM_MS} markLookalikes onDecide={(id, decision, scope) => s.onAnswer(id, decision, scope)} onAllowAll={allowAll} onInstead={(id, words) => s.onAnswer(id, "deny", "once", words)} /></> : null}
-    {shownWaiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
+    {/* One "Waiting for you" for everything held: above the first card, or above the grouped card. */}
+    {shownWaiting.map((w, i) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true, i === 0 && asks.length === 0)}</Fragment>)}
     {others.length > shownWaiting.length ? <p data-slot="waiting-more" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: others.length - shownWaiting.length } })}</p> : null}
     {plan && s.onPlanChoice ? <PlanChoices key={plan.id} id={plan.id} onPick={async (choice) => { if (choice !== "keep") return s.onPlanChoice!(choice); plan.keep(); return true; }} /> : null}
     {s.stage && waiting.length === 0 && !lastIsReply ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
@@ -432,9 +433,9 @@ const Queue = () => {
 /** The composer line: Chat's notice while Code cannot run a message (CODE-FIX-02), else the session's own status line. */
 /** One status line: what the stage line above the box already says (the plain state word, or a queued turn's place in line) is not repeated beside it. */
 export function noticeLine(statusLine: string, state: string, stage: unknown): string {
-  return stage && (statusLine === stateWord(state as CodeState) || statusLine === (stage as { label?: string }).label) ? "" : statusLine;
+  return stage && (statusLine === waitingWords() || statusLine === stateWord(state as CodeState) || statusLine === (stage as { label?: string }).label) ? "" : statusLine;
 }
-const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); const phone = useIsPhoneLayout(); if (readiness) return <ChatComposerNotice />; const activity = phone ? null : s.activity; if (!activity && !noticeLine(s.statusLine, s.session.state, s.stage)) return s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null; return <span data-slot="code-status"><ActivityFact text={activity} />{noticeLine(s.statusLine, s.session.state, s.stage) ? <StatusLevelDot state={s.session.state} /> : null}{noticeLine(s.statusLine, s.session.state, s.stage)}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
+const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); const phone = useIsPhoneLayout(); const held = useContext(WaitingContext).length > 0; if (readiness) return <ChatComposerNotice />; const line = held && s.statusLine === waitingWords() ? "" : noticeLine(s.statusLine, s.session.state, s.stage); const activity = phone ? null : s.activity; if (!activity && !line) return s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null; return <span data-slot="code-status"><ActivityFact text={activity} />{line ? <StatusLevelDot state={s.session.state} /> : null}{line}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
 /** CODE-UI-04: the computer and the branch in the row under the box, each with its icon; the branch is left out when the workspace has none. */
 export function RunsOnFacts({ computer, branch }: { computer?: string | undefined; branch?: string | null | undefined }) {
   return <>
