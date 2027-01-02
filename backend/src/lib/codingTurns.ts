@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { releaseAskForSendNow } from "@/lib/codingLocalTurnSendNow";
 import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { codingWorkspace } from "@/lib/codingShare";
-import { helperCapRefusal, isOutsideWorker, outsideByHandLine, outsideHelperCard, outsideHelperRefusal, reportChildResult, spawnChild } from "@/lib/codingChildren";
+import { helperCapRefusal, isOutsideWorker, HELPER_DEPTH_LINE, outsideHelperCard, outsideHelperRefusal, reportChildResult, spawnChild } from "@/lib/codingChildren";
 import { childResultNote } from "@/lib/codingChildLinks";
 import { HELPER_TOOL, stopLocalChildren } from "@/lib/codingLocalChildren";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -512,11 +512,12 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
       permit: async (request) => { if (abandoned || !sessionRowExists(turn.sessionId)) return "deny"; quiet.touch(); try { return await inner.permit(request); } finally { quiet.touch(); sessionActive(turn.sessionId); } },
       helper: async (request) => {
         if (abandoned || !sessionRowExists(turn.sessionId)) return null;
+        if (getSessionRow(turn.personId, turn.sessionId)?.parentSessionId) return { refused: HELPER_DEPTH_LINE };
         // Read again after the card is answered: the mode or the person may have changed while it waited.
         const eligible = () => {
           const row = getSessionRow(turn.personId, turn.sessionId);
           const person = db.select().from(people).where(eq(people.id, turn.personId)).get() as PersonRow | undefined;
-          return row && ((row.worker ?? "local") === "local" || row.worker === "claude-api") && !row.parentSessionId && !row.computerFolder && row.mode !== "plan" && person && isOutsideAgentAudience(person) ? { row, person } : null;
+          return row && !row.parentSessionId && !row.computerFolder && row.mode !== "plan" && person && isOutsideAgentAudience(person) ? { row, person } : null;
         };
         if (!eligible()) return null;
         const full = helperCapRefusal(turn.personId, turn.sessionId); // no card for a helper that could not start
@@ -526,17 +527,16 @@ async function runTurn(turn: Turn, session: { environmentId: string; worker?: st
         let instead = "";
         if (isOutsideWorker(worker)) {
           const first = eligible()!;
-          if ((first.row.worker ?? "local") !== "local") return { refused: outsideByHandLine(worker) };
           const why = outsideHelperRefusal(first.person, worker, brief, request.title);
           if (why) return { refused: why };
           // A card the person presses, every time and in every mode: Plans only refuses.
           const card = outsideHelperCard(first.person, turn.sessionId, { worker, brief, ...(request.title ? { title: request.title } : {}), ...(request.model ? { model: request.model } : {}), ...(request.effort ? { effort: request.effort } : {}) });
-          if (await host.permit({ effect: "command", once: true, start_helper: worker, detail: { command: card }, onInstead: (words) => { instead = words; } }) !== "allow") return instead ? { refused: `The person said no and asked for something else: ${instead}` } : null;
+          if (request.signal?.aborted || await host.permit({ effect: "command", once: true, start_helper: worker, detail: { command: card }, ...(request.signal ? { signal: request.signal } : {}), onInstead: (words) => { instead = words; } }) !== "allow") return instead ? { refused: `The person said no and asked for something else: ${instead}` } : null;
         }
         // The same gate as any command: ask mode shows a card, a refusal starts nothing.
         else if (await host.permit({ effect: "command", once: true, detail: { command: `${HELPER_TOOL} ${JSON.stringify({ title: request.title, brief })}` } }) !== "allow") return null;
         const now = eligible();
-        if (!now || abandoned || turn.abort.signal.aborted) return null;
+        if (!now || abandoned || turn.abort.signal.aborted || request.signal?.aborted) return null;
         const { row, person } = now;
         try {
           const made = await spawnChild(person, row.id, { worker, brief, ...(request.title ? { title: request.title } : {}), ...(request.model ? { model: request.model } : {}), ...(request.effort ? { effort: request.effort } : {}) }, { via: "agent", signal: turn.abort.signal, approvedOutside: isOutsideWorker(worker) });

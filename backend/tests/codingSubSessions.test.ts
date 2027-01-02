@@ -195,11 +195,10 @@ describe("P2-T8-3 the Home tool for outside agents only", () => {
     await settled(); expect(rig.agent.calls.length).toBe(1);
     rig.agent.finishAll();
   });
-  test("outside_agent_cannot_spawn_outside_agent", async () => {
+  test("an_outside_agent_alone_never_spawns_an_outside_agent", async () => {
     const a = makePerson(); const parent = createCodingSession(a, input({ worker: "codex" }));
-    await expect(callHomeTool(a, parent.id, "start_helper", { brief: "x", worker: "claude-code" })).rejects.toThrow(/start a new session/i);
-    await expect(spawnChild(a, parent.id, { worker: "claude-code", brief: "x" }, { via: "agent" })).rejects.toThrow(/outside agent start another outside agent/i);
-    await expect(spawnChild(a, parent.id, { worker: "codex", brief: "x" })).rejects.toThrow(/outside agent start another outside agent/i);
+    await expect(callHomeTool(a, parent.id, "start_helper", { brief: "x", worker: "claude-code" })).rejects.toThrow(/presses its card/i);
+    await expect(spawnChild(a, parent.id, { worker: "claude-code", brief: "x" }, { via: "agent" })).rejects.toThrow(/presses its card/i);
     expect(listCodingSessions(a).length).toBe(1);
   });
   test("mcp_tool_absent_for_a_pi_worker", async () => {

@@ -95,7 +95,7 @@ export type CodingStreamEvent = { kind: CodingStreamKind; detail: Record<string,
 export const CODING_STREAM_KINDS = ["text_delta", "tool_start", "tool_end", "approval_ask", "question", "plan_update", "usage", "state", "helper_start", "helper_end"] as const;
 export type CodingStreamKind = (typeof CODING_STREAM_KINDS)[number];
 export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer>; /** Agents that speak the spec stream (ACP adapters, the fake agent in tests) report here. A body that does not match its kind is dropped. */ stream?(event: CodingStreamEvent): void;
-  /** Pi's local helper request is a separate pause/resume exchange from an action permit. */ helper?(request: { brief: string; title?: string; worker?: "local" | OutsideHelper; model?: string; effort?: "low" | "medium" | "high" | "xhigh" | "max" }): Promise<{ child_session_id: string; state: string } | { refused: string } | null>;
+  /** Pi's local helper request is a separate pause/resume exchange from an action permit. */ helper?(request: { brief: string; title?: string; worker?: "local" | OutsideHelper; model?: string; effort?: "low" | "medium" | "high" | "xhigh" | "max"; /** Aborts when the tool call can no longer be answered: its card goes with it. */ signal?: AbortSignal }): Promise<{ child_session_id: string; state: string } | { refused: string } | null>;
   /** P2 gap C: any sign of life from the agent (a raw protocol update that maps to no event, a heartbeat). It only tells the quiet-turn watchdog the agent is not stuck. */
   alive?(): void }
 

@@ -1,4 +1,5 @@
-// CODE-HOMETOOL-ACP-01: how an outside agent (Claude Code, Codex) reaches Home's one tool, `start_helper` (a local helper only), from inside the fence.
+// CODE-HOMETOOL-ACP-01: how an outside agent (Claude Code, Codex) reaches Home's one tool, `start_helper`, from inside the fence.
+// A local helper is decided here (Home's own ask, by the level). An outside helper goes to the turn host, which holds it for the person's card, as for the local coder.
 // Home opens one unix socket per turn in a folder only Home's user can enter; the fence names that single path; the program's stdio tool server is the
 // system's own `nc -U <socket>`, which only copies lines. Home opens no TCP port, route or token for this, and nothing new leaves the home.
 // The adapters' own way (a tool server over ACP) is not used: inside the fence it needs a 127.0.0.1 listener, which the fence refuses.
@@ -13,7 +14,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { dataDir } from "@/lib/paths";
-import { HELPER_BRIEF_MAX, isOutsideWorker } from "@/lib/codingChildren";
+import { HELPER_BRIEF_MAX, isOutsideWorker, parseStartHelperArgs } from "@/lib/codingChildren";
+import { CodingSessionError } from "@/lib/codingSessions";
 import { HOME_MCP_SERVER, handleHomeMcpRequest, type JsonRpcRequest, type JsonRpcResponse } from "@/lib/codingHomeMcp";
 import type { AcpMcpServer } from "@/lib/codingAcp";
 import type { CodingHost, PermissionAnswer, PermissionRequest } from "@/lib/codingBridge";
@@ -127,13 +129,14 @@ export function isHomeToolAsk(ask: { toolCall?: { title?: string | null; rawInpu
 }
 
 export interface HomeToolTurn { path: string; server: AcpMcpServer; /** The person (or the level) said yes to the program's own ask for the tool: the next call needs no second ask. */ credit(): void; close(): Promise<void> }
-export interface HomeToolTurnInput { root: string; person(): PersonRow | null; sessionId: string; permit(request: PermissionRequest): Promise<PermissionAnswer>; live(): boolean }
+export interface HomeToolTurnInput { root: string; person(): PersonRow | null; sessionId: string; permit(request: PermissionRequest): Promise<PermissionAnswer>; live(): boolean; /** The turn host's `start_helper`: the only way an outside helper starts. */ helper?: CodingHost["helper"] }
 
 const toolSays = (id: string | number | null, text: string, isError: boolean): JsonRpcResponse => ({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError } });
 
 /** The socket plus the checks made at every call. A refusal is a tool result the agent can read, never a raw error. */
 export async function openHomeToolTurn(o: HomeToolTurnInput): Promise<HomeToolTurn | null> {
   let calls = 0; let credits = 0;
+  const ended = new AbortController(); // closing the socket takes a held helper card with it: nobody is left to hear the answer
   const serve = async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> => {
     if (request.method.startsWith("notifications/") || (request.id === undefined && request.method !== "ping")) return null;
     const id = request.id ?? null;
@@ -152,8 +155,17 @@ export async function openHomeToolTurn(o: HomeToolTurnInput): Promise<HomeToolTu
     const args = (request.params?.arguments ?? {}) as Record<string, unknown>;
     const brief = typeof args.brief === "string" ? args.brief : "";
     if (brief.length > HOME_TOOL_BRIEF_MAX) { record("too_long", startedAt); return toolSays(id, `That brief is too long for a helper. Keep it under ${HOME_TOOL_BRIEF_MAX.toLocaleString("en-US")} characters and try again.`, true); }
-    // Asking for another outside agent is never a card: the handler refuses it and says how to do it by hand.
-    if (typeof args.worker === "string" && isOutsideWorker(args.worker)) { record("refused", startedAt); return handleHomeMcpRequest(who, o.sessionId, request); }
+    // An outside helper is the person's press and nothing else: no level, no credit from the program's own ask, no "Home tool" yes answers it.
+    if (typeof args.worker === "string" && isOutsideWorker(args.worker)) {
+      if (credits > 0) credits -= 1; // a yes the person gave for a local helper is not kept for a later call
+      let parsed: ReturnType<typeof parseStartHelperArgs>;
+      try { parsed = parseStartHelperArgs(args); } catch (e) { record("refused", startedAt); return toolSays(id, e instanceof CodingSessionError ? e.message : "Home could not start the helper just now.", true); }
+      const made = await o.helper?.({ ...parsed, signal: ended.signal });
+      if (!made) { record("denied", startedAt); return toolSays(id, "Home did not start the helper: the person, or the session's level, said no.", true); }
+      if ("refused" in made) { record("refused", startedAt); return toolSays(id, made.refused, true); }
+      record("started", startedAt);
+      return toolSays(id, `Started a helper in its own session (${made.child_session_id}). It works on its own; its answer comes back to you as a note in a later turn.`, false);
+    }
     if (credits > 0) credits -= 1;
     else if ((await o.permit(helperStartRequest(brief))) !== "allow") { record("denied", startedAt); return toolSays(id, "Home did not start the helper: the person, or the session's level, said no.", true); }
     if (!o.live()) { record("not_live", startedAt); return toolSays(id, "This turn is over, so Home did not start a helper.", true); }
@@ -163,7 +175,7 @@ export async function openHomeToolTurn(o: HomeToolTurnInput): Promise<HomeToolTu
   };
   const socket = await openHomeToolSocket({ root: o.root, serve });
   if (!socket) return null;
-  return { path: socket.path, server: socket.server, credit: () => { credits += 1; }, close: () => socket.close() };
+  return { path: socket.path, server: socket.server, credit: () => { credits += 1; }, close: () => { ended.abort(); return socket.close(); } };
 }
 
 /** What the ACP agent is given for a worker that is offered the tool: one checked socket per turn, for the person who owns the turn. */
@@ -172,5 +184,6 @@ export function homeToolForTurns(): (ctx: { personId: string; sessionId: string;
     root: homeToolSocketRoot(), sessionId: ctx.sessionId, live: ctx.live,
     person: () => (db.select().from(people).where(eq(people.id, ctx.personId)).get() as PersonRow | undefined) ?? null,
     permit: (request) => ctx.host.permit(request),
+    ...(ctx.host.helper ? { helper: (request) => ctx.host.helper!(request) } : {}),
   });
 }
