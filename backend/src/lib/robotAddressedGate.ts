@@ -166,7 +166,11 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   const decideClip = async (input: AddressedGateInput, addressedInput: AddressedInput, judge: AddressedJudge | undefined): Promise<AddressedDecision> => {
     let blocked: ReturnType<typeof overheardSilenceReason> = null;
     try { blocked = overheardSilenceReason(options.deviceId, input.overheard?.speakerId ?? null, now()); } catch { blocked = null; }
-    if (blocked !== null) return { verdict: "ignore", reason: "overheard_blocked" };
+    // Quiet hours and playing media silence what the robot would say unasked. A clip that calls the robot by name is a person asking, as the
+    // wake word is, so those two do not stop it (owner, 2027-01-02: the bare name works on a sleeping robot). A call in progress and a person
+    // who may not address the robot still do.
+    const asked = calledByName(addressedInput.text, addressedInput.names) && (blocked === "quiet_hours" || blocked === "media");
+    if (blocked !== null && !asked) return { verdict: "ignore", reason: "overheard_blocked" };
     if (addressedInput.overheard?.woke === "soft_word") return decideSoftWordClip(addressedInput, judge);
     if (nameUse(addressedInput.text, addressedInput.names) !== "none" || addressedInput.loudspeakerSuspected === true || !judge) return decideOverheard(addressedInput, null);
     let timer: ReturnType<typeof setTimeout> | undefined;

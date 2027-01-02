@@ -566,9 +566,11 @@ export class SttSession {
     // The line had a voice in front of the speech around it: its words are decoded from where that voice began to where it stopped, so the
     // television's sentence before it and after it is not in the transcript. Empty (nothing was understood there): the whole line, as before.
     const voiceStart = this.foreground?.startInLine() ?? null;
-    const cutFrom = voiceStart === null ? 0 : Math.max(0, Math.floor(voiceStart - FOREGROUND_PREROLL_S * this.cfg.sampleRate));
-    if (cutFrom >= FOREGROUND_MIN_CUT_S * this.cfg.sampleRate) {
-      const cutTo = Math.min(this.speechLen, this.lastVoicedLen + Math.floor(FOREGROUND_TAIL_S * this.cfg.sampleRate));
+    const voiceEnd = this.foreground?.endInLine() ?? null;
+    let cutFrom = voiceStart === null ? 0 : Math.max(0, Math.floor(voiceStart - FOREGROUND_PREROLL_S * this.cfg.sampleRate));
+    if (cutFrom < FOREGROUND_MIN_CUT_S * this.cfg.sampleRate) cutFrom = 0; // too little before the voice to be worth cutting
+    const cutTo = voiceStart === null ? this.speechLen : Math.min(this.speechLen, (voiceEnd ?? this.lastVoicedLen) + Math.floor(FOREGROUND_TAIL_S * this.cfg.sampleRate));
+    if (voiceStart !== null && cutTo - cutFrom >= MIN_SPEECH_SAMPLES_FRAC * this.cfg.sampleRate && (cutFrom > 0 || this.speechLen - cutTo >= FOREGROUND_MIN_CUT_S * this.cfg.sampleRate / 2)) {
       try { text = await (this.cfg.transcribe ?? transcribeUtterance)(this.flatten().subarray(cutFrom, cutTo), this.cfg.sampleRate); } catch { text = ""; }
       if (this.closed) { this.reset(); return; }
     }
@@ -638,6 +640,9 @@ export class SttSession {
     }
     return out;
   }
+
+  /** A person just woke the robot: the request that follows may come with no background speech learned yet (lib/foregroundVoice.ts). */
+  wake(): void { this.chain = this.chain.then(() => { this.foreground?.wake(); }).catch(() => {}); }
 
   private reset(): void {
     this.finishReplyPause();

@@ -1,56 +1,108 @@
 // A voice in front of a voice that never stops. With a television talking, the voice detector hears speech without a break, so a person's
 // request had no end: it was merged into the television's sentence or cut at the line limit (spoken replay, 2027-01-02). This keeps the level
-// of the speech that has been going on (the background) and notices a voice clearly above it (the foreground). Once a foreground voice has
-// been heard in a line, sound that is back at the background level counts as silence, so the line ends when the person stops, and the line's
-// own audio starts where that voice started. In a quiet room there is no background speech, so nothing changes. Levels only: no words, no
-// direction, and nothing is kept after the line.
+// of the speech that is going on (the background) and notices a voice clearly above it (the foreground). Once a foreground voice has been
+// heard in a line, sound that is back at the background level counts as silence, so the line ends when the person stops, and the line's own
+// audio is that voice's, from its start to its stop.
+//
+// Two ways to know the background. (1) Speech was going on just before the voice: at least two of the last four seconds. A quiet room has
+// none, so nothing changes there, and a person's own earlier line is too old to count. (2) Right after a wake there is no history (the
+// session opens because of the wake and the request comes at once): for a short while the line's own loudest level stands in, and sound that
+// falls to half of it while still "speech" is taken as the background.
+//
+// Levels only: no words, no direction, and nothing is kept after the line but the background level.
 
-/** How much speech must have been heard before it counts as a background to stand out from. */
-const BACKGROUND_MIN_S = 2;
-/** The background is the middle level of the last this many seconds of speech that was not a foreground voice. */
+/** Speech counts as going on when at least this much of the last ONGOING_WINDOW_S was speech. */
+const ONGOING_MIN_S = 2;
+const ONGOING_WINDOW_S = 4;
+/** The background is the middle level of the speech heard in the last this many seconds that was not a foreground voice. */
 const BACKGROUND_WINDOW_S = 8;
 /** A voice this many times the background level (about 4.5 dB), held for FOREGROUND_HOLD_S, is a foreground voice. */
 const FOREGROUND_ON = 1.7;
 const FOREGROUND_HOLD_S = 0.3;
 /** After a foreground voice, sound under this many times the background level is the background again. */
 const FOREGROUND_OFF = 1.3;
-/** The level follows the sound over about this long, so single syllables do not count. */
+/** The level follows the sound over about this long, so single syllables do not count; the fast level marks where the voice really stopped. */
 const LEVEL_S = 0.2;
+const FAST_LEVEL_S = 0.05;
 const MEDIAN_EVERY_S = 0.2;
+/** After a wake: how long the line's own loudest level may stand in for a background, how much speech it needs first, and the share of it
+ * under which sound is the background. */
+export const WAKE_LISTEN_S = 12;
+const PEAK_MIN_S = 0.4;
+const PEAK_OFF = 0.5;
+const PEAK_STRONG = 0.65;
 
 export class ForegroundVoice {
+  private clock = 0;
   private power = 0;
-  private levels: Array<{ level: number; samples: number }> = [];
-  private windowSamples = 0;
+  private fastPower = 0;
+  private levels: Array<{ level: number; samples: number; at: number }> = [];
   private background = 0;
   private sinceMedian = 0;
   private above = 0;
   private heardInLine = false;
   private start: number | null = null;
+  private strongEnd: number | null = null;
+  private wakeUntil = -1;
+  private peak = 0;
+  private peakSamples = 0;
+  private againstBackground = false;
 
   constructor(private readonly sampleRate: number) {}
+
+  /** A person just woke the robot: what they say next may come with no background learned yet. */
+  wake(): void { this.wakeUntil = this.clock + WAKE_LISTEN_S * this.sampleRate; }
+
+  private ongoing(): boolean {
+    if (this.background <= 0) return false;
+    const since = this.clock - ONGOING_WINDOW_S * this.sampleRate;
+    let speech = 0;
+    for (const one of this.levels) if (one.at >= since) speech += one.samples;
+    return speech >= ONGOING_MIN_S * this.sampleRate;
+  }
 
   /** One frame. `voiced` is the voice detector's answer; `lineSamples` is how much of the current line was kept before this frame (0 when no
    * line is open). True when the frame should count as silence: a foreground voice was heard in this line and the sound is back at the background. */
   frame(rms: number, samples: number, voiced: boolean, lineSamples: number): boolean {
+    this.clock += samples;
     this.power += (1 - Math.exp(-samples / (LEVEL_S * this.sampleRate))) * (rms * rms - this.power);
+    this.fastPower += (1 - Math.exp(-samples / (FAST_LEVEL_S * this.sampleRate))) * (rms * rms - this.fastPower);
     const level = Math.sqrt(this.power);
+    const fast = Math.sqrt(this.fastPower);
+    const oldest = this.clock - BACKGROUND_WINDOW_S * this.sampleRate;
+    while (this.levels.length > 0 && this.levels[0]!.at < oldest) this.levels.shift();
     if (!voiced) { this.above = 0; return false; }
-    const ready = this.windowSamples >= BACKGROUND_MIN_S * this.sampleRate && this.background > 0;
-    if (ready && level >= this.background * FOREGROUND_ON) {
-      this.above += samples;
-      if (!this.heardInLine && this.above >= FOREGROUND_HOLD_S * this.sampleRate) {
-        this.heardInLine = true;
-        // The voice began before it was sure: back by the time it was held and the time the level took to rise.
-        this.start = Math.max(0, lineSamples + samples - this.above - LEVEL_S * this.sampleRate);
+    // Once a voice was found against a background in this line, that background stands until the line ends (the voice itself is not background).
+    const ready = this.againstBackground || this.ongoing();
+    if (ready) {
+      if (fast >= this.background * FOREGROUND_ON && (this.heardInLine || this.above > 0)) this.strongEnd = lineSamples + samples;
+      if (level >= this.background * FOREGROUND_ON) {
+        this.above += samples;
+        if (!this.heardInLine && this.above >= FOREGROUND_HOLD_S * this.sampleRate) {
+          this.heardInLine = true;
+          this.againstBackground = true;
+          // The voice began before it was sure: back by the time it was held and the time the level took to rise.
+          this.start = Math.max(0, lineSamples + samples - this.above - LEVEL_S * this.sampleRate);
+          this.strongEnd = lineSamples + samples;
+        }
+        return false;
+      }
+      this.above = 0;
+      if (this.heardInLine) return level < this.background * FOREGROUND_OFF;
+    } else if (this.clock <= this.wakeUntil) {
+      // No background yet, just after a wake: the line's own loudest level stands in for one.
+      this.peakSamples += samples;
+      if (level > this.peak) this.peak = level;
+      if (this.peakSamples >= PEAK_MIN_S * this.sampleRate) {
+        if (fast >= this.peak * PEAK_STRONG) this.strongEnd = lineSamples + samples;
+        if (level < this.peak * PEAK_OFF) { this.heardInLine = true; this.start ??= 0; return true; }
+        if (this.heardInLine) return false; // the voice came back
       }
       return false;
+    } else if (this.heardInLine) {
+      return false;
     }
-    this.above = 0;
-    if (this.heardInLine) return ready && level < this.background * FOREGROUND_OFF;
-    this.levels.push({ level, samples });
-    this.windowSamples += samples;
-    while (this.windowSamples > BACKGROUND_WINDOW_S * this.sampleRate && this.levels.length > 1) this.windowSamples -= this.levels.shift()!.samples;
+    this.levels.push({ level, samples, at: this.clock });
     this.sinceMedian += samples;
     if (this.sinceMedian >= MEDIAN_EVERY_S * this.sampleRate || this.background === 0) {
       this.sinceMedian = 0;
@@ -63,6 +115,9 @@ export class ForegroundVoice {
   /** Where the foreground voice began in the current line, in samples of the line, or null when the line had none. */
   startInLine(): number | null { return this.heardInLine ? this.start : null; }
 
+  /** Where the foreground voice was last clearly heard in the current line, in samples of the line, or null when the line had none. */
+  endInLine(): number | null { return this.heardInLine ? this.strongEnd : null; }
+
   /** The line ended (or was dropped): the next line starts with no foreground voice. The background level is kept. */
-  lineEnded(): void { this.heardInLine = false; this.start = null; this.above = 0; }
+  lineEnded(): void { this.heardInLine = false; this.start = null; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false; }
 }

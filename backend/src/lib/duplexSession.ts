@@ -302,6 +302,8 @@ export type DuplexDeps = {
     push(pcm: Int16Array): TranscriptEvent[];
     /** A finished recording (a kept clip) has been pushed whole: end its line now instead of waiting for a pause in what follows. */
     end?(): void;
+    /** A person just woke the robot: the line that follows ends when their voice stops, even with a television talking. */
+    wake?(): void;
   };
   reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: DuplexReplyOptions): AsyncIterable<string>;
   /** The robot says a person just woke it: the first line after that needs no name. */

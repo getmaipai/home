@@ -38,6 +38,34 @@ test("the person pauses and goes on: the second part is voice again", () => {
   expect(feed(voice, 0.12, 1, line)).toBeLessThan(8); // at most the first frames while the level rises
 });
 
+test("just after a wake with no background learned: the line's own level stands in, and the television after the person counts as silence", () => {
+  const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
+  voice.wake();
+  expect(feed(voice, 0.12, 2, line)).toBe(0); // "Hey Rivet, what is two plus two", said at once
+  const stopped = line.samples;
+  expect(feed(voice, 0.05, 1.5, line)).toBeGreaterThan((0.9 * RATE) / FRAME);
+  expect(voice.startInLine()).toBe(0);
+  expect(Math.abs(voice.endInLine()! - stopped)).toBeLessThan(0.2 * RATE); // where the person really stopped
+});
+
+test("with no wake and no background, the same sound is never cut", () => {
+  const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
+  feed(voice, 0.12, 2, line);
+  expect(feed(voice, 0.05, 1.5, line)).toBe(0);
+});
+
+test("a quiet room: a loud call and then a normal voice is one line, though the person spoke a while ago", () => {
+  const voice = new ForegroundVoice(RATE);
+  const earlier = { samples: 0 };
+  feed(voice, 0.05, 3, earlier); // their last line
+  voice.lineEnded();
+  for (let i = 0; i < (10 * RATE) / FRAME; i += 1) voice.frame(0, FRAME, false, 0); // ten seconds of quiet
+  const line = { samples: 0 };
+  expect(feed(voice, 0.12, 0.8, line)).toBe(0); // "HEY RIVET"
+  expect(feed(voice, 0.05, 2, line)).toBe(0); // "what is the weather", at their usual level
+  expect(voice.startInLine()).toBeNull();
+});
+
 test("a quiet room: a person who starts softly and gets louder is never cut, because there was no background speech", () => {
   const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
   expect(feed(voice, 0.04, 0.6, line)).toBe(0);

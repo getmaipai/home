@@ -24,7 +24,8 @@ describe("a name that calls the companion, held out", () => {
   test("every line ends in an outcome", async () => {
     for (const line of CALLING) { const rig = makeRig(); const r = await rig.say(line); results.calling.push([line, r ? `${r.outcome}:${r.reason}` : "none"]); rig.close(); }
     for (const line of TALKING_ABOUT) { const rig = makeRig(); const r = await rig.say(line); results.about.push([line, r ? `${r.outcome}:${r.reason}` : "none"]); rig.close(); }
-    const answered = results.calling.filter(([, o]) => o.startsWith("answered"));
+    // The name alone is taken too: it opens the floor and waits for the request, with no spoken answer (reason wake_only).
+    const answered = results.calling.filter(([, o]) => o.startsWith("answered") || o.endsWith(":wake_only"));
     const wrong = results.about.filter(([, o]) => o.startsWith("answered"));
     console.log(`HELD-OUT judge down: calling answered ${answered.length} of ${results.calling.length}; talking-about wrongly answered ${wrong.length} of ${results.about.length}`);
     console.log("MISSED:\n" + results.calling.filter(([, o]) => !o.startsWith("answered")).map(([l, o]) => `  ${l} -> ${o}`).join("\n"));

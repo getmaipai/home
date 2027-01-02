@@ -28,9 +28,9 @@ export function duplexSttConfig(): SttSessionConfig {
  * between pushes are buffered and returned by the next push call.
  */
 export function makeTranscriber(
-  create?: (send: SttSend) => { pushPcm(samples: Float32Array): void; end?(): void; close(): void },
+  create?: (send: SttSend) => { pushPcm(samples: Float32Array): void; end?(): void; wake?(): void; close(): void },
   adapt?: WaitAdapter,
-): { push(pcm: Int16Array): TranscriptEvent[]; end(): void; close(): void } {
+): { push(pcm: Int16Array): TranscriptEvent[]; end(): void; wake(): void; close(): void } {
   let buffer: TranscriptEvent[] = [];
   let wasSpeaking = false;
 
@@ -70,6 +70,8 @@ export function makeTranscriber(
   return {
     /** The recording fed so far is over: the line in progress ends now, with no wait for a pause. Its events come with the next push. */
     end(): void { session.end?.(); },
+    /** A person just woke the robot: the line that follows ends when their voice stops, with or without a learned background. */
+    wake(): void { session.wake?.(); },
     push(pcm: Int16Array): TranscriptEvent[] {
       const samples = new Float32Array(pcm.length);
       for (let i = 0; i < pcm.length; i++) {

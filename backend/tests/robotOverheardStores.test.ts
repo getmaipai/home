@@ -67,6 +67,19 @@ describe("a kept clip stores nothing unless it was addressed to the robot", () =
     nothingStored(trace);
   });
 
+  // Spoken replay, 2027-01-02: "Reachy, what are we watching?" said to a sleeping robot was dropped as overheard_blocked.
+  test("a clip that calls the robot by name is answered during quiet hours and while media plays; a call in progress still stops it", async () => {
+    const silence = spyOn(attentive, "overheardSilenceReason"); spies.push(silence as never);
+    for (const reason of ["media", "quiet_hours"] as const) {
+      silence.mockReturnValue(reason);
+      expect((await clip("Rivet, what are we watching", judge("yes", "to"), "soft_word")).result).toBe("allow");
+      expect((await clip("what are we watching", judge("yes", "to"), "soft_word")).result).not.toBe("allow"); // no name: still silenced
+      __resetFloorsForTests();
+    }
+    silence.mockReturnValue("in_call");
+    expect((await clip("Rivet, what are we watching", judge("yes", "to"), "soft_word")).result).not.toBe("allow");
+  });
+
   test("every kept clip leaves one outcome line, with no words in it", async () => {
     const info = spyOn(console, "info").mockImplementation(() => undefined); spies.push(info as never);
     await clip(`Rivet is so annoying, ${LINE}`, judge("no", "about"), "soft_word");

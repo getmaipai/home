@@ -1261,7 +1261,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/folderAccess.ts` | isAccessError, accessMessage |
 | `backend/src/lib/folderBrowse.ts` | refusedReason, resolveFolder, listFolder, validateFolderName, createFolder, validateProposedPath |
 | `backend/src/lib/followUpSuggestions.ts` | canGenerateFollowUpSuggestions, generateFollowUpSuggestions, generateNextCodeMessage |
-| `backend/src/lib/foregroundVoice.ts` | ForegroundVoice |
+| `backend/src/lib/foregroundVoice.ts` | WAKE_LISTEN_S, ForegroundVoice |
 | `backend/src/lib/forgetCommand.ts` | FORGET_COMMAND_ID, parseForgetCommand, forgetFromConversation |
 | `backend/src/lib/fpcalcPath.ts` | findFpcalc |
 | `backend/src/lib/fuzzyMatch.ts` | foldFuzzyText, damerauLevenshtein, typoAllowance, fuzzyWordMatch, fuzzyWords |

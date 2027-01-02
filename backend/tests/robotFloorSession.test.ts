@@ -64,6 +64,16 @@ test("two minutes after the last wake the floor closes even though every line wa
   expect((await r.say(LONG))?.outcome).toBe("answered");
 }, 120_000);
 
+// Spoken replay, 2027-01-02: "Hey Reachy." was answered with a greeting, and the request said next was lost under it.
+test("the wake phrase alone opens the floor and gets no spoken answer; the request that follows is answered", async () => {
+  const r = start();
+  const called = await r.say("Hey Rivet.");
+  expect(called?.outcome).toBe("dropped-not-addressed");
+  expect(floorFor(r.device).isOpen()).toBe(true);
+  expect(floorSetAsideTotal()).toBe(0);
+  expect((await r.say("what is two plus two"))?.outcome).toBe("answered");
+}, 60_000);
+
 test("a dismissal closes the floor, and the next line with no name is not answered", async () => {
   const r = start();
   expect((await r.say("Hey Rivet, turn on the fan"))?.outcome).toBe("answered");

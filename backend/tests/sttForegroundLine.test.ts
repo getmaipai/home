@@ -10,7 +10,7 @@ const tone = (amplitude: number): Float32Array => { const out = new Float32Array
 const TV = 0.1;
 const PERSON = 0.3;
 
-async function run(foreground: boolean): Promise<{ decoded: number[]; feed: (amplitude: number, seconds: number) => Promise<void>; close: () => void }> {
+async function run(foreground: boolean): Promise<{ wake: () => void; decoded: number[]; feed: (amplitude: number, seconds: number) => Promise<void>; close: () => void }> {
   const events: SttSessionEvent[] = [];
   const decoded: number[] = [];
   const session = new SttSession({
@@ -23,7 +23,7 @@ async function run(foreground: boolean): Promise<{ decoded: number[]; feed: (amp
     await session.drained();
     await new Promise((resolve) => setTimeout(resolve, 10));
   };
-  return { decoded, feed, close: () => session.close(), get finalsNow() { return events.filter((e) => e.t === "final").length; }, get finalSeconds() { const last = events.filter((e) => e.t === "final").at(-1) as { v: string } | undefined; return last ? Number(last.v.split(" ")[1]) : 0; } } as never;
+  return { decoded, feed, wake: () => session.wake(), close: () => session.close(), get finalsNow() { return events.filter((e) => e.t === "final").length; }, get finalSeconds() { const last = events.filter((e) => e.t === "final").at(-1) as { v: string } | undefined; return last ? Number(last.v.split(" ")[1]) : 0; } } as never;
 }
 
 test("the line ends soon after the person stops, and only their part of the sound is turned into words", async () => {
@@ -36,6 +36,18 @@ test("the line ends soon after the person stops, and only their part of the soun
   const final = r.finalSeconds;
   expect(final).toBeGreaterThan(1.8); // the person's two seconds
   expect(final).toBeLessThan(3.2); // and not the five seconds of television before them
+  r.close();
+});
+
+test("right after a wake, with no television heard before: the request still ends when the person stops", async () => {
+  const r = await run(true) as Awaited<ReturnType<typeof run>> & { finalsNow: number; finalSeconds: number };
+  r.wake();
+  await r.feed(PERSON, 2); // said at once, as a session opened by the wake word begins
+  expect(r.finalsNow).toBe(0);
+  await r.feed(TV, 1.6);
+  expect(r.finalsNow).toBe(1);
+  expect(r.finalSeconds).toBeGreaterThan(1.8);
+  expect(r.finalSeconds).toBeLessThan(2.5); // the television's words after the person are not in it
   r.close();
 });
 

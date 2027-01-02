@@ -84,7 +84,7 @@ import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { modelDeclinesOverheard, type OverheardDecline } from "@/lib/robotOverheardDecline";
-import { calledByName, isDismissal, nameUse, type AddressedJudge } from "@/lib/robotAddressed";
+import { calledByName, isDismissal, nameUse, onlyWakePhrase, type AddressedJudge } from "@/lib/robotAddressed";
 import { floorFor } from "@/lib/robotFloor";
 import { QUICK_REACTION_KEY } from "@/settings/robotQuickReactionKeys";
 import { quickReaction } from "@/lib/quickReaction";
@@ -579,7 +579,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       else if (allowed && [input.text, input.heardText ?? input.text].some((line) => calledByName(line, robotNames()))) floor.wake();
       if (allowed) floor.lineTaken();
       // Inside the floor nothing but the robot's own voice may be set aside. This counter must stay 0 (hub-diag shows it).
-      else if (mine.inFloor === true && out !== "calibrated" && !(typeof out === "object" && out.reason === "source_own_voice")) {
+      else if (mine.inFloor === true && out !== "calibrated" && !(typeof out === "object" && (out.reason === "source_own_voice" || out.reason === "wake_only"))) {
         const why = typeof out === "object" && typeof out.reason === "string" ? out.reason : "drop";
         floor.noteSetAside(why);
         if (input.traceId) noteTurnStage(input.traceId, "not_addressed", { reason: `floor:set_aside:${why}` });
@@ -628,6 +628,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (source.source === "screen") busyRoomFor(robotDeviceId).note({ talkShare: null, talkThroughWake: null, directions: null, screenSound: true, backgroundDbfs: null }, Date.now());
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
     if (!inFloor && peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
+    // The wake phrase alone: the person called and has not asked yet. The floor opens (the robot shows it is listening) and nothing is said.
+    if (!input.overheard && onlyWakePhrase(input.text, robotNames())) {
+      floor.wake();
+      noteDecision(input.traceId, { verdict: "ignore", reason: "wake_only" });
+      return { action: "drop", reason: "wake_only" };
+    }
     const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: safetyRank(input.text) > safetyRank(heardText) ? input.text : heardText, actor, robotTalking: true, conversationId, addressedByName: inFloor || [input.text, heardText].some((line) => calledByName(line, robotNames())), ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
     // The addressed judge (its own engine slot) starts now, beside the TV judge and the speaker embedding, on a live line the checks above have
     // not dropped. It only reads: nothing is decided, recorded or stored until the decision below, and a TV drop cancels the call.

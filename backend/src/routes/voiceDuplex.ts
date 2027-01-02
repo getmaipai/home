@@ -135,6 +135,8 @@ export function createDuplexSocket(
           if (geometry.success && geometry.data) deps.setGeometry?.(geometry.data);
           // SOFT-WORD-01: a robot that woke for its name in a sentence says so; it is not a wake word, the overheard clip that follows is judged.
           softWoke = record.woke === "soft_word";
+          // However the person woke it, what they say next is theirs: the listening is told, so their line ends when their voice stops.
+          if (record.woke === "wake_word" || record.woke === "antenna" || record.woke === "soft_word") { try { deps.transcribe.wake?.(); } catch { /* listening goes on as before */ } }
           // A bot declares what it implements: `reply_mood` asks for the mood of each reply (additive; absent means none is sent).
           if (Array.isArray(record.capabilities) && record.capabilities.includes(REPLY_MOOD_CAPABILITY)) ensureSession().setReplyMood(true);
           if (Array.isArray(record.capabilities) && record.capabilities.includes(GO_ON_CUE_CAPABILITY)) ensureSession().setGoOnCue(true);
@@ -165,6 +167,7 @@ export function createDuplexSocket(
           else if (record.woke === "wake_word" || record.woke === "antenna") {
             const rad = typeof record.wake_rad === "number" && Number.isFinite(record.wake_rad) && record.wake_rad >= 0 && record.wake_rad <= 2 * Math.PI ? record.wake_rad : undefined;
             deps.woke?.(record.woke === "wake_word" ? rad : undefined);
+            try { deps.transcribe.wake?.(); } catch { /* listening goes on as before */ }
           }
           return;
         }

@@ -6,7 +6,7 @@ export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
   | "name_address" | "name_about" | "follow_up" | "reply_expected" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
-  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "follow_up_looking" | "judge_name_unheard" | "woke" | "floor" | "source_screen" | "source_own_voice" | "source_unknown"
+  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "follow_up_looking" | "judge_name_unheard" | "woke" | "floor" | "wake_only" | "source_screen" | "source_own_voice" | "source_unknown"
   | "overheard_answer" | "overheard_ask" | "overheard_drop" | "overheard_blocked";
 export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
 export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** Step 4b: a heard line the robot did not answer (ignored or only offered), a dismissal aside. */ broadcast?: true; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
@@ -211,6 +211,13 @@ export function hasWakePhrase(text: string, names: string[]): boolean { return w
  * Reachy"). Such a line is answered awake or asleep, from any direction, whatever the robot saw (owner, 2027-01-02). A line that only talks
  * about the robot ("Reachy is cute") does not count. */
 export function calledByName(text: string, names: string[]): boolean { return hasWakePhrase(text, names) || nameUse(text, names) === "address"; }
+/** The wake phrase and nothing else ("Hey Reachy.", "Reachy?"): the person has called the robot and has not asked yet. It opens the floor and
+ * gets no spoken answer, so a greeting is never talking while the request is said (spoken replay, 2027-01-02). */
+export function onlyWakePhrase(text: string, names: string[]): boolean {
+  if (!calledByName(text, names)) return false;
+  const words = text.toLowerCase().split(/[^a-z']+/).filter(Boolean);
+  return words.filter((word) => !WAKE_GREETINGS.has(word)).length <= 1;
+}
 /** The request: the line from its last wake phrase on. A line with none is returned whole. */
 export function fromWakePhrase(text: string, names: string[]): string {
   const start = wakePhraseStart(text, names);
