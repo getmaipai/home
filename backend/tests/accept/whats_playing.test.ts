@@ -87,27 +87,34 @@ beforeEach(async () => {
 
 afterEach(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
 
-async function askAbout(picture: Uint8Array, answer?: string): Promise<string> {
+const CANNOT = /could not|cannot|can't|not sure|did not look into/;
+/** The question is spoken SPEAK_AT seconds into the robot's microphone. */
+const SPEAK_AT = 4;
+
+/** Asks and waits for the event itself (the answer this round checks), not a fixed time: a loaded machine starts the robot late. */
+async function askAbout(picture: Uint8Array, answered: (said: string) => boolean): Promise<string> {
   stack.heard = { text: "What is playing on the television right now", language: "en", confidence: 0.95 };
   const before = stack.spoken.length;
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(40, [{ at: 12, seconds: 1.8, hz: 300 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(SPEAK_AT + 20, [{ at: SPEAK_AT, seconds: 1.8, hz: 300 }]) });
   robot.see(picture);
   robot.faceAt(null);
   robot.wake();
-  await Bun.sleep(40_000);
   // A loaded machine starts the robot late: wait until it has answered, then let it finish speaking. The checks below are unchanged.
   // The robot's own opening lines count as speech, so a case whose answer can be slow (a real reader, cold) names the words to wait for.
-  const done = () => (answer ? stack.spoken.slice(before).some((s) => s.text.includes(answer)) : stack.spoken.length > before);
-  for (let waited = 0; !done() && waited < 90_000; waited += 500) await Bun.sleep(500);
-  await Bun.sleep(5_000);
+  const said = () => stack.spoken.slice(before).map((s) => s.text).join(" ");
+  for (const until = Date.now() + 150_000; !answered(said()) && Date.now() < until;) await Bun.sleep(250);
+  await Bun.sleep(1_500);                                            // anything it adds to the answer is still counted
   robot.stop();
   return stack.spoken.slice(before).map((s) => s.text).join(" ");
 }
 
 test("a frame with a title on it is named, and a blank frame is not", async () => {
-  const named = await askAbout(await frame(TITLE));
+  const named = await askAbout(await frame(TITLE), (said) => said.includes(TITLE));
   expect(named, "the robot did not name what was on the screen").toContain(TITLE);
-  const blank = await askAbout(await frame(null));
+  // A blank screen may not be read at all, so the wait is for the question to reach the model and the robot to say it cannot tell.
+  const requestsBefore = stack.requests().length;
+  const questionAsked = () => stack.requests().slice(requestsBefore).some((r: any) => JSON.stringify(r.messages ?? "").includes("What is playing"));
+  const blank = await askAbout(await frame(null), (said) => questionAsked() && CANNOT.test(said.toLowerCase()));
   expect(blank, "the robot named a title from a blank screen").not.toContain(TITLE);
   expect(blank.toLowerCase(), "the robot did not say it could not tell").toMatch(/could not|cannot|can't|not sure|did not look into/);
 }, 400_000);
@@ -121,7 +128,7 @@ test("PERCEPT-01: the Stack's own reader reads a title no stand-in knows off the
     const warm = new FormData();
     warm.append("image", new Blob([new Uint8Array(await frame(other))], { type: "image/jpeg" }), "warm.jpg");
     expect((await fetch(`${real.url}/v1/images/text/read`, { method: "POST", body: warm })).status).toBe(200);
-    const said = await askAbout(await frame(other), "Copper Orchard");
+    const said = await askAbout(await frame(other), (text) => text.includes("Copper Orchard"));
     const read = answered.find((a) => a.path.endsWith("/images/text/read"));
     expect(read?.status, JSON.stringify(read?.body)).toBe(200);
     expect(JSON.stringify(read!.body.lines)).toContain("Copper Orchard");
@@ -134,7 +141,7 @@ test("PERCEPT-L3: a busy picture with no words on it is given no show's name", a
   const shapes = Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 211) % 1280}" cy="${(i * 97) % 720}" r="${20 + (i % 5) * 14}" fill="${["#c33", "#3c6", "#36c", "#dc3"][i % 4]}"/>`).join("");
   const picture = new Uint8Array(await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#234"/>${shapes}</svg>`)).jpeg({ quality: 90 }).toBuffer());
   const before = stack.paths.length;
-  const said = await askAbout(picture);
+  const said = await askAbout(picture, (text) => stack.paths.slice(before).some((p) => p.endsWith("/images/text/read")) && CANNOT.test(text.toLowerCase()));
   expect(stack.paths.slice(before).some((p) => p.endsWith("/images/text/read")), "the screen was never read").toBe(true);
   expect(said, "a show was named from a picture with no words").not.toContain(TITLE);
   expect(said.toLowerCase(), "the robot did not say it could not tell").toMatch(/could not|cannot|can't|not sure|did not look into/);

@@ -16,7 +16,9 @@ let deviceToken = "";
 let robotId = "";
 let robot: RobotProcess | undefined;
 let trail = "";
-const BARK_AT = 14;
+const BARK_AT = 5;
+/** The whole recording: the bark, then quiet. */
+const RECORDING_SECONDS = 12;
 
 beforeAll(async () => {
   stack = new FakeStack();
@@ -46,29 +48,35 @@ async function until(done: () => boolean, ms: number): Promise<void> {
 }
 
 /** How many offers the hub has queued for a sound, read from its own database. */
-function soundOffers(): number {
+function soundOffers(): number { return offers("where provenance = 'notice:sound'"); }
+
+/** How many offers of any kind the hub holds. */
+function offers(where = ""): number {
   const file = (readdirSync(home.dataDir, { recursive: true }) as string[]).find((name) => /\.(db|sqlite)$/.test(name))!;
   const db = new Database(join(home.dataDir, file), { readonly: true });
   try {
-    return (db.query("select count(*) as n from robot_offers where provenance = 'notice:sound'").get() as { n: number }).n;
+    return (db.query(`select count(*) as n from robot_offers ${where}`).get() as { n: number }).n;
   } finally { db.close(); }
 }
 
 /** One robot session: the robot listens and a bark sounds BARK_AT seconds into its microphone. */
 async function bark(): Promise<RobotProcess> {
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, mic: wavWithBursts(40, [{ at: BARK_AT, seconds: 0.6 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, mic: wavWithBursts(RECORDING_SECONDS, [{ at: BARK_AT, seconds: 0.6 }]) });
   robot.faceAt(null);
   robot.wake();
   return robot;
 }
 
 /** The whole agent starting later in a quiet room: whatever it says first is what Home queued for it. */
-async function quietSession(saidEnough: (said: string) => boolean, ms: number): Promise<string> {
+async function quietSession(saidEnough: (said: string) => boolean, ms: number, nothingQueued = false): Promise<string> {
   const before = stack.spoken.length;
   const said = () => stack.spoken.slice(before).map((s) => s.text).join(" | ");
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, mic: wavWithBursts(90, []), full: true });
+  const full = robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, mic: wavWithBursts(90, []), full: true });
   robot.faceAt(null);
-  await until(() => saidEnough(said()), ms);
+  // Home's commands reaching the agent ("Home command: time") show its channel is open: from then on a queued offer could be sent.
+  const channelOpen = () => /Home command: /.test(full.agentLog());
+  await until(() => saidEnough(said()) || (nothingQueued && channelOpen()), ms);
+  if (nothingQueued) { expect(channelOpen(), "the agent never opened Home's command channel; " + full.agentLog().slice(-800)).toBe(true); await Bun.sleep(5_000); }
   trail = robot.agentLog().split("\n").filter((l) => !/volume set to/.test(l)).slice(-20).join(" // ");
   robot.stop();
   return said();
@@ -83,10 +91,13 @@ test("with ambient listening off a bark is not heard and the next session says n
   const micOpen = () => listening.lines.some((line) => line.startsWith("MIC "));
   await until(micOpen, 150_000);
   expect(micOpen(), "the robot never opened its microphone; " + listening.lines.join(" // ")).toBe(true);
-  await Bun.sleep(40_000);                                        // no event to wait for: the point is that none comes while the whole recording, bark included, plays
+  await Bun.sleep((RECORDING_SECONDS + 2) * 1000);                // no event to wait for: the point is that none comes while the whole recording, bark included, plays
   listening.stop();
   expect(stack.barks, "the bark was classified with ambient listening off").toBe(barksBefore);
-  expect(await quietSession(() => false, 90_000)).not.toMatch(OFFER);
+  // With nothing queued there is nothing for Home to send: the session runs until the agent's channel is open and a moment longer,
+  // not through a whole round of the hub's offer job, and what it said in that time is still checked.
+  expect(offers(), "the hub queued an offer with ambient listening off").toBe(0);
+  expect(await quietSession(() => false, 90_000, true)).not.toMatch(OFFER);
 }, 600_000);
 
 test("with ambient listening on a bark earns an offer and the robot's next session says it", async () => {

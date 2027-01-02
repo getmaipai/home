@@ -92,17 +92,20 @@ beforeAll(async () => {
 
 afterAll(async () => { robot?.stop(); await stack?.stop(); await home?.destroy(); });
 
+/** The question is spoken SPEAK_AT seconds into the robot's microphone. */
+const SPEAK_AT = 4;
+
 async function askAbout(picture: Uint8Array, arrived: (before: number) => boolean): Promise<string> {
   stack.heard = { text: "What is playing on the television right now", language: "en", confidence: 0.95 };
   const before = stack.spoken.length;
   const before_requests = stack.requests().length;
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(75, [{ at: 12, seconds: 1.8, hz: 300 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(SPEAK_AT + 30, [{ at: SPEAK_AT, seconds: 1.8, hz: 300 }]) });
   robot.see(picture);
   robot.faceAt(null);
   robot.wake();
-  await Bun.sleep(75_000);
-  // A busy machine can take longer than 75 s to get the question to the model: keep waiting for what this round checks, up to 150 s more.
-  for (const until = Date.now() + 150_000; !arrived(before_requests) && Date.now() < until;) await Bun.sleep(500);
+  // Waits for what this round checks, not a fixed time: a busy machine can take minutes to get the question to the model.
+  for (const until = Date.now() + 225_000; !arrived(before_requests) && Date.now() < until;) await Bun.sleep(250);
+  await Bun.sleep(1_500);                                            // a transcription that should not happen would have been asked for by now
   robot.stop();
   return stack.spoken.slice(before).map((s) => s.text).join(" ");
 }

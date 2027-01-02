@@ -164,11 +164,11 @@
     "backend": [
       {
         "file": "tests/accept/pet_remark.test.ts",
-        "reason": "GATE-SPEED-03: 367 s recorded on 2026-12-30, over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
+        "reason": "GATE-SPEED-03: 74 s measured on 2027-01-01 at load 45 after its fixed waits became event waits (was 367 s), over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
       },
       {
         "file": "tests/accept/offer_spoken.test.ts",
-        "reason": "GATE-SPEED-03: 266 s recorded on 2026-12-30, over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
+        "reason": "GATE-SPEED-03: 74 s measured on 2027-01-01 at load 45 after its fixed waits became event waits (was 266 s), over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
       },
       {
         "file": "tests/accept/voice_face_link.test.ts",
@@ -176,15 +176,15 @@
       },
       {
         "file": "tests/accept/whats_playing.test.ts",
-        "reason": "GATE-SPEED-03: 189 s recorded on 2026-12-30, over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
+        "reason": "GATE-SPEED-03: 141 s measured on 2027-01-01 at load 45 after its fixed waits became event waits (was 189 s), over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
       },
       {
         "file": "tests/accept/face_persist.test.ts",
-        "reason": "GATE-SPEED-03: 171 s recorded on 2026-12-30, over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
+        "reason": "GATE-SPEED-03: 78 s measured on 2027-01-01 at load 45 after its fixed waits became event waits (was 171 s), over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
       },
       {
         "file": "tests/accept/media_dialogue.test.ts",
-        "reason": "GATE-SPEED-03: 155 s recorded on 2026-12-30, over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
+        "reason": "GATE-SPEED-03: 77 s measured on 2027-01-01 at load 45 after its fixed waits became event waits (was 155 s), over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
       },
       {
         "file": "tests/benchSetup.test.ts",

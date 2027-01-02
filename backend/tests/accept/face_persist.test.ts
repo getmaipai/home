@@ -49,20 +49,23 @@ const person = async (n: number) => new Uint8Array(await (n === 1
   : sharp(ASTRONAUT).extract({ left: 40, top: 0, width: 440, height: 480 }).modulate({ brightness: 0.9 }).jpeg({ quality: 80 })).toBuffer());
 const stranger = async () => new Uint8Array(await sharp(`${FACE_MODELS}/stranger.jpg`).jpeg().toBuffer());
 
+/** The question is spoken SPEAK_AT seconds into the robot's microphone. */
+const SPEAK_AT = 4;
+
 /** The robot looks at this picture, hears "who is that", and we read what Home told the model it recognized. */
 async function lookAndAsk(picture: Uint8Array): Promise<string> {
   const before = stack.requests().length;
   stack.heard = { text: "Who is that in front of you", language: "en", confidence: 0.95 };
-  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(40, [{ at: 12, seconds: 1.8, hz: 300 }]) });
+  robot = await RobotProcess.start({ homeUrl: home.base, deviceToken, doaAngle: Math.PI / 2, speechAtStart: true, mic: wavWithBursts(SPEAK_AT + 20, [{ at: SPEAK_AT, seconds: 1.8, hz: 300 }]) });
   robot.see(picture);
   robot.faceAt(0);
   robot.wake();
-  await Bun.sleep(30_000);
   const asked = () => stack.requests().slice(before).map((r: any) => JSON.stringify(r.messages ?? r)).filter((m) => m.includes("Who is that") && !m.includes("You name conversations")).at(-1) ?? ""; // the chat title request quotes the question too, and arrives later
-  // On a loaded machine the robot can take longer than 30 s to get the question to the model: keep waiting for it, up to 180 s in all.
-  for (const until = Date.now() + 150_000; !asked() && Date.now() < until;) await Bun.sleep(500);
+  // Waits for the question itself, not a fixed time: on a loaded machine the robot can take minutes to get it to the model.
+  for (const until = Date.now() + 180_000; !asked() && Date.now() < until;) await Bun.sleep(250);
   const text = asked();
   robot.stop();
+  expect(text, "the question never reached the model").toContain("Who is that");
   return text;
 }
 

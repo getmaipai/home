@@ -1,12 +1,12 @@
 {
  "backend": {
-  "tests/accept/face_persist.test.ts": 171,
-  "tests/accept/media_dialogue.test.ts": 155,
-  "tests/accept/offer_spoken.test.ts": 266,
-  "tests/accept/pet_remark.test.ts": 367,
+  "tests/accept/face_persist.test.ts": 78,
+  "tests/accept/media_dialogue.test.ts": 77,
+  "tests/accept/offer_spoken.test.ts": 74,
+  "tests/accept/pet_remark.test.ts": 74,
   "tests/accept/posture_care.test.ts": 14,
   "tests/accept/voice_face_link.test.ts": 197,
-  "tests/accept/whats_playing.test.ts": 189,
+  "tests/accept/whats_playing.test.ts": 141,
   "tests/access.test.ts": 0.17,
   "tests/activity01c.test.ts": 0.28,
   "tests/activity01d.test.ts": 0.18,
