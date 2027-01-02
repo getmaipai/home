@@ -69,12 +69,12 @@ describe("rowsToBranchableMessages", () => {
     expect(items[1]!.message).toMatchObject({ role: "assistant", content: "first reply", status: { type: "complete", reason: "stop" } });
   });
 
-  test("a sent quote reloads from its stored markdown text without rebuilding quote metadata", () => {
+  test("a sent quote reloads as a quote, apart from the typed words", () => {
     const row = { ...makeRow("row-quote", "answer"), userText: "> quoted words\n\nCan you explain?" };
     const user = flatten(rowsToBranchableMessages([row], "Nova", "conv-example123"))[0]!.message;
 
-    expect(user.content).toBe("> quoted words\n\nCan you explain?");
-    expect(user.metadata?.custom?.quote).toBeUndefined();
+    expect(user.content).toBe("Can you explain?");
+    expect(user.metadata?.custom?.quote).toEqual({ text: "quoted words", messageId: "" });
   });
 
   test("a locked picture history marker is replayed as the picture tool result without an id", () => {
