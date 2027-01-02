@@ -36,3 +36,10 @@ Every item keeps the standing rules: no cookies, every upstream request through 
 - A check saves the newest few plus every upload since the follow began. What does not fit waits for the next check.
 - Shorts are left out when the feed links them under `/shorts/`. An older engine does not say, and then the one minute floor applies.
 - A saved copy plays from the hub when reached from search or a link, after the same gates. Choosing a quality or an audio language still streams.
+
+## Up next queue and family creators
+
+This replaces the earlier "card queue is open" note and the three action limit on library video cards (now five).
+
+- One Up next list per person and app (`lib/media/upNextQueue.ts`). Video cards offer Play next and Add to queue; the watch page plays the queue before anything else and drops an item once opened. Autoplay off still means nothing is offered. YouTube home cards that already hold six actions, the kit's limit, have none yet.
+- Publishing a clip made at home gives it a title and shares it with the household. It then appears on its maker's channel page and can be a Family Pick. Adult-only clips and children are refused by the share rules.

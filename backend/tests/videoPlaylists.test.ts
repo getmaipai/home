@@ -234,11 +234,11 @@ describe("the Videos pages", () => {
   const flatTabs = (body: Row[]): Row[] => body.flatMap((n) => n.type === "tabs" ? (n.tabs as Array<{ body: Row[] }>).flatMap((tab) => flatTabs(tab.body)) : [n]);
   const shelves = (page: string): Row[] => flatTabs(pageOf(page).body as Row[]).filter((n) => n.type === "media_shelf");
 
-  test("Save and Share are on the index, library, search, history, channel and playlist cards within three actions", () => {
+  test("Save and Share are on the index, library, search, history, channel and playlist cards within five actions", () => {
     for (const page of ["index", "library", "search", "history", "liked", "watch-later", "channel", "playlist"]) {
       for (const shelf of shelves(page)) {
         if (!shelf.row_actions || String(shelf.bind.params?.scope).startsWith("youtube")) continue;
-        expect(shelf.row_actions.length).toBeLessThanOrEqual(3);
+        expect(shelf.row_actions.length).toBeLessThanOrEqual(5);
         if (page !== "playlist") expect(actionsOf(shelf)).toContain("Save to playlist"); // a playlist's own rows offer Remove from playlist instead
         expect(actionsOf(shelf)).toContain("Share");
       }

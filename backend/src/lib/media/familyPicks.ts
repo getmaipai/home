@@ -5,6 +5,7 @@ import { listActivePeople } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { canSeeItem } from "@/lib/transcripts/store";
 import { readableItem } from "./access";
+import { madeFileFor } from "./appHost";
 import { itemFromRow } from "./model";
 import { mediaItems } from "@/db/schema";
 import { getVideoJobFor } from "@/lib/videos/jobs";
@@ -41,7 +42,9 @@ function viewable(person: PersonRow, id: string): boolean {
     }
   }
   const job = getVideoJobFor(person, id);
-  return !!job && videoJobLockState(person, job) === "open";
+  if (job && videoJobLockState(person, job) === "open") return true;
+  // A clip made at home, by its file: the same gates that put it on the shelves.
+  return !!madeFileFor(person, "video", id);
 }
 
 export function listPicks(person: PersonRow) {
@@ -60,6 +63,7 @@ export function addPick(person: PersonRow, mediaId: string) {
   // Family Picks is a shared screen list: an adult-only or explicit clip never enters it, even when an adult asks.
   const item = readableItem(person, mediaId);
   if (item && (item.band_ok === "adult" || item.advisory.explicit)) return gone();
+  if (!item && madeFileFor(person, "video", mediaId)?.audience === "adult-only") return gone();
   const collection = familyCollection(person);
   const existing = collection.items.find((item) => item.media_id === mediaId) as Pick | undefined;
   if (existing) return { ok: true as const, value: { collection_id: collection.id, media_id: mediaId } };

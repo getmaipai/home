@@ -1581,6 +1581,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/prober.ts` | probeResultFrom, createStackProber |
 | `backend/src/lib/media/progress.ts` | LATCH_PERCENT, BOOK_END_PERCENT, correctedStamp, percentOf, reachesLatch, mergeProgress |
 | `backend/src/lib/media/promptWriter.ts` | WRITER_NOT_READY_LINE, buildWriterMessages, cleanWritten, __setWriterRunnerForTests, writePrompt |
+| `backend/src/lib/media/publications.ts` | publicationOf, publishedFileIds, recordPublication, removePublication |
+| `backend/src/lib/media/publish.ts` | publishClip, unpublishClip |
 | `backend/src/lib/media/radio.ts` | adultTagged, stationVisibleAtBand, listSavedStations, savedStationFor, stationItemView, previewStationItemView |
 | `backend/src/lib/media/radioArt.ts` | __setRadioArtDepsForTests, __resetRadioArtForTests, radioArtAddressOk, fetchRadioArt, radioArtCard |
 | `backend/src/lib/media/radioDirectory.ts` | __resetRadioDirectoryForTests, rememberPreviewStations, previewStationFor, radioDirectoryHasFavicon, __rememberRadioFaviconForTests, radioDirectoryAllowed |
@@ -1601,9 +1603,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/templateName.ts` | templateNameFromWords |
 | `backend/src/lib/media/templates.ts` | videoTemplateSettings, validVideoTemplateSettings, declaredTemplateStamp, bundledTemplates, listTemplates, resolveTemplate |
 | `backend/src/lib/media/textMatch.ts` | titleMatch |
+| `backend/src/lib/media/upNextQueue.ts` | upNextIds, queueUpNext, playedFromUpNext |
 | `backend/src/lib/media/videoByline.ts` | ageLabel, withVideoByline |
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
+| `backend/src/lib/media/videoQueue.ts` | queueVideo |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
 | `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, knownAltered, rememberAltered, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong |

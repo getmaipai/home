@@ -94,7 +94,7 @@
               }
             }
           }
-        }
+        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
       ],
       "item_avatar_field": "channel_avatar",
       "item_avatar_name_field": "author",

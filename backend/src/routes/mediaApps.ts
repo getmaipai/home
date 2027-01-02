@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { queueVideo } from "@/lib/media/videoQueue";
+import { publishClip, unpublishClip } from "@/lib/media/publish";
 import { mediaItems } from "@/db/schema";
 // MEDIA-VIDEOS-01: the route factory every media app mounts under /api/plugins/<appId>, ahead of the generic
 // `POST /:id/data/:dataId` in routes/plugins.ts (app.ts mounts it first). It answers only an installed, visible media app: for any other
@@ -158,7 +160,7 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/youtube-music-save/*", "/live/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/publish/*", "/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/youtube-music-save/*", "/live/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
   if (appId === "video") routes.post("/watch-flags", requireAuth, async (c) => {
     if (onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen to change autoplay." }, 403);
     const body = await jsonBody(c);
@@ -1173,8 +1175,21 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return result.ok ? c.json({ ok: true as const, ...result.value }, 200) : refuseWith(c, result);
   });
 
+  // The family as a source: publish a clip made at home to the household, or take it back.
+  if (appId === "video") routes.post("/publish/:id", requireAuth, async (c) => {
+    if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+    const body = await jsonBody(c);
+    const result = body.unpublish === true ? unpublishClip(c.get("person"), c.req.param("id")) : publishClip(c.get("person"), c.req.param("id"), { title: typeof body.title === "string" ? body.title : "", description: typeof body.description === "string" ? body.description : "" });
+    return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+  });
+
   routes.post("/queue", requireAuth, async (c, next) => {
     const person = c.get("person");
+    if (appId === "video") {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = await jsonBody(c);
+      return queueVideo(person, typeof body.media_id === "string" ? body.media_id : "", body.op) ? c.json({ ok: true as const }, 200) : c.json({ error: "That video is not available to queue." }, 404);
+    }
     if (appId !== "audio") return next();
     const body = await jsonBody(c);
     // PARITY-01: an `op` (play_next or add) edits the queue the stage's Up next list reads; without one the queue is started as before.

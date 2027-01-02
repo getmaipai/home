@@ -1,6 +1,7 @@
 // APPS-PARITY (2026-11-09): the Video app's chips and sort. The kit's chip rows and sort control write page state, and the page binds it as params
 // (`filter`, `type`, `channel`, `sort`); the rules here narrow or order the rows the existing data ids already build. Everything reads the household's own
 // library and its made clips; nothing here makes a request.
+import { publishedFileIds } from "./publications";
 import { inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { mediaItems } from "@/db/schema";
@@ -66,6 +67,12 @@ export function videoRules(person: PersonRow, dataId: string, params: DataParams
     rows = ask(wide);
     // Search with the Type chip on All: saved videos first, then the clips made at home that match the words.
     if (dataId === "library" && params.type === "all" && query.length >= 2) { const seen = new Set(rows.map((row) => row.id)); rows = [...rows, ...made().filter((row) => !seen.has(row.id))]; }
+  }
+  // A family creator's page: their published clips sit beside whatever the library holds under the same name.
+  if (params.channel && dataId === "library" && filter !== "made" && params.type !== "made") {
+    const published = publishedFileIds();
+    const seen = new Set(rows.map((row) => row.id));
+    rows = [...rows, ...made().filter((row) => published.has(row.id) && !seen.has(row.id))];
   }
   if (params.channel) rows = rows.filter((row) => row.channel === params.channel);
   rows = applyVideoFilter(rows, filter === "made" ? null : filter, nowMs);

@@ -40,6 +40,8 @@ import { itemFromRow, madeSourceId, sourcesFromRows, type MediaCollection, type 
 import { correctedStamp, getProgress, getProgressMany, percentOf, recentProgress, writeProgress } from "./progress";
 import { nextHlc } from "@/lib/hlc";
 import { createShare, deleteShare, listSharesForFile } from "@/lib/shares";
+import { publicationOf, publishedFileIds } from "./publications";
+import { playedFromUpNext, upNextIds } from "./upNextQueue";
 import { canReadFileAudience, fileAudience, getPersonRole, isOwnerOrAdmin, listActivePeople } from "@/lib/access";
 import { libraryProvenance } from "@/lib/libraryProvenance";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -243,7 +245,7 @@ export function madeFiles(person: PersonRow, appId: "audio" | "video"): MadeLibr
 
 /** One made clip as a shelf row (Made at home, and the Create page's creations). */
 export function madeVideoRow(file: MadeLibraryFile) {
-  return { id: file.id, title: file.name, channel: file.owner.display_name || "Made at home", summary: "", kind: "video" as const, thumbnail: file.thumb_url, backdrop: file.thumb_url, duration_s: file.duration_seconds, copy_label: "Saved", loop: `/api/files/${encodeURIComponent(file.id)}/content` };
+  return { id: file.id, title: publicationOf(file.id)?.title ?? file.name, channel: file.owner.display_name || "Made at home", summary: publicationOf(file.id)?.description ?? "", kind: "video" as const, thumbnail: file.thumb_url, backdrop: file.thumb_url, duration_s: file.duration_seconds, copy_label: "Saved", loop: `/api/files/${encodeURIComponent(file.id)}/content` };
 }
 
 export function madeFileFor(person: PersonRow, appId: "audio" | "video", id: string): MadeLibraryFile | null {
@@ -252,7 +254,7 @@ export function madeFileFor(person: PersonRow, appId: "audio" | "video", id: str
 
 export function madeFileItemView(person: PersonRow, file: MadeLibraryFile, appId: "audio" | "video"): MediaItemView {
   const kind = appId === "audio" ? "track" : "video";
-  const title = file.name;
+  const title = publicationOf(file.id)?.title ?? file.name;
   const poster = file.thumb_url;
   return {
     id: file.id, title, channel: file.owner.display_name || "Made at home", summary: "", kind, thumbnail: poster, backdrop: poster,
@@ -772,7 +774,10 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       // MEDIA-ONLINE-01: a scoped read of this id belongs to a registered hook (the manifest holds 16 data ids and Video is full).
       if (params.scope) return hookRows(person, appId, dataId, params);
       const items = queryItems(person, appId, { limit: 500 });
-      const names = [...new Set(items.map((item) => item.subtitle).filter((name): name is string => !!name))].sort((a, b) => a.localeCompare(b));
+      // Family members who have published a clip this person may see are creators like any channel.
+      const published = appId === "video" ? publishedFileIds() : null;
+      const creators = published?.size ? madeFiles(person, "video").filter((file) => published.has(file.id)).map((file) => file.owner.display_name) : [];
+      const names = [...new Set([...items.map((item) => item.subtitle), ...creators].filter((name): name is string => !!name))].sort((a, b) => a.localeCompare(b));
       return { as_of: new Date().toISOString(), rows: names.map((name) => ({ id: name, label: name })) };
     }
     case "up-next": {
@@ -796,6 +801,7 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
         if (file) { const view = madeFileItemView(person, file, appId); const withChapters = appId === "video" ? { ...view, chapters: chaptersForMadeClip(person, file.id) } : view; return (madeFileViewHooks.get(appId) ?? []).reduce((current, hook) => hook(person, file, current) ?? current, withChapters); }
       }
       const item = params.id ? readableIn(person, appId, params.id) : null;
+      if (item && appId === "video") playedFromUpNext("video", person.id, item.id);
       return item ? (appId === "books" ? bookItemView(person, item) : itemView(person, appId, item)) : [];
     }
     case "item-actions": {
@@ -859,6 +865,7 @@ function upNextItems(person: PersonRow, appId: MediaAppId, item: MediaItem, limi
       out.push(candidate);
     }
   };
+  if (appId === "video") add(itemsInOrder(person, appId, upNextIds("video", person.id), limit));
   const queue = collectionIds(person, laterKindOf(appId));
   const at = queue.indexOf(item.id);
   add(itemsInOrder(person, appId, at >= 0 ? [...queue.slice(at + 1), ...queue.slice(0, at)] : queue, limit));

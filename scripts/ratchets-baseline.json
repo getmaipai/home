@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1515,
+    "routes": 1516,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -296,6 +296,12 @@
       "from": 1513,
       "to": 1515,
       "reason": "whole-folder file search for coding sessions and the saved video download"
+    },
+    {
+      "count": "routes",
+      "from": 1515,
+      "to": 1516,
+      "reason": "one action that publishes or takes back a clip made at home"
     }
   ]
 }

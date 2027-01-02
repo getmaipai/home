@@ -11,6 +11,20 @@
       "item_subtitle_field": "{value}",
       "hide_when_empty": true,
       "empty_state": { "type": "empty_state", "icon": "info", "text": "No saved making details are available." }
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "label": "Show it to the family",
+      "placeholder": "Give the video a title",
+      "prompt_state": "title",
+      "submit_label": "Publish",
+      "submit": { "call": { "target": "/api/plugins/video/publish/{id}", "args": { "title": "$state.title" }, "success_label": "Published to the family" } }
+    },
+    {
+      "type": "action_bar",
+      "primary": { "label": "Take it back", "action": { "call": { "target": "/api/plugins/video/publish/{id}", "args": { "unpublish": true }, "success_label": "Only you see it now" } } }
     }
   ]
 }

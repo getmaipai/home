@@ -45,6 +45,7 @@ import { fillerSegments, rememberSegments } from "@/lib/media/insights/index";
 import { getStackClient } from "@/lib/stackEngine";
 import { knownSubscribers, knownVideoFacts, knownWebVideo, markShownChannel, ownAutoplayOff, setYouTubeChoice, youtubeChoice } from "@/lib/media/youtubeBrowse";
 import { queryItems } from "@/lib/media/appHost";
+import { playedFromUpNext, upNextIds } from "@/lib/media/upNextQueue";
 
 type Track = {
   id: string;
@@ -405,9 +406,21 @@ export async function youtubeIsLive(person: PersonRow, device: string | undefine
   const data = await youtubeWatchData(person, device, videoId).catch(() => null);
   return (data as { live?: boolean } | null)?.live === true;
 }
+/** The first video the person queued that they may still watch. */
+function queuedNext(person: PersonRow, current: string): { id: string; title: string; subtitle: string } | null {
+  for (const entry of upNextIds("video", person.id)) {
+    const id = entry.startsWith("yt:") ? entry.slice(3) : "";
+    if (!id || id === current) continue;
+    const video = webVideoLookup(id) ?? knownWebVideo(id);
+    if (video && filterWebVideos({ person }, [video]).length) return { id, title: video.title, subtitle: video.channelTitle ?? "YouTube" };
+  }
+  return null;
+}
+
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number, audio?: string) {
   const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
   if (!found) return null;
+  playedFromUpNext("video", person.id, `yt:${videoId}`);
   // Saved before the key is made, so the reads that follow share this play.
   if (audio) saveAudioChoice(person, videoId, audio);
   const cacheKey = watchKey(person, device, videoId, requestedHeight, startOverride);
@@ -423,7 +436,7 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
       return filterWebVideos({ person }, [{ videoId: id, channelId: typeof row.channel_id === "string" ? row.channel_id : null, title, channelTitle: typeof row.author === "string" ? row.author : null }]).map((safe) => ({ id: safe.videoId, title: safe.title, subtitle: safe.channelTitle ?? "YouTube" }));
     }) : [];
     const saved = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string }> | null) ?? [];
-    return { ...cached.value, ...channelCard(person, videoId, found.channelId ?? null), up_next: autoplayFor(person) ? saved[0] ?? rows[0] ?? null : null, autoplay_next: autoplayFor(person), ...await watchState(person, videoId, found.channelId ?? null, found.channelTitle) };
+    return { ...cached.value, ...channelCard(person, videoId, found.channelId ?? null), up_next: autoplayFor(person) ? queuedNext(person, videoId) ?? saved[0] ?? rows[0] ?? null : null, autoplay_next: autoplayFor(person), ...await watchState(person, videoId, found.channelId ?? null, found.channelTitle) };
   }
   const failed = watchFailures.get(cacheKey);
   if (failed && failed.until > Date.now()) return null;
@@ -501,7 +514,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
     return filterWebVideos({ person }, [video]).map((safe) => ({ id: safe.videoId, title: safe.title, subtitle: safe.channelTitle ?? "YouTube" }));
   }) : [];
   const savedNext = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string; channel?: string }> | null) ?? [];
-  const up_next = [...savedNext, ...relatedRows.filter((row) => !savedNext.some((saved) => saved.id === row.id))][0] ?? null;
+  const up_next = queuedNext(person, videoId) ?? [...savedNext, ...relatedRows.filter((row) => !savedNext.some((saved) => saved.id === row.id))][0] ?? null;
   return { ...value, ...alteredFacts(value, related?.altered === true || knownAltered(videoId) === true), ...channelCard(person, videoId, found.channelId ?? null), ...await watchState(person, videoId, found.channelId ?? null, found.channelTitle), up_next: autoplayFor(person) ? up_next ?? relatedRows[0] ?? null : null, autoplay_next: autoplayFor(person) };
   } catch (cause) {
     const error = cause as Error & { status?: number; code?: string; starts_at?: string };
