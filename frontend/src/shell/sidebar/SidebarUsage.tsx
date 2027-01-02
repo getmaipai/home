@@ -76,17 +76,7 @@ function Bar({ worker }: { worker: WorkerUsage }) {
 
 const compact = (tokens: number) => formatNumber(tokens, { notation: "compact", maximumFractionDigits: 0 });
 
-/** An API key's line in the sidebar: paid per use, so no bar, only the tokens Home recorded. */
-function ApiBar({ api }: { api: ApiUsage }) {
-  return (
-    <span data-slot="sidebar-usage-row" className="grid grid-cols-[6rem_minmax(1.5rem,1fr)_5rem] items-center gap-x-2">
-      <span className="whitespace-nowrap text-foreground">{api.label}</span>
-      <span className="min-w-0 truncate text-muted-foreground">{t("Pay per use")}</span>
-      <span className="whitespace-nowrap text-right tabular-nums text-muted-foreground">{api.tokens === null ? "–" : i18n._({ id: "{tokens} · 7 days", message: "{tokens} · 7 days", values: { tokens: compact(api.tokens) } })}</span>
-    </span>
-  );
-}
-
+/** An API key's entry, in the sidebar and in its card: paid per use, so no bar, only the tokens Home recorded. */
 function ApiRow({ api }: { api: ApiUsage }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
@@ -105,13 +95,13 @@ export function SidebarUsage({ codingOn = true, personId }: { codingOn?: boolean
       <DropdownMenu>
         <DropdownMenuTrigger openOnHover delay={0} nativeButton={false} render={<div data-slot="sidebar-usage-trigger" className="flex cursor-default flex-col gap-1.5" />}>
           {workers.map((each) => <Bar key={each.id} worker={each} />)}
-          {apis.map((each) => <ApiBar key={each.id} api={each} />)}
+          {apis.map((each) => <span key={each.id} data-slot="sidebar-usage-api" data-api={each.id}><ApiRow api={each} /></span>)}
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" width="auto" data-slot="sidebar-usage-card">
           <div className="flex w-64 flex-col">
             <div className="flex items-center justify-between gap-2 px-1.5 py-1 text-supporting">
               <span className="font-medium">{t("Usage")}</span>
-              <span className="text-muted-foreground">{t("5h · week")}</span>
+              {workers.length > 0 ? <span className="text-muted-foreground">{t("5h · week")}</span> : null}
             </div>
             {workers.map((each) => (
               <DropdownMenuSub key={each.id}>

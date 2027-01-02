@@ -37,9 +37,11 @@ export function useLiveAgents(codingOn: boolean, sessionId?: string | null): rea
   const person = useContext(WakeWordPersonContext);
   const accounts = useQuery({ queryKey: ["coding-accounts", person?.id], queryFn: codingAccountsApi.status, enabled: codingOn && Boolean(person?.id), retry: false, staleTime: 60_000 }).data;
   const live = Object.fromEntries(Object.entries(routes).flatMap(([route, query]): [string, Pick<WorkerOptions, "state" | "line" | "models" | "efforts" | "current" | "limits">][] => {
-    if (query.data) return [[route, query.data]];
+    // A refusal outranks lists held from before it (an admin switched the agent off).
+    const refused = query.error instanceof ApiError && query.error.status === 403;
+    if (query.data && !refused) return [[route, query.data]];
     const setUp = accounts?.agents?.some((a) => a.id === ACCOUNT_OF[route as keyof typeof ACCOUNT_OF] && a.state === "ready");
-    return setUp && query.error && (route === "claude-api" || !(query.error instanceof ApiError && query.error.status === 403)) ? [[route, { state: "offline", line: query.error.message, models: [], efforts: [], current: { model: null, effort: null }, limits: null }]] : [];
+    return setUp && query.error && (route === "claude-api" || !refused) ? [[route, { state: "offline", line: query.error.message, models: [], efforts: [], current: { model: null, effort: null }, limits: null }]] : [];
   }));
   // A session's levels are coding's; with none open the next message is a chat turn, so the chat levels are the menu's.
   const coding = useQuery({ queryKey: ["code-tiers"], queryFn: () => codeApi.tiers(), enabled: Boolean(sessionId), staleTime: 60_000, retry: false }).data;

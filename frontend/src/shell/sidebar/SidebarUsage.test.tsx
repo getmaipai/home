@@ -140,18 +140,17 @@ const tokens = (agent: string, input: number, output: number) => ({ agent, input
 
 test("a saved API key has its own row: pay per use and the tokens recorded, with no bar", async () => {
   const view = await renderKeys([key("claude_api"), key("openai_api", "not_set_up")], [tokens("claude_api", 11_000, 1_400), tokens("codex", 5, 5)]);
-  const row = rowFor(view.container, "Claude API");
-  expect(row.textContent).toContain("Pay per use");
-  expect(figureOf(row)).toBe("12K · 7 days");
+  const row = view.container.querySelector('[data-api="claude-api"]')!;
+  expect(row.textContent).toBe("Claude APIPay per use12K tokens, last 7 days");
   expect(row.querySelector('[data-slot="progress-indicator"]')).toBeNull();
-  expect(barRows(view.container).length).toBe(1);
+  expect(view.container.querySelectorAll('[data-slot="sidebar-usage-api"]').length).toBe(1);
   const card = await openCard(view);
   expect(card.querySelector('[data-worker="claude-api"]')!.textContent).toContain("12K tokens, last 7 days");
 });
 
-test("a key with nothing recorded shows a dash, never a number", async () => {
+test("a key with nothing recorded says so, never a number", async () => {
   const view = await renderKeys([key("openai_api")], []);
-  expect(figureOf(rowFor(view.container, "OpenAI API"))).toBe("–");
+  expect(view.container.querySelector('[data-api="openai-api"]')!.textContent).toBe("OpenAI APIPay per useNothing recorded in the last 7 days");
   expect((await openCard(view)).querySelector('[data-worker="openai-api"]')!.textContent).toContain("Nothing recorded in the last 7 days");
 });
 

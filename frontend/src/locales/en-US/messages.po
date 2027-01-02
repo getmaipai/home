@@ -1857,17 +1857,12 @@ msgid "{to} did not start, so Home went back to {from}. Try again after the next
 msgstr "{to} did not start, so Home went back to {from}. Try again after the next release."
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:85
-msgid "{tokens} · 7 days"
-msgstr "{tokens} · 7 days"
-
-#. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:962
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:94
+#: src/shell/sidebar/SidebarUsage.tsx:84
 msgid "{tokens} tokens, last 7 days"
 msgstr "{tokens} tokens, last 7 days"
 
@@ -28401,7 +28396,7 @@ msgid "Nothing on the list yet"
 msgstr "Nothing on the list yet"
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/SidebarUsage.tsx:94
+#: src/shell/sidebar/SidebarUsage.tsx:84
 msgid "Nothing recorded in the last 7 days"
 msgstr "Nothing recorded in the last 7 days"
 
