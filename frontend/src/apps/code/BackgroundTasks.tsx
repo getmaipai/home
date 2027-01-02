@@ -2,8 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
-import { Button } from "@maipai/ui/src/ui/button";
-import { TaskCard } from "@maipai/ui/src/elements/task-card";
+import { BackgroundInbox } from "@maipai/ui/src/elements/background-inbox";
 import { DestructiveConfirm } from "@maipai/ui/src/primitives/DestructiveConfirm";
 import { codeApi, type CodeBackgroundTask } from "@/apps/code/codeApi";
 import { showHiddenChars } from "@maipai/home-backend/src/lib/hiddenChars";
@@ -27,14 +26,16 @@ export function BackgroundTasks({ sessionId, working }: { sessionId: string; wor
 
   if (list.length === 0 && !error) return null;
   return (
-    <div data-slot="code-background" className="flex max-h-48 flex-col gap-2 overflow-y-auto px-3 py-2">
-      {list.map((task) => (
-        <TaskCard key={task.id} width="fill" open label={showHiddenChars(task.name)} state="working"
-          meta={task.monitor ? i18n._({ id: "watching", message: "watching" }) : i18n._({ id: "in the background", message: "in the background" })}
-          actions={task.can_stop ? <Button variant="outline" size="sm" aria-label={i18n._({ id: "Stop {title}", message: "Stop {title}", values: { title: task.name } })} onClick={() => setAsking(task)}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : undefined}>
-          {task.description && task.description !== task.name ? <p className="text-supporting text-muted-foreground">{showHiddenChars(task.description)}</p> : null}
-        </TaskCard>
-      ))}
+    <>
+      {list.length > 0 ? (
+        <BackgroundInbox calm size="comfortable" heading={i18n._({ id: "In the background", message: "In the background" })}
+          runs={list.map((task) => ({
+            id: task.id, title: showHiddenChars(task.name), state: "running" as const, stoppable: task.can_stop,
+            elapsed: task.monitor ? i18n._({ id: "watching", message: "watching" }) : "",
+            ...(task.description && task.description !== task.name ? { summary: showHiddenChars(task.description) } : {}),
+          }))}
+          onStop={(id) => setAsking(list.find((task) => task.id === id) ?? null)} />
+      ) : null}
       {asking ? (
         <DestructiveConfirm
           message={i18n._({ id: "Stop this command?", message: "Stop this command?" })}
@@ -48,6 +49,6 @@ export function BackgroundTasks({ sessionId, working }: { sessionId: string; wor
         />
       ) : null}
       {error ? <p role="alert" className="text-supporting text-muted-foreground">{error}</p> : null}
-    </div>
+    </>
   );
 }
