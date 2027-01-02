@@ -383,7 +383,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
     const phoneTitle = newScreen || !data.title.trim() ? i18n._({ id: "New chat", message: "New chat" }) : data.title;
     return (
       <>
-        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <div className="@container w-full min-w-0"><header className="flex min-h-16 w-full min-w-0 items-center gap-1.5 px-2 py-2 @max-[20.5rem]:px-0">
+        <WithCompanion companionId={companionId} fallbackName={selectedName} portrait={data.companions.find(({ id }) => id === companionId)?.portrait} speaking={data.companionSpeaking} ring={data.companionRing}>{(name, media) => <div className="@container w-full min-w-0"><header className="flex min-h-16 w-full min-w-0 flex-col justify-center px-2 py-2 @max-[20.5rem]:px-0"><div className="flex w-full min-w-0 items-center gap-1.5">
           <Button type="button" variant="outline" size="icon-lg" shape="pill" aria-label={i18n._({ id: "Chats", message: "Chats" })} aria-haspopup="dialog" aria-expanded={data.sheetOpen === true} onClick={openList}><ChevronLeftIcon className="size-5" /></Button>
           <span className="hidden shrink-0 items-center justify-center @min-[20.5rem]:flex">{media}</span>
           {titlePending ? <div className="min-w-0 flex-1 @min-[20.5rem]:min-w-[12ch]" aria-hidden /> : <div className="flex min-w-0 flex-1 flex-col @min-[20.5rem]:min-w-[12ch]">
@@ -396,7 +396,7 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
                 <TitleSwitcher data={data.switcher} onPick={() => setSwitcherOpen(false)} onAll={openList} />
               </SheetContent>
             </Sheet>
-            {newScreen ? null : <span className="truncate px-1 text-supporting text-muted-foreground">{data.codingSessionId && data.phoneSubline ? `${name} · ${data.phoneSubline}` : name}</span>}
+            {newScreen || (data.codingSessionId && data.phoneSubline) ? null : <span className="truncate px-1 text-supporting text-muted-foreground">{name}</span>}
           </div>}
           {progress ? <Button type="button" variant="outline" size="icon-lg" shape="pill" data-header-slot="progress" aria-label={progress.name} title={progress.name} onClick={progress.open}><ProgressIcon aria-hidden />{progress.waiting ? <StatusIndicator data-slot="progress-dot" status="degraded" ping={false} inline /> : null}</Button> : null}
           <Button asChild variant="outline" size="icon-lg" shape="pill"><Link to="/activity" aria-label={i18n._({ id: "Notifications", message: "Notifications" })}><BellGlyph className="size-5" /></Link></Button>
@@ -412,6 +412,9 @@ export function ChatHeaderBar({ phoneRow = false, trailing, shells = false, onMe
                 {data.codingSessionId ? sessionItems : <DropdownMenuItem variant="destructive" onClick={() => void data.onDelete()}><TrashIcon className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>}
               </DropdownMenuContent>
           </DropdownMenu>
+        </div>
+          {/* A coding session's second line takes the whole width: between the round controls it had about 100 px and cut off. */}
+          {!newScreen && data.codingSessionId && data.phoneSubline ? <span className="truncate px-1 pt-1 text-center text-supporting text-muted-foreground">{`${name} · ${data.phoneSubline}`}</span> : null}
         </header></div>}</WithCompanion>
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogContent>
