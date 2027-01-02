@@ -32,9 +32,17 @@ test("a child gets no unapproved Shorts and cannot turn the flag off", async () 
 
 test("the feed uses the bounded Home relay and starts with the selected Short", async () => {
   const { owner, child } = await household(); enable(); fakeStack();
-  __setYouTubeFetchForTests((async () => Response.json({ session: "short-session", expires_at: new Date(Date.now() + 60_000).toISOString(), duration: 20, tracks: [{ id: "video-track", kind: "video", mime: "video/mp4", codecs: "avc1", height: 720, bytes: 20 }] })) as unknown as typeof fetch);
+  let sessions = 0;
+  __setYouTubeFetchForTests((async (url: unknown) => Response.json({ n: String(url).endsWith("/sessions") ? ++sessions : 0, session: "short-session", expires_at: new Date(Date.now() + 60_000).toISOString(), duration: 20, tracks: [{ id: "video-track", kind: "video", mime: "video/mp4", codecs: "avc1", height: 720, bytes: 20 }] })) as unknown as typeof fetch);
   const feed = await rows(owner, { scope: "youtube-shorts-feed", id: SHORT });
   expect(feed[0]).toMatchObject({ id: SHORT, poster: `/api/media/youtube/thumb/${SHORT}`, autoplay: true });
-  expect(String(feed[0]?.src)).toContain(`/api/youtube/video/${SHORT}/signed/`);
+  // Reading the feed opens no play session; the player's own fetch of one clip opens exactly one.
+  expect(sessions).toBe(0);
+  expect(String(feed[0]?.src)).toBe(`/api/plugins/video/video/${SHORT}/short`);
+  const opened = await owner.get(String(feed[0]?.src));
+  expect(opened.status).toBe(302);
+  expect(opened.headers.get("location")).toContain(`/api/youtube/video/${SHORT}/signed/`);
+  expect(sessions).toBe(1);
+  expect((await child.client.get(`/api/plugins/video/video/${SHORT}/short`)).status).toBe(404);
   expect(await rows(child.client, { scope: "youtube-shorts-feed", id: SHORT })).toEqual([]);
 });

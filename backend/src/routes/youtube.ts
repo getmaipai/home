@@ -344,6 +344,11 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   return { expires_at: new Date(expiry).toISOString(), duration: data.duration, start_seconds: live ? 0 : startOverride ?? (progress && "seconds" in progress.position ? progress.position.seconds : 0), tracks: tracks.map((t) => ({ ...t, url: address("track", t.id) })), captions, hls: address("master"), skips: address("skips"), thumbnails: music ? "" : address("storyboard"), session: id, live, audio_options: audioOptions, audio: originalAudio ? audioLanguage(originalAudio) : "" };
 }
 /** What this person pressed and what comes next. Never cached: a toggle must read back at once. */
+/** Whether the person has this video in Liked, without reading anything from the service. */
+export async function youtubeLiked(person: PersonRow, videoId: string): Promise<boolean> {
+  return (await watchState(person, videoId, null)).liked;
+}
+
 async function watchState(person: PersonRow, videoId: string, channelId: string | null, channelTitle?: string | null) {
   const item = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
   const listed = (kind: "liked" | "watch_later") => Boolean(item && collectionIds(person, kind).includes(item.id));

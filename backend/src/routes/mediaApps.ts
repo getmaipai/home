@@ -167,6 +167,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const saved = getHouseholdSettingValue("youtube.enabled") === true && !onSharedScreen(c.get("deviceId")) ? saveYouTubeMusic(c.get("person"), c.req.param("videoId")!, { video: c.get("webVideo") }) : null;
     return saved ? c.json({ id: saved }, 200) : c.json({ error: "That song could not be saved. Check that you can use Audio, then try again." }, 404);
   });
+  // One Short's stream, opened when the player fetches it. The watch gate is the same as the watch page's; a shared screen gets nothing.
+  if (appId === "video") routes.get("/video/:videoId/short", requireAuth, async (c) => {
+    const { youtubeWatchData } = await import("@/routes/youtube");
+    const id = c.req.param("videoId");
+    const watch = onSharedScreen(c.get("deviceId")) || !/^[A-Za-z0-9_-]{11}$/.test(id) ? null : await youtubeWatchData(c.get("person"), c.get("deviceId"), id);
+    return watch && "src" in watch && typeof watch.src === "string" ? c.redirect(watch.src, 302) : c.json({ error: "This Short cannot be played here." }, 404);
+  });
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
   if (appId === "video") {
     routes.get("/downloads", requireAuth, (c) => {
@@ -616,13 +623,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       : mediaAppData(person, appId, c.req.param("dataId"), dataParams);
     if (value === null && appId === "video" && c.req.param("dataId") === "channels" && ["youtube-search-title", "youtube-channel-header"].includes(dataParams.scope ?? "")) return c.json(null as never, 200);
     if (appId === "video" && dataParams.scope === "youtube-shorts-feed" && Array.isArray(value)) {
-      const { youtubeWatchData } = await import("@/routes/youtube");
+      // No play session is opened here: the player asks for the one clip it is about to play (`/video/:videoId/short`).
+      const { youtubeLiked } = await import("@/routes/youtube");
       value = (await Promise.all(value.slice(0, 8).map(async (row): Promise<Record<string, unknown> | null> => {
         if (!row || typeof row !== "object" || typeof (row as { id?: unknown }).id !== "string") return null;
         const id = (row as { id: string }).id;
-        const watch = await youtubeWatchData(person, c.get("deviceId"), id);
-        if (!watch || !("src" in watch) || typeof watch.src !== "string") return null;
-        return { ...(row as Record<string, unknown>), src: watch.src, poster: `/api/media/youtube/thumb/${id}`, duration_s: String("duration_s" in watch ? watch.duration_s : 0), liked: "liked" in watch ? watch.liked === true : false };
+        const length = (row as { duration_s?: unknown }).duration_s;
+        return { ...(row as Record<string, unknown>), src: `/api/plugins/video/video/${id}/short`, poster: `/api/media/youtube/thumb/${id}`, duration_s: String(length ?? 0), liked: await youtubeLiked(person, id) };
       }))).filter((row): row is Record<string, unknown> => row !== null);
     }
     if (value === null) return next();
