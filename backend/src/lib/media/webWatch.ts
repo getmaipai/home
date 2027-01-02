@@ -6,12 +6,12 @@
 // Nothing here is stored or written by the viewer. The approved list is the channel and link sources an adult named this person on
 // (lib/media/access.ts). The limits are `youtube.restriction` and `youtube.allow_unrated` per person, `youtube.guest_restriction`
 // for every guest, and the `content.*` and screen-time settings, none of which a child or teen can write.
-import { and, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, like } from "drizzle-orm";
 import { Hono, type Handler } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { ContentRating } from "@maipai/spec/ratings/ts/contentRating";
 import { db } from "@/db";
-import { mediaSources } from "@/db/schema";
+import { mediaItems, mediaSources } from "@/db/schema";
 import { requireAuth } from "@/middleware/auth";
 import { audienceBand, isAdultBand, isGuestRole, stricterBand, type AgeBand } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
@@ -91,6 +91,22 @@ function approvedFor(person: PersonRow): { channels: Set<string>; videos: Set<st
   return { channels, videos };
 }
 
+const markedExplicit = new Set<string>();
+/** Call when YouTube Music marks a song explicit; the mark outlives the record a route later looks the id up by. */
+export function markExplicitSong(videoId: string): void { markedExplicit.add(videoId); }
+export function forgetExplicitSongsForTests(): void { markedExplicit.clear(); }
+/** Marked since start, or stored on a saved copy (removed ones too) or a saved station. */
+export function isExplicitSong(videoId: string): boolean {
+  if (markedExplicit.has(videoId)) return true;
+  if (db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), eq(mediaItems.advisoryExplicit, true))).limit(1).get()) return true;
+  return db.select({ station: mediaSources.station }).from(mediaSources).where(and(eq(mediaSources.kind, "station"), like(mediaSources.station, `%${videoId}%`))).all().some((row) => {
+    try {
+      const held = JSON.parse(row.station ?? "{}") as { seed?: string; explicit?: boolean };
+      return held.explicit === true && held.seed === videoId;
+    } catch { return false; } // a row that no longer parses names no song
+  });
+}
+
 type Restriction = "approved" | "strict" | "unfiltered";
 const asRestriction = (value: unknown): Restriction => (value === "strict" || value === "unfiltered" ? value : "approved");
 
@@ -122,6 +138,8 @@ function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   return (video) => {
     // The stored rating applies to everyone: Prohibited is over every ceiling. At X this is the only question (C2).
     if (!stampAllowed(video.rating ?? null, ceiling, unratedAllowed)) return false;
+    // A child or teen never gets an explicit song: not through an approval, an unrated allowance or an older stamp.
+    if (minor && isExplicitSong(video.videoId)) return false;
     if (approved && !approved.videos.has(video.videoId) && !(video.channelId && approved.channels.has(video.channelId))) return false;
     if ((video.channelId && hiddenChannels.has(normalize(video.channelId))) || (video.channelTitle && hiddenChannels.has(normalize(video.channelTitle)))) return false;
     if (hiddenKeywords.some((word) => phraseIn([video.title, video.channelTitle, video.description].filter(Boolean).join(" "), word))) return false;

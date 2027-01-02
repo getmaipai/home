@@ -1579,7 +1579,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
-| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, layeredWebSetting, watchFlags, webVideoJudge, filterWebVideos, webCollectionAllowed |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong, layeredWebSetting, watchFlags |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
