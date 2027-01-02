@@ -378,6 +378,16 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
     (( quiet_for % 30 )) || echo "ship.sh: waiting for $busy running engine job(s) to finish before the install; ${quiet_for}s so far." >&2
     sleep 5; quiet_for=$((quiet_for + 5))
   done
+  # Do not restart the hub under a conversation: while someone is talking with a robot (its floor is open, at most two minutes after the
+  # last wake) wait for it to end, then go on and say so. A hub that does not report the fact (older build, not answering) is not waited for.
+  floor_cmd="${MAIPAI_SHIP_FLOOR_CMD:-hub_fact robot_floor_open}"; floor_wait="${MAIPAI_SHIP_FLOOR_WAIT:-150}"; floor_for=0
+  while :; do
+    talking="$(eval "$floor_cmd" 2>/dev/null || echo 0)"; [[ "$talking" =~ ^[0-9]+$ ]] || talking=0
+    (( talking > 0 )) || break
+    if (( floor_for >= floor_wait )); then echo "ship.sh: someone is still talking with a robot after ${floor_wait}s; installing anyway, that conversation will be cut off." >&2; break; fi
+    (( floor_for % 30 )) || echo "ship.sh: someone is talking with a robot; waiting for that conversation to end before the install; ${floor_for}s so far." >&2
+    sleep 5; floor_for=$((floor_for + 5))
+  done
   eval "$stop_cmd" || die "could not stop the development Home; stop it and retry."
   before_migrations="$(eval "$migrations_cmd" 2>/dev/null || echo 0)"; [[ "$before_migrations" =~ ^[0-9]+$ ]] || before_migrations=0
   before_refused="$(eval "$refused_cmd" 2>/dev/null || echo 0)"; [[ "$before_refused" =~ ^[0-9]+$ ]] || before_refused=0

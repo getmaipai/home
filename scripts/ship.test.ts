@@ -198,6 +198,19 @@ describe("ship pipeline", () => {
       expect(existsSync(f)).toBe(false);
     } finally { rmSync(join(main, "scripts", "lib"), { recursive: true, force: true }); rmSync(f, { force: true }); }
   }, 60_000);
+  test("FLOOR-3: the install waits while someone is talking with a robot, and goes on when the conversation ends or the wait is up", () => {
+    mkdirSync(join(watch, "green"), { recursive: true }); writeFileSync(join(watch, "green", sha), "green\n");
+    const mark = join(scratch, "floor.asked"); rmSync(mark, { force: true });
+    // The first question finds the floor open, the second finds it closed.
+    const ends = run([sha, "--reinstall"], { MAIPAI_SHIP_FLOOR_CMD: `if [[ -f '${mark}' ]]; then echo 0; else touch '${mark}'; echo 1; fi`, MAIPAI_SHIP_FLOOR_WAIT: "30" });
+    expect(ends.status).toBe(0); expect(ends.stderr).toContain("someone is talking with a robot; waiting for that conversation to end"); expect(ends.stderr).not.toContain("installing anyway");
+    writeFileSync(join(live, ".installed-tag"), "v0.0.1\n");
+    const never = run([sha, "--reinstall"], { MAIPAI_SHIP_FLOOR_CMD: "echo 1", MAIPAI_SHIP_FLOOR_WAIT: "0" });
+    expect(never.status).toBe(0); expect(never.stderr).toContain("still talking with a robot after 0s; installing anyway");
+    writeFileSync(join(live, ".installed-tag"), "v0.0.1\n");
+    const silent = run([sha, "--reinstall"], { MAIPAI_SHIP_FLOOR_CMD: "false" }); // a hub that does not answer is not waited for
+    expect(silent.status).toBe(0); expect(silent.stderr).not.toContain("talking with a robot");
+  }, 120_000);
   test("DIRECT-FAST-07: direct mode does not wait for engine jobs when the Stack will stay running; gated, unset and any doubt keep the wait", () => {
     mkdirSync(join(main, "scripts", "lib"), { recursive: true }); copyFileSync(join(import.meta.dir, "lib", "mode.sh"), join(main, "scripts", "lib", "mode.sh"));
     mkdirSync(join(watch, "green"), { recursive: true }); writeFileSync(join(watch, "green", sha), "green\n");
