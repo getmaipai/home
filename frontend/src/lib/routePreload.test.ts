@@ -56,3 +56,21 @@ describe("route preload", () => {
     expect(calls).toBe(2);
   });
 });
+
+// A phone has no hover, so a first tap on Chat or Library used to wait for that page's code to download.
+test("the main menu's pages are fetched once the shell is idle, and not after leaving", async () => {
+  const { preloadWhenIdle } = await import("@/lib/routePreload");
+  const asked: string[] = [];
+  let run: (() => void) | null = null;
+  const stop = preloadWhenIdle(["/chat", "/files"], (path) => asked.push(path), (callback) => { run = callback; return () => { run = null; }; });
+  expect(asked).toEqual([]);
+  run!();
+  expect(asked).toEqual(["/chat", "/files"]);
+  const later: string[] = [];
+  let runLater: (() => void) | null = null;
+  const stopLater = preloadWhenIdle(["/media"], (path) => later.push(path), (callback) => { runLater = callback; return () => {}; });
+  stopLater();
+  runLater!();
+  expect(later).toEqual([]);
+  stop();
+});
