@@ -86,7 +86,7 @@ import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVi
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
-import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicSearchGroupSongs, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicBrowseSongs, youtubeMusicArtistAlbums, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
@@ -499,7 +499,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const dataParams = { ...paramsOf(rawDataParams), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen"), ...(typeof rawDataParams.value === "string" ? { value: rawDataParams.value } : {}) };
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-search") return c.json(youtubeMusicSearchRows(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artists" || dataParams.scope === "youtube-music-albums")) return c.json(youtubeMusicSearchGroups(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "", dataParams.scope.endsWith("artists") ? "artist" : "album") as never, 200);
-    if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artist-songs" || dataParams.scope === "youtube-music-album-songs")) return c.json(youtubeMusicSearchGroupSongs(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "", dataParams.scope.includes("artist") ? "artist" : "album", typeof (dataParams as Record<string, unknown>).value === "string" ? (dataParams as Record<string, unknown>).value as string : "") as never, 200);
+    if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artist-songs" || dataParams.scope === "youtube-music-album-songs" || dataParams.scope === "youtube-music-artist-albums")) {
+      const query = typeof dataParams.query === "string" ? dataParams.query : "";
+      const value = typeof (dataParams as Record<string, unknown>).value === "string" ? (dataParams as Record<string, unknown>).value as string : "";
+      try {
+        return c.json((dataParams.scope === "youtube-music-artist-albums" ? await youtubeMusicArtistAlbums(person, c.get("deviceId"), query, value) : await youtubeMusicBrowseSongs(person, c.get("deviceId"), query, dataParams.scope === "youtube-music-artist-songs" ? "artist" : "album", value)) as never, 200);
+      } catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music is unavailable. Try again." } as never, 503 as never); }
+    }
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-stations") return c.json(savedYouTubeMusicStations(person, c.get("deviceId")) as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-saved") return c.json(savedYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-offline") return c.json(offlineYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);

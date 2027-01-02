@@ -1,6 +1,6 @@
 {
   "id": "audio",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "kind": "plugin",
   "category": "Media",
   "display": "Audio",
@@ -307,6 +307,14 @@
         "nav": false,
         "kind": "schema",
         "module": "search"
+      },
+      {
+        "id": "youtube-collection",
+        "label": "Artist or album",
+        "icon": "headphones",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-collection"
       },
       {
         "id": "create",

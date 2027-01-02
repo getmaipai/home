@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { mediaItems, mediaSources } from "@/db/schema";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
+import type { YouTubeMusicAlbum, YouTubeMusicArtist } from "@/lib/stack/client";
 import { filterWebVideos, onSharedScreen, type WebVideo } from "./webWatch";
 import { audienceBand, isAdultBand } from "@/lib/audience";
 import type { PersonRow } from "@/types";
@@ -17,7 +18,7 @@ import { createFetchedFileFromPath, removeFetchedFile } from "./fetchedFiles";
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const oldStack = "The AI engine needs an update before Home can search YouTube Music. Update it in Settings, then try again.";
-type Song = { id: string; title: string; artist?: string; album?: string; duration?: string; explicit: boolean };
+type Song = { id: string; title: string; artist?: string; album?: string; duration?: string; explicit: boolean; artist_id?: string; album_id?: string };
 type Row = Song & { thumbnail: string; video_id?: string; media_url?: string };
 /** The Stack sends "m:ss" or "h:mm:ss". */
 const seconds = (value?: string): number | null => (typeof value === "string" && /^\d+(:\d\d){0,2}$/.test(value) ? value.split(":").reduce((sum, part) => sum * 60 + Number(part), 0) : null);
@@ -154,7 +155,7 @@ const clean = (items: Song[], viewer: PersonRow, shared: boolean) => {
     const video: WebVideo = { videoId: item.id, channelId: null, title: item.title, channelTitle: item.artist ?? null, durationS: seconds(item.duration) };
     rows.push(video);
     if (band(viewer) !== "adult" && item.explicit) continue;
-    out.push({ id: `ytm:${item.id}`, title: item.title, ...(item.artist !== undefined ? { artist: item.artist } : {}), ...(item.album !== undefined ? { album: item.album } : {}), ...(item.duration !== undefined ? { duration: item.duration } : {}), explicit: item.explicit, thumbnail: `/api/plugins/audio/youtube-music/art/${item.id}` });
+    out.push({ id: `ytm:${item.id}`, title: item.title, ...(item.artist !== undefined ? { artist: item.artist } : {}), ...(item.album !== undefined ? { album: item.album } : {}), ...(item.duration !== undefined ? { duration: item.duration } : {}), explicit: item.explicit, ...(item.artist_id ? { artist_id: item.artist_id } : {}), ...(item.album_id ? { album_id: item.album_id } : {}), thumbnail: `/api/plugins/audio/youtube-music/art/${item.id}` });
   }
   const allowedRows = filterWebVideos({ person: viewer, shared }, rows);
   const allowed = new Set(allowedRows.map((row) => row.videoId));
@@ -201,26 +202,85 @@ export async function matchYouTubeMusicSong(person: PersonRow, deviceId: string 
   songMatches.set(key, result);
   return result;
 }
-export function forgetYouTubeMusicForTests() { records.clear(); explicitIds.clear(); searches.clear(); songMatches.clear(); streams.clear(); radioSessions.clear(); }
+export function forgetYouTubeMusicForTests() { records.clear(); explicitIds.clear(); searches.clear(); browsed.clear(); songMatches.clear(); streams.clear(); radioSessions.clear(); }
 /** The last submitted search's rows, only for the same words, judged again on every read. */
 export function youtubeMusicSearchRows(person: PersonRow, deviceId: string | undefined, query: string): Row[] {
   const held = searches.get(person.id);
   if (!held || held.query !== query.trim().slice(0, 120) || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId)) return [];
   return held.rows.filter((row) => { const known = knownYouTubeMusic(videoIdOf(row.id)); return !!known && filterWebVideos({ person }, [known]).length > 0; });
 }
-export function youtubeMusicSearchGroups(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album"): Array<{ id: string; title: string; count: number }> {
+export function youtubeMusicSearchGroups(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album"): Array<{ id: string; title: string; count: number; query: string }> {
   const rows = youtubeMusicSearchRows(person, deviceId, query);
-  const values = new Map<string, number>();
+  const values = new Map<string, { count: number; browse?: string }>();
   for (const row of rows) {
-    const value = kind === "artist" ? row.artist : row.album;
-    if (value?.trim()) values.set(value.trim(), (values.get(value.trim()) ?? 0) + 1);
+    const value = (kind === "artist" ? row.artist : row.album)?.trim();
+    if (!value) continue;
+    const held = values.get(value) ?? { count: 0 };
+    values.set(value, { count: held.count + 1, browse: held.browse ?? row[`${kind}_id`] });
   }
-  return [...values].map(([title, count]) => ({ id: title, title, count }));
+  // `id` is the catalogue id when the search named one, so the opened page reads the whole artist or album. `query` travels with the
+  // row: a card's navigate fills fields from its row, not from page state.
+  return [...values].map(([title, { count, browse }]) => ({ id: browse ?? title, title, count, query: query.trim().slice(0, 120) }));
 }
 export function youtubeMusicSearchGroupSongs(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album", value: string): Row[] {
   const rows = youtubeMusicSearchRows(person, deviceId, query);
   const field = kind === "artist" ? "artist" : "album";
   return rows.filter((row) => row[field]?.trim() === value.trim());
+}
+
+const ARTIST_ID = /^UC[A-Za-z0-9_-]{22}$/;
+const ALBUM_ID = /^MPREb_[A-Za-z0-9_-]{5,40}$/;
+const browsed = new Map<string, { until: number; reply: Promise<unknown> }>();
+/** One artist or album read, shared by the shelves of a page for ten minutes. What a person may see is judged on every use. */
+function browse<T>(person: PersonRow, id: string, read: () => Promise<T>): Promise<T> {
+  const key = `${person.id}:${band(person)}:${id}`;
+  const held = browsed.get(key);
+  if (held && held.until > Date.now()) return held.reply as Promise<T>;
+  if (browsed.size >= 200) browsed.delete(browsed.keys().next().value!);
+  const reply = read();
+  browsed.set(key, { until: Date.now() + 600_000, reply });
+  reply.catch(() => browsed.delete(key));
+  return reply;
+}
+/** `value` is an artist or album id, or a name from the person's held search. */
+function browseId(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album", value: string): string | null {
+  if ((kind === "artist" ? ARTIST_ID : ALBUM_ID).test(value)) return value;
+  const row = youtubeMusicSearchGroupSongs(person, deviceId, query, kind, value).find((candidate) => candidate[`${kind}_id`]);
+  return row?.[`${kind}_id`] ?? null;
+}
+const browseAllowed = (person: PersonRow, deviceId?: string) => getHouseholdSettingValue("youtube.enabled") === true && !onSharedScreen(deviceId) && mediaAppAllowed(person, "audio");
+
+/** An artist's top songs or an album's tracks from YouTube Music. With no id to read, or when the read fails, the held search's
+ * rows for that name; a failure with nothing held is thrown. */
+export async function youtubeMusicBrowseSongs(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album", value: string): Promise<Row[]> {
+  if (!browseAllowed(person, deviceId)) return [];
+  const held = () => youtubeMusicSearchGroupSongs(person, deviceId, query, kind, value);
+  const id = browseId(person, deviceId, query, kind, value);
+  if (!id) return held();
+  try {
+    const client = stack();
+    const read: ((body: { id: string; audience: "adult" | "child" }) => Promise<YouTubeMusicArtist | YouTubeMusicAlbum>) | undefined = kind === "artist" ? client?.youtubeMusicArtist : client?.youtubeMusicAlbum;
+    if (!read) throw new Error(oldStack);
+    const reply = await browse(person, id, () => read({ id, audience: band(person) }));
+    return clean("songs" in reply ? reply.songs : reply.tracks, person, false);
+  } catch (error) {
+    const rows = held();
+    if (rows.length) return rows;
+    if ((error as { status?: number }).status === 404) throw new Error(oldStack);
+    throw error;
+  }
+}
+
+/** An artist's albums. Titles pass the same gate as videos, so a person held to approved videos sees none. No upstream covers. */
+export async function youtubeMusicArtistAlbums(person: PersonRow, deviceId: string | undefined, query: string, value: string): Promise<Array<{ id: string; title: string; year?: string }>> {
+  if (!browseAllowed(person, deviceId)) return [];
+  const id = browseId(person, deviceId, query, "artist", value);
+  const client = stack();
+  if (!id || !client?.youtubeMusicArtist) return [];
+  const reply = await browse(person, id, () => client.youtubeMusicArtist!({ id, audience: band(person) }));
+  const albums = reply.albums.filter((album) => ALBUM_ID.test(album.id) && album.title?.trim() && (band(person) === "adult" || !album.explicit));
+  const allowed = new Set(filterWebVideos({ person }, albums.map((album) => ({ videoId: album.id, channelId: null, title: album.title, channelTitle: reply.name }))).map((row) => row.videoId));
+  return albums.filter((album) => allowed.has(album.id)).map((album) => ({ id: album.id, title: album.title, ...(album.year ? { year: album.year } : {}) }));
 }
 
 /** One relay session per person, screen and song, reused until shortly before it ends, so a player's range requests do not open new ones. */

@@ -1,7 +1,7 @@
 {
   "type": "page",
   "id": "youtube-collection",
-  "title": "$state.value",
+  "title": "YouTube Music",
   "body": [
     {
       "type": "section",
@@ -9,7 +9,7 @@
       "children": [
         {
           "type": "media_shelf",
-          "heading": "$state.value",
+          "heading": "Popular songs",
           "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artist-songs", "query": "$state.q", "value": "$state.value" } },
           "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "item_meta_field": "duration", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "vertical", "density": "compact", "hide_when_empty": true,
           "on_select": { "play": { "media_id": "{id}" } },
@@ -22,11 +22,24 @@
     },
     {
       "type": "section",
+      "condition": "kind == 'artist'",
+      "children": [
+        {
+          "type": "media_shelf",
+          "heading": "Albums",
+          "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artist-albums", "query": "$state.q", "value": "$state.value" } },
+          "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{year}", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
+          "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "kind": "album", "value": "{id}", "name": "{title}" } } }
+        }
+      ]
+    },
+    {
+      "type": "section",
       "condition": "kind == 'album'",
       "children": [
         {
           "type": "media_shelf",
-          "heading": "$state.value",
+          "heading": "Songs",
           "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-album-songs", "query": "$state.q", "value": "$state.value" } },
           "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "item_meta_field": "duration", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "vertical", "density": "compact", "hide_when_empty": true,
           "on_select": { "play": { "media_id": "{id}" } },

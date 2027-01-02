@@ -409,7 +409,7 @@
       "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artists", "query": "$state.q" } },
       "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id",
       "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
-      "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "$state.asked", "kind": "artist", "value": "{title}" } } }
+      "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "{query}", "kind": "artist", "value": "{id}", "name": "{title}" } } }
     },
     {
       "type": "media_shelf",
@@ -417,7 +417,7 @@
       "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-albums", "query": "$state.q" } },
       "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id",
       "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
-      "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "$state.asked", "kind": "album", "value": "{title}" } } }
+      "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "{query}", "kind": "album", "value": "{id}", "name": "{title}" } } }
     },
     {
       "type": "media_shelf",

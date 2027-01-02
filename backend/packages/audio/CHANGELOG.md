@@ -2,6 +2,16 @@
 
 All notable changes to the Audio package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.16] - 2027-01-02
+
+### Added
+
+- A YouTube Music artist page shows popular songs and albums, including ones not in your library. An album page lists its tracks.
+
+### Fixed
+
+- Choosing a YouTube Music artist or album in Search opens its page.
+
 ## [0.3.15] - 2026-11-09
 
 ### Added
