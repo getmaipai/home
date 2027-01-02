@@ -387,7 +387,7 @@ export function MusicPlayerBar() {
     const at = Math.floor(musicPlayer.element().currentTime);
     if (musicPlayer.get().playing) musicPlayer.playPause();
     setExpanded(false);
-    navigate(`/apps/video/youtube-watch?id=${encodeURIComponent(onlineVideoId)}&t=${at}`);
+    navigate(`/apps/video/youtube-watch?id=${encodeURIComponent(onlineVideoId)}&t=${at}&from=music`);
   };
   const videoButton = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-video" aria-label={i18n._({ id: "Watch video", message: "Watch video" })} title={i18n._({ id: "Watch video", message: "Watch video" })} onClick={watchVideo}>{icon("tv")}</Button> : null;
   const radioButton = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-radio" aria-label={i18n._({ id: "Start radio", message: "Start radio" })} title={i18n._({ id: "Start radio", message: "Start radio" })} onClick={() => { void startRadio(); }}>{icon("radio")}</Button> : null;
@@ -427,6 +427,24 @@ export function MusicPlayerBar() {
   const follow = expanded && track.timed?.length ? <LyricsFollow track={track}>{(resume) => <Button type="button" variant="secondary" size="sm" data-testid="music-lyrics-follow" onClick={resume}>{i18n._({ id: "Back to current line", message: "Back to current line" })}</Button>}</LyricsFollow> : null;
   const title = i18n._({ id: "Now playing", message: "Now playing" });
   const lead = i18n._({ id: "The song, its words and the player controls.", message: "The song, its words and the player controls." });
+  // Watching this song's video: the song bar steps aside for one way back, which carries the video's second to the sound.
+  const query = new URLSearchParams(location.search);
+  if (onlineVideoId && location.pathname === "/apps/video/youtube-watch" && query.get("from") === "music" && query.get("id") === onlineVideoId) {
+    const backToAudio = () => {
+      const video = document.querySelector("video");
+      const at = video?.currentTime || Number(query.get("t")) || 0;
+      video?.pause();
+      musicPlayer.element().currentTime = at;
+      if (!musicPlayer.get().playing) musicPlayer.playPause();
+      navigate(-1);
+    };
+    return (
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end p-4 max-sm:pb-24 print:hidden">
+        <Button type="button" variant="secondary" className="pointer-events-auto rounded-full" onClick={backToAudio}>{i18n._({ id: "Back to audio", message: "Back to audio" })}</Button>
+      </div>
+    );
+  }
+
   return (
     <>
       {expanded ? null : <BarShell insetForPane={insetForPane}>{body}<ProgressLine /></BarShell>}

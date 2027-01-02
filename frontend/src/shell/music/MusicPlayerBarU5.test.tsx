@@ -317,7 +317,12 @@ describe("an online song", () => {
     const button = body().querySelector<HTMLElement>('[data-testid="music-bar-video"]');
     expect(button).not.toBeNull();
     fireEvent.click(button!);
-    expect(at).toBe("/apps/video/youtube-watch?id=aaaaaaaaaaa&t=0");
+    expect(at).toBe("/apps/video/youtube-watch?id=aaaaaaaaaaa&t=0&from=music");
+    // On that video the song bar gives way to one button back.
+    expect(view.container.querySelector('[data-testid="music-player-bar"]')).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Back to audio" }));
+    expect(at).not.toContain("youtube-watch");
+    expect(view.container.querySelector('[data-testid="music-player-bar"]')).not.toBeNull();
   });
 
   test("shows the person-started lyrics lookup and 15/30 second controls", async () => {
