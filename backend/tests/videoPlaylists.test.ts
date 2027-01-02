@@ -160,8 +160,9 @@ describe("channels, suggestions, history and the saved sort", () => {
     const { owner, ask, library } = await house();
     const strip = await ask(owner, "channels", { scope: "strip" });
     const names = [...new Set(library.map((row) => row.channel as string))].sort((a, b) => a.localeCompare(b));
-    expect(strip.map((row) => row.title)).toEqual(names);
-    expect(strip.reduce((sum, row) => sum + Number(String(row.channel).split(" ")[0]), 0)).toBe(library.length);
+    // VIDEO-SOURCES-01: the household's own videos lead the strip as "Family".
+    expect(strip.map((row) => row.title)).toEqual(["Family", ...names]);
+    expect(strip.slice(1).reduce((sum, row) => sum + Number(String(row.channel).split(" ")[0]), 0)).toBe(library.length);
     // The picker still gets its own rows.
     const picker = (await ask(owner, "channels")) as unknown as { rows: Row[] };
     expect(picker.rows.map((row) => row.label)).toEqual(names);

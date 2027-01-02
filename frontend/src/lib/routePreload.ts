@@ -74,3 +74,24 @@ function preloadFromEvent(event: Event, preload: (path: string) => void): void {
   if (url.origin !== window.location.origin) return;
   preload(url.pathname);
 }
+
+type IdleScheduler = (callback: () => void) => () => void;
+
+/** Run once the browser has nothing urgent to do (or after two seconds where it cannot say). */
+const whenIdle: IdleScheduler = (callback) => {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(callback, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const timer = window.setTimeout(callback, 2000);
+  return () => window.clearTimeout(timer);
+};
+
+/** Fetch the code of the pages the main menu opens once the shell is idle. Hover already does this for a mouse; a phone has no hover, so a
+ * first tap used to wait for the page's code. Skipped when the browser asks to save data. Returns a cancel for the caller's cleanup. */
+export function preloadWhenIdle(paths: readonly string[], preload: (path: string) => void = preloadRoute, idle: IdleScheduler = whenIdle): () => void {
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return () => {};
+  let cancelled = false;
+  const cancel = idle(() => { if (!cancelled) for (const path of paths) preload(path); });
+  return () => { cancelled = true; cancel(); };
+}

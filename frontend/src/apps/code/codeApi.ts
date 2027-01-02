@@ -181,7 +181,7 @@ export const codeApi = {
   /** W2-E: one page of the transcript, oldest first. Omit `before` for the newest window; `limit` caps the page (1..100). */
   messagePage: (id: string, before: number | undefined, limit: number) => request<CodeMessagePage>(`${base}/${id}/messages/page?limit=${limit}${before === undefined ? "" : `&before=${before}`}`),
   /** `folder` is a folder name on a paired computer, only with a `computer:` environment. */
-  create: (title: string, tier: CodeTier, repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice, environmentId?: string, folder?: string, picked?: { worker?: string; modelId?: string; effort?: string }) => request<CodeSession>(base, json({ title, tier, environment_id: environmentId ?? DEFAULT_ENVIRONMENT_ID, ...(folder ? { folder } : {}), ...(picked?.worker ? { worker: picked.worker, ...(picked.modelId ? { model_id: picked.modelId } : {}), ...(picked.effort ? { effort: picked.effort } : {}) } : {}),
+  create: (title: string, tier: CodeTier, repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice, environmentId?: string, folder?: string, picked?: { worker?: string; modelId?: string; effort?: string }, /** A run that works alone is set at start (its switch route does not take it); the caller has the person's Allow. */ alone?: "unattended") => request<CodeSession>(base, json({ title, tier, environment_id: environmentId ?? DEFAULT_ENVIRONMENT_ID, ...(alone ? { mode: alone, confirm: "allow" } : {}), ...(folder ? { folder } : {}), ...(picked?.worker ? { worker: picked.worker, ...(picked.modelId ? { model_id: picked.modelId } : {}), ...(picked.effort ? { effort: picked.effort } : {}) } : {}),
     repo: !repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(title) }
       : repo.kind === "hub_folder" ? { kind: repo.kind, path: repo.path, base_branch: repo.baseBranch ?? "main", work_branch: workBranchFor(title) }
         : { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } })),
@@ -244,6 +244,10 @@ export const codeApi = {
   startHelper: (id: string, worker: string, brief: string) => request<{ session_id?: string }>(`${base}/${id}/children`, json({ worker, brief })),
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
   /** W2-G: `scope` "session" keeps an allow for commands and file writes for the rest of this session. */
+  /** The only way a companion's words reach the agent: the person's own press on one answer. */
+  sendToAgent: (id: string, choice: { message_id: string }) => request<unknown>(`${base}/${id}/send-to-agent`, json(choice)),
+  /** Copies one companion picture into the session's workspace, under assets/. */
+  addToProject: (id: string, choice: { message_id: string; part_index: number }) => request<{ path: string }>(`${base}/${id}/add-to-project`, json(choice)),
   spokenLine: (id: string) => request<{ line: string }>(`${base}/${id}/spoken-line`),
   answer: (id: string, requestId: string, answer: "allow" | "deny", scope: "once" | "session" = "once", instead?: string) => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer, scope, ...(instead ? { instead } : {}) })),
   /** W3-G: what this session already allows for commands and file writes, oldest first. */

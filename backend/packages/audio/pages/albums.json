@@ -20,6 +20,8 @@
       "variant": "plain",
       "layout": "grid",
       "size_control": true,
+      "on_play": { "play": { "media_id": "{id}" } },
+      "play_label": "Play {title}",
       "on_select": {
         "navigate": {
           "to": "/apps/audio/album",

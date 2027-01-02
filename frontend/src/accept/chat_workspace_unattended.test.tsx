@@ -27,7 +27,8 @@ describe("chat workspace unattended tab", () => {
     await waitFor(() => expect(getChatWorkspace().tabs.map((tab) => tab.id)).toContain("code-unattended"));
     const tab = getChatWorkspace().tabs.find((t) => t.id === "code-unattended")!;
     expect(tab.label).toBe("Unattended");
-    const { container } = render(<>{tab.content}</>);
+    // The pane draws tab content inside the app's query provider; the commit list under the cycles reads from it.
+    const { container } = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{tab.content}</QueryClientProvider>);
     expect(container.querySelectorAll("li").length).toBe(2);
     expect(container.textContent).toContain("unattended/demo-abc");
     expect(container.textContent).toContain("Cycle 2: tests failed");

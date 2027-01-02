@@ -115,7 +115,7 @@ import { AmbientHeaderProvider, CompanionPaneOpenProvider } from "@/shell/ambien
 import { AmbientPageContextProvider, ambientPageContextForRoute } from "@/shell/pageContext";
 import { routeTitle } from "@/shell/routeHeader";
 import { formatTime, formatUnit } from "@/lib/format";
-import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute } from "@/lib/routePreload";
+import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute, preloadWhenIdle } from "@/lib/routePreload";
 import { RouteScrollReset } from "@/shell/RouteScrollReset";
 import { MainLandmarkFocus, SkipToMainLink } from "@/shell/ShellA11y";
 import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
@@ -250,6 +250,9 @@ const loadClockPage = () => import("@/apps/clock/ClockPage").then((m) => ({ defa
 const ClockPage = lazy(loadClockPage);
 const loadHousePage = () => import("@/shell/pages/HousePage");
 const HousePage = lazyNamed(loadHousePage, "HousePage");
+
+/** The pages the main menu opens; their code is fetched while the shell is idle so the first click draws at once. */
+const MAIN_MENU_PATHS = ["/", "/chat", "/media", "/files", "/people", "/settings"] as const;
 
 registerRoutePreloaders({
   "/people": loadFamilyPage,
@@ -414,6 +417,7 @@ function RoutesInner({ person, onPersonChange, onSignedOut }: { person: Roster; 
 
 function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: Roster; onPersonChange: () => void | Promise<void>; onSignedOut: () => void }) {
   useEffect(() => installRoutePreloadListeners(preloadRoute), []);
+  useEffect(() => preloadWhenIdle(MAIN_MENU_PATHS), []);
   useReportNowPlaying();
   const location = useLocation();
   const everyApp = useAppCatalog();

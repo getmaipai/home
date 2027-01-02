@@ -1,3 +1,4 @@
+import { FAMILY_CREATOR, VIDEO_SOURCES, inFeed, narrowToFeed, sourceOn } from "./sources";
 import { collectionDescription } from "@/lib/media/collections";
 // MEDIA-PARITY-02 (Videos): the data the new Videos pages bind. The package manifest is at the spec's cap of 16 data ids, so these answer by `scope` on two
 // existing ids: `library` (playlists, playlist, playlist-header, playlist-people, shared-playlists, new-playlist, suggest) and `channels` (strip).
@@ -61,6 +62,24 @@ export function videoSuggestions(person: PersonRow, query: string | undefined): 
   return fits.sort((a, b) => rank(a) - rank(b) || a.length - b.length || a.localeCompare(b)).slice(0, SUGGEST_MAX).map((label) => ({ key: label.toLocaleLowerCase(), label }));
 }
 
+/** The household's own videos as one creator, first in the strip. Read through the same gates as every other list. */
+function familyTile(person: PersonRow): Array<MediaRow & Record<string, unknown>> {
+  if (!inFeed(person, "family")) return [];
+  const own = narrowToFeed(person, queryItems(person, "video", { limit: 200 }), "family");
+  const made = madeFiles(person, "video");
+  const count_ = own.length + made.length;
+  if (count_ === 0) return [];
+  const art = made[0]?.thumb_url ?? null;
+  return [{ id: FAMILY_CREATOR, title: "Family", channel: count(count_, "video"), summary: "", kind: "video", thumbnail: art, backdrop: art, avatar: art, duration_s: null, copy_label: "Saved" }];
+}
+
+function sourceRows(person: PersonRow, scope: string): unknown[] {
+  if (scope === "video-sources") return VIDEO_SOURCES.filter((s) => sourceOn(s.id)).map((s) => { const on = inFeed(person, s.id); return { id: s.id, title: s.name, meta: on ? "In your feed" : "Left out of your feed", next: String(!on) }; });
+  if (person.role !== "owner" && person.role !== "admin") return [];
+  if (scope === "video-sources-locked") return VIDEO_SOURCES.filter((s) => !s.switchable).map((s) => ({ id: s.id, title: s.name, meta: "Off. Not available yet." }));
+  return VIDEO_SOURCES.filter((s) => s.switchable).map((s) => ({ id: s.id, title: s.name, meta: sourceOn(s.id) ? "On for everyone at home" : "Off for everyone at home", next: String(!sourceOn(s.id)) }));
+}
+
 /** The household's channels as avatar tiles: the name, how many videos, and the newest video's picture as the avatar. */
 export function channelStrip(person: PersonRow): Array<MediaRow & Record<string, unknown>> {
   const byChannel = new Map<string, { count: number; art: string | null }>();
@@ -87,7 +106,10 @@ export function withChannelAvatars<T>(person: PersonRow, answer: T): T {
 
 /** The scoped answers; null when the request is not one of them, so the ordinary data ids answer. */
 export function videoScopedData(person: PersonRow, dataId: string, params: DataParams): unknown | null {
-  if (dataId === "channels" && params.scope === "strip") return channelStrip(person);
+  if (dataId === "channels" && params.scope === "strip") return [...familyTile(person), ...channelStrip(person)];
+  // VIDEO-SOURCES-01: the feed's source chips, and the lists on the sources page.
+  if (dataId === "channels" && params.scope === "source-chips") return { as_of: new Date().toISOString(), rows: VIDEO_SOURCES.filter((s) => sourceOn(s.id) && inFeed(person, s.id)).map((s) => ({ id: s.id, label: s.name })) };
+  if (dataId === "channels" && params.scope?.startsWith("video-sources")) return sourceRows(person, params.scope);
   if (dataId !== "library" || !params.scope) return null;
   switch (params.scope) {
     // YouTube's saved playlists use the same media collections and viewer gates as Video playlists.

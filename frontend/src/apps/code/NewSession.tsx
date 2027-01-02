@@ -162,12 +162,14 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
   async function start(message: string): Promise<boolean> {
     if (!message) return false;
     if (!repoOk) { setProblem(i18n._({ id: "Type the repository as owner/name, for example willow/thermostat, then send again.", message: "Type the repository as owner/name, for example willow/thermostat, then send again." })); return false; }
+    // A run that works alone commits to its own branch, so it needs a folder or a repository to start from.
+    if (mode === "unattended" && !folder && !chosen) { setProblem(i18n._({ id: "Works alone needs a folder or a repository for its branch. Pick one under the box, then send again.", message: "Works alone needs a folder or a repository for its branch. Pick one under the box, then send again." })); return false; }
     setProblem("");
     try {
       const repoChoice = computerFolders ? undefined : folder ? { kind: "hub_folder" as const, path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
           : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined;
       if (chatWorkspace) {
-        const created = await codeApi.createForConversation(chatWorkspace, { title: message.split("\n")[0]!.slice(0, 100), tier: value, repo: repoChoice, mode, allowed: mode === "auto_edit", firstTask: message, ...pickedWorkerFields() });
+        const created = await codeApi.createForConversation(chatWorkspace, { title: message.split("\n")[0]!.slice(0, 100), tier: value, repo: repoChoice, mode, allowed: mode === "auto_edit" || mode === "unattended", firstTask: message, ...pickedWorkerFields() });
         await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
         if (onStarted) onStarted(created.coding_session_id);
         else window.dispatchEvent(new CustomEvent("maipai:chat-workspace-created", { detail: { conversationId: chatWorkspace, sessionId: created.coding_session_id } }));
@@ -176,12 +178,12 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
       if (!madeSession.current) {
         const made = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
           repoChoice,
-          environment, computerFolders ? computerFolder : undefined, pickedWorkerFields());
+          environment, computerFolders ? computerFolder : undefined, pickedWorkerFields(), mode === "unattended" ? mode : undefined);
         madeSession.current = { id: made.id, modeSet: false };
       }
       const session = { id: madeSession.current.id };
       try {
-        if (mode !== "ask" && !madeSession.current.modeSet) { await codeApi.setMode(session.id, mode, mode === "auto_edit"); madeSession.current.modeSet = true; }
+        if (mode !== "ask" && mode !== "unattended" && !madeSession.current.modeSet) { await codeApi.setMode(session.id, mode, mode === "auto_edit"); madeSession.current.modeSet = true; }
         await codeApi.send(session.id, message);
       } catch (error) {
         setProblem(codeErrorLine(error, i18n._({ id: "The session was made but its first message did not go. Send again to continue.", message: "The session was made but its first message did not go. Send again to continue." })));
@@ -210,7 +212,7 @@ export function NewSession({ conversationId, onStarted, like }: { conversationId
   // PREP-49: a kept pick of a worker that is out of usage cannot be sent. Only a person with coding on can hold such a pick.
   const outHold = useOutHold(true);
   const confirmMode = useSelfEditConfirm(setMode);
-  const composerModes = codeComposerModes({ mode, onMode: confirmMode.pick, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier });
+  const composerModes = codeComposerModes({ unattended: !computerFolders && !pickedWorkerFields().worker, mode, onMode: confirmMode.pick, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier });
 
   const repo = active.length > 0 ? <Stack data-slot="code-repo" gap="tight">
       <Select aria-label={i18n._({ id: "Repository", message: "Repository" })} value={connectionId} onValueChange={setConnectionId} options={["none", ...active.map((c) => c.id)]}

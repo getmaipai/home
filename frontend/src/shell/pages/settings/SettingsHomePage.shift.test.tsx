@@ -8,7 +8,9 @@ import { makePerson, mockHome, type HomeFixture } from "@/shell/pages/settings/s
 import { readSettingsLayout, rememberSettingsLayout } from "@/shell/pages/settings/settingsLayoutMemory";
 
 let fixture: HomeFixture | null = null;
-afterEach(() => { cleanup(); fixture?.restore(); fixture = null; localStorage.clear(); });
+const desktopWidth = window.innerWidth;
+const setWidth = (value: number) => Object.defineProperty(window, "innerWidth", { value, configurable: true, writable: true });
+afterEach(() => { cleanup(); fixture?.restore(); fixture = null; localStorage.clear(); setWidth(desktopWidth); });
 
 const item = (n: number) => ({ id: `attention-${n}`, kind: "missing" as const, area: "search", title: `Attention item ${n}`, line: "Needs a fix.", action: { label: "Open Repairs", href: "/settings/search" } });
 
@@ -51,4 +53,24 @@ test("what the overview showed is remembered for the next visit", async () => {
   release();
   expect(await view.findByText("Attention item 3")).toBeTruthy();
   await waitFor(() => expect(readSettingsLayout(person.id)?.attention).toEqual({ count: 3, described: ["account"] }));
+});
+
+// On a phone the warnings sit above the menu in one column, so a menu drawn first is pushed down when they arrive (shift 0.33).
+test("a phone draws the menu only once the warnings above it are known", async () => {
+  setWidth(390);
+  const { view, release } = openHeld([item(1), item(2)]);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(document.body.querySelector('[data-slot="settings-phone-hold"]')).toBeTruthy();
+  expect(view.queryByText("Account")).toBeNull();
+  release();
+  expect(await view.findByText("Attention item 2")).toBeTruthy();
+  expect(document.body.querySelector('[data-slot="settings-phone-hold"]')).toBeNull();
+  expect(view.queryAllByText("Account").length).toBeGreaterThan(0);
+});
+
+test("a phone stops holding the menu when the warnings take too long", async () => {
+  setWidth(390);
+  const { view } = openHeld([item(1)]);
+  await waitFor(() => expect(view.queryAllByText("Account").length).toBeGreaterThan(0), { timeout: 1500 });
+  expect(document.body.querySelector('[data-slot="settings-phone-hold"]')).toBeNull();
 });

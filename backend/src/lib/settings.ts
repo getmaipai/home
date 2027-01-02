@@ -14,7 +14,7 @@ import { checkTierSlotOptions } from "@maipai/spec/records/ts/tierSlot.js";
 import { checkFeedAddressBox } from "@/lib/shelf/feedAddresses";
 import { eq, and, isNull, like } from "drizzle-orm";
 import { db } from "@/db";
-import { recordSettingsChange } from "@/lib/settingsAudit";
+import { recordSettingsChange, OUTSIDE_WORKERS_KEY, noteOutsideWorkers } from "@/lib/settingsAudit";
 import { settingsValues, people, entities, devices } from "@/db/schema";
 import { getRegistry, getRegistryKey, isRetiredKey, isUnlistedKey, registerStoredHouseholdReader } from "@/lib/settingsRegistry";
 import { calledAdminForOwnSettings } from "@/lib/relationships";
@@ -982,6 +982,7 @@ export function setValue(
   const result = setValueGated(actor, scope, key, value);
   // SETTINGS-AUDIT-01: after the write succeeded and only then.
   if (result.ok && layer) recordSettingsChange({ key, scope: layer, actorRole: actor.role, value, previous });
+  if (result.ok && key === OUTSIDE_WORKERS_KEY && scope.startsWith("person:")) noteOutsideWorkers(scope.slice(7), previous, value);
   if (result.ok && key === "tools.calendar.roles") dropIneligibleShares();
   // MEM-05: the person turning quiet saving back on starts its deletion counting again.
   if (result.ok && key === "memory.learn_from_chats" && value === true && scope.startsWith("person:")) resetQuietWindow(scope.slice(7));
@@ -1354,6 +1355,7 @@ export function resetValue(actor: PersonRow, scope: string, key: string): Settin
   if (result.ok && key === "tools.calendar.roles") dropIneligibleShares();
   // SETTINGS-AUDIT-01: after the reset succeeded and only then.
   if (result.ok && layer) recordSettingsChange({ key, scope: layer, actorRole: actor.role, value: null, previous });
+  if (result.ok && key === OUTSIDE_WORKERS_KEY && scope.startsWith("person:")) noteOutsideWorkers(scope.slice(7), previous, []);
   if (result.ok && key === TURN_TRACE_KEY) void import("@/lib/robotTurnTrace").then((m) => m.clearTurnTraces()).catch(() => undefined);
   return result;
 }

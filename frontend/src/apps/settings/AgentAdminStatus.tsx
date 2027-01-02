@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@maip
 import { Item, ItemContent, ItemGroup, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { api, ApiError, isOwnerOrAdminRole, type Roster } from "@/lib/api";
 import { adminConnectionsApi, adultRows } from "@/apps/settings/agentAdminApi";
+import { OutsideCounts } from "@/apps/settings/OutsideTrail";
 
 const t = (message: string, values?: Record<string, string>) => i18n._({ id: message, message, values });
 
@@ -24,6 +25,7 @@ export function AgentAdminStatus({ person }: { person: Pick<Roster, "role"> }) {
   const failed = people.isError || connections.isError;
 
   return (
+    <>
     <section aria-label={t("Who is connected")}>
       <Card>
         <CardHeader>
@@ -60,5 +62,7 @@ export function AgentAdminStatus({ person }: { person: Pick<Roster, "role"> }) {
         </CardContent>
       </Card>
     </section>
+    <OutsideCounts />
+    </>
   );
 }

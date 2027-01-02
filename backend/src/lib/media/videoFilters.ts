@@ -6,6 +6,7 @@ import { inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { mediaItems } from "@/db/schema";
 import type { PersonRow } from "@/types";
+import { FAMILY_CREATOR, sourcesOfRows } from "@/lib/videos/sources";
 import { madeFiles, madeVideoRow, type DataParams, type MediaRow } from "./appHost";
 
 /** Data ids whose rows the Videos chips may narrow. Library also takes the sort (Recents unless A to Z), the search words and the Type chip. */
@@ -58,7 +59,9 @@ export function applyVideoFilter(rows: MediaRow[], filter: VideoFilter | null, n
  */
 export function videoRules(person: PersonRow, dataId: string, params: DataParams, ask: (params: DataParams) => MediaRow[], limit: number, nowMs = Date.now()): MediaRow[] {
   const filter = videoFilterOf(params.filter);
-  const wide: DataParams = { ...params, limit: 200 };
+  // VIDEO-SOURCES-01: the Family creator is every video of the household's own, not a channel name.
+  const family = params.channel === FAMILY_CREATOR;
+  const wide: DataParams = { ...params, limit: 200, ...(family ? { channel: undefined } : {}) };
   const query = params.query?.trim().toLocaleLowerCase() ?? "";
   const made = (): MediaRow[] => madeFiles(person, "video").map((file) => madeVideoRow(person, file)).filter((row) => query === "" || row.title.toLocaleLowerCase().includes(query)) as MediaRow[];
   let rows: MediaRow[];
@@ -70,11 +73,14 @@ export function videoRules(person: PersonRow, dataId: string, params: DataParams
   }
   // A family creator's page: their published clips sit beside whatever the library holds under the same name.
   if (params.channel && dataId === "library" && filter !== "made" && params.type !== "made") {
-    const published = publishedFileIds();
+    const published = family ? null : publishedFileIds();
     const seen = new Set(rows.map((row) => row.id));
-    rows = [...rows, ...made().filter((row) => published.has(row.id) && !seen.has(row.id))];
+    rows = [...rows, ...made().filter((row) => (published?.has(row.id) ?? true) && !seen.has(row.id))];
   }
-  if (params.channel) rows = rows.filter((row) => row.channel === params.channel);
+  if (family) {
+    const from = sourcesOfRows(rows.map((row) => row.id));
+    rows = rows.filter((row) => from.get(row.id) === "family");
+  } else if (params.channel) rows = rows.filter((row) => row.channel === params.channel);
   rows = applyVideoFilter(rows, filter === "made" ? null : filter, nowMs);
   if (dataId === "library" && params.query === undefined) {
     if (videoSortOf(params.sort) === "a-z") rows = [...rows].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));

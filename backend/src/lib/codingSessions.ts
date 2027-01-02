@@ -289,6 +289,10 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const parsed = CreateCodingSessionInput.safeParse(input);
   if (!parsed.success) throw new CodingSessionError("bad_input", "The session details are invalid. Give it a title, a repository choice and an environment, then try again.");
   const body = parsed.data;
+  // A run that works alone cycles and commits on its own branch only for the local coder on this home; anywhere else it would just run, so it is not started.
+  if (body.mode === "unattended" && ((body.worker && body.worker !== "local") || body.environment_id.startsWith("computer:") || computerOfEnvironment(body.environment_id))) {
+    throw new CodingSessionError("bad_input", "Works alone runs with the local coder on this home. Pick this home and the local coder, then start the session again.");
+  }
   // Architect condition: an outside agent is for adults. A child or teen never starts a session on one, whatever the client sent.
   if (body.worker && body.worker !== "local" && !isOutsideAgentAudience(person)) throw new CodingSessionError("not_allowed", "Only adults can use an outside coding agent. Ask an adult in your home to start the session.");
   // P2 admin: only a worker an admin turned on for this person, and never a mode above the person's ceiling.
@@ -554,8 +558,10 @@ export function settleSessionsAtStartup(): number {
     }
     const newestAgent = [...messages].reverse().find((m) => m.role === "agent");
     const last = newestAgent?.parts.at(-1);
-    const alreadyStopped = !!last && last.type === "stopped" && last.reason === "error" && last.code === "restarted";
-    if (!alreadyStopped) appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: "restarted" }] });
+    // A turn that never ran has nothing to carry on from: it gets Retry, which sends the person's own message again, not Resume.
+    const code = row.state === "queued" || row.state === "starting" ? "restarted_before_start" : "restarted";
+    const alreadyStopped = !!last && last.type === "stopped" && last.reason === "error" && (last.code === "restarted" || last.code === code);
+    if (!alreadyStopped) appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code }] });
     updateSession(row.id, { state: "idle" });
   }
   return failed.length + busy.length;

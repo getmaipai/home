@@ -13,6 +13,7 @@ import { transcriptRowForItem } from "@/lib/transcripts/store";
 import { discoveryAllowed, readableItem } from "./access";
 import { queryItems, type DataParams } from "./appHost";
 import { percentOf, recentProgress } from "./progress";
+import { inFeed } from "@/lib/videos/sources";
 import { filterWebVideos, knownAltered, layeredWebSetting, onSharedScreen, webCollectionAllowed, webVideoSearchMode, type WebVideo } from "./webWatch";
 import { listFollows } from "./youtubeSaved";
 import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from "./youtubeSearchChannel";
@@ -538,8 +539,8 @@ export async function playlistNext(person: PersonRow, list: string, videoId: str
 async function shortsFeed(person: PersonRow, params: DataParams): Promise<unknown[]> {
   // Loaded here: videoCreateApp registers with the app host, which loads this module.
   const { shortClipRows } = await import("@/lib/media/videoCreateApp");
-  const home: Array<Record<string, unknown>> = shortClipRows(person).map((row) => ({ ...row, like_path: "actions/favorite", save_path: "actions/favorite", open_path: "watch" }));
-  if (!youtubeEnabled() || noShorts(person) || minor(person)) return home;
+  const home: Array<Record<string, unknown>> = (inFeed(person, "family") ? shortClipRows(person) : []).map((row) => ({ ...row, like_path: "actions/favorite", save_path: "actions/favorite", open_path: "watch" }));
+  if (!youtubeEnabled() || !inFeed(person, "youtube") || noShorts(person) || minor(person)) return home;
   const shared = false;
   const who = audience(person);
   const requested = params.id ? knownVideos.get(params.id) : null;
@@ -558,6 +559,8 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
   const shared = onSharedScreen(deviceId);
   if (scope === "youtube-shorts-feed" && !shared) return shortsFeed(person, params);
   if (!youtubeEnabled() || shared) return [];
+  // VIDEO-SOURCES-01: the home page's own YouTube shelf follows the feed choice; YouTube's own pages do not.
+  if (params.feed && (!inFeed(person, "youtube") || (params.source && params.source !== "all" && params.source !== "youtube"))) return [];
   const who = audience(person);
   let query = params.query?.trim() ?? "";
   if (scope === "youtube-search" || scope === "youtube-topics" || scope === "youtube-shorts") {

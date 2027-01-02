@@ -102,6 +102,7 @@ import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { quietHours } from "@/lib/notifications";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
 import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
+import { registerVideoSourceRoutes } from "@/lib/media/videoSourceRoutes";
 import { registerYouTubeSettingsRoutes, thumbnailRow, THUMBNAILS_KEY } from "@/lib/media/youtubeSettings";
 import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
 import { transcribeJob } from "@/lib/transcripts/stack";
@@ -123,6 +124,8 @@ function deviceKeyOf(c: Context): string {
 function paramsOf(body: Body): DataParams {
   return {
     id: typeof body.id === "string" ? body.id : undefined,
+    feed: typeof body.feed === "string" && body.feed !== "" ? body.feed : undefined,
+    source: typeof body.source === "string" && body.source !== "" ? body.source : undefined,
     list: typeof body.list === "string" ? body.list : undefined,
     scope: typeof body.scope === "string" && body.scope !== "" ? body.scope : undefined,
     channel: typeof body.channel === "string" && body.channel !== "" ? body.channel : undefined,
@@ -162,6 +165,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
   gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/publish/*", "/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/youtube-music-save/*", "/live/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
   if (appId === "video") registerYouTubeSettingsRoutes(routes);
+  if (appId === "video") registerVideoSourceRoutes(routes);
   registerLibraryInsights(routes, appId);
   if (appId === "video") routes.post("/watch-flags", requireAuth, async (c) => {
     if (onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen to change autoplay." }, 403);

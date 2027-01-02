@@ -1,6 +1,6 @@
 {
   "id": "podcasts",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "kind": "app",
   "category": "Media",
   "display": "Podcasts",
@@ -73,6 +73,14 @@
         "nav": false,
         "kind": "schema",
         "module": "new-show"
+      },
+      {
+       "id": "import",
+       "label": "Bring in shows",
+       "icon": "download",
+       "nav": false,
+       "kind": "schema",
+       "module": "import"
       },
       {
         "id": "shows",

@@ -3,8 +3,8 @@
 // Rules, in one place:
 //   - one level: a child never starts children (depth limit 1);
 //   - at most `coding.max_children_per_session` live children per session (default 4);
-//   - an outside agent (Claude Code, Codex, the Claude API worker) never starts another outside agent: its `start_helper` starts a LOCAL helper only;
-//   - the local coder's `start_helper` may name an outside worker, and that starts only after the person presses the card (lib/codingTurns.ts), which no level or spoken yes answers;
+//   - any agent's `start_helper` (local coder, Claude API, Claude Code, Codex) may name an outside worker, and that starts only after the person presses the card (lib/codingTurns.ts),
+//     which no level, allowance or spoken yes answers: an agent alone never starts an outside helper;
 //   - the Home tool is offered to Codex and Claude Code through MCP passthrough; Pi has no MCP, so the local coder and the Claude API worker get it from Home's own Pi extension (lib/codingPiLaunch.ts);
 //   - a minor never starts an outside child (createCodingSession's own check).
 // The wire, the approval bridge and the turn host read the link through lib/codingChildLinks.ts. Rule 6a: log lines here carry ids and counts, never a brief or a title.
@@ -71,9 +71,8 @@ const WORKER_NAME: Record<Worker, string> = { local: "the local coder", "claude-
 const ACCOUNT: Record<OutsideHelper, string> = { "claude-code": "your own Claude account or plan (Anthropic)", codex: "your own Codex account or plan (OpenAI)", "claude-api": "your own Claude API account, billed by use (Anthropic)" };
 /** The longest brief a tool may hand to a helper: what a person can still read on the card. */
 export const HELPER_BRIEF_MAX = 8_000;
-/** The refusal an outside agent gets when it asks for another outside agent, with the way to do it by hand. */
-export const outsideByHandLine = (worker: OutsideHelper): string =>
-  `Home does not let an outside agent start another outside agent. To do it yourself: start a new session, choose ${WORKER_NAME[worker]} as who does the work, and paste the brief. You can still ask for a local helper here.`;
+export const HELPER_DEPTH_LINE = "A helper cannot start helpers of its own. Ask the main session to start it.";
+const CARD_ONLY_LINE = "An outside helper starts only after the person presses its card.";
 
 /** Why this person cannot have this outside helper now, or null: the same checks a new session runs, read before a card is shown. */
 export function outsideHelperRefusal(person: PersonRow, worker: OutsideHelper, brief: string, title: string | undefined): string | null {
@@ -118,9 +117,8 @@ export async function spawnChild(person: PersonRow, parentId: string, input: Spa
   const parsed = SpawnChildInput.safeParse(input);
   if (!parsed.success) throw new CodingSessionError("bad_input", "A helper needs a short brief saying what to do. Write it, then try again.");
   const body = parsed.data;
-  if (parent.parentSessionId) throw new CodingSessionError("not_allowed", "A helper cannot start helpers of its own. Ask the main session to start it.");
-  if (isOutsideWorker(body.worker) && isOutsideWorker(parent.worker)) throw new CodingSessionError("not_allowed", outsideByHandLine(body.worker));
-  if (isOutsideWorker(body.worker) && opts.via === "agent" && !opts.approvedOutside) throw new CodingSessionError("not_allowed", "An outside helper starts only after the person presses its card.");
+  if (parent.parentSessionId) throw new CodingSessionError("not_allowed", HELPER_DEPTH_LINE);
+  if (isOutsideWorker(body.worker) && opts.via === "agent" && !opts.approvedOutside) throw new CodingSessionError("not_allowed", CARD_ONLY_LINE);
   const stoppedBefore = stopCountOf(parent.id);
   if (body.worker === "local") {
     const notReady = await localNotReadyLine(person);
@@ -194,16 +192,22 @@ export function homeToolsFor(worker: string | null | undefined): HomeTool[] {
   return worker === "codex" || worker === "claude-code" ? [START_HELPER] : [];
 }
 const StartHelperArgs = SpawnChildInput.pick({ brief: true, title: true, model: true, effort: true }).extend({ worker: z.enum(["local", "claude-code", "codex", "claude-api"]).optional() }).strict();
+const BAD_ARGS_LINE = "start_helper takes a brief and, if wanted, a worker, a title, a model and an effort. Write a brief and try again.";
+/** The arguments of a `start_helper` call, checked the same way for every route it can take. */
+export function parseStartHelperArgs(args: unknown): z.output<typeof StartHelperArgs> {
+  const parsed = StartHelperArgs.safeParse(args);
+  if (!parsed.success) throw new CodingSessionError("bad_input", BAD_ARGS_LINE);
+  return parsed.data;
+}
 
-/** One call of a Home tool from the agent of `sessionId`. The session must be the person's own and its worker must be offered the tool, which for these agents starts a local helper only. */
+/** One call of a Home tool from the agent of `sessionId`. The session must be the person's own and its worker must be offered the tool. This hook starts a local helper only:
+ *  an outside one goes to the turn host, which holds it for the person's card (lib/codingHomeToolSocket.ts). */
 export async function callHomeTool(person: PersonRow, sessionId: string, name: string, args: unknown): Promise<{ child_session_id: string; turn_id: string }> {
   const session = getSessionRow(person.id, sessionId);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (!homeToolsFor(session.worker).some((t) => t.name === name)) throw new CodingSessionError("not_allowed", "That tool is not offered to this session's agent.");
-  const parsed = StartHelperArgs.safeParse(args);
-  if (!parsed.success) throw new CodingSessionError("bad_input", "start_helper takes a brief and, if wanted, a worker, a title, a model and an effort. Write a brief and try again.");
-  const { worker, ...rest } = parsed.data;
-  if (isOutsideWorker(worker)) throw new CodingSessionError("not_allowed", outsideByHandLine(worker));
+  const { worker, ...rest } = parseStartHelperArgs(args);
+  if (isOutsideWorker(worker)) throw new CodingSessionError("not_allowed", CARD_ONLY_LINE);
   const made = await spawnChild(person, sessionId, { worker: "local", ...rest }, { via: "agent" });
   return { child_session_id: made.child.id, turn_id: made.turn_id };
 }

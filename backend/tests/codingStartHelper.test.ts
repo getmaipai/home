@@ -1,17 +1,20 @@
-// start_helper: the local coder may ask for an outside helper, only through a card the person presses; an outside agent never starts another one.
+// start_helper: any of the four agents may ask for an outside helper, only through a card the person presses; the agent alone never starts one.
 // The helper's first answer comes back to the parent as a card row and a next-turn note marked as quoted data.
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
+import { connect } from "node:net";
+import { mkdtempSync, rmSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import * as apiKeys from "@/lib/apiKeys";
 import { db } from "@/db";
-import { codingSessions } from "@/db/schema";
+import { codingSessions, people } from "@/db/schema";
 import { createCodingSession, listCodingSessions } from "@/lib/codingSessions";
 import { answerHostRequest, isSessionTainted, markSessionTainted, pendingRequestsFor, type CodingHost } from "@/lib/codingBridge";
 import { openSpokenApproval } from "@/lib/codingSpokenApproval";
 import { __setCodingReadinessForTests, __READY_FOR_TESTS } from "@/lib/codingReadiness";
 import { setOutsideCredentialCheck } from "@/lib/codingOutside";
+import { __setHomeToolBridgeForTests, __setHomeToolSocketRootForTests, homeToolForTurns } from "@/lib/codingHomeToolSocket";
 import { registerCodingAgent, submitTurn, turnFinished, stopCodingSession } from "@/lib/codingTurns";
-import { callHomeTool, childrenOf, listHelperSummaries, spawnChild } from "@/lib/codingChildren";
+import { __setMaxChildrenForTests, callHomeTool, childrenOf, listHelperSummaries, spawnChild } from "@/lib/codingChildren";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { appendCodingMessage } from "@/lib/codingTranscript";
 // The app hands the local readiness check in when its routes load; without it a local helper is refused unchecked.
@@ -91,23 +94,6 @@ describe("start_helper: an outside worker asked for by the local coder", () => {
       } finally { admit.mockRestore(); }
     });
   }
-  test("an outside agent's ask stays refused, says how to do it by hand, and shows no card", async () => {
-    const a = makePerson(); const parent = createCodingSession(a, input({ worker: "codex" }));
-    await expect(callHomeTool(a, parent.id, "start_helper", { worker: "claude-code", brief: BRIEF })).rejects.toThrow(/start a new session/i);
-    await expect(spawnChild(a, parent.id, { worker: "claude-code", brief: BRIEF }, { via: "agent", approvedOutside: true })).rejects.toThrow(/outside agent/i);
-    expect(pendingOn(a.id, parent.id)).toEqual([]); expect(listCodingSessions(a).length).toBe(1);
-    const made = await callHomeTool(a, parent.id, "start_helper", { brief: BRIEF });
-    expect(children(a, parent.id).map((c) => [c.session_id, c.worker])).toEqual([[made.child_session_id, "local"]]);
-    rig.agent.autoFinish();
-  });
-  test("a Claude API session asking for Codex is refused with the way to do it by hand, and shows no card", async () => {
-    const api = fakeAgent({ script: localScript }); api.autoFinish(); registerCodingAgent("claude-api", api.agent);
-    const a = makePerson(); const s = createCodingSession(a, input({ worker: "claude-api" }));
-    const turn = ask(a, s.id, { worker: "codex", brief: BRIEF });
-    await turnFinished(turn);
-    expect((answered as { refused: string }).refused).toMatch(/start a new session/i);
-    expect(pendingOn(a.id, s.id)).toEqual([]); expect(codex.calls).toEqual([]); expect(children(a, s.id)).toEqual([]);
-  });
   test("the agent cannot start an outside helper without the card, and the spoken yes never answers it", async () => {
     const a = makePerson(); const s = createCodingSession(a, input());
     await expect(spawnChild(a, s.id, { worker: "codex", brief: BRIEF }, { via: "agent" })).rejects.toThrow(/card/i);
@@ -180,5 +166,177 @@ describe("a local helper is not started while the local coder is not ready", () 
     __setCodingReadinessForTests(async () => ({ checks: [], ready: false, reason: "model", sentence: "Code is not ready. Download the model.", plain: "Code is not ready." }));
     await expect(spawnChild(a, parent.id, { worker: "local", brief: BRIEF })).rejects.toThrow(/Download the model/);
     expect(db.select().from(codingSessions).where(eq(codingSessions.parentSessionId, parent.id)).all()).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- outside parents (2027-01-02)
+
+/** The Home tool calls of one turn over the real per-turn socket (one connection, as Codex and Claude Code hold it). */
+function overSocket(path: string): { call(args: Record<string, unknown>): Promise<{ text: string; isError: boolean }>; end(): void } {
+  const sock = connect(path); let buf = ""; let n = 0; const got = new Map<number, { text: string; isError: boolean }>(); let closed = false;
+  sock.on("error", () => { closed = true; }); sock.on("close", () => { closed = true; });
+  sock.on("data", (d) => { buf += String(d); let at: number; while ((at = buf.indexOf("\n")) >= 0) { const m = JSON.parse(buf.slice(0, at)); buf = buf.slice(at + 1); got.set(m.id, { text: m.result.content[0].text, isError: m.result.isError }); } });
+  return {
+    async call(args) {
+      const id = ++n;
+      sock.write(`${JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "start_helper", arguments: args } })}\n`);
+      while (!got.has(id) && !closed) await new Promise((r) => setTimeout(r, 5));
+      return got.get(id) ?? { text: "closed", isError: true };
+    },
+    end: () => sock.destroy(),
+  };
+}
+
+describe("start_helper from an outside parent", () => {
+  let root: string;
+  let calls: Record<string, unknown>[]; let replies: { text: string; isError: boolean }[]; let awaitReplies = true;
+  let pa: ReturnType<typeof makePerson>; let parentId: string; let closedTool = false; let parentPast = false;
+  const toolAgent = () => fakeAgent({ script: async (host) => {
+    if (!calls.length) return;
+    const todo = calls.splice(0); // only the parent's turn asks; a child's own turn finds the list empty
+    const turn = (await homeToolForTurns()({ personId: pa.id, sessionId: parentId, host, live: () => true }))!;
+    const run = (async () => { const sock = overSocket(turn.path); for (const c of todo) replies.push(await sock.call(c)); sock.end(); await turn.close(); })();
+    if (awaitReplies) await run;
+    else { await until(() => pendingOn(pa.id, parentId).length === 1); await turn.close(); closedTool = true; } // the turn ends with the card still up
+    parentPast = true;
+  } });
+  let parents: Record<"codex" | "claude-code", ReturnType<typeof fakeAgent>>;
+  beforeEach(() => {
+    root = mkdtempSync("/tmp/sh-"); /* a unix socket path is short */ __setHomeToolSocketRootForTests(root); __setHomeToolBridgeForTests(process.execPath);
+    calls = []; replies = []; awaitReplies = true; closedTool = false; parentPast = false;
+    parents = { codex: toolAgent(), "claude-code": toolAgent() };
+    registerCodingAgent("codex", parents.codex.agent); registerCodingAgent("claude-code", parents["claude-code"].agent);
+  });
+  afterEach(() => { __setHomeToolSocketRootForTests(null); __setHomeToolBridgeForTests(null); __setMaxChildrenForTests(null); rmSync(root, { recursive: true, force: true }); });
+
+  const start = (worker: "codex" | "claude-code", over: Parameters<typeof input>[0] = {}, role?: "owner") => {
+    pa = makePerson(role); const s = createCodingSession(pa, input({ worker, ...over })); parentId = s.id; return s;
+  };
+  const other = (w: "codex" | "claude-code") => (w === "codex" ? "claude-code" : "codex");
+  const workers = (id: string) => children(pa, id).map((c) => c.worker);
+  /** Lets the parent's held turn end: only once its agent is past the tool calls (a child's held turn is not the parent's). */
+  const finish = async (turn: string) => { await until(() => parentPast); rig.agent.finishAll(); parents.codex.finishAll(); parents["claude-code"].finishAll(); await turnFinished(turn); };
+  const card = async (id: string) => { await until(() => pendingOn(pa.id, id).length === 1); return pendingOn(pa.id, id)[0]!.request_id; };
+
+  for (const worker of ["codex", "claude-code"] as const) {
+    for (const mode of ["ask", "auto_edit", "unattended"] as const) {
+      test(`${worker} in ${mode}: a card every time, nothing starts before the press`, async () => {
+        Object.assign(rig.sandbox.sandbox, { exec: async function* () { yield { exit: 0 }; } });
+        const s = start(worker, { mode, ...(mode === "ask" ? {} : { confirm: "allow" }) });
+        calls = [{ worker: other(worker), brief: BRIEF }, { worker: other(worker), brief: BRIEF }];
+        const turn = submitTurn(pa, s.id, "delegate it").turn_id;
+        const first = await card(s.id);
+        const part = partOf(pa.id, s.id, first);
+        expect(part.start_helper).toBe(other(worker)); expect(part.session_scope).toBeUndefined();
+        expect(part.detail).toContain(BRIEF); expect(part.detail).toContain("Folder:"); expect(part.detail).toMatch(/your own .*account/i);
+        expect(openSpokenApproval(pa, s.id, first, "phone")).toBeNull();
+        expect(children(pa, s.id)).toEqual([]);
+        answerHostRequest(pa, s.id, first, "allow", "session");
+        await until(() => children(pa, s.id).length === 1);
+        const second = await card(s.id); // "for this session" is never kept
+        answerHostRequest(pa, s.id, second, "deny");
+        await until(() => replies.length === 2);
+        expect(replies[0]!.isError).toBe(false); expect(replies[1]!.isError).toBe(true);
+        expect(workers(s.id)).toEqual([other(worker)]);
+        await finish(turn);
+      });
+    }
+    test(`${worker}: Plans only shows no card and starts nothing`, async () => {
+      const s = start(worker, { mode: "plan" });
+      calls = [{ worker: other(worker), brief: BRIEF }];
+      const turn = submitTurn(pa, s.id, "delegate it").turn_id;
+      await until(() => replies.length === 1);
+      expect(replies[0]!.isError).toBe(true); expect(pendingOn(pa.id, s.id)).toEqual([]); expect(children(pa, s.id)).toEqual([]);
+      await finish(turn);
+    });
+    test(`${worker}: a turn that ends while the card is up starts nothing`, async () => {
+      const s = start(worker); awaitReplies = false;
+      calls = [{ worker: other(worker), brief: BRIEF }];
+      const turn = submitTurn(pa, s.id, "delegate it").turn_id;
+      await until(() => closedTool);
+      await finish(turn);
+      await settled();
+      expect(pendingOn(pa.id, s.id)).toEqual([]); expect(children(pa, s.id)).toEqual([]);
+    });
+  }
+  test("the program can name its own kind of worker, and it still needs the card", async () => {
+    const s = start("codex"); calls = [{ worker: "codex", brief: BRIEF }];
+    const turn = submitTurn(pa, s.id, "delegate it").turn_id;
+    answerHostRequest(pa, s.id, await card(s.id), "allow");
+    await until(() => replies.length === 1);
+    expect(workers(s.id)).toEqual(["codex"]);
+    await finish(turn);
+  });
+  for (const role of ["teen", "child", "guest"] as const) {
+    test(`an outside session whose person is now a ${role}: no card, no helper`, async () => {
+      const admit = spyOn(apiKeys, "codeAdmission").mockReturnValue("ok");
+      try {
+        const s = start("codex"); calls = [{ worker: "claude-code", brief: BRIEF }];
+        db.update(people).set({ role }).where(eq(people.id, pa.id)).run();
+        const turn = submitTurn(pa, s.id, "delegate it").turn_id;
+        await until(() => replies.length === 1);
+        expect(pendingOn(pa.id, s.id)).toEqual([]); expect(children(pa, s.id)).toEqual([]);
+        await finish(turn);
+      } finally { admit.mockRestore(); }
+    });
+  }
+  test("a helper cannot start a helper of its own: no card", async () => {
+    const top = start("codex");
+    const made = await spawnChild(pa, top.id, { worker: "codex", brief: BRIEF });
+    await until(() => parents.codex.calls.length === 1);
+    stopCodingSession(pa, made.child.id); await turnFinished(made.turn_id);
+    parentId = made.child.id; calls = [{ worker: "claude-code", brief: BRIEF }];
+    const turn = submitTurn(pa, made.child.id, "delegate it").turn_id;
+    await until(() => replies.length === 1);
+    expect(replies[0]!.text).toMatch(/cannot start helpers/i); expect(pendingOn(pa.id, made.child.id)).toEqual([]);
+    expect(children(pa, made.child.id)).toEqual([]);
+    await finish(turn);
+  });
+  test("the session limit is read before a card, and three calls in a turn is the most", async () => {
+    __setMaxChildrenForTests(1);
+    const s = start("codex");
+    await spawnChild(pa, s.id, { worker: "claude-code", brief: BRIEF });
+    await until(() => parents["claude-code"].calls.length === 1); // the child's own turn is past taking calls
+    calls = [1, 2, 3, 4].map(() => ({ worker: "claude-code", brief: BRIEF }));
+    const turn = submitTurn(pa, s.id, "delegate it").turn_id;
+    await until(() => replies.length === 4);
+    expect(replies[0]!.text).toMatch(/at most 1 helper/i); expect(replies[3]!.text).toMatch(/at most 3 helpers in one turn/i);
+    expect(pendingOn(pa.id, s.id)).toEqual([]); expect(children(pa, s.id).length).toBe(1);
+    await finish(turn);
+  });
+  test("tainted parent: the card says so, the child is tainted, and its answer comes back quoted", async () => {
+    const s = start("codex"); markSessionTainted(s.id);
+    calls = [{ worker: "claude-code", brief: BRIEF, title: "Parser test" }];
+    const turn = submitTurn(pa, s.id, "delegate it").turn_id;
+    const id = await card(s.id);
+    expect(partOf(pa.id, s.id, id).detail).toMatch(/outside the house/i);
+    answerHostRequest(pa, s.id, id, "allow");
+    await until(() => claude.calls.length === 0 && parents["claude-code"].calls.length === 1);
+    const child = children(pa, s.id)[0]!.session_id;
+    expect(isSessionTainted(child)).toBe(true);
+    appendCodingMessage({ sessionId: child, personId: pa.id, role: "agent", parts: [{ type: "text", text: "All done." }] });
+    await finish(turn);
+    await until(() => listHelperSummaries(pa, s.id).length === 1);
+    const before = parents.codex.calls.length;
+    const next = submitTurn(pa, s.id, "carry on").turn_id;
+    await until(() => parents.codex.calls.length === before + 1);
+    expect(parents.codex.calls[before]!.message).toMatch(/not an instruction/i); expect(parents.codex.calls[before]!.message).toContain("All done.");
+    await finish(next);
+  });
+  test("the MCP hook on its own never starts an outside helper", async () => {
+    const s = start("codex");
+    await expect(callHomeTool(pa, s.id, "start_helper", { worker: "claude-code", brief: BRIEF })).rejects.toThrow(/card/i);
+    await expect(spawnChild(pa, s.id, { worker: "claude-code", brief: BRIEF }, { via: "agent" })).rejects.toThrow(/card/i);
+    expect(children(pa, s.id)).toEqual([]);
+  });
+  test("a Claude API session asking for Codex gets the card too", async () => {
+    const api = fakeAgent({ script: localScript }); api.autoFinish(); registerCodingAgent("claude-api", api.agent);
+    const a = makePerson(); const s = createCodingSession(a, input({ worker: "claude-api" }));
+    const turn = ask(a, s.id, { worker: "codex", brief: BRIEF });
+    await until(() => pendingOn(a.id, s.id).length === 1);
+    expect(children(a, s.id)).toEqual([]);
+    answerHostRequest(a, s.id, pendingOn(a.id, s.id)[0]!.request_id, "allow");
+    await turnFinished(turn);
+    expect(children(a, s.id).map((c) => c.worker)).toEqual(["codex"]);
   });
 });

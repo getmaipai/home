@@ -100,6 +100,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/podcasts/pages/episodes.json` | podcasts | Episodes |
 | `backend/packages/podcasts/pages/filters.json` | podcasts | Filters |
 | `backend/packages/podcasts/pages/history.json` | podcasts | History |
+| `backend/packages/podcasts/pages/import.json` | podcasts | Bring in shows |
 | `backend/packages/podcasts/pages/index.json` | podcasts | Podcasts |
 | `backend/packages/podcasts/pages/make-podcast.json` | podcasts | Make a podcast |
 | `backend/packages/podcasts/pages/new-episodes.json` | podcasts | New episodes |
@@ -148,6 +149,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/playlists.json` | video | Playlists |
 | `backend/packages/video/pages/search.json` | video | Search |
 | `backend/packages/video/pages/settings.json` | video | Settings |
+| `backend/packages/video/pages/sources.json` | video | Video sources |
 | `backend/packages/video/pages/studio.json` | video | Studio |
 | `backend/packages/video/pages/swap.json` | video | Swap character |
 | `backend/packages/video/pages/talking-avatar.json` | video | Talking avatar |
@@ -349,6 +351,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/McpConnectorsSection.tsx` | McpConnectorsSection |
 | `frontend/src/apps/settings/MicrophoneSection.tsx` | MicrophoneSection |
 | `frontend/src/apps/settings/OutsideAgentsSection.tsx` | OutsideAgentsSection |
+| `frontend/src/apps/settings/OutsideTrail.tsx` | OutsideSends, OutsideCounts |
 | `frontend/src/apps/settings/PeopleAccess.tsx` | PeopleAccess |
 | `frontend/src/apps/settings/PerformanceCustomize.tsx` | PerformanceCustomize |
 | `frontend/src/apps/settings/PerformanceSettings.tsx` | PerformanceSettings |
@@ -555,6 +558,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PodcastFiltersPage.tsx` | PodcastFiltersPage |
 | `frontend/src/shell/pages/PodcastSegmentsPage.tsx` | PodcastSegmentsPage |
 | `frontend/src/shell/pages/PodcastShowHeader.tsx` | PodcastShowHeader |
+| `frontend/src/shell/pages/PodcastShowPlayback.tsx` | PodcastShowPlayback |
 | `frontend/src/shell/pages/PodcastShowToolbar.tsx` | PodcastShowToolbar |
 | `frontend/src/shell/pages/PodcastSkipSettingsPage.tsx` | PodcastSkipSettingsPage, PodcastShowSkipSettingsAction |
 | `frontend/src/shell/pages/PodcastTimeSaved.tsx` | adTime, PodcastTimeSaved |
@@ -971,6 +975,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingOutsideAdmin.ts` | OUTSIDE_WORKERS, MODE_ORDER, DEFAULT_OUTSIDE_MAX_MODE, outsidePolicyFor, outsideWorkerAllowed, modeWithinCeiling |
 | `backend/src/lib/codingOutsideAudit.ts` | PROVIDER_OF, recordOutsideSend, listOutsideSends, outsideSendCounts |
 | `backend/src/lib/codingOutsideCredentials.ts` | accountsCredentialCheck, primeOutsideLogins, codexLimitsPayload, outsideSetupState, logOfferState |
+| `backend/src/lib/codingOutsideHeal.ts` | healSavedKeySwitch |
 | `backend/src/lib/codingOutsideLogin.ts` | __setLoginTimingForTests, __setLoginSpawnerForTests, startConnect, submitConnectCode, connectState, cancelConnect |
 | `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
@@ -1562,7 +1567,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/model.ts` | itemFromRow, itemToRow, MADE_SOURCE_PREFIX, LEGACY_MADE_SOURCE_PREFIX, madeSourceId, sourceFromRow |
 | `backend/src/lib/media/music.ts` | albumKey, artistKey, albumOrder, groupTracks, radioTracks, shuffled |
 | `backend/src/lib/media/musicLibrary.ts` | MUSIC_PIN_MAX, MUSIC_SEARCH_MAX, MUSIC_KEPT_MAX, pinMusicItem, musicQueueAction, recordMusicSearch |
-| `backend/src/lib/media/musicMixes.ts` | musicGreeting, daylistRows, replayRows, MIX_SCOPES, musicMixData |
+| `backend/src/lib/media/musicMixes.ts` | musicGreeting, daylistRows, replayRows, listeningStats, restingRows, unplayedRows |
 | `backend/src/lib/media/musicPlaylists.ts` | ownPlaylists, memberPlaylists, playlistFor, memberCandidates, playlistVisibility, changePlaylistMembers |
 | `backend/src/lib/media/musicbrainzMatch.ts` | MUSICBRAINZ_HOST, MUSICBRAINZ_MATCH_KEY, MIN_GAP_MS, matchingEnabled, foldName, sameName |
 | `backend/src/lib/media/parsers/audioTags.ts` | explicitFromNative, tagsFromMetadata, readSidecarLyrics, readAudioTags, readEmbeddedCover |
@@ -1616,6 +1621,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/videoQueue.ts` | queueVideo |
+| `backend/src/lib/media/videoSourceRoutes.ts` | registerVideoSourceRoutes |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
 | `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, knownAltered, rememberAltered, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong |
@@ -2203,7 +2209,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/session.ts` | generateSessionToken, hashSessionToken, sessionExpiresAt, sessionSignInSource, pruneExpiredSessions, issueSession |
 | `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, SHARE_FREE_BUSY_KEY, mayShareFreeBusy, sharesFreeBusy |
 | `backend/src/lib/settingsAreas.ts` | getSettingsAreas, settingsViewerFor, placeSetting, settingHref |
-| `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, recordComputerAccessChange, listSettingsChanges |
+| `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, recordComputerAccessChange, listSettingsChanges, OUTSIDE_WORKERS_KEY, noteOutsideWorkers |
 | `backend/src/lib/settingsLayers.ts` | SELF, FILTERS_KEY, userDefaultItems, globalDefaultItems, layeredListKeys, resolveUnion |
 | `backend/src/lib/settingsMediaMigration.ts` | OLD_PICTURE_ADULT_KEY, OLD_VIDEO_ADULT_KEY, NEW_ADULT_STYLES_KEY, OLD_PICTURE_QUALITY_KEY, OLD_VIDEO_QUALITY_KEY, mappedMediaSettings |
 | `backend/src/lib/settingsMinorSnapshot.ts` | EASE_SETTING_KEYS, ALARM_SETTING_KEYS, CHILD_VISIBLE_SETTING_KEYS, TEEN_VISIBLE_SETTING_KEYS, minorVisibleSettingKeys |
@@ -2523,6 +2529,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/rerun.ts` | prepareVideoRerun |
 | `backend/src/lib/videos/slotBody.ts` | qualityOfSlotModel, videoBodyForSlot |
 | `backend/src/lib/videos/soundStampBackfill.ts` | backfillSoundOnlyClips |
+| `backend/src/lib/videos/sources.ts` | FAMILY_CREATOR, VIDEO_SOURCES, videoSource, sourceOn, setFamilyInHousehold, excludedSources |
 | `backend/src/lib/videos/spatialStart.ts` | startSpatialSound |
 | `backend/src/lib/videos/stack.ts` | StackVideoError, __setVideosFetchForTests, START_PICTURE_MAX_SIDE, START_PICTURE_MAX_BYTES, pictureNeedsFit, fitPictureForStack |
 | `backend/src/lib/videos/stackClipCheck.ts` | checkClipFile |

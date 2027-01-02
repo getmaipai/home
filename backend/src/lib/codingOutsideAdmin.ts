@@ -13,6 +13,7 @@ import { setValue, writeLayerRow } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import { getSettingValueForPerson } from "@/lib/settings";
 import type { CodingWorker } from "@/lib/codingTurns";
+import { outsideSwitchedOff } from "@/lib/settingsAudit";
 
 export type OutsideWorker = Exclude<CodingWorker, "local">;
 export const OUTSIDE_WORKERS: readonly OutsideWorker[] = ["claude-code", "codex", "claude-api"];
@@ -74,6 +75,8 @@ export function outsideOverviewFor(personIds: readonly string[]): OutsidePersonR
 export function allowOwnOutsideWorker(personId: string, worker: OutsideWorker): void {
   const me = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
   if (!me || !isOutsideAgentAudience(me) || outsideWorkerAllowed(personId, worker)) return;
+  // A switch an admin turned off stays off; the person who manages Home connecting their own account is that admin deciding again.
+  if (outsideSwitchedOff(personId, worker) && !isOwnerOrAdmin(me)) return;
   const next = [...outsidePolicyFor(personId).workers, worker];
   // An admin's own change goes through the setting gate and its audit trail; anyone else's is the hub recording what connecting did.
   if (isOwnerOrAdmin(me)) setValue(me, `person:${personId}`, "coding.person.outside_workers", next);

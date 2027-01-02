@@ -41,6 +41,14 @@ If Code cannot show the whole change, there is no allow button. Press **No, do t
 
 The buttons wake up a moment after the card appears. Look-alike and hidden characters in a command are marked. In Ask mode, commands that only read files run without a card.
 
+## Let it work overnight
+
+Start a new session, pick a folder or a repository, and set the mode to **Works alone**. Press **Allow**, then write what to do.
+
+It runs with the local coder on this home. It edits files on its own branch and saves a commit each time the tests pass. It still asks before every command, and an unanswered question waits for you. It stops after three failed test runs in a row. It never pushes.
+
+In the morning, open the session and pick **Unattended** in the side panel. The first line says how the run went. Under it are each test run and the commits.
+
 ## See the progress
 
 The list button at the top opens **Progress**: the plan, what is done, what is left and the results. A dot on the button means something needs you. Type **/todo** to open it from the message box.
@@ -122,7 +130,11 @@ The row says **Connected** when it is done, and **Disconnect** removes the sign-
 
 ## Use an Anthropic API key
 
-You can pay Anthropic for each use instead of using a Claude plan. Make a key in the Anthropic console. Open **Settings**, **Account**, **Agent accounts**, type the key under **Claude API**, and tap **Save key**. Home stores it locked and shows only its first letters. Tap **Remove key** to delete it. Claude API work runs on your home's computer, but your messages and project files go to Anthropic.
+You can pay Anthropic for each use instead of using a Claude plan. Make a key in the Anthropic console. Open **Settings**, **Account**, **Agent accounts**, type the key under **Claude API**, and tap **Save key**. Home stores it locked and shows only its first letters. Tap **Remove key** to delete it. Claude API work runs on your home's computer, but your messages and project files go to Anthropic. The bottom of the chat sidebar shows **Claude API**, **Pay per use**, and how many tokens Home counted in the last 7 days. If the menu says Claude API is not turned on for you, ask the person who manages Home.
+
+## See what was sent out
+
+Open **Settings**, **Account**, **Agent usage**. **Sent to outside agents** lists your last 20 messages that left this home, with the time and size. It does not keep the words. Owners and admins also see a count per day under **Settings**, **Connections**, **Who is connected**, with no names.
 
 ## Pick Claude in a chat
 

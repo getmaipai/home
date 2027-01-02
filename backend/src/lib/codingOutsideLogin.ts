@@ -8,7 +8,7 @@
 // or put in an event, and Home holds no copy after the write; the program alone turns it into a login in that person's own folders.
 // The program is not trusted to quit: after the code, Home asks the program's own status, and gives up after ANSWER_MS with a plain sentence.
 import { disconnectPersonLogin, personAgentEnv } from "@/lib/codingPersonHome";
-import { forgetLoginState, loginReadyFor, type LoginAgent } from "@/lib/codingAccounts";
+import { forgetLimits, forgetLoginState, loginReadyFor, type LoginAgent } from "@/lib/codingAccounts";
 import { allowOwnOutsideWorker } from "@/lib/codingOutsideAdmin";
 import { resumeAfterReconnect } from "@/lib/codingReconnect";
 import { codingProgramPath } from "@/lib/codingAgentInstall";
@@ -182,5 +182,5 @@ export function cancelConnect(personId: string, agent: LoginAgent): ConnectView 
 
 export function disconnect(personId: string, agent: LoginAgent): void {
   const a = attempts.get(key(personId, agent)); a?.proc.kill(); attempts.delete(key(personId, agent));
-  disconnectPersonLogin(personId, agent); forgetLoginState(personId, agent);
+  disconnectPersonLogin(personId, agent); forgetLoginState(personId, agent); forgetLimits(personId, agent);
 }

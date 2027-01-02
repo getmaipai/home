@@ -4,6 +4,8 @@ All notable changes to the Podcasts package, in [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- A followed show has one menu for its speed, intro and ending skip, and how many new episodes the hub keeps.
+- Shows can bring in your list from another podcast app (OPML file text) and export it, for an adult admin.
 - The player has a sleep timer, 15 second back and 30 second forward buttons, and a transcript reader (publisher or stored text only).
 - Episodes open their own page from every list; Listen Now rows can Save an episode; Search has All, Shows and Episodes chips.
 

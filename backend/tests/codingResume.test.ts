@@ -1,7 +1,7 @@
 // W1-F (SC7 core): Resume after a stop, and a restart that leaves one "stopped" line instead of an orphaned approval card. Written first; fails until resumeTurn exists.
 import { afterEach, describe, expect, test } from "bun:test";
 import { createCodingSession, settleSessionsAtStartup, updateSession } from "@/lib/codingSessions";
-import { resumeTurn, stopCodingSession, submitTurn, turnFinished } from "@/lib/codingTurns";
+import { resumeTurn, retryLastTurn, stopCodingSession, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { appendCodingMessage, listCodingMessages } from "@/lib/codingTranscript";
 import { input, owner, startRig } from "./codingRig";
 
@@ -52,5 +52,19 @@ describe("a restart while waiting", () => {
     settleSessionsAtStartup();
     const t = resumeTurn(a, s.id); await turnFinished(t.turn_id);
     expect(rig.agent.calls.at(-1)?.message).toBe("Carry on from where you stopped.");
+  });
+});
+
+describe("a restart before the turn ran", () => {
+  test("offers Retry, which sends the person's own request again, not a carry on", async () => {
+    rig = startRig(); rig.agent.autoFinish();
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit", confirm: "allow" }));
+    appendCodingMessage({ sessionId: s.id, personId: a.id, role: "user", parts: [{ type: "text", text: "build the thing" }] });
+    updateSession(s.id, { state: "queued" });
+    settleSessionsAtStartup();
+    expect(stopped(a, s.id)).toEqual([{ type: "stopped", reason: "error", code: "restarted_before_start" }]);
+    const again = retryLastTurn(a, s.id);
+    await turnFinished(again.turn_id);
+    expect(rig.agent.calls.at(-1)?.message).toBe("build the thing");
   });
 });

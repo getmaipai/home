@@ -59,7 +59,7 @@ export function railPinnedRoutes(items: ReturnType<typeof railItemsForCatalog>):
   return items.filter((item) => item.group === "tools" && item.href.startsWith("/apps/")).map((item) => item.href);
 }
 
-export const AUTO_COLLAPSE_PREFIXES = ["/chat", "/settings", "/files", "/apps/audio", "/apps/video", "/apps/podcasts", "/apps/image", "/apps/elements", "/apps/code"] as const;
+export const AUTO_COLLAPSE_PREFIXES = ["/chat", "/settings", "/files", "/media", "/apps/audio", "/apps/video", "/apps/podcasts", "/apps/image", "/apps/elements", "/apps/code"] as const;
 
 export function routeAutoCollapses(pathname: string): boolean {
   return AUTO_COLLAPSE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

@@ -37,9 +37,11 @@
         "action_label": "Make a song"
       },
       "row_actions": [
+        { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } },
         {
           "icon": "plus",
           "label": "Add to playlist",
+          "group": "More",
           "action": {
             "call": {
               "target": "/api/plugins/audio/playlist",

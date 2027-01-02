@@ -16,6 +16,7 @@ export const CODING_FAILURE_COPY = {
   bad_request: "The sandbox refused that step. Tap Retry, and if it fails again ask an admin to check Settings, AI and media, Coding.",
   failed: "The sandbox could not finish that step. Tap Retry, and if it fails again ask an admin to check Settings, AI and media, Coding.",
   restarted: "Home restarted while this was stopped. Nothing is running. Tap Resume to carry on from where it stopped.",
+  restarted_before_start: "Home restarted before this started. Nothing is running. Tap Retry to send it again.",
   computer_offline: "Your computer lost its connection to Home. Wake it, check its MaiPai helper is running, then tap Retry.",
   folder_not_allowed: "The computer does not allow that folder. Add it in the helper's window there, then tap Retry.",
   sandbox_missing: "The computer has no sandbox to work in, so nothing ran. Open the MaiPai helper there to see what to install, then tap Retry.",

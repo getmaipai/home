@@ -37,7 +37,8 @@ export const ChatWorkspaceTabs = memo(function ChatWorkspaceTabs({ sessionId }: 
   const cycles = view.data?.session.unattended_cycles;
   const unattended = view.data?.session.mode === "unattended" || (cycles?.length ?? 0) > 0;
   const branch = view.data?.runs_on?.branch ?? null;
-  const unattendedTab = useMemo(() => unattended ? { id: "code-unattended", label: i18n._({ id: "Unattended", message: "Unattended" }), content: <UnattendedTab branch={branch} cycles={cycles ?? []} /> } : null, [unattended, branch, cycles]);
+  const session = view.data?.session;
+  const unattendedTab = useMemo(() => unattended ? { id: "code-unattended", label: i18n._({ id: "Unattended", message: "Unattended" }), content: <UnattendedTab branch={branch} cycles={cycles ?? []} {...(session ? { state: session.state, session } : {})} /> } : null, [unattended, branch, cycles, session]);
   useEffect(() => {
     const next = panel.tabs.map((tab) => ({ ...tab, id: `code-${tab.id}` }));
     setChatWorkspaceTabs(sessionId, next.length ? orderWorkspaceTabs([...next, ...(unattendedTab ? [unattendedTab] : []), ...(terminalTab ? [terminalTab] : []), previewTab]) : next);

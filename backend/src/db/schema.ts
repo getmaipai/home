@@ -3620,6 +3620,27 @@ export const codingUsage = sqliteTable("coding_usage", {
   hlc: text("hlc").notNull(),
 }, (table) => [index("coding_usage_person_at_idx").on(table.personId, table.at), index("coding_usage_session_idx").on(table.sessionId)]);
 
+/** The last limit reading each outside coding program reported for a person (percentages and reset times only), so the usage bars survive a restart. Hub-only, never synced. `readAt` is when it was reported; the 24 hour expiry runs from it. */
+export const codingLimitReadings = sqliteTable("coding_limit_readings", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  agent: text("agent", { enum: ["claude_code", "codex"] }).notNull(),
+  reading: text("reading").notNull(),
+  readAt: text("read_at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [uniqueIndex("coding_limit_readings_person_agent").on(table.personId, table.agent)]);
+
+/** An outside agent an admin switched off for a person. Kept so that connecting or a saved key never turns it back on by itself. Hub-only, never synced. */
+export const codingOutsideOffs = sqliteTable("coding_outside_offs", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  worker: text("worker").notNull(),
+  changedAt: text("changed_at").notNull(),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [uniqueIndex("coding_outside_offs_person_worker").on(table.personId, table.worker)]);
+
 /** P2-T3: sandbox ends the local coder owes (a stop or a destroy that has not finished). Hub-only operational queue, never synced, no person content. No foreign key and no cascade on purpose: a destroy must outlive the session purge. Destroy wins over stop. `lastError` is a short code only. */
 export const codingSandboxEnds = sqliteTable("coding_sandbox_ends", {
   id: text("id").primaryKey(),

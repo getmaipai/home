@@ -31,11 +31,11 @@ describe("rail group mapping", () => {
   });
 
   test("routes owning a side column auto-collapse, with siblings staying open", () => {
-    expect(AUTO_COLLAPSE_PREFIXES).toEqual(["/chat", "/settings", "/files", "/apps/audio", "/apps/video", "/apps/podcasts", "/apps/image", "/apps/elements", "/apps/code"]);
+    expect(AUTO_COLLAPSE_PREFIXES).toEqual(["/chat", "/settings", "/files", "/media", "/apps/audio", "/apps/video", "/apps/podcasts", "/apps/image", "/apps/elements", "/apps/code"]);
     for (const path of ["/chat", "/chat/projects", "/settings/profile", "/files", "/apps/audio", "/apps/audio/play", "/apps/video/edit", "/apps/podcasts", "/apps/podcasts/episodes", "/apps/image/templates"]) {
       expect(routeAutoCollapses(path)).toBe(true);
     }
-    for (const path of ["/", "/media", "/apps/weather", "/apps/news"]) expect(routeAutoCollapses(path)).toBe(false);
+    for (const path of ["/", "/apps/weather", "/apps/news"]) expect(routeAutoCollapses(path)).toBe(false);
   });
 
   test("the grouped list keeps the same app destinations available in both rail states", () => {
@@ -64,6 +64,16 @@ describe("rail group mapping", () => {
     const apps = ["audio", "books", "news", "podcasts", "shows", "weather", "video"].map((id) => ({ to: `/apps/${id}`, label: id, icon: "app", description: "" }));
     const order = ["/apps/weather", "/apps/audio", "/apps/books", "/apps/news", "/apps/podcasts", "/apps/shows", "/apps/video"];
     expect(railItemsForCatalog(apps as never, order).filter((item) => item.href.startsWith("/apps/")).map((item) => item.href)).toEqual(order);
+  });
+});
+
+describe("pages with their own side panel fold the menu alike", () => {
+  // Media home draws the same side panel as Music, Video and Podcasts. It used to leave the menu open, so the menu closed on Chat,
+  // opened again on Media and closed again on Library: the whole page slid sideways on every click.
+  test("going between Chat, Media, Library and Settings never changes the menu", () => {
+    for (const path of ["/chat", "/media", "/media/search", "/files", "/settings", "/apps/audio", "/apps/video"]) expect(routeAutoCollapses(path)).toBe(true);
+    expect(routeAutoCollapses("/")).toBe(false);
+    expect(routeAutoCollapses("/mediation")).toBe(false);
   });
 });
 

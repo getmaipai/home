@@ -1,5 +1,6 @@
 import { noteHistoryLoaded } from "@/apps/chat/chatQueueStore";
 import { splitPastes } from "@/apps/chat/longPaste";
+import { splitQuote } from "@/apps/chat/quoteText";
 import { ExportedMessageRepository, type CompleteAttachment, type ThreadHistoryAdapter, type ThreadMessageLike } from "@assistant-ui/react";
 import { codeSessionParts } from "@/apps/chat/chatCodeParts";
 import { api, type ConversationTurnWithMemoryIds } from "@/lib/api";
@@ -169,7 +170,8 @@ export function rowsToBranchableMessages(
     const userId = `${row.id}-user`;
     const replyId = `${row.id}-reply`;
     const feedbackType = feedbackByTurn.get(row.id);
-    const sent = splitPastes(row.userText, userId);
+    const quoted = splitQuote(row.userText);
+    const sent = splitPastes(quoted.text, userId);
     const userMessage: ThreadMessageLike = {
       id: userId,
       role: "user",
@@ -182,7 +184,7 @@ export function rowsToBranchableMessages(
       // CHAT-20: the same memory fields the reply carries below - a
       // turn's memory belongs to the whole exchange, not one side of it
       // (`memoryRecords.source` is the turn id either way).
-      metadata: { custom: { turnId: row.id, conversationId, memoryIds: row.memory_ids, judgeStatus: row.judgeStatus, source: row.source, senderName: selfName } },
+      metadata: { custom: { turnId: row.id, conversationId, memoryIds: row.memory_ids, judgeStatus: row.judgeStatus, source: row.source, senderName: selfName, ...(quoted.quote ? { quote: quoted.quote } : {}) } },
     };
     const replyMessage: ThreadMessageLike = {
       id: replyId,

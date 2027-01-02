@@ -1,6 +1,7 @@
 // /api/code/accounts: a person's own Code accounts (P2-T6). Own data only; no route returns a key or a login token, only states, public hints and numbers.
 // Adults only: a child, a teen and a child-controlled guest get 403 on every route here.
 import { allowOwnOutsideWorker, outsideWorkerAllowed } from "@/lib/codingOutsideAdmin";
+import { healSavedKeySwitch } from "@/lib/codingOutsideHeal";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -46,6 +47,7 @@ codingAccountsRoutes.openapi(statusR, async (c) => {
   const person = c.get("person");
   if (!mayHaveExternalCredential(person)) return refuse(c) as never;
   await Promise.all(LOGIN_AGENTS.map((a) => detectLogin(person, a)));
+  healSavedKeySwitch(person);
   c.header("cache-control", "no-store");
   return c.json(withSwitch(person.id, credentialStatus(person)), 200);
 });

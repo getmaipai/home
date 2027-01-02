@@ -6,8 +6,9 @@ import type { Context } from "hono";
 import { allowedSources, artworkUrl, queryItems, readableIn } from "@/lib/media/appHost";
 import { correctedStamp, getProgress, percentOf, writeProgress } from "@/lib/media/progress";
 import { coerceNumber } from "@/lib/media/appHost";
-import { queuePodcastAutoRules, getPodcastTranscript, pollPodcastNow, saveEpisode, subscribePodcast, unsaveEpisode, updatePodcastSource } from "@/lib/media/podcasts";
+import { queuePodcastAutoRules, getPodcastTranscript, pollPodcastNow, saveEpisode, subscribePodcast, importOpml, exportOpml, unsaveEpisode, updatePodcastSource } from "@/lib/media/podcasts";
 import { jsonBody } from "@/lib/validation";
+import { onSharedScreen } from "@/lib/media/webWatch";
 import { gateMediaApp } from "@/middleware/mediaAppGate";
 import { apiRouter, refuseWith } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
@@ -80,6 +81,11 @@ export function searchStoredEpisodes<T extends { title: string; description?: st
 }
 
 export async function podcastDirectoryRows(person: PersonRow, q: string, scope = "search", shelf?: string, kind?: string, genreId?: string): Promise<DirectoryRow[]> {
+  if (scope === "opml-import" || scope === "opml-export") {
+    if (!isOwnerOrAdmin(person) || mediaBandOf(person) !== "adult") return [];
+    const row = scope === "opml-import" ? { id: "import", title: "Bring in shows from another app" } : { id: "export", title: "Export the show list (OPML)", url: "/api/plugins/podcasts/opml/export.opml", name: "podcasts.opml" };
+    return [row as unknown as DirectoryRow];
+  }
   // APPS-PARITY: the Search page's Shows and Episodes shelves ask separately, and the Shows / Episodes chip (`kind`) switches the other one off.
   if (scope === "search" && (shelf === "episodes" || shelf === "shows" || shelf === "categories") && kind && kind !== "all" && kind !== shelf) return [];
   const band = mediaBandOf(person);
@@ -224,7 +230,7 @@ export async function podcastShowRows(person: PersonRow, given: string, scope: s
     const production = source.kind === "production" && source.production_id ? db.select().from(mediaProductions).where(eq(mediaProductions.id, source.production_id)).get() : null;
     const show = production?.show ? JSON.parse(production.show) as { schedule?: { every: string; at: string } | null; state?: { stage?: string } | null } : null;
     const scheduleLabel = show?.schedule ? ` · ${show.schedule.every === "1d" ? "Daily" : "Weekly"} at ${show.schedule.at}` : "";
-    return [{ id: source.id, title: source.label, author: source.kind === "production" ? "Made here" : first?.artist ?? "", genre: first?.genre ?? "", description: `${source.kind === "production" ? `Made here${scheduleLabel}` : first?.description ?? ""}`, thumbnail: first ? `/api/media/items/${encodeURIComponent(first.id)}/artwork` : null, followed: isFollowed(source), can_follow: source.kind === "feed" && canFollow, feed_url: source.url ?? "", ...(source.kind === "production" ? { production_id: source.production_id, stage: show?.state?.stage ?? null, action_label: production?.ownerPersonId === person.id ? show?.state?.stage && show.state.stage !== "done" ? "Making today's episode" : "Make today's episode" : undefined } : {}) }];
+    return [{ id: source.id, title: source.label, author: source.kind === "production" ? "Made here" : first?.artist ?? "", genre: first?.genre ?? "", description: `${source.kind === "production" ? `Made here${scheduleLabel}` : first?.description ?? ""}`, thumbnail: first ? `/api/media/items/${encodeURIComponent(first.id)}/artwork` : null, followed: isFollowed(source), can_follow: source.kind === "feed" && canFollow, feed_url: source.url ?? "", ...(source.kind === "feed" && canFollow ? { playback: { speed: source.speed ?? null, skip_intro_s: source.skip_intro_s ?? 0, skip_outro_s: source.skip_outro_s ?? 0, keep_latest: source.auto.save === "audio" ? source.auto.keep_latest ?? null : null } } : {}), ...(source.kind === "production" ? { production_id: source.production_id, stage: show?.state?.stage ?? null, action_label: production?.ownerPersonId === person.id ? show?.state?.stage && show.state.stage !== "done" ? "Making today's episode" : "Make today's episode" : undefined } : {}) }];
   }
   if (mediaBandOf(person) === "child") return [];
   const address = id;
@@ -321,7 +327,7 @@ export async function podcastShowSeasonRows(person: PersonRow, id: string): Prom
 
 export function podcastRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/stream/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/skip-episode", "/skip-action", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/skip-played", "/processing/*"]);
+  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/stream/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/skip-episode", "/skip-action", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/skip-played", "/processing/*", "/opml/*"]);
 
   routes.get("/processing", requireAuth, async (c) => {
     const person = c.get("person");
@@ -448,6 +454,28 @@ export function podcastRoutes() {
     if (production.show?.state?.started_at && Date.now() - Date.parse(production.show.state.started_at) < 7_200_000 && production.show.state.stage !== "done" && !production.show.state.reason) return c.json({ error: "An episode is being made right now. Wait for it to finish." }, 409);
     void makeEpisode(person, production.id).catch(() => {});
     return c.json({ production_id: production.id, stage: production.show?.state?.stage ?? "brief" }, 202);
+  });
+
+  // Bring a show list in from another app, or take the household's away. Both are the whole household's list, so both are an adult admin's.
+  const SHARED_LINE = "Open Podcasts on your own phone or computer to bring in or export the show list.";
+  const managesShows = (person: PersonRow) => isOwnerOrAdmin(person) && mediaBandOf(person) === "adult";
+  routes.post("/opml/import", requireAuth, async (c) => {
+    if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_LINE }, 403);
+    const person = c.get("person");
+    if (!managesShows(person)) return c.json({ error: "Only an adult admin can bring in a show list. Ask the person who runs this home." }, 403);
+    const body = await jsonBody(c);
+    if (typeof body.text !== "string" || body.text.trim() === "") return c.json({ error: "Paste the text of the OPML file your other podcast app exported." }, 400);
+    if (body.text.length > 2_000_000) return c.json({ error: "That file is too large for a show list. Export only your subscriptions and try again." }, 400);
+    const result = importOpml(person, body.text);
+    if (!result.ok) return refuseWith(c, result);
+    const { added, already, skipped } = result.value;
+    const label = [`${added} ${added === 1 ? "show" : "shows"} added`, already ? `${already} already here` : "", skipped.length ? `${skipped.length} could not be added` : ""].filter(Boolean).join(", ");
+    return c.json({ ok: true as const, added, already, skipped, label }, 200);
+  });
+  routes.get("/opml/export.opml", requireAuth, (c) => {
+    if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_LINE }, 403);
+    if (!managesShows(c.get("person"))) return c.json({ error: "Only an adult admin can export the show list. Ask the person who runs this home." }, 403);
+    return c.body(exportOpml(), 200, { "content-type": "text/x-opml; charset=utf-8", "content-disposition": "attachment; filename=\"podcasts.opml\"" });
   });
 
   routes.post("/data/directory", requireAuth, async (c, next) => {

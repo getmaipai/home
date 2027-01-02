@@ -645,3 +645,24 @@ describe("uploads", () => {
     } finally { server.restore(); }
   });
 });
+
+// UI-SPEED: on a phone the storage meter sits under the grid. Drawn while the grid was still loading, it was pushed down the page when
+// the files arrived (layout shift 0.157).
+describe("phone storage meter", () => {
+  test("is drawn only once the file list is there", async () => {
+    stubMatchMedia({ [PHONE]: true });
+    const server = serve({ items: [item("f1", "One"), item("f2", "Two")] });
+    const answered = globalThis.fetch;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => String(input).startsWith("/api/library?") ? gate.then(() => answered(input, init)) : answered(input, init)) as typeof fetch;
+    try {
+      const view = page();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(document.querySelector('[data-slot="library-storage-under-grid"]')).toBeNull();
+      release();
+      expect(await view.findByText("One")).toBeTruthy();
+      await waitFor(() => expect(document.querySelector('[data-slot="library-storage-under-grid"] [data-testid="library-storage"]')).toBeTruthy());
+    } finally { server.restore(); }
+  });
+});

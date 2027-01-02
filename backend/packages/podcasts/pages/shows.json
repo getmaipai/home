@@ -64,6 +64,8 @@
         },
         "action_label": "Search"
       }
-    }
+    },
+    {"type": "list", "hide_when_empty": true, "bind": {"source": "package", "path": "directory", "params": {"scope": "opml-import"}}, "item_key_field": "id", "item_label_field": "title", "row_action": {"icon": "upload", "label": "Bring in", "action": {"navigate": {"to": "/apps/podcasts/import"}}}},
+    {"type": "list", "hide_when_empty": true, "bind": {"source": "package", "path": "directory", "params": {"scope": "opml-export"}}, "item_key_field": "id", "item_label_field": "title", "row_action": {"icon": "download", "label": "Export", "action": {"download": {"url_field": "url", "filename_field": "name"}}}}
   ]
 }

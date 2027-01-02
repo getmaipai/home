@@ -9,7 +9,7 @@ const DEFAULT_WARNING = "Edit files and run commands in this folder without aski
 /** Picks a composer mode: "ask" and "plan" land right away, "auto_edit" and "full_access" wait for the person's yes in a confirm dialog. */
 /** `ask` is `pick` for a caller that has more to do: it resolves true once the level is set, false when the person kept asking or it failed. */
 export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => unknown): { pick: (mode: CodeSession["mode"]) => void; ask: (mode: CodeSession["mode"]) => Promise<boolean>; dialog: ReactNode } {
-  const [asking, setAsking] = useState<"auto_edit" | "full_access" | null>(null);
+  const [asking, setAsking] = useState<"auto_edit" | "full_access" | "unattended" | null>(null);
   // CODE-03: the hub words the network line (off, or the sites an admin allowed once the engine enforces them). An empty or failed answer keeps the plain text.
   const [warning, setWarning] = useState<string | null>(null);
   const waiting = useRef<((done: boolean) => void) | null>(null);
@@ -24,12 +24,12 @@ export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => unknown
 
   function pick(mode: CodeSession["mode"]) {
     answer(false);
-    if (mode === "auto_edit" || mode === "full_access") setAsking(mode);
+    if (mode === "auto_edit" || mode === "full_access" || mode === "unattended") setAsking(mode);
     else apply(mode);
   }
 
   function ask(mode: CodeSession["mode"]): Promise<boolean> {
-    if (mode !== "auto_edit" && mode !== "full_access") return Promise.resolve(apply(mode)).then((done) => done !== false);
+    if (mode !== "auto_edit" && mode !== "full_access" && mode !== "unattended") return Promise.resolve(apply(mode)).then((done) => done !== false);
     pick(mode);
     return new Promise<boolean>((resolve) => { waiting.current = resolve; });
   }
@@ -41,9 +41,11 @@ export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => unknown
       <AlertDialog open={asking !== null} onOpenChange={(open) => { if (!open) { setAsking(null); answer(false); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{asking === "full_access" ? i18n._({ id: "Allow full access?", message: "Allow full access?" }) : i18n._({ id: "Allow edits by itself?", message: "Allow edits by itself?" })}</AlertDialogTitle>
+            <AlertDialogTitle>{asking === "unattended" ? i18n._({ id: "Let it work alone?", message: "Let it work alone?" }) : asking === "full_access" ? i18n._({ id: "Allow full access?", message: "Allow full access?" }) : i18n._({ id: "Allow edits by itself?", message: "Allow edits by itself?" })}</AlertDialogTitle>
             <AlertDialogDescription>{warning
               ? `${warning} ${i18n._({ id: "Your Allow is recorded. You can switch back at any time.", message: "Your Allow is recorded. You can switch back at any time." })}`
+              : asking === "unattended"
+              ? i18n._({ id: "It edits files in this folder by itself on its own branch, and asks before every command. It never pushes. Your Allow is recorded.", message: "It edits files in this folder by itself on its own branch, and asks before every command. It never pushes. Your Allow is recorded." })
               : asking === "full_access"
               ? i18n._({ id: "Full access lets the agent run any command without asking.", message: "Full access lets the agent run any command without asking." })
               : i18n._({ id: "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off. Your Allow is recorded. You can switch back at any time.", message: "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off. Your Allow is recorded. You can switch back at any time." })}</AlertDialogDescription>

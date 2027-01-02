@@ -44,6 +44,13 @@ describe("long paste", () => {
     expect(turn!.user.message.attachments).toHaveLength(1);
   });
 
+  test("a reloaded quoted reply keeps the quote apart from the words, with no leading marks", () => {
+    const row = { id: "t2", userText: "> Look for 44 decibels.\n> Third rack.\n\nwhich one?", replyText: "ok", createdAt: "2027-01-02T00:00:00Z" };
+    const [turn] = rowsToBranchableMessages([row as never], "Sage", "c1");
+    expect(turn!.user.message.content).toBe("which one?");
+    expect(turn!.user.message.metadata?.custom?.quote).toEqual({ text: "Look for 44 decibels.\nThird rack.", messageId: "" });
+  });
+
   test("pasting a long text into the composer makes a card and leaves the box empty", async () => {
     const view = renderWithQueryClient(<MemoryRouter><Harness /></MemoryRouter>);
     const box = await waitFor(() => {

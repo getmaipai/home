@@ -147,11 +147,12 @@ describe("the checks at every call", () => {
     } finally { c.end(); await t.close(); }
   });
 
-  test("asking for another outside agent is refused with the way to do it by hand, with no ask and no helper", async () => {
+  test("an outside agent is never answered by Home's own ask or a program's yes: with no turn host to hold its card, nothing starts", async () => {
     const t = await open(); const c = lines(t.path);
     try {
+      t.credit();
       const r = await c.request("tools/call", { name: "start_helper", arguments: { brief: "Review it", worker: "claude-code" } });
-      expect(r.result.isError).toBe(true); expect(r.result.content[0].text).toMatch(/start a new session/i);
+      expect(r.result.isError).toBe(true); expect(r.result.content[0].text).toMatch(/said no/i);
       expect(asked).toEqual([]); expect(childrenOf(a, sessionId)).toEqual([]);
     } finally { c.end(); await t.close(); }
   });

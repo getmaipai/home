@@ -22,7 +22,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ApiError } from "@/lib/api";
 import { unsettled, withPending, type PendingMessage } from "./threadWindow";
-import { codeApi, type CodeMessage, type CodeSession, type CodeTier } from "./codeApi";
+import { codeApi, type CodeMessage, type CodeSession, type CodeTier, type CodeAttachment } from "./codeApi";
 import { getPick, pickChangeForSend } from "@/shell/composer/composerPick";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow, TRANSCRIPT_PAGE } from "./transcriptWindow";
@@ -202,9 +202,9 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
     setProblem(""); setScreenBusy(true);
     try { await action(); await refresh(); } catch (error) { setProblem(codeErrorLine(error, fallback)); await refresh(); } finally { setScreenBusy(false); }
   };
-  const send = (message: string) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
+  const send = (message: string, attachments?: CodeAttachment[]) => { const mark: PendingMessage = { id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: message, after: own.at(-1)?.seq ?? 0, at: new Date().toISOString() }; setPending((held) => [...held, mark]);
               let went = true; // a caller puts a pasted card back when the send did not go
-              return run(async () => { try { const picked = pickChangeForSend(getPick(), session!); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message); } catch (error) { went = false; setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })).then(() => went); };
+              return run(async () => { try { const picked = pickChangeForSend(getPick(), session!); if (picked) await codeApi.setWorkerChoice(picked.route, id, picked.change).catch(() => undefined); await codeApi.send(id, message, attachments); } catch (error) { went = false; setPending((held) => held.filter((p) => p.id !== mark.id)); throw error; } }, i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." })).then(() => went); };
 
   if (view.isError) {
     const gone = view.error instanceof ApiError && view.error.status === 404;

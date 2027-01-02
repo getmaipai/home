@@ -20,6 +20,10 @@
       "density": "compact",
       "item_meta_field": "duration_s",
       "item_highlight_field": "playing",
+      "row_actions": [
+        {"icon": "play", "label": "Play", "action": {"play": {"media_id": "{id}"}}},
+        {"icon": "plus", "label": "Add to playlist", "action": {"call": {"target": "/api/plugins/audio/playlist", "args": {"op": "add", "media_id": "{id}"}, "success_label": "Saved to the playlist"}}, "group": "More"}
+      ],
       "on_select": {
         "play": {
           "media_id": "{id}"

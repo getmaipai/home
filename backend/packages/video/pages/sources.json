@@ -1,0 +1,82 @@
+{
+  "type": "page",
+  "id": "sources",
+  "title": "Video sources",
+  "body": [
+    {
+      "type": "section",
+      "heading": "In your feed",
+      "children": [
+        {
+          "type": "list",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "video-sources"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{meta}",
+          "row_action": {
+            "icon": "repeat",
+            "label": "Include or leave out",
+            "action": {
+              "call": {
+                "target": "/api/plugins/video/actions/video-source",
+                "args": {
+                  "id": "{id}",
+                  "on": "{next}"
+                },
+                "success_label": "Feed updated"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "video-sources-house"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "row_action": {
+        "icon": "repeat",
+        "label": "Turn on or off",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/video-source-house",
+            "args": {
+              "id": "{id}",
+              "on": "{next}"
+            },
+            "success_label": "Saved for the household"
+          }
+        }
+      }
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "video-sources-locked"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}"
+    }
+  ]
+}

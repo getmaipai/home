@@ -3,13 +3,13 @@
 //  - "use the login on this computer" for Claude Code and Codex: Home only asks the installed program whether it is signed in and keeps the yes or no.
 //    It never reads, copies or stores the program's token, and it never offers a Claude sign-in of its own.
 // Children, teens and child-controlled guests never have or use either kind, checked on every read and write, not only when a key is saved.
-// Usage (tokens and cost per worker and session, rolled up to a parent session) is stored per person. Limits are held in memory exactly as the agent
-// last reported them and read back as absent when it did not, so the screen hides the meter instead of guessing.
+// Usage (tokens and cost per worker and session, rolled up to a parent session) is stored per person. The last limit reading per person and
+// program is stored with its time, and read back as absent when the agent did not report it, it is over 24 hours old or it has reset, so the screen hides the meter instead of guessing.
 import { setStoredLimits } from "@/lib/codingCodexReading";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { personAgentEnv } from "@/lib/codingPersonHome";
-import { codingCredentials, codingUsage, people } from "@/db/schema";
+import { codingCredentials, codingLimitReadings, codingUsage, people } from "@/db/schema";
 import { isOutsideAgentAudience } from "@/lib/audience";
 import { mayUse } from "@/lib/filter/pass";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -235,23 +235,43 @@ export type LimitWindow = { used_percent: number; resets_at: string | null };
 export type ClaudeLimits = { five_hour: LimitWindow | null; seven_day: LimitWindow | null };
 export type CodexLimits = { windows: Array<{ used_percent: number; window_minutes: number | null; resets_at: string | null }> };
 export type Limits = { claude_code: ClaudeLimits | null; codex: CodexLimits | null };
-const limitStore = new Map<string, { at: number; claude?: ClaudeLimits; codex?: CodexLimits }>();
 const LIMIT_TTL_MS = 24 * 3_600_000;
 const pct = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1000 ? v : null);
 const rec = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const iso = (secs: unknown): string | null => (typeof secs === "number" && Number.isFinite(secs) && secs > 0 ? new Date(secs * 1000).toISOString() : null);
-const live = (w: LimitWindow | null): LimitWindow | null => (w && (!w.resets_at || Date.parse(w.resets_at) > Date.now()) ? w : null);
+/** A Claude window carries its own time: a reading that names one window does not renew the other. */
+type TimedWindow = LimitWindow & { at: string };
+const fresh = (at: string): boolean => Date.now() - Date.parse(at) <= LIMIT_TTL_MS;
+const unreset = (w: LimitWindow): boolean => !w.resets_at || Date.parse(w.resets_at) > Date.now();
+
+const readingRow = (personId: string, agent: LoginAgent) => db.select().from(codingLimitReadings).where(and(eq(codingLimitReadings.personId, personId), eq(codingLimitReadings.agent, agent))).get();
+/** The stored reading, or null when there is none or it cannot be read. */
+function readingOf(personId: string, agent: LoginAgent): { at: string; body: Record<string, unknown> } | null {
+  const row = readingRow(personId, agent); if (!row) return null;
+  try { const body = rec(JSON.parse(row.reading)); return body ? { at: row.readAt, body } : null; } catch { return null; }
+}
+function saveReading(personId: string, agent: LoginAgent, body: unknown): void {
+  const set = { reading: JSON.stringify(body), readAt: new Date().toISOString(), provenance: `Reported by the ${agent} program`, hlc: nextHlc() };
+  db.insert(codingLimitReadings).values({ id: newId("clim"), personId, agent, ...set })
+    .onConflictDoUpdate({ target: [codingLimitReadings.personId, codingLimitReadings.agent], set }).run();
+}
+/** Drops a person's stored reading for one program (their account was disconnected). */
+export function forgetLimits(personId: string, agent: LoginAgent): void {
+  db.delete(codingLimitReadings).where(and(eq(codingLimitReadings.personId, personId), eq(codingLimitReadings.agent, agent))).run();
+}
 
 /** Keeps only the numbers of what an agent reported (a statusline payload or a Codex quota read). Anything else in the payload is ignored. */
 export function recordLimits(person: PersonRow, agent: LoginAgent, payload: unknown): void {
   if (!mayHaveExternalCredential(person)) return;
   const p = rec(payload); if (!p) return;
-  const entry = limitStore.get(person.id) ?? { at: 0 };
   if (agent === "claude_code") {
-    const rl = rec(p.rate_limits); const win = (k: string): LimitWindow | null => { const w = rec(rl?.[k]); const u = pct(w?.used_percentage); return u === null ? null : { used_percent: u, resets_at: iso(w?.resets_at) }; };
+    const rl = rec(p.rate_limits); const at = new Date().toISOString();
+    const win = (k: string): TimedWindow | null => { const w = rec(rl?.[k]); const u = pct(w?.used_percentage); return u === null ? null : { used_percent: u, resets_at: iso(w?.resets_at), at }; };
     const five = win("five_hour"); const seven = win("seven_day");
-    // A reading names only the windows it has: the other one keeps its last value (limitsFor drops it once it has reset).
-    if (five || seven) entry.claude = { five_hour: five ?? entry.claude?.five_hour ?? null, seven_day: seven ?? entry.claude?.seven_day ?? null };
+    if (!five && !seven) return;
+    // A reading names only the windows it has: the other one keeps its last value and time (limitsFor drops it once it is old or has reset).
+    const last = readingOf(person.id, agent)?.body;
+    saveReading(person.id, agent, { five_hour: five ?? last?.five_hour ?? null, seven_day: seven ?? last?.seven_day ?? null });
   } else {
     const windows: CodexLimits["windows"] = [];
     for (const k of ["primary", "secondary"]) {
@@ -260,15 +280,19 @@ export function recordLimits(person: PersonRow, agent: LoginAgent, payload: unkn
       const resets = iso(w.resets_at) ?? (typeof w.resets_in_seconds === "number" && w.resets_in_seconds >= 0 ? new Date(Date.now() + w.resets_in_seconds * 1000).toISOString() : null);
       windows.push({ used_percent: u, window_minutes: mins, resets_at: resets });
     }
-    entry.codex = windows.length ? { windows } : undefined;
+    if (windows.length) saveReading(person.id, agent, { windows }); else forgetLimits(person.id, agent);
   }
-  entry.at = Date.now(); limitStore.set(person.id, entry);
 }
 export function limitsFor(person: Pick<PersonRow, "id">): Limits {
-  const e = limitStore.get(person.id);
-  if (!e || Date.now() - e.at > LIMIT_TTL_MS) return { claude_code: null, codex: null };
-  const c = e.claude ? { five_hour: live(e.claude.five_hour), seven_day: live(e.claude.seven_day) } : null;
-  return { claude_code: c && (c.five_hour || c.seven_day) ? c : null, codex: e.codex ?? null };
+  const claude = readingOf(person.id, "claude_code")?.body;
+  const live = (v: unknown): LimitWindow | null => {
+    const w = v as TimedWindow | null;
+    return w && pct(w.used_percent) !== null && fresh(w.at) && unreset(w) ? { used_percent: w.used_percent, resets_at: w.resets_at } : null;
+  };
+  const c = claude ? { five_hour: live(claude.five_hour), seven_day: live(claude.seven_day) } : null;
+  const stored = readingOf(person.id, "codex");
+  const windows = stored && fresh(stored.at) && Array.isArray(stored.body.windows) ? (stored.body.windows as CodexLimits["windows"]).filter(unreset) : [];
+  return { claude_code: c && (c.five_hour || c.seven_day) ? c : null, codex: windows.length ? { windows } : null };
 }
-export function __resetLimitsForTests(): void { limitStore.clear(); }
+export function __resetLimitsForTests(): void { db.delete(codingLimitReadings).run(); }
 setStoredLimits((personId) => limitsFor({ id: personId }));

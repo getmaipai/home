@@ -39,7 +39,7 @@ import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ComposerQuotePreview, SelectionToolbar } from "@maipai/ui/src/elements/quote.aui";
-import { withQuote } from "@/apps/chat/quoteText";
+import { splitQuote, withQuote } from "@/apps/chat/quoteText";
 import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
 import { rememberSentFiles, sentFor, storedAttachments, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
@@ -167,7 +167,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
     if (m.role === "system") { if (pushRewindRow(out, m, messages)) return; if (m.parts.some((p) => p.type === "notice")) out.push({ id: m.id, role: "assistant", createdAt: new Date(m.created_at), content: [{ type: "tool-call", toolCallId: `${m.id}:attached`, toolName: "attached", args: {}, result: {} }], metadata: { custom: { author: "system" } }, status: { type: "complete", reason: "stop" } }); return; }
     if (m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
-    if (m.role === "user") { const words = splitPastes(m.parts.map((p) => (p.type === "text" ? p.text : "")).join(""), m.id); const attachments = [...storedAttachments(m.id, m.parts), ...words.attachments]; out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: words.text }], ...(attachments.length ? { attachments } : {}) }); return; }
+    if (m.role === "user") { const quoted = splitQuote(m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")); const words = splitPastes(quoted.text, m.id); const attachments = [...storedAttachments(m.id, m.parts), ...words.attachments]; out.push({ id: m.id, role: "user", createdAt, content: [{ type: "text", text: words.text }], ...(quoted.quote ? { metadata: { custom: { quote: quoted.quote } } } : {}), ...(attachments.length ? { attachments } : {}) }); return; }
     type Content = Exclude<ThreadMessageLike["content"], string> extends readonly (infer P)[] ? P[] : never;
     let content: Content = [];
     // Decision 22: a companion's side answer or picture is its own turn in the thread; the agent's parts around it stay the agent's.
@@ -186,7 +186,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
       if (by !== author && (p.type === "text" || p.type === "image")) { flush(false); author = by; }
       else if (by === "agent" && author !== "agent" && p.type !== "text" && p.type !== "image") { flush(false); author = "agent"; }
       if (p.type === "text") content.push({ type: "text", text: p.text });
-      else if (p.type === "image") content.push({ type: "tool-call", toolCallId: id, toolName: "image", args: { src: p.src, alt: p.alt, action: p.action ?? "" }, result: {} });
+      else if (p.type === "image") content.push({ type: "tool-call", toolCallId: id, toolName: "image", args: { src: p.src, alt: p.alt, action: p.action ?? "", message_id: m.id, part_index: i }, result: {} });
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
       else if (p.type === "subagent") content.push({ type: "tool-call", toolCallId: id, toolName: "subagent", args: { task: p.task, steps: p.steps, ok: p.ok }, result: {} });
@@ -298,7 +298,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "file_write": return fileDiffNode(String(args.summary ?? ""), result?.output);
     case "attached": return <AttachedTurn agent={workerWords(s.session.agent_kind)} project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</AttachedTurn>;
     case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
-    case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
+    case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} {...(args.action === "add_to_project" ? { onAdd: () => codeApi.addToProject(s.session.id, { message_id: String(args.message_id), part_index: Number(args.part_index) }) } : {})} />;
     case "read": case "fetch": return codeStepRow(name, String(args.summary ?? ""));
     case "search": return codeStepRow(name, i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } }));
     case "subagent": {
@@ -378,7 +378,7 @@ const MessageFooter = () => {
   const action = useRunningAction();
   const last = useAuiState((state) => state.message.index === state.thread.messages.length - 1);
   return <>
-    <CompanionFooter />
+    <CompanionFooter onSend={(messageId) => codeApi.sendToAgent(s.session.id, { message_id: messageId })} />
     {last && s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
   </>;
 };
@@ -545,7 +545,7 @@ export function threadComponents(embedded: boolean, phone = false): typeof THREA
 }
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
-export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false, line, fullAccess = false }: { fullAccess?: boolean; answering?: boolean; line?: string; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
+export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false, line, fullAccess = false, unattended = false }: { fullAccess?: boolean; unattended?: boolean; answering?: boolean; line?: string; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
   const placeholder = i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   // W2-B: with a speaker the placeholder names the companion; without one the plain line stands.
   // CODE-UI-04: while a question waits above the box, the box is where the person types an answer of their own.
@@ -556,6 +556,8 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
     { id: "auto_edit", label: modeName("auto_edit"), icon: "pencil", placeholder: opening, description: modeHelp("auto_edit"), tone: "risky" },
     { id: "plan", label: modeName("plan"), icon: "square-pen", placeholder: opening, description: modeHelp("plan") },
     { id: "measure_first", label: modeName("measure_first"), icon: "gauge", placeholder: opening, description: modeHelp("measure_first") },
+    // Offered only where a new run can start it (the switch route does not take it); a session already in it shows its name.
+    ...(unattended || mode === "unattended" ? [{ id: "unattended", label: modeName("unattended"), icon: "refresh-cw" as const, placeholder: opening, description: modeHelp("unattended"), tone: "risky" as const }] : []),
     // Offered only when the hub lists it for this person; a session already on it still shows its name.
     ...(fullAccess || mode === "full_access" ? [{ id: "full_access", label: modeName("full_access"), icon: "pencil" as const, placeholder: opening, description: modeHelp("full_access"), tone: "risky" as const }] : []),
   ];
@@ -642,7 +644,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     const sent = sendPayload(words && withQuote(message.metadata?.custom?.quote, words), (message.attachments ?? []).filter((a) => !isPaste(a)).map((a) => ({ id: uploadedPath(a), name: a.name })));
     if (!sent) return;
     // The picture is kept before the send so the new row finds it the moment the hub lists the message.
-    rememberSentFiles(sessionId, splitPastes(sent.text, "").text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
+    rememberSentFiles(sessionId, splitPastes(splitQuote(sent.text).text, "").text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));
     sentTurn();
     const went = await (sent.attachments ? onSend(sent.text, sent.attachments) : onSend(sent.text));
     // A send that did not go keeps its pasted cards.
