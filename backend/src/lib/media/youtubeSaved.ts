@@ -111,14 +111,27 @@ const activeJobs = new Map<string, { job: string; title: string; percent: number
 const cancelledSources = new Set<string>();
 
 /** One plain line about a follow. The stored status survives a restart; the error sentence lasts until one. */
-export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paused">): string {
+export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paused" | "lastCheckedAt">): string {
   if (running.has(row.id)) return "Working on it.";
   if (row.paused) return "Paused.";
   if (turnedOff()) return "YouTube is turned off. Turn it on in Settings to save videos.";
   if (row.lastStatus === "ok") return "Up to date.";
-  if (row.lastStatus === "quiet") return errors.get(row.id) ?? "YouTube asked us to slow down. Home will try again later.";
-  if (row.lastStatus === "failed") return errors.get(row.id) ?? "The last try failed. Try again later.";
+  if (row.lastStatus === "quiet") return (errors.get(row.id) ?? "YouTube asked us to slow down. Home will try again later.") + lastTriedSentence(row.lastCheckedAt);
+  if (row.lastStatus === "failed") return (errors.get(row.id) ?? "The last try failed. Try again later.") + lastTriedSentence(row.lastCheckedAt);
   return "Waiting to start.";
+}
+
+/** One sentence about how long ago the last try was, or nothing when no time is stored. */
+function lastTriedSentence(lastCheckedAt: string | null): string {
+  if (!lastCheckedAt) return "";
+  const hours = (Date.now() - Date.parse(lastCheckedAt)) / 3_600_000;
+  if (hours < 1) return " Last tried just now.";
+  if (hours < 24) {
+    const n = Math.floor(hours);
+    return ` Last tried ${n === 1 ? "1 hour" : `${n} hours`} ago.`;
+  }
+  const n = Math.floor(hours / 24);
+  return ` Last tried ${n === 1 ? "1 day" : `${n} days`} ago.`;
 }
 
 export function listFollows(actor: PersonRow): Array<{ source: MediaSource; row: SourceRow; follower: PersonRow | null }> {
@@ -654,9 +667,33 @@ export function startSave(sourceId: string): void {
 
 let checkQueued = false;
 
+const SAVE_WINDOWS: Record<string, (hour: number) => boolean> = {
+  night: (hour) => hour >= 22 || hour < 6,
+  early: (hour) => hour < 6,
+  day: (hour) => hour >= 8 && hour < 18,
+};
+// A household choice set beside the downloads themselves; not a registry key (those are spec-owned).
+const WINDOW_KEY = "youtube.save_window";
+export const SAVE_WINDOW_CHOICES = ["any", "night", "early", "day"] as const;
+export function saveWindow(): (typeof SAVE_WINDOW_CHOICES)[number] {
+  const row = db.select().from(settingsValues).where(and(eq(settingsValues.scope, "household"), eq(settingsValues.key, WINDOW_KEY))).get();
+  return SAVE_WINDOW_CHOICES.find((choice) => JSON.stringify(choice) === row?.value) ?? "any";
+}
+export function setSaveWindow(actor: PersonRow, choice: (typeof SAVE_WINDOW_CHOICES)[number]): { ok: true } | Fail {
+  if (!managesFollows(actor) || !isAdultBand(audienceBand(actor))) return { ok: false, status: 403, error: "An adult can choose when downloads run." };
+  const value = JSON.stringify(choice), updatedAt = now();
+  db.insert(settingsValues).values({ scope: "household", key: WINDOW_KEY, value, hlc: nextHlc(), source: "home", updatedAt })
+    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt, hlc: nextHlc() } }).run();
+  return { ok: true };
+}
+/** Whether background checks may run now (this computer's clock). A person's own save never asks. */
+export function insideSaveWindow(at: Date = new Date()): boolean {
+  return SAVE_WINDOWS[saveWindow()]?.(at.getHours()) ?? true;
+}
+
 /** The scheduler's tick: queue every channel (and every pasted link a quiet answer held up) whose interval passed, without holding the scheduler while they run. */
 export function runDueYouTubeChecks(): Promise<unknown> | void {
-  if (turnedOff()) return;
+  if (turnedOff() || !insideSaveWindow()) return;
   if (checkQueued) return queue;
   checkQueued = true;
   return enqueue(async () => {
@@ -664,7 +701,7 @@ export function runDueYouTubeChecks(): Promise<unknown> | void {
       const listings = new Map<string, Listing>();
       const due = liveFollowRows().filter((row) => (row.kind === "channel" || row.lastStatus === "quiet") && !row.paused && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000));
       for (const row of due) {
-        if (restingUntil() || turnedOff()) return;
+        if (restingUntil() || turnedOff() || !insideSaveWindow()) return;
         if (!(await runOne(row.id, false, listings))) return;
       }
     } finally {

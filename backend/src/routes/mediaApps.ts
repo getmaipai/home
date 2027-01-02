@@ -39,7 +39,7 @@ import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recip
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
 import { showSaveRows } from "@/lib/media/podcastParity";
 import { getProgress, getProgressMany, percentOf } from "@/lib/media/progress";
-import { activeYouTubeDownloads, cancelYouTubeDownload } from "@/lib/media/youtubeSaved";
+import { activeYouTubeDownloads, cancelYouTubeDownload, setSaveWindow } from "@/lib/media/youtubeSaved";
 import { videoPlaylistRoutes } from "./videoPlaylists";
 import { addPictureToCollection, createImageCollection, imageCollections } from "@/lib/images/collections";
 import { changeVideoPlaylistMembers, videoPlaylistFor } from "@/lib/videos/playlists";
@@ -88,7 +88,7 @@ import { previewEpisodeView, previewPodcastFeed } from "@/lib/media/podcasts";
 import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveProgress, setListed, setWatchlist, changeVideoCreationShare, changeMusicCreationShare, MEDIA_APP_IDS, itemViewFor, madeFileFor, type DataParams, type MediaAppId } from "@/lib/media/appHost";
 
 import { catchUp, createFollow, pausePersonFollows, removeFollow, saveNow, startSave, updateFollow, mediaFetchResponse } from "@/lib/media/youtubeSaved";
-import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
+import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, FollowWindowBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
 import { setNoSkipChannel } from "@/lib/media/youtubeExtras";
 import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVideoGuard, type WebVideoEnv, webWatchEntry } from "@/lib/media/webWatch";
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
@@ -1279,6 +1279,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (!body.success) return c.json({ error: "Choose between 1 and 10 videos." }, 400);
       const result = catchUp(c.get("person"), c.req.param("id"), body.data.count);
       return result.ok ? c.json({ ok: true as const }, 202) : refuseWith(c, result);
+    });
+    routes.post("/follows/window", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const body = FollowWindowBody.safeParse(await jsonBody(c));
+      if (!body.success) return c.json({ error: "Choose when downloads run." }, 400);
+      const result = setSaveWindow(c.get("person"), body.data.hours);
+      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
     });
     routes.post("/follows/pause", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);

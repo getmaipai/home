@@ -4,7 +4,7 @@ import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
 import { hiddenRows, homeLevels, markShownChannel } from "./youtubeBrowse";
-import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
+import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows, saveWindow } from "./youtubeSaved";
 import { noSkipChannels } from "./youtubeExtras";
 import { youtubeHistory } from "@/lib/videos/history";
 import { db } from "@/db";
@@ -23,6 +23,14 @@ registerMediaAppData("video", (person, dataId, params) => {
   if (params.scope === "youtube-history") return youtubeHistory(person, params.query ?? "", false);
   if (params.scope?.startsWith("youtube-account-")) return accountRows(person, params.scope);
   if (params.scope === "youtube-hidden") return hiddenRows(person);
+  if (params.scope === "youtube-save-window") {
+    const names = { any: "Any time", night: "Night, 10 pm to 6 am", early: "Early, midnight to 6 am", day: "Day, 8 am to 6 pm" } as const;
+    return listFollows(person).length ? [{ id: "window", title: "Background downloads run", meta: names[saveWindow()] }] : [];
+  }
+  if (params.scope === "youtube-problems") {
+    return listFollows(person).filter(({ row }) => !row.paused && (row.lastStatus === "failed" || row.lastStatus === "quiet"))
+      .map(({ row }) => ({ id: row.id, title: followName(row), meta: followStateText(row) }));
+  }
   if (params.scope === "youtube-targets") {
     // The typed link travels with each row, so the row's button sends both the link and the person.
     return followTargets(person).map((target) => ({ id: target.id, label: target.id === person.id ? "Save for me" : `Save for ${target.displayName}`, url: params.query ?? "" }));
@@ -30,10 +38,10 @@ registerMediaAppData("video", (person, dataId, params) => {
   if (params.scope === "youtube-follow-switches" || params.scope === "youtube-follow-settings") {
     const found = listFollows(person).find(({ row }) => row.id === params.query && row.kind === "channel");
     if (!found) return [];
-    const auto = JSON.parse(found.row.auto) as { keep_latest?: number | null; remove_watched?: boolean; skip_shorts?: boolean; min_duration_s?: number | null; max_duration_s?: number | null; cutoff_date?: string | null };
+    const auto = JSON.parse(found.row.auto) as { keep_latest?: number | null; remove_watched?: boolean; skip_shorts?: boolean; save?: string; quality_max_height?: number | null; min_duration_s?: number | null; max_duration_s?: number | null; cutoff_date?: string | null };
     const level = homeLevels(person.id)[found.row.id];
     const name = followName(found.row);
-    if (params.scope === "youtube-follow-settings") return [{ id: found.row.id, label: name, state: followStateText(found.row), skip_shorts: auto.skip_shorts === true, min_minutes: Math.round((auto.min_duration_s ?? 0) / 60), max_minutes: Math.round((auto.max_duration_s ?? 0) / 60), cutoff_date: auto.cutoff_date ?? null }];
+    if (params.scope === "youtube-follow-settings") return [{ id: found.row.id, label: name, state: followStateText(found.row), skip_shorts: auto.skip_shorts === true, min_minutes: Math.round((auto.min_duration_s ?? 0) / 60), max_minutes: Math.round((auto.max_duration_s ?? 0) / 60), cutoff_date: auto.cutoff_date ?? null, save: auto.save ?? "video", quality: auto.quality_max_height ?? 1080, keep_count: auto.keep_latest ?? 0 }];
     const on: Record<string, [string, boolean]> = {
       checking: ["Check for new videos", !found.row.paused],
       remove_watched: ["Remove videos once they are watched", auto.remove_watched === true],

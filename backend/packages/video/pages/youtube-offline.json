@@ -40,6 +40,89 @@
       "item_media_field": "thumbnail"
     },
     {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-save-window"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}"
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "label": "When downloads run",
+      "placeholder": "Choose hours, then send",
+      "allow_empty": true,
+      "chips": [
+        {
+          "state": "hours",
+          "label": "Hours",
+          "options": [
+            {
+              "value": "any",
+              "label": "Any time"
+            },
+            {
+              "value": "night",
+              "label": "Night"
+            },
+            {
+              "value": "early",
+              "label": "Early"
+            },
+            {
+              "value": "day",
+              "label": "Day"
+            }
+          ]
+        }
+      ],
+      "submit_label": "Save",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/follows/window",
+          "args": {
+            "hours": "$state.hours"
+          },
+          "success_label": "Saved"
+        }
+      }
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-problems"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "row_action": {
+        "icon": "refresh-cw",
+        "label": "Try again",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/follows/{id}/save-now",
+            "args": {
+              "count": 2
+            },
+            "success_label": "Trying now"
+          }
+        }
+      }
+    },
+    {
       "type": "tabs",
       "state": "source",
       "tabs": [

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1511,
+    "routes": 1512,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -278,6 +278,12 @@
       "from": 1510,
       "to": 1511,
       "reason": "the bot's page reads hearing help from one read-only route"
+    },
+    {
+      "count": "routes",
+      "from": 1511,
+      "to": 1512,
+      "reason": "the Videos app needs one action that saves when background downloads run."
     }
   ]
 }
