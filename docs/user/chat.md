@@ -100,6 +100,7 @@ Each of MaiPai's replies has a few small buttons under it:
 - **Copy** the text
 - **Refresh** to get a new answer
 - **Listen**, to have MaiPai read the answer out loud
+- **Reply**, to answer that reply: its first lines appear above the message box
 - **More**, for extra options like remembering or forgetting that exchange, and **Details** (see below)
 
 ![The "What went wrong?" form that opens under a reply after a thumbs down.](../assets/screens/chat-feedback-reasons-desktop-light.png)

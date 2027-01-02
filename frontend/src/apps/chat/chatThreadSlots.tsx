@@ -71,6 +71,8 @@ import { sourcesFromMessage } from "@/apps/chat/chatSources";
 import { messageText } from "@/apps/chat/chatMessageText";
 import { useStoppedRun } from "@/apps/chat/chatStoppedRun";
 import { BranchInNewChatMenuItem } from "@/apps/chat/branchInNewChatMenuItem";
+import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
+import { useReplyToMessage } from "@/apps/chat/replyToMessage";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { useChatActivity } from "@/apps/chat/chatActivity";
 import { useTurnActivity } from "@/apps/chat/chatTurnActivity";
@@ -891,14 +893,22 @@ export function FailedTurnErrorDetailsAction() {
   return null;
 }
 
+const ReplyIcon = getIcon("message-square");
+
 /** Compose both controls in the kit's single action-bar append point. */
 /** COMPACT-01: the answer-style tag (Instant, Thinking, Max) sits at the end of the reply's action icons, not on a row of its own. */
 export function FailedTurnActionBarExtras() {
+  const reply = useReplyToMessage();
   const message = useAuiState((s) => s.message);
   const adult = useContext(ChatAgeBandContext) === "adult";
   const answerStyle = answerStyleOf(message.metadata?.custom?.stats as TurnStats | undefined);
   return (
     <>
+      {reply ? (
+        <TooltipIconButton tooltip={i18n._({ id: "Reply", message: "Reply" })} data-slot="message-reply" onClick={reply}>
+          <ReplyIcon />
+        </TooltipIconButton>
+      ) : null}
       <FailedTurnErrorDetailsAction />
       {adult && message.role === "assistant" && answerStyle ? (
         <TooltipProvider>

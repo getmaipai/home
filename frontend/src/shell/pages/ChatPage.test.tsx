@@ -3081,7 +3081,8 @@ describe("ChatPage (slice 5(d): Details, the stats reveal)", () => {
       await view.findByText("First token");
       expect(await view.findByLabelText("Context usage")).toBeVisible();
       expect(view.getByText("1.1k (3%)")).toBeVisible();
-      for (const label of ["Prefix", "Tools", "Memory", "History", "Reply"]) expect(view.getByText(label)).toBeVisible();
+      // The reply's own Reply button carries a screen-reader "Reply", so the legend is read without it.
+      for (const label of ["Prefix", "Tools", "Memory", "History", "Reply"]) expect(view.getByText(label, { ignore: ".sr-only" })).toBeVisible();
     } finally {
       restore();
     }
