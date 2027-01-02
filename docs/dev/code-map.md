@@ -130,7 +130,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/shows/pages/watchlist.json` | shows | Watchlist |
 | `backend/packages/video/pages/captions.json` | video | Captions |
 | `backend/packages/video/pages/channel.json` | video | Channel |
-| `backend/packages/video/pages/clips-feed.json` | video | Shorts |
+| `backend/packages/video/pages/clips-feed.json` | video | Clips |
 | `backend/packages/video/pages/clips.json` | video | My clips |
 | `backend/packages/video/pages/create.json` | video | Create |
 | `backend/packages/video/pages/drafts.json` | video | Unfinished |
