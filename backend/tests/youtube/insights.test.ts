@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, spyOn } from "bun:test";
 import { resetDb } from "../reset-db";
 import { setupVideoPeople } from "./extraHelpers";
-import { videoInsight, INSIGHT_KINDS } from "@/lib/media/videoInsights";
+import { videoInsight, INSIGHT_KINDS } from "@/lib/media/insights/mediaInsights";
 import * as llm from "@/lib/llm";
 import { TestClient } from "../client";
 

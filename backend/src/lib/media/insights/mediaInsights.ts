@@ -2,7 +2,7 @@
 // never name a platform. Every string that reaches the viewer passes safe() before it leaves here.
 import { z } from "zod";
 import type { PersonRow } from "@/types";
-import { generated, safe } from "./youtubeExtras";
+import { generated, safe } from "../youtubeExtras";
 
 export const INSIGHT_KINDS = ["worth_it", "study_notes", "clips", "facts", "related_topics", "filler"] as const;
 export type InsightKind = (typeof INSIGHT_KINDS)[number];
