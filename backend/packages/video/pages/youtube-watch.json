@@ -9,33 +9,6 @@
       "aside_label": "Up next and more",
       "main": [
         {
-          "type": "media_shelf",
-          "fallback_art": "icon",
-          "bind": {
-            "source": "package",
-            "path": "channels",
-            "params": {
-              "scope": "youtube-starting",
-              "id": "$state.id",
-              "t": "$state.t",
-              "height": "$state.height"
-            }
-          },
-          "item_key_field": "id",
-          "item_label_field": "title",
-          "item_media_field": "thumbnail",
-          "aspect": "wide",
-          "variant": "plain",
-          "layout": "grid",
-          "hide_when_empty": true,
-          "poll_while": {
-            "field": "state",
-            "values": [
-              "starting"
-            ]
-          }
-        },
-        {
           "type": "list",
           "bind": {
             "source": "package",
@@ -108,7 +81,7 @@
           }
         },
         {
-          "type": "player", "auto_pip": true,
+          "type": "player", "waiting": { "until_field": "starts_at", "music_field": "wait_music", "on_music": { "call": { "target": "/api/plugins/video/actions/personal-video-setting", "args": { "key": "youtube.wait_music", "value": "{on}" } } } }, "auto_pip": true,
           "bind": {
             "source": "package",
             "path": "channels",

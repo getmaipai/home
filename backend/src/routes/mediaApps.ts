@@ -101,6 +101,7 @@ import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
 import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
+import { quietHours } from "@/lib/notifications";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
 import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
 import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
@@ -296,7 +297,11 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       // Keeping a copy and leaving for the original site are for an adult on their own screen.
       const keeps = !isGuestRole(person.role) && isAdultBand(audienceBand(person)) && !onSharedScreen(device);
       const extra = keeps && row ? { download_url: `/api/plugins/video/video/${id}/export?quality=720`, url: `https://www.youtube.com/watch?v=${id}` } : {};
-      return c.json(row ? { ...row, ...extra, ...(queued ? { up_next: queued } : {}) } : [], 200);
+      // The break card: when the stream is being held, when it starts and whether the soft pad plays (never in quiet hours).
+      const { youtubeStartsAt } = await import("@/routes/youtube");
+      const startsAt = row ? youtubeStartsAt(person, id) : undefined;
+      const held = startsAt === undefined ? {} : { starts_at: startsAt, wait_music: youtubeChoice(person.id, "youtube.wait_music", isAdultBand(audienceBand(person))) === true && !quietHours(person, new Date()).active };
+      return c.json(row ? { ...row, ...extra, ...held, ...(queued ? { up_next: queued } : {}) } : [], 200);
     }
     if (body.scope === "youtube-summary") {
       const person = c.get("person");
@@ -304,14 +309,6 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (!video) return c.json([] as never, 200);
       const answer = await askAboutVideo({ person, video, question: "What is this video about?" });
       return c.json([{ id: "summary", title: "Summary", text: answer.summary ?? "A summary is not available for this video yet." }] as never, 200);
-    }
-    if (body.scope === "youtube-starting") {
-      const person = c.get("person");
-      const id = typeof body.id === "string" ? body.id : "";
-      if (!await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup)) return c.json([] as never, 200);
-      const { youtubeStarting } = await import("@/routes/youtube");
-      const held = await youtubeStarting(person, c.get("deviceId"), id, coerceNumber(body.height), coerceNumber(body.t));
-      return c.json((held ? [{ id: "starting", title: "Starting in a few seconds", state: "starting" }] : []) as never, 200);
     }
     if (body.scope === "youtube-live-record" || body.scope === "youtube-live-stop") {
       const person = c.get("person");
@@ -384,14 +381,14 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const body = await jsonBody(c);
     const key = typeof body.key === "string" ? body.key : "";
     const value = body.value;
-    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode", "media.filler.ai"]);
+    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode", "media.filler.ai", "youtube.wait_music"]);
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
     if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose whether to skip this part or play it." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
     if (key === "youtube.shorts_autoplay" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
-    if (key === "media.filler.ai" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
+    if ((key === "media.filler.ai" || key === "youtube.wait_music") && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if (key === "media.promotion.mode" && value !== "label" && value !== "lower" && value !== "hide") return c.json({ error: "Choose label, lower or hide." }, 400);
-    setYouTubeChoice(person.id, key, key === "youtube.shorts_autoplay" || key === "media.filler.ai" ? value === "true" || value === true : value);
+    setYouTubeChoice(person.id, key, key === "youtube.shorts_autoplay" || key === "media.filler.ai" || key === "youtube.wait_music" ? value === "true" || value === true : value);
     return c.json({ ok: true }, 200);
   });
 

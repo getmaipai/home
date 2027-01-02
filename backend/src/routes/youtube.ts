@@ -395,10 +395,10 @@ function channelCard(person: PersonRow, videoId: string, channelId: string | nul
   };
 }
 
-/** Whether the engine is still holding this video's stream. Shares the watch read, like the live check. */
-export async function youtubeStarting(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number): Promise<boolean> {
-  await youtubeWatchData(person, device, videoId, requestedHeight, startOverride).catch(() => null);
-  return (startTimes.get(`${person.id}|${videoId}`) ?? 0) > Date.now();
+/** When the engine will release a held stream (the ads before it), or undefined when nothing is being held. */
+export function youtubeStartsAt(person: PersonRow, videoId: string): number | undefined {
+  const at = startTimes.get(`${person.id}|${videoId}`) ?? 0;
+  return at > Date.now() ? at : undefined;
 }
 
 /** Whether this video is live for this person. The controls can load before the player, so this shares the watch read. */
