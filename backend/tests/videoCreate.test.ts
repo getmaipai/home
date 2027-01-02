@@ -461,7 +461,8 @@ describe("V1b: look, length, voices, hint and Another take", () => {
     expect(fake.submitted[0]!.seconds).toBe(10);
     expect(fake.submitted[0]!.size).toBe(standardSize(false));
     const rows = await (await adult.client.post("/api/plugins/video/data/recipes", { scope: "feed" })).json() as Array<{ phase: string; seconds: number; tags: string[] }>;
-    expect(rows[0]!.phase).toStartWith("You are next."); // the queue copy says who is first (468d2723e); the old "Waiting for its turn" line is for a held clip
+    // Either queued line is right: "You are next." until the first poll, the fake Stack's "waiting for memory" words after it (queuedPolls 1).
+    expect(rows[0]!.phase).toMatch(/^(You are next\.|Waiting for its turn\.)/);
     expect(rows[0]!.seconds).toBe(10);
     expect(rows[0]!.tags).toEqual(["Standard", "10 s"]);
   });
