@@ -7,7 +7,7 @@ How Home keeps video thumbnails and channel avatars from arriving late or going 
 | Question | The earlier approach | Chosen |
 |---|---|---|
 | Who asks the source | The hub, on a miss | The Stack only, behind its limiter and daily image cap |
-| Server cache | Disk, 30 days, with weekly background revalidation | Disk, 30 days, filled only by a picture someone is looking at |
+| Server cache | Disk, 30 days, with weekly background revalidation | Disk, asked again after 30 days, filled only by a picture someone is looking at; the old copy is served if the Stack gives none |
 | Browser cache | A 600-picture browser database beside the HTTP cache | `Cache-Control: private, max-age=2592000`, no second store |
 | Ahead of the scroll | Idle warming of up to 160 pictures a list | The browser's own lazy loading margin, no warming |
 | Retry | One retry after 4 s per avatar | None. A failed picture is not cached, so the next view asks again |
@@ -22,10 +22,14 @@ a local file read.
 - `GET /api/media/youtube/thumb/{videoId}` and `GET /api/media/channel-art/{channelId}`: the gate runs before the cache, so a child is
   refused a picture that is already on disk.
 
+## After a restart
+
+The channels each person was shown are kept with that person's other YouTube choices, so their pictures are served again without a new list.
+
 ## Proof
 
 `backend/tests/youtube/parity/picture-cache.test.ts` checks that two requests reach the Stack at most once, that the browser header is 30
-days and that a child is refused. `parity/avatars.test.ts` checks that list rows name only the hub's own picture routes.
+days and that a child is refused. `parity/avatars-restart.test.ts` covers a restart, saved cards and an old kept copy. `parity/avatars.test.ts` checks that list rows name only the hub's own picture routes.
 
 ## Still open
 

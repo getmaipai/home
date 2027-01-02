@@ -33,15 +33,16 @@ export type BrowseRow = { id: string; title: string; type: string; page: string;
 
 /** What the server itself was told about a video. Never built from anything a client sent. */
 const knownVideos = new Map<string, WebVideo>();
-/** The channels each person was shown, which is what lets that person fetch a channel's picture. */
-const shownChannels = new Map<string, Set<string>>();
 export const knownWebVideo = (videoId: string): WebVideo | null => knownVideos.get(videoId) ?? null;
-export const wasShownChannel = (personId: string, channelId: string): boolean => shownChannels.get(personId)?.has(channelId) ?? false;
+/** What a restart drops: everything this module holds in memory. */
+export function __forgetYouTubeBrowseForTests(): void { knownVideos.clear(); }
+/** The channels each person was shown, which is what lets that person fetch a channel's picture. Kept, so a restart keeps the pictures. */
+const SHOWN_CHANNELS_KEY = "youtube.shown_channels";
+export const wasShownChannel = (personId: string, channelId: string): boolean => readList(personId, SHOWN_CHANNELS_KEY).includes(channelId);
 /** A channel picture is served only to a person a list has shown that channel to. */
 export function markShownChannel(personId: string, channelId: string): void {
-  const seen = shownChannels.get(personId) ?? new Set<string>();
-  seen.add(channelId);
-  shownChannels.set(personId, seen);
+  const seen = readList(personId, SHOWN_CHANNELS_KEY);
+  if (!seen.includes(channelId)) setYouTubeChoice(personId, SHOWN_CHANNELS_KEY, [...seen, channelId].slice(-MAX_KNOWN));
 }
 
 /** What a list already said about a video or channel, so the watch page asks for nothing more. */
@@ -262,6 +263,7 @@ function savedVideo(person: PersonRow, mediaId: string): Saved | null {
   const item = readableItem(person, mediaId);
   const external = item?.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null; published_at?: string | null } | null | undefined;
   if (!item || external?.extractor !== "youtube") return null;
+  if (external.channel_id && CHANNEL_ID.test(external.channel_id)) markShownChannel(person.id, external.channel_id);
   const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: item.artwork?.thumbnail ?? "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
   return { row, sourceId: item.source_id, published: external.published_at ?? item.added_at };
 }

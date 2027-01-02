@@ -1,7 +1,7 @@
 // A thumbnail or channel picture is asked of the Stack once and then served from this hub's disk, so a list scrolls
 // without a second request. Only a picture someone is looking at is ever asked for: no warming, no refresh, no retry.
 import { mkdirSync } from "node:fs";
-import { readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { classDir } from "@/lib/paths";
 import { getStackClient } from "@/lib/stackEngine";
@@ -16,13 +16,15 @@ const asking = new Map<string, Promise<Picture | null>>();
 async function load(kind: "video" | "channel", id: string): Promise<Picture | null> {
   const folder = join(classDir("cache"), "youtube-pictures");
   const file = join(folder, `${kind}-${id}`);
+  let old: Picture | null = null;
   try {
-    if (Date.now() - (await stat(file)).mtimeMs < KEEP_MS) return { bytes: await readFile(file), contentType: await readFile(`${file}.type`, "utf8") };
-    await unlink(file);
+    const kept = { bytes: await readFile(file), contentType: await readFile(`${file}.type`, "utf8") };
+    if (Date.now() - (await stat(file)).mtimeMs < KEEP_MS) return kept;
+    old = kept;
   } catch { /* not kept yet */ }
   // A Stack that is not set up, is older or refuses is the same as no picture.
   const image = await (async () => getStackClient().youtubeImage?.({ kind, id }))().catch(() => undefined);
-  if (!image || !/^image\/[a-z+.-]+$/.test(image.contentType)) return null;
+  if (!image || !/^image\/[a-z+.-]+$/.test(image.contentType)) return old;
   try {
     mkdirSync(folder, { recursive: true });
     await writeFile(`${file}.type`, image.contentType);
