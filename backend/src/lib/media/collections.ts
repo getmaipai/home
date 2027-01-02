@@ -59,8 +59,13 @@ export function createCollection(personId: string, kind: (typeof MADE_KINDS)[num
   return collectionFromRow(db.select().from(mediaCollections).where(eq(mediaCollections.id, id)).get()!);
 }
 
+// YTUI-19: the shared MediaCollection record is strict and has no description, so it stays a hub-only column read beside the record.
 export function describeCollection(collection: MediaCollection, description: string): MediaCollection {
   return save(collection.id, { description });
+}
+
+export function collectionDescription(id: string): string {
+  return db.select({ description: mediaCollections.description }).from(mediaCollections).where(eq(mediaCollections.id, id)).get()?.description ?? "";
 }
 
 export function save(id: string, patch: Partial<typeof mediaCollections.$inferInsert>): MediaCollection {

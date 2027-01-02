@@ -1,3 +1,4 @@
+import { collectionDescription } from "@/lib/media/collections";
 // MEDIA-PARITY-02 (Videos): the data the new Videos pages bind. The package manifest is at the spec's cap of 16 data ids, so these answer by `scope` on two
 // existing ids: `library` (playlists, playlist, playlist-header, playlist-people, shared-playlists, new-playlist, suggest) and `channels` (strip).
 // Everything reads the household's own library and made clips through the same gates as the rest of the app; nothing here makes a request.
@@ -33,7 +34,7 @@ function header(person: PersonRow, id: string): unknown[] {
   const rows = playlistEntryRows(person, collection);
   const owner = db.select().from(people).where(eq(people.id, collection.person_id)).get();
   return [{
-    id: collection.id, title: collection.title, description: collection.description ?? "", play_id: rows[0]?.id ?? "", share_id: encodeURIComponent(collection.id),
+    id: collection.id, title: collection.title, description: collectionDescription(collection.id), play_id: rows[0]?.id ?? "", share_id: encodeURIComponent(collection.id),
     creator: { name: owner?.displayName ?? "Someone" }, art: rows[0]?.thumbnail ?? null, meta: `Playlist · ${count(rows.length, "video")}`,
     visibility: videoPlaylistVisibility(person, collection), candidates: videoMemberCandidates(person, collection), made_at: collection.created_at,
   }];
