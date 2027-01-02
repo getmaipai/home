@@ -356,7 +356,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   });
 
   if (appId === "audio") {
-    routes.get("/youtube-music/art/:videoId", requireAuth, async (c) => {
+    routes.get("/youtube-music/art/:videoId", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownYouTubeMusic(id), "audio"), async (c) => {
       const art = await youtubeMusicArt(c.req.param("videoId")!, c.get("person"), c.get("deviceId"));
       return art ? new Response(art.bytes, { headers: { "content-type": art.contentType, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } }) : c.body(null, 404);
     });

@@ -168,11 +168,6 @@
                           "media_id": "{id}"
                         }
                       },
-                      "empty_state": {
-                        "type": "empty_state",
-                        "icon": "music",
-                        "text": "Nothing matches. Try other words."
-                      },
                       "fallback_art": "generated",
                       "art_seed_field": "id"
                     }
@@ -411,7 +406,7 @@
     {
       "type": "media_shelf",
       "heading": "YouTube Music artists",
-      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artists", "query": "$state.asked" } },
+      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artists", "query": "$state.q" } },
       "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id",
       "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
       "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "$state.asked", "kind": "artist", "value": "{title}" } } }
@@ -419,7 +414,7 @@
     {
       "type": "media_shelf",
       "heading": "YouTube Music albums",
-      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-albums", "query": "$state.asked" } },
+      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-albums", "query": "$state.q" } },
       "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id",
       "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
       "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "$state.asked", "kind": "album", "value": "{title}" } } }
@@ -432,7 +427,7 @@
         "path": "songs",
         "params": {
           "scope": "youtube-music-search",
-          "query": "$state.asked"
+          "query": "$state.q"
         }
       },
       "item_key_field": "id",
