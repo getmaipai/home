@@ -15,7 +15,7 @@
       },
       "item_key_field": "id",
       "item_label_field": "title",
-      "item_subtitle_field": "meta",
+      "item_subtitle_field": "{meta}",
       "layout": "rail",
       "hide_when_empty": true,
       "poll_while": {
@@ -58,7 +58,7 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "meta",
+              "item_subtitle_field": "{meta}",
               "item_media_field": "thumbnail",
               "layout": "rail",
               "hide_when_empty": true,
@@ -99,7 +99,7 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "meta",
+              "item_subtitle_field": "{meta}",
               "layout": "rail",
               "hide_when_empty": true,
               "item_media_field": "thumbnail"
@@ -122,7 +122,7 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "meta",
+              "item_subtitle_field": "{meta}",
               "layout": "rail",
               "hide_when_empty": true,
               "item_media_field": "thumbnail"

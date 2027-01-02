@@ -8,7 +8,7 @@
       "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-personal-settings" } },
       "item_key_field": "id",
       "item_label_field": "title",
-      "item_subtitle_field": "value",
+      "item_subtitle_field": "{value}",
       "row_action": {
         "icon": "arrow-left-right",
         "label": "Change",
