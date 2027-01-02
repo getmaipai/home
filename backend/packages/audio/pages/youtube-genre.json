@@ -1,0 +1,39 @@
+{
+  "type": "page",
+  "id": "youtube-genre",
+  "title": "Genre",
+  "body": [
+    {
+      "type": "media_shelf",
+      "heading": "Songs in this genre",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-genre",
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{artist}",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "id",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "vertical",
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "on_play": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "play_label": "Play {title}"
+    }
+  ]
+}

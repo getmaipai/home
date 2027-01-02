@@ -184,3 +184,7 @@ All notable changes to the Audio package, in [Keep a Changelog](https://keepacha
 ## [0.3.3] - 2026-10-28
 
 - The Radio pages say where to turn on Find radio stations online when no stations show.
+
+## 0.3.18
+
+- Add YouTube Music Explore with charting songs and genre shelves backed by person-started Stack reads.

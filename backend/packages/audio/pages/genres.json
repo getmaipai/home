@@ -1,18 +1,91 @@
 {
   "type": "page",
-  "id": "music-genres",
-  "title": "Genres and moods",
+  "id": "genres",
+  "title": "Explore music",
   "body": [
     {
-      "type": "empty_state",
-      "icon": "compass",
-      "text": "Browse music by genre and mood. This page is coming soon.",
-      "action": {
-        "navigate": {
-          "to": "/apps/audio/search"
+      "type": "search",
+      "state": "station_prompt",
+      "label": "Describe a station",
+      "placeholder": "For example, warm jazz for a rainy evening",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/search",
+          "args": {
+            "prompt": "{station_prompt}"
+          },
+          "success_label": "Station created"
+        }
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Genres and moods",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-explore-genres"
         }
       },
-      "action_label": "Find songs"
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "id",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "horizontal",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/audio/youtube-genre",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Charting songs",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-explore-songs"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{artist}",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "id",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "horizontal",
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "on_play": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "play_label": "Play {title}"
+    },
+    {
+      "type": "empty_state",
+      "icon": "radio",
+      "text": "Explore your YouTube Music stations",
+      "action": {
+        "navigate": {
+          "to": "/apps/audio/youtube-stations"
+        }
+      },
+      "action_label": "Open stations"
     }
   ]
 }

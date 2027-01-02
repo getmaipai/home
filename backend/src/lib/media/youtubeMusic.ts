@@ -59,6 +59,8 @@ export function blockYouTubeMusic(person: PersonRow, input: { kind: "song"; id: 
 }
 export function unblockYouTubeMusic(person: PersonRow, index: number, shared: boolean) { if (shared || !Number.isInteger(index)) return false; const rows = blocked(person.id); if (index < 0 || index >= rows.length) return false; rows.splice(index, 1); writeBlocks(person.id, rows); return true; }
 export function blockedYouTubeMusic(person: PersonRow, shared: boolean) { return shared ? [] : blocked(person.id).map((row, index) => ({ ...row, title: row.kind === "song" ? row.title : row.artist, detail: row.kind === "song" ? "Song" : "Artist", index })); }
+const exploreCache = new Map<string, { until: number; value: { genres: Array<{ id: string; title: string }>; songs: Row[] } }>();
+const genreCache = new Map<string, { until: number; value: { title: string; songs: Row[] } }>();
 const junkPhrase = /\b(type ?beat|sound ?effects?|sound ?fx|sfx|foley|backing track|jam track|practice track|play[- ]?along|drumless|guitar backing|karaoke|made famous by|in the style of|originally performed|tribute to|cover band|lullaby version|white noise|brown noise|nature sounds?|rain sounds?|ocean sounds?|asmr|full album|mega ?mix|continuous mix|dj mix|mixtape mix|chart hits|best selling|top \d{2,}|\d+\s*hours?\b|ringtone|no copyright|royalty[- ]free|\bncs\b|\bbgm\b|\bplaylist\b)/i;
 const generic = new Set("lofi beats chill chillhop hits jazz music sounds playlist mix study relax vibes instrumental lounge ambient cafe radio top best classic smooth focus sleep piano soft mood today collection anthems".split(" "));
 function junkSong(song: Song) {
@@ -106,6 +108,34 @@ export async function youtubeMusicRadioPage(person: PersonRow, deviceId: string 
     return { items: cleaned, ...(reply.continuation ? { continuation: reply.continuation } : {}) };
   } finally { session.busy = false; }
 }
+function stillAllowed(person: PersonRow, row: Row) {
+  const known = knownYouTubeMusic(videoIdOf(row.id));
+  return !!known && !blockedSong(person.id, { id: videoIdOf(row.id), artist: row.artist, artist_id: row.artist_id }) && filterWebVideos({ person }, [known]).length > 0;
+}
+/** Explore reads happen only when a person opens Explore; cached rows are filtered again for each viewer. */
+export async function youtubeMusicExplore(person: PersonRow, deviceId?: string) {
+  if (!browseAllowed(person, deviceId)) return { genres: [], songs: [] };
+  const key = `${person.id}:${band(person)}`, held = exploreCache.get(key);
+  if (held && held.until > Date.now()) return { genres: held.value.genres, songs: held.value.songs.filter((row) => stillAllowed(person, row)) };
+  const client = stack();
+  if (!client?.youtubeMusicExplore) throw new Error(oldStack);
+  const result = await client.youtubeMusicExplore({ audience: band(person) });
+  const songs = clean(result.songs ?? [], person, false);
+  const genres = (result.genres ?? []).filter((g) => typeof g.id === "string" && g.id.length > 0 && typeof g.title === "string").slice(0, 80);
+  exploreCache.set(key, { until: Date.now() + 300_000, value: { genres, songs } });
+  return { genres, songs };
+}
+export async function youtubeMusicGenre(person: PersonRow, deviceId: string | undefined, id: string) {
+  if (!browseAllowed(person, deviceId) || !/^[A-Za-z0-9_%=-]{1,200}$/.test(id)) return { title: "", songs: [] };
+  const key = `${person.id}:${band(person)}:${id}`, held = genreCache.get(key);
+  if (held && held.until > Date.now()) return { title: held.value.title, songs: held.value.songs.filter((row) => stillAllowed(person, row)) };
+  const client = stack();
+  if (!client?.youtubeMusicGenre) throw new Error(oldStack);
+  const result = await client.youtubeMusicGenre({ id, audience: band(person) });
+  const value = { title: String(result.title ?? ""), songs: clean(result.songs ?? [], person, false) };
+  genreCache.set(key, { until: Date.now() + 300_000, value });
+  return value;
+}
 export function saveYouTubeMusicStation(person: PersonRow, name: string, seed: string, deviceId?: string) {
   const known = knownYouTubeMusic(seed);
   if (!known || !name.trim() || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio") || !filterWebVideos({ person }, [known]).length) return null;
@@ -121,8 +151,17 @@ export function savedYouTubeMusicStations(person: PersonRow, deviceId?: string) 
     let seed = ""; try { seed = (JSON.parse(row.station ?? "{}") as { seed?: string }).seed ?? ""; } catch { return []; }
     const known = knownYouTubeMusic(seed);
     if (!known || blockedSong(person.id, { id: known.videoId, artist: known.channelTitle ?? "" }) || !filterWebVideos({ person }, [known]).length) return [];
-    return [{ id: row.id, title: row.label, seed, thumbnail: `/api/plugins/audio/youtube-music/art/${seed}` }];
+    return [{ id: row.id, title: row.label, seed, thumbnail: `/api/plugins/audio/youtube-music/art/${seed}`, play_id: `ytm-radio:${seed}` }];
   });
+}
+export async function youtubeMusicStationPreview(person: PersonRow, deviceId: string | undefined, id: string) {
+  if (!browseAllowed(person, deviceId)) return [];
+  const station = savedYouTubeMusicStations(person, deviceId).find((row) => row.id === id);
+  if (!station) return [];
+  const seed = knownYouTubeMusic(station.seed);
+  if (!seed || !filterWebVideos({ person }, [seed]).length) return [];
+  const radio = await youtubeMusicRadioPage(person, deviceId, station.seed);
+  return [{ id: `ytm:${station.seed}`, video_id: station.seed, title: seed.title, artist: seed.channelTitle ?? undefined, explicit: isExplicitSong(station.seed), thumbnail: `/api/plugins/audio/youtube-music/art/${station.seed}` }, ...radio.items];
 }
 export function removeYouTubeMusicStation(person: PersonRow, id: string) {
   const row = db.select().from(mediaSources).where(and(eq(mediaSources.id, id), eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).get();
@@ -248,12 +287,12 @@ export async function matchYouTubeMusicSong(person: PersonRow, deviceId: string 
   songMatches.set(key, result);
   return result;
 }
-export function forgetYouTubeMusicForTests() { records.clear(); forgetExplicitSongsForTests(); searches.clear(); browsed.clear(); songMatches.clear(); streams.clear(); radioSessions.clear(); }
+export function forgetYouTubeMusicForTests() { records.clear(); forgetExplicitSongsForTests(); searches.clear(); browsed.clear(); songMatches.clear(); streams.clear(); radioSessions.clear(); exploreCache.clear(); genreCache.clear(); }
 /** The last submitted search's rows, only for the same words, judged again on every read. */
 export function youtubeMusicSearchRows(person: PersonRow, deviceId: string | undefined, query: string): Row[] {
   const held = searches.get(person.id);
   if (!held || held.query !== query.trim().slice(0, 120) || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId)) return [];
-  return held.rows.filter((row) => { const known = knownYouTubeMusic(videoIdOf(row.id)); return !!known && !blockedSong(person.id, { id: videoIdOf(row.id), artist: row.artist, artist_id: row.artist_id }) && filterWebVideos({ person }, [known]).length > 0; });
+  return held.rows.filter((row) => stillAllowed(person, row));
 }
 export function youtubeMusicSearchGroups(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album"): Array<{ id: string; title: string; count: number; query: string }> {
   const rows = youtubeMusicSearchRows(person, deviceId, query);

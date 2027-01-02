@@ -94,7 +94,7 @@ import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVi
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
-import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicBrowseSongs, youtubeMusicArtistAlbums, youtubeMusicCollectionHeader, youtubeMusicCollectionTracks, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicBrowseSongs, youtubeMusicArtistAlbums, youtubeMusicCollectionHeader, youtubeMusicCollectionTracks, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicExplore, youtubeMusicGenre, youtubeMusicStationPreview } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
@@ -502,6 +502,17 @@ export function createMediaAppRoutes(appId: MediaAppId) {
         try { return c.json(await youtubeMusicRadioPage(c.get("person"), c.get("deviceId"), typeof body.video_id === "string" ? body.video_id : "", typeof body.continuation === "string" ? body.continuation : undefined), 200); }
         catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music radio is unavailable." }, 503); }
       }
+      // A station made from a written prompt: one person-started search, and its best allowed song seeds the station.
+      if (typeof body.prompt === "string") {
+        const prompt = body.prompt.trim().slice(0, 120);
+        if (!prompt || onSharedScreen(c.get("deviceId"))) return c.json({ error: "That station is not available." }, 403);
+        try {
+          const seed = (await searchYouTubeMusic(c.get("person"), c.get("deviceId"), prompt))[0];
+          if (!seed) return c.json({ error: "No suitable song was found. Try another description." }, 404);
+          const id = saveYouTubeMusicStation(c.get("person"), prompt.slice(0, 80), seed.id.replace(/^ytm:/, ""), c.get("deviceId"));
+          return id ? c.json({ id, title: prompt.slice(0, 80), seed: seed.id }, 200) : c.json({ error: "That station could not be saved." }, 404);
+        } catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music search is unavailable." }, 503); }
+      }
       if (body.match === true) {
         try { return c.json({ item: await matchYouTubeMusicSong(c.get("person"), c.get("deviceId"), { title: typeof body.title === "string" ? body.title : "", artist: typeof body.artist === "string" ? body.artist : "", duration: typeof body.duration === "number" ? body.duration : null }) }, 200); }
         catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music matching is unavailable." }, 503); }
@@ -629,6 +640,18 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const dataParams = { ...paramsOf(rawDataParams), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen"), ...(typeof rawDataParams.value === "string" ? { value: rawDataParams.value } : {}) };
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-search") return c.json(youtubeMusicSearchRows(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-blocked") return c.json(blockedYouTubeMusic(person, onSharedScreen(c.get("deviceId"))) as never, 200);
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-explore-songs") {
+      try { return c.json((await youtubeMusicExplore(person, c.get("deviceId"))).songs as never, 200); }
+      catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music explore is unavailable." } as never, 503 as never); }
+    }
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-explore-genres") {
+      try { return c.json((await youtubeMusicExplore(person, c.get("deviceId"))).genres as never, 200); }
+      catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music explore is unavailable." } as never, 503 as never); }
+    }
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-genre") {
+      try { return c.json((await youtubeMusicGenre(person, c.get("deviceId"), typeof dataParams.id === "string" ? dataParams.id : "")).songs as never, 200); }
+      catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music genre is unavailable." } as never, 503 as never); }
+    }
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-header") return c.json(await youtubeMusicCollectionHeader(person, c.get("deviceId"), dataParams.query ?? "", dataParams.kind === "album" ? "album" : "artist", dataParams.value ?? dataParams.id ?? "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-tracks") return c.json(await youtubeMusicCollectionTracks(person, c.get("deviceId"), dataParams.kind === "album" ? "album" : "artist", dataParams.id ?? "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artists" || dataParams.scope === "youtube-music-albums")) return c.json(youtubeMusicSearchGroups(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "", dataParams.scope.endsWith("artists") ? "artist" : "album") as never, 200);
@@ -640,6 +663,10 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       } catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music is unavailable. Try again." } as never, 503 as never); }
     }
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-stations") return c.json(savedYouTubeMusicStations(person, c.get("deviceId")) as never, 200);
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-station") {
+      try { return c.json(await youtubeMusicStationPreview(person, c.get("deviceId"), typeof dataParams.id === "string" ? dataParams.id : "") as never, 200); }
+      catch (error) { return c.json({ error: error instanceof Error ? error.message : "The station is unavailable." } as never, 503 as never); }
+    }
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-saved") return c.json(savedYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-offline") return c.json(offlineYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);
     // A previewed episode (id `<feed address>#<position>`) is read from the held preview; when that has expired but the show is still a directory result, read the feed again first.

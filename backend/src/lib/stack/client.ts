@@ -154,11 +154,14 @@ export type StackReducedResult =
 type YouTubeMusicTrack = { id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean; artist_id?: string; album_id?: string };
 export type YouTubeMusicArtist = { name: string; about?: string; songs: YouTubeMusicTrack[]; albums: Array<{ id: string; title: string; year?: string; explicit: boolean }> };
 export type YouTubeMusicAlbum = { title: string; artist?: string; year?: string; tracks: YouTubeMusicTrack[] };
+export type YouTubeMusicExplore = { genres: Array<{ id: string; title: string }>; songs: YouTubeMusicTrack[] };
 
 export interface StackClient {
   /** Person-started YouTube Music catalog reads. */
   youtubeMusicSearch?(body: { query: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean; artist_id?: string; album_id?: string }> }>;
   youtubeMusicRadio?(body: { video_id: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean; artist_id?: string; album_id?: string }>; continuation?: string }>;
+  youtubeMusicExplore?(body: { audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<YouTubeMusicExplore>;
+  youtubeMusicGenre?(body: { id: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ title: string; songs: YouTubeMusicTrack[] }>;
   youtubeMusicArtist?(body: { id: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<YouTubeMusicArtist>;
   youtubeMusicAlbum?(body: { id: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<YouTubeMusicAlbum>;
   /** Outbound destinations declared by the Stack. Home checks the service wall before a saved-video job. */
@@ -526,6 +529,8 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
   return {
     youtubeMusicSearch: (body, opts) => call("/stack/v1/youtube/music/search", jsonInit(body), json<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean; artist_id?: string; album_id?: string }> }>, opts),
     youtubeMusicRadio: ({ video_id, ...rest }, opts) => call("/stack/v1/youtube/music/radio", jsonInit({ video: video_id, ...rest }), json<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean; artist_id?: string; album_id?: string }>; continuation?: string }>, opts),
+    youtubeMusicExplore: (body, opts) => call("/stack/v1/youtube/music/explore", jsonInit(body), json<YouTubeMusicExplore>, opts),
+    youtubeMusicGenre: (body, opts) => call("/stack/v1/youtube/music/genre", jsonInit(body), json<{ title: string; songs: YouTubeMusicTrack[] }>, opts),
     youtubeMusicArtist: (body, opts) => call("/stack/v1/youtube/music/artist", jsonInit(body), json<YouTubeMusicArtist>, opts),
     youtubeMusicAlbum: (body, opts) => call("/stack/v1/youtube/music/album", jsonInit(body), json<YouTubeMusicAlbum>, opts),
     privacy: (opts) => call("/stack/v1/privacy", { method: "GET" }, json<{ rows?: Array<{ id?: string }> }>, opts),

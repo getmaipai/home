@@ -1,0 +1,108 @@
+{
+  "type": "page",
+  "id": "youtube-stations",
+  "title": "YouTube Music stations",
+  "body": [
+    {
+      "type": "search",
+      "state": "station_prompt",
+      "label": "Describe a station",
+      "placeholder": "For example, warm jazz for a rainy evening",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/search",
+          "args": {
+            "prompt": "{station_prompt}"
+          },
+          "success_label": "Station created"
+        }
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Your stations",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-stations"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "seed",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "horizontal",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/audio/youtube-station",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "on_play": {
+        "play": {
+          "media_id": "{play_id}"
+        }
+      },
+      "play_label": "Play {title}",
+      "row_actions": [
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/offline/{seed}",
+              "args": {
+                "station": true
+              }
+            }
+          }
+        },
+        {
+          "icon": "trash",
+          "label": "Delete station",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/remove",
+              "args": {
+                "station": true,
+                "id": "{id}"
+              }
+            }
+          }
+        }
+      ],
+      "hide_when_empty": true
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Offline songs",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-offline"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{artist}",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "id",
+      "aspect": "square",
+      "variant": "plain",
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "hide_when_empty": true
+    }
+  ]
+}

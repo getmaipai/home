@@ -77,8 +77,8 @@
     {
       "id": "youtube-music",
       "destination": "YouTube Music through the AI engine",
-      "when": "when a person submits a search in Audio while YouTube is on",
-      "what": "the search words typed and the home’s internet address; no account, cookie, household name or listening history",
+      "when": "while YouTube is on, when a person searches in Audio, makes a station from words, or opens Explore, a genre, an artist, an album or a station",
+      "what": "the search words typed or the item opened, and the home’s internet address; no account, cookie, household name or listening history",
       "who": "Google",
       "opt_in": false,
       "retention": "controlled by Google; see its own privacy policy"
@@ -430,9 +430,9 @@
       },
       {
         "id": "genres",
-        "label": "Genres and moods",
+        "label": "Explore",
         "icon": "compass",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "genres"
       },
@@ -515,6 +515,30 @@
         "nav": false,
         "kind": "schema",
         "module": "lyrics-browse"
+      },
+      {
+        "id": "youtube-genre",
+        "label": "Genre",
+        "icon": "compass",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-genre"
+      },
+      {
+        "id": "youtube-stations",
+        "label": "YouTube Music stations",
+        "icon": "radio",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-stations"
+      },
+      {
+        "id": "youtube-station",
+        "label": "YouTube Music station",
+        "icon": "radio",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-station"
       }
     ],
     "data": [

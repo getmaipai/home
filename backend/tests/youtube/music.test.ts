@@ -41,6 +41,47 @@ test("search is person started, deduped and shapes Home artwork addresses", asyn
   expect(called).toBe(1);
 });
 
+test("Explore reads charts and genres from the Stack only after opening it, then genre detail is another explicit read", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  let explores = 0, genres = 0;
+  __setStackClientForTests({
+    youtubeMusicExplore: async (body: { audience: string }) => { explores++; expect(body.audience).toBe("adult"); return { genres: [{ id: "fixture-pop", title: "Fixture Pop" }], songs: [rows[0]!, rows[1]!] }; },
+    youtubeMusicGenre: async (body: { id: string; audience: string }) => { genres++; expect(body).toEqual({ id: "fixture-pop", audience: "adult" }); return { title: "Fixture Pop", songs: [rows[0]!] }; },
+  } as never);
+  expect(explores + genres).toBe(0);
+  const exploreGenres = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-explore-genres" });
+  expect(await exploreGenres.json()).toEqual([{ id: "fixture-pop", title: "Fixture Pop" }]);
+  const chart = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-explore-songs" });
+  expect((await chart.json() as Array<{ id: string; thumbnail: string }>).map((row) => row.id)).toEqual(["ytm:aaaaaaaaaaa", "ytm:bbbbbbbbbbb"]);
+  const detail = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-genre", id: "fixture-pop" });
+  expect((await detail.json() as Array<{ thumbnail: string }>)[0]?.thumbnail).toBe("/api/plugins/audio/youtube-music/art/aaaaaaaaaaa");
+  expect(explores).toBe(1); // cached Explore shelves do not create background reads
+  expect(genres).toBe(1);
+});
+
+test("Explore follows the person audience and the YouTube switch", async () => {
+  const { child } = await household();
+  let called = 0, audience = "";
+  __setStackClientForTests({ youtubeMusicExplore: async (body: { audience: string }) => { called++; audience = body.audience; return { genres: [], songs: rows }; } } as never);
+  expect(await (await child.post("/api/plugins/audio/data/songs", { scope: "youtube-music-explore-genres" })).json()).toEqual([]);
+  expect(called).toBe(0);
+  setHouseholdSettingValue("youtube.enabled", true);
+  const response = await child.post("/api/plugins/audio/data/songs", { scope: "youtube-music-explore-songs" });
+  expect(audience).toBe("child");
+  expect((await response.json() as Array<{ id: string }>).map((row) => row.id)).not.toContain("ytm:bbbbbbbbbbb");
+});
+
+test("a station prompt makes one person-started search and seeds the saved station", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  let calls = 0;
+  __setStackClientForTests({ youtubeMusicSearch: async (body: { query: string; audience: string }) => { calls++; expect(body).toEqual({ query: "gentle piano", audience: "adult" }); return { items: [rows[0]!] }; } } as never);
+  const response = await owner.post("/api/plugins/audio/youtube-music/search", { prompt: "gentle piano" });
+  expect(response.status).toBe(200);
+  expect(calls).toBe(1);
+  expect(await response.json()).toMatchObject({ title: "gentle piano", seed: "ytm:aaaaaaaaaaa" });
+  expect(await (await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-stations" })).json()).toMatchObject([{ title: "gentle piano", seed: "aaaaaaaaaaa" }]);
+});
+
 test("the off switch prevents a Stack call", async () => {
   const { owner } = await household(); let called = 0;
   __setStackClientForTests({ youtubeMusicSearch: async () => { called++; return { items: rows }; } } as never);
@@ -119,7 +160,7 @@ test("saved station replay is person-owned and the off switch blocks radio and s
   expect(saved.status).toBe(200);
   const savedBody = await saved.json() as { id: string };
   const listed = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-stations" });
-  expect((await listed.json() as Array<{ id: string; title: string; seed: string; thumbnail: string }>)).toEqual([{ id: expect.any(String), title: "Garden radio", seed: "aaaaaaaaaaa", thumbnail: "/api/plugins/audio/youtube-music/art/aaaaaaaaaaa" }]);
+  expect((await listed.json() as Array<{ id: string; title: string; seed: string; thumbnail: string; play_id: string }>)).toEqual([{ id: expect.any(String), title: "Garden radio", seed: "aaaaaaaaaaa", thumbnail: "/api/plugins/audio/youtube-music/art/aaaaaaaaaaa", play_id: "ytm-radio:aaaaaaaaaaa" }]);
   expect((await owner.post("/api/plugins/audio/youtube-music/remove", { station: true, id: savedBody.id })).status).toBe(200);
   setHouseholdSettingValue("youtube.enabled", false);
   expect((await owner.post("/api/plugins/audio/youtube-music/search", { radio: true, video_id: "aaaaaaaaaaa" })).status).toBe(200);
