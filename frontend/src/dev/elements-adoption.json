@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T08:57:13.796Z",
-  "kitTag": "ui-v0.5.1089",
+  "generatedAt": "2027-01-02T09:05:08.778Z",
+  "kitTag": "ui-v0.5.1092",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -437,6 +437,14 @@
       "verdict": "wire-now",
       "verdictReason": "Selected for current Home UI adoption because the shipped Element fits a current or accepted Home feature.",
       "implemented": true
+    },
+    {
+      "file": "approval-group.tsx",
+      "name": "approval-group",
+      "group": "approval",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.1092; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "artifact-card.tsx",
