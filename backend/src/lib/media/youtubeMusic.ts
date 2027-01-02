@@ -8,7 +8,7 @@ import type { YouTubeMusicAlbum, YouTubeMusicArtist } from "@/lib/stack/client";
 import { filterWebVideos, forgetExplicitSongsForTests, isExplicitSong, markExplicitSong, onSharedScreen, type WebVideo } from "./webWatch";
 import { SHARED_SCREEN_LINE } from "./youtubeBody";
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
-import { audienceBand, isAdultBand } from "@/lib/audience";
+import { audienceBand, isAdultBand, isChildRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 import { nextHlc } from "@/lib/hlc";
 import { getStamps } from "@/lib/filter/stamps";
@@ -184,7 +184,7 @@ export function savedYouTubeMusicStations(person: PersonRow, deviceId?: string, 
 /** Only the owner shares, and a child cannot. `off` takes one person away; no person makes the station private again. */
 export function shareYouTubeMusicStation(person: PersonRow, id: string, personId: string | null, off = false) {
   const row = db.select().from(mediaSources).where(and(eq(mediaSources.id, id), eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, aiProv), isNull(mediaSources.deletedAt))).get();
-  if (!row || person.role === "child") return false;
+  if (!row || isChildRole(person.role)) return false;
   let viewers: string[] = [];
   try { const parsed = JSON.parse(row.visibleTo ?? "[]"); if (Array.isArray(parsed)) viewers = parsed.filter((value): value is string => typeof value === "string"); } catch { /* nobody else */ }
   const others = !personId ? [] : off ? viewers.filter((viewer) => viewer !== personId)
@@ -200,7 +200,7 @@ export function youtubeMusicStationHeader(person: PersonRow, deviceId: string | 
   const viewers = JSON.parse(row?.visibleTo ?? "[]") as string[];
   const stationData = row ? parseStation(row) : null;
   const tracks = stationData?.tracks?.filter((track) => stillAllowed(person, track)) ?? [];
-  const canManage = station.owner && person.role !== "child";
+  const canManage = station.owner && !isChildRole(person.role);
   const others = listActivePeople().filter((other) => other.id !== person.id);
   const chip = (other: (typeof others)[number]) => ({ id: other.id, name: other.displayName, avatar_url: null, avatar_seed: other.avatarSeed });
   const people = canManage ? others.filter((other) => viewers.includes(other.id)).map(chip) : [];
@@ -747,7 +747,7 @@ export async function importYouTubeMusicPlaylist(person: PersonRow, deviceId: st
 const STATION_COLORS: Record<string, { name: string; hex: string }> = { rose: { name: "Rose", hex: "#b4436c" }, amber: { name: "Amber", hex: "#b7791f" }, green: { name: "Green", hex: "#2f855a" }, teal: { name: "Teal", hex: "#2c7a7b" }, blue: { name: "Blue", hex: "#2b6cb0" }, violet: { name: "Violet", hex: "#6b46c1" }, slate: { name: "Slate", hex: "#4a5568" }, clay: { name: "Clay", hex: "#9c4a2f" } };
 function youtubeMusicStationColors(person: PersonRow, deviceId: string | undefined, id: string) {
   const mine = savedYouTubeMusicStations(person, deviceId).find((row) => row.id === id && row.owner);
-  const row = mine && person.role !== "child" ? db.select().from(mediaSources).where(eq(mediaSources.id, id)).get() : undefined;
+  const row = mine && !isChildRole(person.role) ? db.select().from(mediaSources).where(eq(mediaSources.id, id)).get() : undefined;
   const chosen = row ? parseStation(row)?.color : undefined;
   return row ? Object.entries(STATION_COLORS).map(([key, { name, hex }]) => ({ id: key, title: key === chosen ? `${name} (chosen)` : name, color: hex, station: id })) : [];
 }

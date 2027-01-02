@@ -98,7 +98,7 @@ import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
 import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, stationColorArt, youtubeMusicArt, youtubeMusicStreamUrl, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData, youtubeMusicStationRequest, youtubeMusicStationManageRequest, saveAnyYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
-import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
+import { isAdultBand, audienceBand, isGuestRole, isChildRole } from "@/lib/audience";
 import { quietHours } from "@/lib/notifications";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
 import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
@@ -263,7 +263,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     }
     if (body.scope === "youtube-personal-settings") {
       const person = c.get("person");
-      if (person.role === "child") return c.json([] as never, 200);
+      if (isChildRole(person.role)) return c.json([] as never, 200);
       const parts = { ad: "Ads", sponsor: "Sponsor messages", bumper: "Bumpers", selfpromo: "Self-promotion", intro: "Intros", outro: "Endings", recap: "Recaps", filler: "Off-topic parts", interaction: "Like and subscribe reminders", preview: "Previews", music_offtopic: "Talk in music videos" };
       const rows: Array<Record<string, unknown>> = Object.entries(parts).map(([kind, title]) => {
         const key = `youtube.skip.${kind}`;
@@ -387,7 +387,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   });
   if (appId === "video") routes.post("/actions/personal-video-setting", requireAuth, async (c) => {
     const person = c.get("person");
-    if (person.role === "child") return c.json({ error: "Ask an adult to change YouTube settings." }, 403);
+    if (isChildRole(person.role)) return c.json({ error: "Ask an adult to change YouTube settings." }, 403);
     const body = await jsonBody(c);
     const key = typeof body.key === "string" ? body.key : "";
     const value = body.value;

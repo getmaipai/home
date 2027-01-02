@@ -4,6 +4,7 @@
 // and `player` nodes (docs/dev/media-library.md, "Media apps"). Every read goes through the person's band and each source's `visible_to`;
 // a child is allowlist-only (design section 11): the household's library plus channels an adult followed for them, and no discovery rows.
 import { savedItemText } from "./insights/textCleanup";
+import { isGuestRole } from "@/lib/audience";
 import { feedNarrowed, narrowToFeed } from "@/lib/videos/sources";
 import { isGrantActive, listGrants } from "@/lib/grants";
 import { registerMediaAppGate, titleAppAllowed } from "./appGate";
@@ -1714,6 +1715,6 @@ registerMediaAppGate((person, kind) => {
   // A kind no app owns (a sound) has no grant to ask.
   if (app === undefined) return true;
   // A guest sits below the apps' role floor but still reads the household library; an explicit deny closes it like anyone's.
-  if (person.role !== "guest") return mediaAppAllowed(person, app);
+  if (!isGuestRole(person.role)) return mediaAppAllowed(person, app);
   return !listGrants(person.id).some((grant) => grant.effect === "deny" && grant.action === `use:${app}` && isGrantActive({ validFrom: grant.valid_from, validTo: grant.valid_to }, new Date().toISOString()));
 });
