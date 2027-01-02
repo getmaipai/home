@@ -268,8 +268,10 @@ describe("the Videos pages", () => {
     expect(shelves("index").some((n) => n.item_avatar_field === "channel_avatar")).toBe(true);
     const search = (pageOf("search").body as Row[]).find((n) => n.type === "search")!;
     expect(search.suggest).toMatchObject({ bind: { path: "library", params: { scope: "suggest", q: "$state.q" } }, max: 8, min_chars: 2 });
-    // VF-UI-02 (627f6b2b4, 2026-11-20) put the viewer's own "Making now" film shelf first on the library page; Playlists follow it. Exact on purpose.
-    expect(shelves("library").slice(0, 2).map((n) => n.heading)).toEqual(["Making now", "Playlists"]);
+    // VF-UI-02 kept the viewer's own "Making now" shelf first; the redesign (fable-review 2.8) drops the All tab, so it is first in Downloads. Exact on purpose.
+    const tabs = (pageOf("library").body as Row[])[0]!.tabs as Row[];
+    expect(tabs.map((t) => t.id)).toEqual(["watch-later", "playlists", "liked", "history", "downloads", "moments"]);
+    expect((tabs.find((t) => t.id === "downloads")!.body as Row[])[0]!.heading).toBe("Making now");
     expect(pageOf("watch").body[0].main[0].actions.map((a: { label: string }) => a.label)).toContain("Save to playlist");
   });
 });
