@@ -1586,6 +1586,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubePlaylists.ts` | allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
+| `backend/src/lib/media/youtubeUpNext.ts` | upNextRows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |
 | `backend/src/lib/mediaOps/chatSchema.ts` | editPictureSpec, generateImageSchema |
 | `backend/src/lib/mediaOps/clearerLevels.ts` | CLEARER_LEVELS, CLEARER_VIDEO_LEVELS |
