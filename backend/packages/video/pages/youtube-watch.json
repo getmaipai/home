@@ -41,7 +41,7 @@
           "item_subtitle_field": "{text}",
           "hide_when_empty": true,
           "row_action": {
-            "icon": "circle",
+            "icon": "radio",
             "label": "Record",
             "action": {
               "call": {
