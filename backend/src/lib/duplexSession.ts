@@ -1289,6 +1289,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         (active && !sleepRequest && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS));
     if (swallow) {
       dropped(fillerOnly ? "filler" : stopOnly ? "stop_word" : "short_speech");
+      // Why a heard line got no turn, in fixed tokens (no words): which part of "a reply is in progress" held, and how long the line was.
+      console.info(`[duplex-swallow] reason=${fillerOnly ? "filler" : stopOnly ? "stop_word" : "short_speech"} window=${inWindow} generating=${generation !== 0 && !streamingDone} outstanding=${generation !== 0 && audioOutstanding()} cut_ago_s=${lastCutAt === null ? "none" : (deps.now() - lastCutAt).toFixed(1)} speech_s=${Number.isFinite(speechMs) ? speechMs.toFixed(2) : "unknown"} words=${words.length}`);
       // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
       send({ type: "transcript", role: "user", text, final: true });
       if (paused) {

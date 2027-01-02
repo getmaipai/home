@@ -74,6 +74,18 @@ test("the wake phrase alone opens the floor and gets no spoken answer; the reque
   expect((await r.say("what is two plus two"))?.outcome).toBe("answered");
 }, 60_000);
 
+// Spoken replay, 2027-01-02 (b571c318ea): a follow-up begun ten seconds after the answer was taken by the floor and then not answered.
+test("a follow-up begun inside the twelve seconds and ended after them is answered", async () => {
+  const r = start();
+  expect((await r.say("Hey Rivet, what is two plus two"))?.outcome).toBe("answered");
+  later(FLOOR_SECONDS + 0.3);
+  await new Promise((resolve) => setTimeout(resolve, 30)); // the floor's own timer closes it
+  expect(floorFor(r.device).isOpen()).toBe(false);
+  const slow = [[{ type: "speechStart" as const }], ...Array.from({ length: 45 }, () => []), [{ type: "speechEnd" as const }, { type: "final" as const, text: "and what is three plus three" }]];
+  const record = await r.say("and what is three plus three", { events: slow, gapS: 10 });
+  expect(record?.outcome).toBe("answered");
+}, 60_000);
+
 test("a dismissal closes the floor, and the next line with no name is not answered", async () => {
   const r = start();
   expect((await r.say("Hey Rivet, turn on the fan"))?.outcome).toBe("answered");
