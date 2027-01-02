@@ -45,6 +45,7 @@ describe("passkey assertion", () => {
     globalThis.fetch = fetched as unknown as typeof fetch;
     expect(await passkeysAvailable({ hasPasskeys: true })).toBe(true);
     expect(await passkeysAvailable({ hasPasskeys: false })).toBe(false);
+    expect(await passkeysAvailable(null)).toBe(false);
     expect(fetched).not.toHaveBeenCalled();
   });
 });
