@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1496,
+    "routes": 1497,
     "tables": 207,
     "settings": 423,
     "large_files_backend": 21,
@@ -236,6 +236,12 @@
       "from": 1495,
       "to": 1496,
       "reason": "one new route, the person-started offline save."
+    },
+    {
+      "count": "routes",
+      "from": 1496,
+      "to": 1497,
+      "reason": "POST /api/plugins/video/watch-flags lets a person turn their own autoplay off from Watch"
     }
   ]
 }
