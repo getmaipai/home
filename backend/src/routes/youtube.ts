@@ -118,7 +118,8 @@ function logYoutubeFailure(status: number, code: string, error: string, videoId?
 function watchProblem(failure: WatchFailure): string {
   if (["not_found", "not_saved", "blocked"].includes(failure.code)) return "It is not saved or followed in Home. Choose a video from From YouTube.";
   if (failure.code === "refused") return "YouTube did not give a stream this hub can play. Try another video, or try again after an update.";
-  if (["bot_check", "sign_in", "service_stopped"].includes(failure.code)) return "YouTube asked this hub to stop for a while. Try again later.";
+  if (["service_stopped", "service_cap"].includes(failure.code)) return failure.error || "YouTube is resting this route. Try again later.";
+  if (["bot_check", "sign_in"].includes(failure.code)) return "YouTube asked this hub to stop for a while. Try again later.";
   if (failure.code === "age") return "YouTube marked this video as age restricted; choose another video.";
   if (failure.code === "geo") return "This video is not available in this region; choose another video.";
   if (failure.code === "gone") return "This video has been removed; choose another video from From YouTube.";
@@ -221,6 +222,10 @@ async function json(
   init?: RequestInit,
 ): Promise<{ res: Response; data: StackJson }> {
   const res = await stack.request(path, init);
+  if (!res.ok && res.status === 429) {
+    const body = await res.clone().json().catch(() => ({})) as { code?: string };
+    if (["service_stopped", "service_cap"].includes(body.code ?? "")) void import("@/lib/youtubeExitNotice").then(({ checkYouTubeExitNotices }) => checkYouTubeExitNotices()).catch(() => undefined);
+  }
   if (!res.ok) return { res, data: {} };
   const parsed: unknown = await res.json().catch(() => ({}));
   return {
@@ -410,8 +415,13 @@ youtubeRelayRoutes.post(
     const requested = await c.req.json<{ height?: number }>().catch(() => ({ height: undefined }));
     const startRaw = c.req.query("t");
     const startOverride = parseStart(startRaw);
-    // The reason is already logged; this route keeps its one plain sentence.
-    const created = await createYouTubePlaySession(person, device, c.req.param("videoId"), requested.height, startOverride ?? undefined).catch(() => null);
+    // The reason is already logged; this route keeps its one plain sentence, except a limiter refusal, which says which route and until when.
+    let refusal: string | null = null;
+    const created = await createYouTubePlaySession(person, device, c.req.param("videoId"), requested.height, startOverride ?? undefined).catch((error: Error & { code?: string }) => {
+      if (error.code === "service_stopped" || error.code === "service_cap") refusal = error.message;
+      return null;
+    });
+    if (refusal) return c.json({ error: refusal }, 429);
     if (!created) {
       return c.json({
         error:

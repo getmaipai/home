@@ -64,6 +64,7 @@ import { PodcastSkipSettingsPage } from "@/shell/pages/PodcastSkipSettingsPage";
 import { StackAdminLink } from "@/apps/settings/StackAdminLink";
 import { EngineLinkCredentialSection } from "@/apps/settings/EngineLinkCredentialSection";
 import { HuggingFaceTokenSection } from "@/apps/settings/HuggingFaceTokenSection";
+import { YouTubeConnections } from "@/apps/settings/YouTubeConnections";
 
 export interface SettingsViewProps {
   person: Roster;
@@ -168,7 +169,7 @@ const HomeConnectorsSettings = ({ person }: SettingsViewProps) => <RobotsGate pe
 /** The Stack's own connection and notification screens, the pinned kit pages over Home's forwarders; the routes gate every call. */
 function HomeStackConnections({ person }: SettingsViewProps) {
   const client = useMemo(() => createHomeConnectionsClient(), []);
-  return isHouseholdAdmin(person) ? <StackConnectionsPage client={client} /> : null;
+  return isHouseholdAdmin(person) ? <><YouTubeConnections person={person} onPersonChange={() => undefined} /><StackConnectionsPage client={client} /></> : null;
 }
 function HomeStackNotifications({ person }: SettingsViewProps) {
   const client = useMemo(() => createHomeRelayClient(["notifications"]), []);

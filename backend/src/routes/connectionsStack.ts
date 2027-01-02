@@ -13,7 +13,7 @@ export const connectionsStackRoutes = apiRouter();
 
 const BASE = "/api/connections/stack";
 /** The only Stack paths the page uses: proxy routes, rules, purposes and the dry run, and the connections list. */
-const ALLOWED = [/^egress\/routes(\/[A-Za-z0-9_.-]{1,80}(\/(pause|resume|test))?)?$/, /^egress\/rules$/, /^egress\/purposes$/, /^egress\/resolve$/, /^connections(\/[A-Za-z0-9_.-]{1,80}(\/(pause|resume|test))?)?$/];
+const ALLOWED = [/^egress\/routes(\/[A-Za-z0-9_.-]{1,80}(\/(pause|resume|test))?)?$/, /^egress\/rules$/, /^egress\/purposes$/, /^egress\/resolve$/, /^connections(\/[A-Za-z0-9_.-]{1,80}(\/(pause|resume|test))?)?$/, /^youtube\/exits$/];
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 

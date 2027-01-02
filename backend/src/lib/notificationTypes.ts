@@ -71,6 +71,8 @@ function isDeliveredChannel(channel: string): channel is NotificationChannel {
 // off the household's own history of what happened, not just muting a
 // ping. Every type - configurable or not - always gets it.
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
+  { id: "youtube.exit_resting", link: "/settings/connections", noLinkReason: "The exit state is visible in YouTube connections settings.", level: "time_sensitive", audience: "admins", template: "YouTube: {exit} is resting until {until}.", configurable: false, defaultChannels: ["in_app"], toast: true },
+  { id: "youtube.exit_changed", link: "/settings/connections", noLinkReason: "The route choices are visible in YouTube connections settings.", level: "passive", audience: "admins", template: "YouTube {job} moved to {exit}.", configurable: false, defaultChannels: ["in_app"], toast: true },
   { id: "camera.alert", link: null, noLinkReason: "No screen lists camera events; showing one would expose a person's activity to whoever opens it (rule 6a), so the line itself says what was seen.", level: "time_sensitive", audience: "person", template: "{text}", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "house.sound_event", link: null, noLinkReason: "No screen lists sound events; the house page only controls lights and switches, and an event list would expose activity (rule 6a).", level: "passive", audience: "adults", template: "{device} heard something.", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   // Rule A5: the safety notice carries no class and no label, and rings through quiet hours.

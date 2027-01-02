@@ -23,6 +23,8 @@ Settings has one column of ten pages. The top group is **You**, for your own cho
 
 ## Reach Home away from home
 
+Owners and admins can also open **Connections** to see YouTube routes. The **YouTube connections** block shows each route's health, any rest end time, and today's count. Choose **Automatic**, a named route, or **Direct** for watching and searching, saving videos, and checking followed channels. Automatic lets Home's engine choose the route.
+
 An owner or admin can open **System**, then **Network**, and choose **Set up away access**. Home guides you through installing and signing in to Tailscale, enabling its secure addresses, and opening Home on a phone or tablet. The same setup is available from the setup checklist.
 
 Until away access is enabled, Home works only on your home network. Tailscale connects your family's devices privately. Turning on Home's secure address publishes this computer's Tailscale name in public certificate logs. Choose a plain computer name, not a family name. This setup uses Tailscale's DNS and HTTPS certificate service; Headscale is not supported.
