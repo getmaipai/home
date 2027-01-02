@@ -153,6 +153,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/watch-later.json` | video | Watch later |
 | `backend/packages/video/pages/watch.json` | video | Watch |
 | `backend/packages/video/pages/youtube-ask.json` | video | Ask about this video |
+| `backend/packages/video/pages/youtube-channel-settings.json` | video | Channel settings |
 | `backend/packages/video/pages/youtube-channel.json` | video | Channel |
 | `backend/packages/video/pages/youtube-history.json` | video | YouTube history |
 | `backend/packages/video/pages/youtube-home.json` | video | YouTube |
@@ -1587,11 +1588,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
 | `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, __forgetYouTubeBrowseForTests, wasShownChannel, markShownChannel, rememberSubscribers |
 | `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
-| `backend/src/lib/media/youtubeExtras.ts` | youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles |
+| `backend/src/lib/media/youtubeExtras.ts` | noSkipChannels, setNoSkipChannel, youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
 | `backend/src/lib/media/youtubeMusic.ts` | youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs |
-| `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, youtubePictureBytes |
+| `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, keepYouTubePicture, youtubePictureBytes |
 | `backend/src/lib/media/youtubePlaylists.ts` | trackOfSegment, allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
