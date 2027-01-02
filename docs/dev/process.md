@@ -43,3 +43,15 @@ script is for: [../../scripts/INDEX.md](../../scripts/INDEX.md). Where code live
 
 ## Background and long runs
 Heavy jobs (tests, builds, temporary servers) go through `bash scripts/jobs/job.sh run ...`; see [dev-jobs.md](dev-jobs.md). Do not poll them: wait for the exit.
+
+## Shared preview
+
+Use this when two or more sessions have finished UI work waiting (owner rule, 2027-01-02). One preview pass replaces a queue for the dev hub.
+
+1. Each session commits its work, releases any dev-hub lease, and reports its branch, head commit, the screens and steps that show the change, and any kit tag it needs. It does not start its own preview.
+2. The coordinating session starts one throwaway worktree from current `main` and merges those branches into it. It never pushes that branch.
+3. It starts the dev hub once, views every listed screen at desktop and phone width, and sends each session its findings.
+4. Each session fixes its own findings, runs its own tests and lands its own change. The combined copy proves nothing about the tests.
+5. Remove the throwaway worktree.
+
+Preview alone when there is only one change, or when it touches sign-in, credentials or child and teen limits, where a failure must point at one branch. A branch that conflicts in the merge previews alone.

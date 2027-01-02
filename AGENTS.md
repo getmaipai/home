@@ -56,6 +56,7 @@ prints, read the console on a blank page, judge a screenshot at desktop and phon
 [docs/dev/commands.md](docs/dev/commands.md).
 
 - **Never preview on:** the live hub (`localhost:3000`, the installed app with the family's data), or the main checkout's 8787 (a dev Home there blocked the installer three times). `bun run screenshots` is for generated documentation captures, not for looking at a change.
+- **Several sessions with finished UI work:** one shared preview, not one each (owner rule, 2027-01-02). See "Shared preview" in [docs/dev/process.md](docs/dev/process.md).
 - **Then land it:** `bash scripts/land.sh`. A change reaches the live hub only through `bash scripts/ship.sh`, and only when Jesse says so in that turn.
 
 ## Releases
