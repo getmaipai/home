@@ -2,6 +2,9 @@
 // Shares its harness with LEFTNAV-APPS-01: package apps in the left rail. The hub's list (role, age band, surface and Incognito already
 // applied) feeds a pinned section and an "All apps" page; Weather's manifest pins it by default; a person's own
 // saved pins always win.
+// UI-SPEED-05: Home and Chat are their own chunks now; loaded here up front so a test never waits on a chunk.
+import "@/shell/pages/ChatPage";
+import "@/shell/pages/DashboardPage";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";

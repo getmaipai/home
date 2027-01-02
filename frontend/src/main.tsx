@@ -1,4 +1,5 @@
 import { StrictMode, useEffect } from "react";
+import { preloadLanding } from "@/shell/landingPreload";
 import { createRoot } from "react-dom/client";
 import { App } from "@/App";
 import { installHiddenReloadOnNewServiceWorker, installStaleChunkRetry, runBootWatchdog } from "@/lib/pwaBoot";
@@ -11,6 +12,7 @@ window.__setupPreview = __SETUP_PREVIEW__;
 if (!__SETUP_PREVIEW__) installClientErrors(window);
 // The main screens are the biggest chunk after the shell. Fetch them now, beside the sign-in and language requests, instead of after.
 if (!__SETUP_PREVIEW__) void import("@/shell/Routes").catch(() => undefined);
+if (!__SETUP_PREVIEW__) preloadLanding(window.location.pathname);
 if (!__SETUP_PREVIEW__) installStaleChunkRetry(window, sessionStorage);
 if (!__SETUP_PREVIEW__ && "serviceWorker" in navigator) {
   installHiddenReloadOnNewServiceWorker(navigator.serviceWorker, document, window);

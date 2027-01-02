@@ -1,5 +1,8 @@
 // APP-KIND-04: a package app opens at /apps/<id> and /apps/<id>/<page> with no rebuild, inside the permanent
 // rail, from a fixture package the hub lists. Home has no per-package code: the page is schema data.
+// UI-SPEED-05: Home and Chat are their own chunks now; loaded here up front so a test never waits on a chunk.
+import "@/shell/pages/ChatPage";
+import "@/shell/pages/DashboardPage";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

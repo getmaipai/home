@@ -1,3 +1,6 @@
+// UI-SPEED-05: Home and Chat are their own chunks now; loaded here up front so a test never waits on a chunk.
+import "@/shell/pages/ChatPage";
+import "@/shell/pages/DashboardPage";
 import { afterEach, expect, test } from "bun:test";
 import { cleanup } from "@testing-library/react";
 import { renderWithQueryClient as render } from "../../tests/renderWithQueryClient";
