@@ -43,7 +43,7 @@ import { FollowBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
 import { onSharedScreen, webVideoGuard } from "@/lib/media/webWatch";
 import { webVideoOfItem } from "@/lib/media/webVideos";
 import { knownWebVideo, wasShownChannel, youtubeEnabled } from "@/lib/media/youtubeBrowse";
-import { getStackClient } from "@/lib/stackEngine";
+import { PICTURE_MAX_AGE_S, youtubePictureBytes } from "@/lib/media/youtubePictures";
 
 export const mediaRoutes = apiRouter();
 
@@ -52,10 +52,9 @@ const hiddenOnRoomScreen = (deviceId: string | undefined, item: Parameters<typeo
 
 // YT-SEARCH-01: video thumbnails and channel art come from the Stack's picture cache, so the browser never asks YouTube.
 async function youtubePicture(kind: "video" | "channel", id: string): Promise<Response> {
-  // A Stack that is not set up, is older or refuses is the same as no picture.
-  const image = youtubeEnabled() ? await (async () => getStackClient().youtubeImage?.({ kind, id }))().catch(() => undefined) : undefined;
+  const image = youtubeEnabled() ? await youtubePictureBytes(kind, id) : null;
   if (!image) return new Response(null, { status: 404 });
-  return new Response(image.bytes, { headers: { "content-type": image.contentType, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
+  return new Response(image.bytes, { headers: { "content-type": image.contentType, "cache-control": `private, max-age=${PICTURE_MAX_AGE_S}`, "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
 }
 mediaRoutes.get("/youtube/thumb/:videoId", requireAuth, webVideoGuard((id) => knownWebVideo(id)), (c) => youtubePicture("video", c.req.param("videoId")!));
 mediaRoutes.get("/channel-art/:channelId", requireAuth, async (c) => {

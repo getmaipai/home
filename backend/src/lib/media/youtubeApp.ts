@@ -3,7 +3,7 @@ import { queryItems, registerMediaAppData } from "./appHost";
 import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
-import { homeLevels } from "./youtubeBrowse";
+import { homeLevels, markShownChannel } from "./youtubeBrowse";
 import { followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
 import { youtubeHistory } from "@/lib/videos/history";
 
@@ -25,6 +25,13 @@ registerMediaAppData("video", (person, dataId, params) => {
     });
 });
 
+/** A row's pictures come from this hub's own routes; the kit draws initials when the channel has none. */
+const card = (person: { id: string }, video: { videoId: string; channelId?: string | null; channelTitle?: string | null }) => ({
+  channel: video.channelTitle ?? "YouTube",
+  thumbnail: `/api/media/youtube/thumb/${video.videoId}`,
+  channel_avatar: video.channelId ? (markShownChannel(person.id, video.channelId), `/api/media/channel-art/${video.channelId}`) : null,
+});
+
 // YT-WATCH-01: saved web videos, and the ones from the same source as the video open now. Both lists pass the gate (C5).
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "library" || (params.scope !== "youtube-saved" && params.scope !== "youtube-next")) return null;
@@ -32,9 +39,9 @@ registerMediaAppData("video", (person, dataId, params) => {
   const open = saved.find((item) => item.external?.id === params.id);
   if (params.scope === "youtube-next" && open) return saved.filter((item) => item !== open && item.source_id === open.source_id).flatMap((item) => {
     const video = item.external?.id ? webVideoLookup(item.external.id) : null;
-    return video ? filterWebVideos({ person }, [video]).map((safe) => ({ id: safe.videoId, title: safe.title, channel: safe.channelTitle ?? "YouTube", thumbnail: null })) : [];
+    return video ? filterWebVideos({ person }, [video]).map((safe) => ({ id: safe.videoId, title: safe.title, ...card(person, safe) })) : [];
   }).slice(0, 60);
   const wanted = saved;
   const videos = wanted.flatMap((item) => webVideoLookup(item.external!.id) ?? []);
-  return filterWebVideos({ person }, videos).slice(0, 60).map((video) => ({ id: video.videoId, title: video.title, channel: video.channelTitle ?? "YouTube", thumbnail: null }));
+  return filterWebVideos({ person }, videos).slice(0, 60).map((video) => ({ id: video.videoId, title: video.title, ...card(person, video) }));
 });

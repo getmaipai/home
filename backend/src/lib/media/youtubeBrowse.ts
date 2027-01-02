@@ -36,6 +36,12 @@ const knownVideos = new Map<string, WebVideo>();
 const shownChannels = new Map<string, Set<string>>();
 export const knownWebVideo = (videoId: string): WebVideo | null => knownVideos.get(videoId) ?? null;
 export const wasShownChannel = (personId: string, channelId: string): boolean => shownChannels.get(personId)?.has(channelId) ?? false;
+/** A channel picture is served only to a person a list has shown that channel to. */
+export function markShownChannel(personId: string, channelId: string): void {
+  const seen = shownChannels.get(personId) ?? new Set<string>();
+  seen.add(channelId);
+  shownChannels.set(personId, seen);
+}
 
 export const youtubeEnabled = (): boolean => getHouseholdSettingValue("youtube.enabled") === true;
 const noShorts = (person: PersonRow) => layeredWebSetting("youtube.no_shorts", person) === true;
