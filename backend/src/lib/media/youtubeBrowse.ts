@@ -88,9 +88,9 @@ const NOT_INTERESTED_KEY = "youtube.not_interested";
 /** "Fewer from this channel": hidden until a date, then shown again by itself. */
 const SNOOZED_KEY = "youtube.snoozed_channels";
 const SNOOZE_MS = 30 * 86_400_000;
-let clock: (() => number) | null = null;
-export function __setYouTubeClockForTests(value: (() => number) | null): void { clock = value; }
-const nowMs = () => clock?.() ?? Date.now();
+let snoozeClock: (() => number) | null = null;
+export function __setYouTubeClockForTests(value: (() => number) | null): void { snoozeClock = value; }
+const nowMs = () => snoozeClock?.() ?? Date.now();
 const TITLE_MODE_KEY = "youtube.titles.mode";
 const HIDDEN_CHANNELS_KEY = "youtube.hidden_channels";
 const HIDDEN_WORDS_KEY = "youtube.hidden_keywords";
