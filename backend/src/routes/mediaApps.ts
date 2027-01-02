@@ -169,6 +169,10 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   if (appId === "video") routes.post("/data/library", requireAuth, async (c, next) => {
     const body = await jsonBody(c);
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+    if (body.scope === "youtube-next") {
+      const { upNextRows } = await import("@/lib/media/youtubeUpNext");
+      return c.json(await upNextRows(c.get("person"), c.get("deviceId") as string | undefined, typeof body.id === "string" ? body.id : "") as never, 200);
+    }
     return next();
   });
   if (appId === "video") routes.post("/history/youtube/clear", requireAuth, async (c) => {
