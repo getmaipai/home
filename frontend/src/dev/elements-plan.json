@@ -6062,6 +6062,23 @@
       "batch": null,
       "replacesHandBuilt": [],
       "realTurnToday": null
+    },
+    {
+      "file": "approval-group.tsx",
+      "name": "approval-group",
+      "group": "approval",
+      "verdict": "wire-now",
+      "verdictReason": "Several waiting approvals in a Code session show as this one card.",
+      "backendNeeded": null,
+      "effort": null,
+      "specTagNeeded": false,
+      "newDependency": false,
+      "bindings": [],
+      "size": "S",
+      "showcaseScenario": null,
+      "batch": null,
+      "replacesHandBuilt": [],
+      "realTurnToday": null
     }
   ]
 }
