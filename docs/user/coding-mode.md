@@ -130,7 +130,7 @@ The row says **Connected** when it is done, and **Disconnect** removes the sign-
 
 ## Use an Anthropic API key
 
-You can pay Anthropic for each use instead of using a Claude plan. Make a key in the Anthropic console. Open **Settings**, **Account**, **Agent accounts**, type the key under **Claude API**, and tap **Save key**. Home stores it locked and shows only its first letters. Tap **Remove key** to delete it. Claude API work runs on your home's computer, but your messages and project files go to Anthropic.
+You can pay Anthropic for each use instead of using a Claude plan. Make a key in the Anthropic console. Open **Settings**, **Account**, **Agent accounts**, type the key under **Claude API**, and tap **Save key**. Home stores it locked and shows only its first letters. Tap **Remove key** to delete it. Claude API work runs on your home's computer, but your messages and project files go to Anthropic. The bottom of the chat sidebar shows **Claude API**, **Pay per use**, and how many tokens Home counted in the last 7 days. If the menu says Claude API is not turned on for you, ask the person who manages Home.
 
 ## See what was sent out
 
