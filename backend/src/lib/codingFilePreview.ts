@@ -18,7 +18,7 @@ const PICTURES_AND_PDF: Record<string, { type: string; is: (b: Buffer) => boolea
   pdf: { type: "application/pdf", is: (b) => starts(b, "%PDF-") },
 };
 
-const STILL_POLICY = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">`;
+const STILL_POLICY = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"><style>:root{color-scheme:light;background:Canvas;color:CanvasText}</style>`;
 const DROPPED = new Set(["script", "iframe", "frame", "frameset", "object", "embed", "base", "link", "portal", "noscript"]);
 const ADDRESSES = new Set(["href", "xlink:href", "action", "formaction", "ping", "srcdoc"]);
 

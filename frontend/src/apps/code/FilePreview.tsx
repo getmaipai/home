@@ -8,6 +8,7 @@ import { Reader } from "@maipai/ui/src/primitives/Reader";
 import { codeApi, type CodeSession } from "./codeApi";
 import { codeErrorLine } from "./codeShared";
 import type { PreviewKind } from "./filesView";
+import { Stack } from "./layout";
 
 export function FilePreview({ session, path, kind, name }: { session: CodeSession; path: string; kind: PreviewKind; name: string }) {
   const file = useQuery({ queryKey: ["code-preview", session.id, path, session.last_activity_at], queryFn: () => codeApi.preview(session.id, path), retry: false });
@@ -23,10 +24,13 @@ export function FilePreview({ session, path, kind, name }: { session: CodeSessio
   useEffect(() => { if (kind === "html" && file.data) void file.data.text().then(setPage); }, [kind, file.data]);
 
   const failed = i18n._({ id: "Could not show that file. Open it on the computer instead.", message: "Could not show that file. Open it on the computer instead." });
-  if (file.isError) return <ErrorState title={codeErrorLine(file.error, failed)} retrying={file.isFetching} onRetry={() => void file.refetch()} layout="inline" />;
-  if (broken) return <ErrorState title={failed} retrying={false} layout="inline" />;
-  if (!file.data) return null;
-  if (kind === "pdf") return <Reader src={codeApi.previewUrl(session.id, path)} format="pdf" title={name} />;
-  if (kind === "picture") return address ? <img src={address} alt={name} className="max-w-full" onError={() => setBroken(true)} /> : null;
-  return page === undefined ? null : <iframe title={i18n._({ id: "Preview of {name}", message: "Preview of {name}", values: { name } })} sandbox="" srcDoc={page} className="h-[60vh] w-full rounded-md border border-border bg-white" />;
+  const error = file.isError ? <ErrorState title={codeErrorLine(file.error, failed)} retrying={file.isFetching} onRetry={() => void file.refetch()} layout="inline" />
+    : broken ? <ErrorState title={failed} retrying={false} layout="inline" /> : null;
+  return <Stack gap="tight">
+    {error}
+    {error || !file.data ? null
+      : kind === "pdf" ? <Reader src={codeApi.previewUrl(session.id, path)} format="pdf" title={name} />
+      : kind === "picture" ? (address ? <img src={address} alt={name} className="max-w-full" onError={() => setBroken(true)} /> : null)
+      : page === undefined ? null : <iframe title={i18n._({ id: "Preview of {name}", message: "Preview of {name}", values: { name } })} sandbox="" srcDoc={page} className="h-[60vh] w-full rounded-md border border-border" />}
+  </Stack>;
 }
