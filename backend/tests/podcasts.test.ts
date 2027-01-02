@@ -518,6 +518,23 @@ describe("the privacy page", () => {
 });
 
 describe("OPML", () => {
+  test("the routes let an adult admin bring in and export the list, and nobody else", async () => {
+    const { owner, adult, child, data, subscribe } = await setup();
+    await subscribe();
+    const exported = await owner.get("/api/plugins/podcasts/opml/export.opml");
+    expect(exported.status).toBe(200);
+    expect(exported.headers.get("content-disposition")).toContain("podcasts.opml");
+    const opml = await exported.text();
+    const again = await owner.post("/api/plugins/podcasts/opml/import", { text: opml });
+    expect(await again.json()).toMatchObject({ added: 0, already: 1, label: "0 shows added, 1 already here" });
+    expect((await owner.post("/api/plugins/podcasts/opml/import", { text: "" })).status).toBe(400);
+    expect((await data(owner, "directory", { scope: "opml-export" }))).toHaveLength(1);
+    for (const other of [adult.client, child.client]) {
+      expect((await other.get("/api/plugins/podcasts/opml/export.opml")).status).toBe(403);
+      expect((await other.post("/api/plugins/podcasts/opml/import", { text: opml })).status).toBe(403);
+      expect(await data(other, "directory", { scope: "opml-import" })).toEqual([]);
+    }
+  });
   test("export then import round-trips the show list; bad and repeated addresses are reported, not fatal", async () => {
     const { subscribe } = await setup();
     await subscribe();

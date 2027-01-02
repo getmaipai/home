@@ -1,0 +1,31 @@
+{
+  "type": "page",
+  "id": "import",
+  "title": "Bring in shows",
+  "body": [
+    {
+      "type": "section",
+      "heading": "Bring in shows",
+      "children": [
+        {
+          "type": "prompt_bar",
+          "placement": "inline",
+          "layout": "chat",
+          "label": "Bring in shows",
+          "placeholder": "Paste the text of an OPML file from your other podcast app",
+          "prompt_state": "opml",
+          "submit_label": "Import",
+          "submit": {
+            "call": {
+              "target": "/api/plugins/podcasts/opml/import",
+              "args": {
+                "text": "$state.opml"
+              },
+              "success_label": "Shows brought in"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
