@@ -1740,7 +1740,7 @@ msgid "{start} to {end}"
 msgstr "de {start} a {end}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:312
+#: src/apps/code/CodeThread.tsx:306
 msgid "{steps} steps"
 msgstr ""
 
@@ -1942,7 +1942,7 @@ msgid "+{additions} -{deletions}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:434
+#: src/apps/code/CodeThread.tsx:428
 #: src/shell/InstallDock.tsx:286
 #: src/shell/InstallDock.tsx:314
 #: src/shell/QueuedChips.tsx:47
@@ -2028,7 +2028,7 @@ msgid "settings.attention.robots.one"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:312
+#: src/apps/code/CodeThread.tsx:306
 msgid "1 step"
 msgstr ""
 
@@ -6560,7 +6560,7 @@ msgid "Branch"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:454
+#: src/apps/code/CodeThread.tsx:448
 msgid "Branch {branch}"
 msgstr ""
 
@@ -7623,7 +7623,7 @@ msgstr "Charles"
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
-#: src/shell/Routes.tsx:790
+#: src/shell/Routes.tsx:793
 #: src/shell/sidebar/sidebarRows.ts:126
 msgid "Chat"
 msgstr "Chat"
@@ -9305,8 +9305,8 @@ msgid "Close other big jobs, then choose Try again."
 msgstr "Cierra otras tareas grandes y luego elige «Inténtalo de nuevo»."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:717
-#: src/shell/Routes.tsx:731
+#: src/shell/Routes.tsx:720
+#: src/shell/Routes.tsx:734
 msgid "Close pane"
 msgstr "Cerrar panel"
 
@@ -9724,7 +9724,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:693
+#: src/apps/code/CodeThread.tsx:689
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversación."
 
@@ -9739,7 +9739,7 @@ msgid "setting.news.default_topics.teen.option.business"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
+#: src/apps/code/CodeThread.tsx:360
 #: src/apps/library/appPresentation.ts:9
 #: src/apps/settings/RobotCompanionChoices.tsx:66
 #: src/apps/settings/RobotCompanionChoices.tsx:75
@@ -10233,7 +10233,7 @@ msgid "Conversation actions"
 msgstr "Acciones de la conversación"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:316
+#: src/apps/code/CodeThread.tsx:310
 msgid "Conversation compacted"
 msgstr "Conversación compactada"
 
@@ -10788,7 +10788,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "No se pudo eliminar esta voz. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:775
+#: src/shell/Routes.tsx:778
 msgid "Could not discard Incognito chats. Try again."
 msgstr "No se pudieron descartar los chats Incógnito. Inténtalo de nuevo."
 
@@ -13415,7 +13415,7 @@ msgid "Details copied."
 msgstr "Detalles copiados."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:318
+#: src/apps/code/CodeThread.tsx:312
 msgid "Details: {kind}"
 msgstr "Detalles: {kind}"
 
@@ -15497,7 +15497,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr "Archivo no disponible. Pide al propietario que comparta un archivo adecuado."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:510
+#: src/apps/code/CodeThread.tsx:504
 #: src/apps/code/useCodingPanel.tsx:56
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
@@ -15509,7 +15509,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:510
+#: src/apps/code/CodeThread.tsx:504
 msgid "Files in {folder}"
 msgstr ""
 
@@ -15865,8 +15865,8 @@ msgstr ""
 #: src/apps/code/NewSessionChoices.tsx:61
 #: src/apps/code/ProjectFolder.tsx:102
 #: src/shell/Routes.tsx:139
-#: src/shell/Routes.tsx:710
-#: src/shell/Routes.tsx:718
+#: src/shell/Routes.tsx:712
+#: src/shell/Routes.tsx:721
 msgid "Folder"
 msgstr "Carpeta"
 
@@ -18028,8 +18028,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:789
-#: src/shell/Routes.tsx:851
+#: src/shell/Routes.tsx:792
+#: src/shell/Routes.tsx:854
 msgid "Home"
 msgstr "Home"
 
@@ -22366,7 +22366,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Permite que tu clave se conecte a través de tu Tailscale cuando estás fuera."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:568
+#: src/apps/code/CodeThread.tsx:562
 #: src/apps/code/SessionView.tsx:258
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
@@ -22398,7 +22398,7 @@ msgstr "Nivel: {toFixed} por ciento"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:792
+#: src/shell/Routes.tsx:795
 msgid "Library"
 msgstr "Biblioteca"
 
@@ -23452,7 +23452,7 @@ msgid "setting.news.default_topics.teen.option_label.local"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
+#: src/apps/code/CodeThread.tsx:360
 #: src/apps/code/codeThreadParts.tsx:210
 msgid "Local coder"
 msgstr "Programador local"
@@ -25039,8 +25039,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:791
-#: src/shell/Routes.tsx:851
+#: src/shell/Routes.tsx:794
+#: src/shell/Routes.tsx:854
 msgid "Media"
 msgstr "Medios"
 
@@ -25211,7 +25211,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:106
-#: src/apps/code/CodeThread.tsx:482
+#: src/apps/code/CodeThread.tsx:476
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr ""
@@ -25247,8 +25247,8 @@ msgid "setting.chat.paused_message.label"
 msgstr "Mensaje mostrado mientras el chat está pausado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:502
-#: src/apps/code/CodeThread.tsx:555
+#: src/apps/code/CodeThread.tsx:496
+#: src/apps/code/CodeThread.tsx:549
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -26616,7 +26616,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:441
 #: src/apps/chat/chatHeaderBar.tsx:521
 #: src/apps/code/CodePage.tsx:97
-#: src/apps/code/CodeThread.tsx:740
+#: src/apps/code/CodeThread.tsx:736
 #: src/apps/code/NewSession.tsx:240
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:80
@@ -27946,7 +27946,7 @@ msgid "Not allowed"
 msgstr "No permitido"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/CodeThread.tsx:330
 msgid "Not answered"
 msgstr ""
 
@@ -30079,8 +30079,8 @@ msgid "Or enter this setup link in your app:"
 msgstr "O introduce este enlace de configuración en tu aplicación:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:502
-#: src/apps/code/CodeThread.tsx:558
+#: src/apps/code/CodeThread.tsx:496
+#: src/apps/code/CodeThread.tsx:552
 msgid "Or type your own answer"
 msgstr ""
 
@@ -31342,8 +31342,8 @@ msgid "PIN or password (required for {role})"
 msgstr "PIN o contraseña (obligatorio para {role})"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:716
-#: src/shell/Routes.tsx:730
+#: src/shell/Routes.tsx:719
+#: src/shell/Routes.tsx:733
 msgid "Pin pane"
 msgstr "Fijar panel"
 
@@ -31459,7 +31459,7 @@ msgid "setting.coding.person.outside_max_mode.option_label.plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:314
+#: src/apps/code/CodeThread.tsx:308
 msgid "Plan updated."
 msgstr ""
 
@@ -31592,7 +31592,7 @@ msgid "setting.audio.speed.video.does"
 msgstr "Reproduce videos más rápido o más lento que lo normal."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:584
+#: src/apps/code/CodeThread.tsx:578
 msgid "Please look at the files I added."
 msgstr "Mira los archivos que añadí, por favor."
 
@@ -32067,8 +32067,8 @@ msgstr ""
 #: src/shell/pages/companionFlow/AnimateStep.tsx:150
 #: src/shell/pages/CompanionsPage.tsx:351
 #: src/shell/pages/CompanionsPage.tsx:351
-#: src/shell/Routes.tsx:725
-#: src/shell/Routes.tsx:732
+#: src/shell/Routes.tsx:728
+#: src/shell/Routes.tsx:735
 msgid "Progress"
 msgstr "Progreso"
 
@@ -34637,6 +34637,11 @@ msgid "Resets {when}"
 msgstr "Se restablece {when}"
 
 #. js-lingui-explicit-id
+#: src/shell/Routes.tsx:715
+msgid "Resize the folder pane"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/ReviewComments.tsx:29
 msgid "Resolved"
 msgstr ""
@@ -34845,8 +34850,8 @@ msgstr "Resultados copiados."
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:346
-#: src/apps/code/CodeThread.tsx:439
+#: src/apps/code/CodeThread.tsx:340
+#: src/apps/code/CodeThread.tsx:433
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
@@ -34899,7 +34904,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:439
+#: src/apps/code/CodeThread.tsx:433
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
@@ -35096,7 +35101,7 @@ msgid "Rewind undone. The chat and the files are back."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:366
+#: src/apps/code/CodeThread.tsx:360
 msgid "Rewound"
 msgstr ""
 
@@ -35637,13 +35642,13 @@ msgid "Runs in"
 msgstr "Se ejecuta en"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:464
+#: src/apps/code/CodeThread.tsx:458
 #: src/apps/code/codeTranscript.ts:279
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:453
+#: src/apps/code/CodeThread.tsx:447
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -36678,7 +36683,7 @@ msgid "Searched {n} times"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:309
+#: src/apps/code/CodeThread.tsx:303
 msgid "Searched {pattern}: {matches} matches"
 msgstr ""
 
@@ -37679,7 +37684,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:354
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:121
-#: src/shell/Routes.tsx:851
+#: src/shell/Routes.tsx:854
 msgid "Settings"
 msgstr "Ajustes"
 
@@ -38020,7 +38025,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:751
+#: src/shell/Routes.tsx:754
 msgid "Show me around"
 msgstr "Muéstrame por dónde"
 
@@ -42829,7 +42834,7 @@ msgid "The health checks could not be run. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:312
+#: src/apps/code/CodeThread.tsx:306
 msgid "The helper could not finish."
 msgstr ""
 
@@ -46465,7 +46470,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:241
-#: src/shell/Routes.tsx:851
+#: src/shell/Routes.tsx:854
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -49694,7 +49699,7 @@ msgid "You are responsible for having the right to use this voice."
 msgstr "Tú eres responsable de tener el derecho de usar esta voz."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/CodeThread.tsx:330
 msgid "You asked for something else: {words}"
 msgstr ""
 
@@ -49859,12 +49864,12 @@ msgid "You reviewed it"
 msgstr "Ya lo revisaste"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/CodeThread.tsx:330
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:336
+#: src/apps/code/CodeThread.tsx:330
 msgid "You said yes"
 msgstr ""
 
