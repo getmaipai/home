@@ -25,7 +25,7 @@ export function SidebarComputers({ codingOn, compact = false }: { codingOn: bool
     ? i18n._({ id: "Computers: {online} of {total} online", message: "Computers: {online} of {total} online", values: { online: computers.filter((c) => c.state === "online").length, total: computers.length } })
     : label;
   return (
-    <div data-slot="sidebar-computers" role="group" aria-label={label} className="flex flex-col gap-1 border-t px-3 py-2 text-supporting">
+    <div data-slot="sidebar-computers" role="group" aria-label={label} className="flex flex-col gap-1 px-2 py-1 text-supporting">
       {compact ? (
         <Collapsible>
           <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{summary}</Button></CollapsibleTrigger>
