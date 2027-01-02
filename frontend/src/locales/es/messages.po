@@ -4594,7 +4594,7 @@ msgid "An encyclopedia written for children."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:437
+#: src/shell/mediaHost.tsx:448
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr ""
 
@@ -7549,7 +7549,7 @@ msgstr "Charles"
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
 #: src/shell/Routes.tsx:783
-#: src/shell/sidebar/sidebarRows.ts:117
+#: src/shell/sidebar/sidebarRows.ts:122
 msgid "Chat"
 msgstr "Chat"
 
@@ -7791,7 +7791,7 @@ msgstr "El chat funciona, pero una parte está caída."
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:346
 #: src/apps/chat/chatHeaderBar.tsx:386
-#: src/shell/sidebar/sidebarRows.ts:81
+#: src/shell/sidebar/sidebarRows.ts:86
 msgid "Chats"
 msgstr "Chats"
 
@@ -8212,7 +8212,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:662
+#: src/shell/mediaHost.tsx:673
 msgid "Choose a clip"
 msgstr "Elige un clip"
 
@@ -8496,7 +8496,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Elige un ordenador o añade uno mayor para la IA."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:663
+#: src/shell/mediaHost.tsx:674
 msgid "Choose one of your own pictures, or add a new one."
 msgstr ""
 
@@ -9238,7 +9238,7 @@ msgid "setting.robot.face.color.option_label.cloud"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:117
+#: src/shell/sidebar/sidebarRows.ts:122
 msgid "Code"
 msgstr ""
 
@@ -9288,7 +9288,7 @@ msgstr ""
 #: src/apps/settings/AiLevelAccess.tsx:40
 #: src/apps/settings/CodingSettings.tsx:46
 #: src/apps/settings/CodingSettings.tsx:145
-#: src/shell/sidebar/sidebarRows.ts:82
+#: src/shell/sidebar/sidebarRows.ts:87
 msgid "Coding"
 msgstr "Coding"
 
@@ -13669,7 +13669,7 @@ msgstr "No me notifiques sobre compartidos de"
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/MadePage.tsx:41
 #: src/shell/pages/status/StatusBoard.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:122
+#: src/shell/sidebar/sidebarRows.ts:127
 #: src/shell/workStateWords.ts:17
 msgid "Done"
 msgstr "Hecho"
@@ -15192,7 +15192,7 @@ msgstr "falló"
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
-#: src/shell/sidebar/sidebarRows.ts:122
+#: src/shell/sidebar/sidebarRows.ts:127
 #: src/shell/workStateWords.ts:20
 msgid "Failed"
 msgstr ""
@@ -21201,7 +21201,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:46
 #: src/shell/pages/performance/LabelsBody.tsx:28
-#: src/shell/sidebar/sidebarRows.ts:132
+#: src/shell/sidebar/sidebarRows.ts:137
 msgid "Kind"
 msgstr "Tipo"
 
@@ -26125,7 +26125,7 @@ msgstr ""
 #: src/shell/pages/CompanionsPage.tsx:348
 #: src/shell/pages/CompanionsPage.tsx:351
 #: src/shell/pages/CompanionsPage.tsx:351
-#: src/shell/sidebar/sidebarRows.ts:121
+#: src/shell/sidebar/sidebarRows.ts:126
 #: src/shell/TitleSwitcher.tsx:40
 #: src/shell/workStateWords.ts:12
 #: src/shell/workStateWords.ts:13
@@ -26655,7 +26655,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:442
+#: src/shell/mediaHost.tsx:453
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr ""
 
@@ -30688,7 +30688,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr "Elige uno y se pone en la barra de arriba."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:663
+#: src/shell/mediaHost.tsx:674
 msgid "Pick one of your own clips to put after this one."
 msgstr "Elige uno de tus clips para ponerlo después de este."
 
@@ -30920,7 +30920,7 @@ msgstr ""
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:32
 #: src/shell/pages/settings/MediaCardViews.tsx:59
-#: src/shell/sidebar/sidebarRows.ts:117
+#: src/shell/sidebar/sidebarRows.ts:122
 msgid "Pictures"
 msgstr "Imágenes"
 
@@ -31785,7 +31785,7 @@ msgid "Progress, 1 thing needs you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:133
+#: src/shell/sidebar/sidebarRows.ts:138
 msgid "Project"
 msgstr "Proyecto"
 
@@ -38960,7 +38960,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:142
-#: src/shell/sidebar/sidebarRows.ts:118
+#: src/shell/sidebar/sidebarRows.ts:123
 msgid "Songs"
 msgstr "Canciones"
 
@@ -39809,7 +39809,7 @@ msgid "setting.calendar.soon_alerts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/sidebar/sidebarRows.ts:134
+#: src/shell/sidebar/sidebarRows.ts:139
 msgid "State"
 msgstr "Estado"
 
@@ -44000,12 +44000,12 @@ msgid "This device's camera"
 msgstr "Cámara de este dispositivo"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:446
+#: src/shell/mediaHost.tsx:457
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:439
+#: src/shell/mediaHost.tsx:450
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr ""
 
@@ -44386,7 +44386,8 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:374
+#: src/shell/mediaHost.tsx:347
+#: src/shell/mediaHost.tsx:385
 msgid "This song is not available. Go back to Music and choose another."
 msgstr ""
 
@@ -46762,7 +46763,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:33
 #: src/shell/pages/settings/MediaCardViews.tsx:66
-#: src/shell/sidebar/sidebarRows.ts:118
+#: src/shell/sidebar/sidebarRows.ts:123
 msgid "Videos"
 msgstr "Vídeos"
 
@@ -46938,7 +46939,7 @@ msgstr ""
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/settings/settingsViews.tsx:245
 #: src/shell/pages/status/StatusComponents.tsx:30
-#: src/shell/sidebar/sidebarRows.ts:118
+#: src/shell/sidebar/sidebarRows.ts:123
 msgid "Voice"
 msgstr "Voz"
 
@@ -48784,7 +48785,7 @@ msgstr "Trabajó durante {seconds, plural, one {# segundo} other {# segundos}}, 
 #: src/shell/pages/status/StatusApps.tsx:51
 #: src/shell/pages/status/StatusComponents.tsx:159
 #: src/shell/pages/StatusPage.tsx:26
-#: src/shell/sidebar/sidebarRows.ts:121
+#: src/shell/sidebar/sidebarRows.ts:126
 #: src/shell/statusApps.ts:6
 #: src/shell/workStateWords.ts:9
 msgid "Working"

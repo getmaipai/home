@@ -333,6 +333,8 @@ mediaRoutes.openapi(contentRoute, async (c) => {
   const timeUp = mediaTimeUpRefusal(actor);
   if (timeUp) return c.json(timeUp, 403);
   if (hiddenOnRoomScreen(c.get("deviceId"), item)) return c.json({ error: "That title is not in the library." }, 404);
+  // A saved YouTube Music song has no file: it plays through the gated stream route.
+  if (item.provenance === "youtube-music" && item.external?.id) return c.redirect(`/api/plugins/audio/youtube-music/stream/${item.external.id}`, 307);
   const served = await serveItemBytes(actor, item, c.req.header("Range"), c.req.method);
   if (served instanceof Response) return served as never;
   return refuseWith(c, served);

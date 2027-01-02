@@ -195,13 +195,14 @@ async function videoAppAllowed(person: PersonRow): Promise<boolean> {
 
 /** The route guard: runs after `requireAuth`, reads `:videoId`, and sets `webVideo` only when this viewer may have it. An adult
  * whose server record is missing still passes (unfiltered); anyone else does not. */
-export function webVideoGuard(lookup: WebVideoLookup) {
+export function webVideoGuard(lookup: WebVideoLookup, appId: "video" | "audio" | ((videoId: string) => "video" | "audio") = "video") {
   const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
     const videoId = c.req.param("videoId") ?? "";
     if (!VIDEO_ID.test(videoId)) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const person = c.get("person");
     // The Video app's own access grant: a person refused the app is refused every id route, signed addresses included.
-    if (!(await videoAppAllowed(person))) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    const requiredApp = typeof appId === "function" ? appId(videoId) : appId;
+    if (!(await (requiredApp === "video" ? videoAppAllowed(person) : (await import("./appHost")).mediaAppAllowed(person, requiredApp)))) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const shared = onSharedScreen(c.get("deviceId"));
     const found = await lookup(videoId, person);
     const known = found && found.videoId === videoId ? found : null;
@@ -238,8 +239,9 @@ export async function webWatchEntry(person: PersonRow, deviceId: string | undefi
 export function signedWebVideoGuard(
   lookup: WebVideoLookup,
   resolve: (token: string, videoId: string) => Promise<{ person: PersonRow; deviceId: string | null } | null>,
+  appId: "video" | "audio" | ((videoId: string) => "video" | "audio") = "video",
 ) {
-  const inner = webVideoGuard(lookup);
+  const inner = webVideoGuard(lookup, appId);
   const guard = createMiddleware<WebVideoEnv>(async (c, next) => {
     const videoId = c.req.param("videoId") ?? "";
     if (getHouseholdSettingValue("youtube.enabled") !== true) return c.json({ error: WEB_VIDEO_GONE }, 404);

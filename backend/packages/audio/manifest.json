@@ -73,6 +73,15 @@
       "who": "the MetaBrainz Foundation and the Internet Archive",
       "opt_in": false,
       "retention": "unknown, see the Cover Art Archive's and the Internet Archive's own policies"
+    },
+    {
+      "id": "youtube-music",
+      "destination": "YouTube Music through the AI engine",
+      "when": "when a person submits a search in Audio while YouTube is on",
+      "what": "the search words typed and the home’s internet address; no account, cookie, household name or listening history",
+      "who": "Google",
+      "opt_in": false,
+      "retention": "controlled by Google; see its own privacy policy"
     }
   ],
   "permissions": [

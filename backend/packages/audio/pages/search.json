@@ -20,6 +20,15 @@
           "target": "/api/plugins/audio/recent-searches",
           "args": {
             "q": "{q}"
+          },
+          "then": {
+            "navigate": {
+              "to": "/apps/audio/search",
+              "state": {
+                "q": "{q}",
+                "asked": "{q}"
+              }
+            }
           }
         }
       },
@@ -396,6 +405,61 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "YouTube Music",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-search",
+          "q": "$state.asked"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{artist}",
+      "item_media_field": "thumbnail",
+      "item_meta_field": "duration",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "vertical",
+      "density": "compact",
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "bookmark",
+          "label": "Save to library",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "Saved to your library"
+            }
+          }
+        },
+        {
+          "icon": "trash",
+          "label": "Remove from library",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/remove",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "Removed from your library"
+            }
+          }
         }
       ]
     }

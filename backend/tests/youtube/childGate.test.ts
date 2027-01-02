@@ -197,7 +197,13 @@ test("when screen time is done an approved video stops playing", async () => {
 /** Every route with youtube in its path, or naming `:videoId`, where anything but `requireAuth` answers before the guard. A list route
  * with no id belongs in LISTS with a test that it calls `filterWebVideos`. */
 // The export takes no video id and answers counts; mediaExport.test.ts proves it copies only what filterWebVideos lets the follower see.
-const LISTS: string[] = ["POST /api/youtube/export", "GET /api/plugins/video/history/youtube", "POST /api/plugins/video/history/youtube/clear"];
+const LISTS: string[] = [
+  "POST /api/youtube/export", "GET /api/plugins/video/history/youtube", "POST /api/plugins/video/history/youtube/clear",
+  // YouTube Music: search filters every result, art refilters the server-known row, save and remove are the person's own library.
+  // The stream route is not listed: it carries the guard itself.
+  "GET /api/plugins/audio/youtube-music/art/:videoId", "POST /api/plugins/audio/youtube-music/search", "POST /api/plugins/audio/youtube-music/save",
+  "POST /api/plugins/audio/youtube-music/remove", "ALL /api/plugins/audio/youtube-music/*",
+];
 function unguarded(table: { method: string; path: string; handler: unknown }[]): string[] {
   const chains = new Map<string, unknown[]>();
   for (const route of table.filter((entry) => /youtube/i.test(entry.path) || entry.path.includes(":videoId"))) {

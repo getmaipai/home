@@ -80,9 +80,10 @@ import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveP
 
 import { catchUp, createFollow, pausePersonFollows, removeFollow, saveNow, startSave, updateFollow, mediaFetchResponse } from "@/lib/media/youtubeSaved";
 import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
-import { onSharedScreen, watchFlags, webVideoExportRoute, webVideoGuard, type WebVideoEnv, webWatchEntry } from "@/lib/media/webWatch";
+import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVideoGuard, type WebVideoEnv, webWatchEntry } from "@/lib/media/webWatch";
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
+import { knownYouTubeMusic, searchYouTubeMusic, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicStreamUrl } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
@@ -140,7 +141,7 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/not-interested"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/not-interested"] : [])]);
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
   if (appId === "video") {
     const exportRoutes = webVideoExportRoute(lookupWebVideo, async (c) => {
@@ -272,6 +273,29 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   });
 
   if (appId === "audio") {
+    routes.get("/youtube-music/art/:videoId", requireAuth, async (c) => {
+      const art = await youtubeMusicArt(c.req.param("videoId")!, c.get("person"), c.get("deviceId"));
+      return art ? new Response(art.bytes, { headers: { "content-type": art.contentType, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } }) : c.body(null, 404);
+    });
+    // The one route that turns a song's video id into bytes: the shared web gate first (a stored video record, with its rating, wins).
+    routes.get("/youtube-music/stream/:videoId", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownYouTubeMusic(id), "audio"), async (c) => {
+      const url = getHouseholdSettingValue("youtube.enabled") === true && !onSharedScreen(c.get("deviceId")) ? await youtubeMusicStreamUrl(c.get("person"), c.get("deviceId"), c.req.param("videoId")!) : null;
+      return url ? c.redirect(url, 307) : c.json({ error: "That song could not be started. Try again in a moment." }, 502);
+    });
+    routes.post("/youtube-music/search", requireAuth, async (c) => {
+      const body = await jsonBody(c);
+      try { return c.json({ items: await searchYouTubeMusic(c.get("person"), c.get("deviceId"), typeof body.query === "string" ? body.query : "") }, 200); }
+      catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music search is unavailable." }, 503); }
+    });
+    routes.post("/youtube-music/save", requireAuth, async (c) => {
+      const body = await jsonBody(c), id = typeof body.id === "string" ? body.id : "";
+      const saved = saveYouTubeMusic(c.get("person"), id);
+      return saved ? c.json({ id: saved }, 200) : c.json({ error: "That song is not available." }, 404);
+    });
+    routes.post("/youtube-music/remove", requireAuth, async (c) => {
+      const body = await jsonBody(c), id = typeof body.id === "string" ? body.id : "";
+      return removeYouTubeMusic(c.get("person"), id) ? c.json({ removed: true }, 200) : c.json({ error: "That song is not in your library." }, 404);
+    });
     const radio = radioRoutes();
     radio.get("/art", requireAuth, async (c, next) => {
     const person = c.get("person");
@@ -356,6 +380,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     // the Create floor asking for any scope but `short` is answered 404 here.
     if (appId === "video" && c.req.param("dataId") === "recipes" && !meetsMinRole(person.role, "adult") && !["short", "making-films", "unfinished-films"].includes(String((await jsonBody(c)).scope))) return c.json({ error: "no such data" }, 404);
     const dataParams = { ...paramsOf(await jsonBody(c)), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen") };
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-search") return c.json(youtubeMusicSearchRows(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "") as never, 200);
     // A previewed episode (id `<feed address>#<position>`) is read from the held preview; when that has expired but the show is still a directory result, read the feed again first.
     if (appId === "podcasts" && c.req.param("dataId") === "item" && typeof dataParams.id === "string" && dataParams.id.includes("#") && !previewEpisodeView(person, dataParams.id)) {
       const cut = dataParams.id.lastIndexOf("#");
@@ -897,7 +922,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.post("/pin", requireAuth, async (c) => respond(c, pinMusicItem(c.get("person"), await jsonBody(c))));
     routes.post("/recent-searches", requireAuth, async (c) => {
       const body = await jsonBody(c);
-      return respond(c, body.op === "clear" ? clearMusicSearches(c.get("person")) : recordMusicSearch(c.get("person"), body));
+      if (body.op === "clear") return respond(c, clearMusicSearches(c.get("person")));
+      const recorded = recordMusicSearch(c.get("person"), body);
+      if (typeof body.q === "string") {
+        try { await searchYouTubeMusic(c.get("person"), c.get("deviceId"), body.q); }
+        catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music search is unavailable." }, 503); }
+      }
+      return respond(c, recorded);
     });
   }
 

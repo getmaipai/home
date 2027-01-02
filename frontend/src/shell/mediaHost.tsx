@@ -49,7 +49,7 @@ import { seedEqPreset, setEqWriter, useEqPreset } from "@/shell/media/eqPreset";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { musicPlayer } from "@/shell/music/musicPlayer";
 import { trackIsPlayable, type Track } from "@/shell/music/musicQueue";
-import { musicListOf, musicTrackOf, pendingTrackOf, type AudioItemView } from "@/shell/music/musicHandoff";
+import { musicListOf, musicTrackOf, pendingTrackOf, youtubeMusicTracks, type AudioItemView } from "@/shell/music/musicHandoff";
 import { analyseThenPlay, parsePlayId, skipAdsThisPlay, useAnalyseThenPlay } from "@/shell/skip/playSkip";
 
 const EpisodeMoreIcon = getIcon("more-horizontal");
@@ -337,6 +337,17 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         // MEDIA-PARITY-02: a Library row's Save for offline arrives as a play with the media id `offline:<song id>`; it keeps or removes the copy and says which.
         const offline = offlineIdOf(mediaId);
         if (offline !== null) { pushRef.current(await toggleKeptSong(offline)); return; }
+        // A YouTube Music search row (`ytm:<video id>`) is not a library item: its shelf is the queue, and the hub's gated stream route is each
+        // song's address, asked for only when that song starts.
+        if (mediaId.startsWith("ytm:")) {
+          const q = (location.state as { pageState?: Record<string, unknown> } | null)?.pageState?.asked ?? new URLSearchParams(location.search).get("asked") ?? "";
+          const rows = await api.appData<Array<Record<string, unknown>>>("audio", "songs", { scope: "youtube-music-search", q: String(q) });
+          const queue = youtubeMusicTracks(Array.isArray(rows) ? rows : []);
+          const target = queue.find((track) => track.key === mediaId) ?? youtubeMusicTracks([{ ...item, id: mediaId }])[0];
+          if (!target) throw new Error(i18n._({ id: "This song is not available. Go back to Music and choose another.", message: "This song is not available. Go back to Music and choose another." }));
+          musicPlayer.toggle(target, queue.includes(target) ? queue : [target], null);
+          return;
+        }
         // A row from a media app carries its kind; any other caller names only the id, and the hub says what it is.
         // A10: the pressed song shows in the mini player at once, before any of the fetches below has answered.
         if (item.kind === "track") musicPlayer.showPending(pendingTrackOf(item, mediaId));

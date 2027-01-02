@@ -152,6 +152,9 @@ export type StackReducedResult =
   | { state: "refused"; reason: string };
 
 export interface StackClient {
+  /** Person-started YouTube Music catalog reads. */
+  youtubeMusicSearch?(body: { query: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean }> }>;
+  youtubeMusicRadio?(body: { video_id: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean }>; continuation?: string }>;
   /** Outbound destinations declared by the Stack. Home checks the service wall before a saved-video job. */
   privacy?(opts?: { signal?: AbortSignal }): Promise<{ rows?: Array<{ id?: string }> }>;
   /** Background channel metadata, through the Stack service wall. */
@@ -511,6 +514,8 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
   }
 
   return {
+    youtubeMusicSearch: (body, opts) => call("/stack/v1/youtube/music/search", jsonInit(body), json<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean }> }>, opts),
+    youtubeMusicRadio: (body, opts) => call("/stack/v1/youtube/music/radio", jsonInit(body), json<{ items: Array<{ id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean }>; continuation?: string }>, opts),
     privacy: (opts) => call("/stack/v1/privacy", { method: "GET" }, json<{ rows?: Array<{ id?: string }> }>, opts),
     youtubeFeed: (body, opts) => call("/stack/v1/youtube/feed", jsonInit(body), json<{ channel_id: string; channel_title: string; items: Array<{ id: string; title: string; published: string | null }> }>, opts),
     youtubeSession: (body, opts) => call("/stack/v1/youtube/sessions", jsonInit(body), json<{ session: string; expires_at: string; duration?: number; live: boolean; tracks: unknown[] }>, opts),

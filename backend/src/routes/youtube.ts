@@ -35,6 +35,7 @@ import { getStamps } from "@/lib/filter/stamps";
 import type { PersonRow } from "@/types";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist } from "@/lib/media/youtubePlaylists";
+import { knownYouTubeMusic } from "@/lib/media/youtubeMusic";
 import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters } from "@/lib/media/youtubeExtras";
 import { getStackClient } from "@/lib/stackEngine";
 
@@ -615,7 +616,7 @@ youtubeRelayRoutes.delete(
 );
 
 const signedGate = signedWebVideoGuard(
-  (id) => webVideoLookup(id),
+  (id) => webVideoLookup(id) ?? knownYouTubeMusic(id),
   async (token, video) => {
     let payload: string;
     try {
@@ -638,6 +639,7 @@ const signedGate = signedWebVideoGuard(
       ? { person: person as import("@/types").PersonRow, deviceId }
       : null;
   },
+  (id) => webVideoLookup(id) || !knownYouTubeMusic(id) ? "video" : "audio",
 );
 
 youtubeRelayRoutes.get(

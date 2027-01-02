@@ -69,6 +69,15 @@ export interface PendingTrack {
   artworkUrl: string | null;
 }
 
+/** YouTube Music rows as queue songs. The address is the hub's gated stream route, so nothing is fetched until a song plays. */
+export function youtubeMusicTracks(rows: ReadonlyArray<Record<string, unknown>>): Track[] {
+  return rows.flatMap((row) => {
+    const { id, title, artist, thumbnail } = row;
+    if (typeof id !== "string" || !id.startsWith("ytm:") || typeof title !== "string") return [];
+    return [{ key: id, mediaId: id, url: `/api/plugins/audio/youtube-music/stream/${encodeURIComponent(id.slice(4))}`, title, ...(typeof artist === "string" ? { subtitle: artist } : {}), artworkUrl: typeof thumbnail === "string" ? thumbnail : null, state: "done" as const, hasFile: true, mediaType: "audio/mp4" }];
+  });
+}
+
 /** The clicked item becomes the pending track: its title, the artist line (the channel, else the subtitle) and the same artwork pick the shelves use. An item without a title gives nothing to show. */
 export function pendingTrackOf(item: { title?: string | null; subtitle?: string | null; channel?: string | null; thumbnail?: string | null; poster?: string | null }, key: string): PendingTrack | null {
   const title = item.title?.trim();

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1486,
+    "routes": 1491,
     "tables": 207,
     "settings": 423,
     "large_files_backend": 21,
@@ -212,6 +212,12 @@
       "from": 1477,
       "to": 1486,
       "reason": "three live recording routes, playlist play and the YouTube history, push, export and transcribe actions the screens need"
+    },
+    {
+      "count": "routes",
+      "from": 1486,
+      "to": 1491,
+      "reason": "search, save, remove, art and the gated stream route of YouTube Music are five new routes."
     }
   ]
 }
