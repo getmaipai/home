@@ -28,7 +28,7 @@ import { hashSessionToken } from "@/lib/session";
 import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
-import { BROWSE_SCOPES, markNotInterested, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows, playlistNext } from "@/lib/media/youtubeBrowse";
+import { BROWSE_SCOPES, markNotInterested, snoozeChannel, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows, playlistNext } from "@/lib/media/youtubeBrowse";
 import { momentsOf } from "@/lib/videos/moments";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
@@ -1172,7 +1172,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     });
     routes.post("/not-interested", requireAuth, async (c) => {
       const body = await jsonBody(c);
-      const done = markNotInterested(c.get("person"), typeof body.id === "string" ? body.id : "", onSharedScreen(c.get("deviceId")));
+      const act = body.channel === true ? snoozeChannel : markNotInterested;
+      const done = act(c.get("person"), typeof body.id === "string" ? body.id : "", onSharedScreen(c.get("deviceId")), body.undo === true);
       return done ? c.json({ ok: true as const }, 200) : c.json({ error: "That video is not available. Open it from a list again." }, 404);
     });
     routes.delete("/follows/:id", requireAuth, async (c) => {

@@ -155,6 +155,20 @@
               }
             }
           }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Fewer from this channel",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}",
+                "channel": true
+              },
+              "success_label": "Hidden for 30 days"
+            }
+          }
         }
       ],
       "item_avatar_name_field": "author",
@@ -356,6 +370,20 @@
               "args": {
                 "id": "{id}"
               }
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Fewer from this channel",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}",
+                "channel": true
+              },
+              "success_label": "Hidden for 30 days"
             }
           }
         }
@@ -573,6 +601,20 @@
               "args": {
                 "id": "{id}"
               }
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Fewer from this channel",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}",
+                "channel": true
+              },
+              "success_label": "Hidden for 30 days"
             }
           }
         }

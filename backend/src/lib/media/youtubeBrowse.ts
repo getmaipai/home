@@ -85,6 +85,12 @@ function readList(personId: string, key: string): string[] {
 }
 
 const NOT_INTERESTED_KEY = "youtube.not_interested";
+/** "Fewer from this channel": hidden until a date, then shown again by itself. */
+const SNOOZED_KEY = "youtube.snoozed_channels";
+const SNOOZE_MS = 30 * 86_400_000;
+let clock: (() => number) | null = null;
+export function __setYouTubeClockForTests(value: (() => number) | null): void { clock = value; }
+const nowMs = () => clock?.() ?? Date.now();
 const TITLE_MODE_KEY = "youtube.titles.mode";
 const HIDDEN_CHANNELS_KEY = "youtube.hidden_channels";
 const HIDDEN_WORDS_KEY = "youtube.hidden_keywords";
@@ -132,19 +138,54 @@ function hiddenFor(person: PersonRow, row: WebVideo): boolean {
   const haystack = `${row.title} ${row.channelTitle ?? ""} ${row.description ?? ""}`.toLowerCase();
   return channels.some((v) => channel.includes(v)) || words.some((v) => haystack.includes(v));
 }
+type Snooze = { channel: string; name: string; until: string };
+function snoozes(personId: string): Snooze[] {
+  const raw = youtubeChoice<unknown>(personId, SNOOZED_KEY, []);
+  return (Array.isArray(raw) ? raw as Snooze[] : []).filter((entry) => typeof entry?.channel === "string" && Date.parse(entry.until) > nowMs());
+}
+const snoozedChannels = (personId: string) => new Set(snoozes(personId).map((entry) => entry.channel));
 function personallyVisible(person: PersonRow, row: WebVideo): boolean {
-  return !readList(person.id, NOT_INTERESTED_KEY).includes(row.videoId) && !hiddenFor(person, row);
+  return !readList(person.id, NOT_INTERESTED_KEY).includes(row.videoId) && !hiddenFor(person, row) && !(row.channelId && snoozedChannels(person.id).has(row.channelId));
 }
 
-/** "Not interested" for one person. Only a video this person may see can be named. */
-export function markNotInterested(person: PersonRow, videoId: string, shared: boolean): boolean {
+function saveChoice(personId: string, key: string, value: string): void {
+  const updatedAt = new Date().toISOString();
+  db.insert(settingsValues).values({ scope: `person:${personId}`, key, value, hlc: "0", source: "home", updatedAt })
+    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt } }).run();
+}
+
+/** "Not interested" for one person, and its undo. Only a video this person may see can be named. */
+export function markNotInterested(person: PersonRow, videoId: string, shared: boolean, undo = false): boolean {
+  if (undo) {
+    saveChoice(person.id, NOT_INTERESTED_KEY, JSON.stringify(readList(person.id, NOT_INTERESTED_KEY).filter((id) => id !== videoId)));
+    return true;
+  }
   const known = knownWebVideo(videoId);
   if (!known || !filterWebVideos({ person, shared }, [known]).length) return false;
-  const value = JSON.stringify([...new Set([...readList(person.id, NOT_INTERESTED_KEY), videoId])].slice(-500));
-  const updatedAt = new Date().toISOString();
-  db.insert(settingsValues).values({ scope: `person:${person.id}`, key: NOT_INTERESTED_KEY, value, hlc: "0", source: "home", updatedAt })
-    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt } }).run();
+  saveChoice(person.id, NOT_INTERESTED_KEY, JSON.stringify([...new Set([...readList(person.id, NOT_INTERESTED_KEY), videoId])].slice(-500)));
   return true;
+}
+
+/** Hide a channel for 30 days, named by one of its videos; undo names the channel itself. */
+export function snoozeChannel(person: PersonRow, id: string, shared: boolean, undo = false): boolean {
+  const rest = snoozes(person.id);
+  if (undo) {
+    saveChoice(person.id, SNOOZED_KEY, JSON.stringify(rest.filter((entry) => entry.channel !== id)));
+    return true;
+  }
+  const known = knownWebVideo(id);
+  if (!known?.channelId || !filterWebVideos({ person, shared }, [known]).length) return false;
+  const entry: Snooze = { channel: known.channelId, name: known.channelTitle ?? "this channel", until: new Date(nowMs() + SNOOZE_MS).toISOString() };
+  saveChoice(person.id, SNOOZED_KEY, JSON.stringify([...rest.filter((item) => item.channel !== entry.channel), entry].slice(-200)));
+  return true;
+}
+
+/** What this person has hidden, so each can be taken back. */
+export function hiddenRows(person: PersonRow): Array<{ id: string; label: string; channel: boolean }> {
+  return [
+    ...snoozes(person.id).map((entry) => ({ id: entry.channel, label: `${entry.name}: fewer until ${entry.until.slice(0, 10)}`, channel: true })),
+    ...readList(person.id, NOT_INTERESTED_KEY).reverse().map((id) => ({ id, label: knownWebVideo(id)?.title ?? "A video you hid", channel: false })),
+  ];
 }
 
 function videoRow(id: string, title: string, author: string, duration = ""): BrowseRow {
@@ -190,6 +231,7 @@ function cardProgress(person: PersonRow, videoId: string): number {
 function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[] {
   const dropShorts = noShorts(person);
   const hidden = new Set(readList(person.id, NOT_INTERESTED_KEY));
+  const snoozed = snoozedChannels(person.id);
   const viewer = { person, shared };
   const out: BrowseRow[] = [];
   for (const row of rows) {
@@ -198,7 +240,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
     const author = text(row.author);
     const channelId = text(row.channel_id) || (row.type === "channel" ? id : "") || null;
     if (row.type === "video") {
-      if (!VIDEO_ID.test(id) || hidden.has(id) || (dropShorts && row.short === true)) continue;
+      if (!VIDEO_ID.test(id) || hidden.has(id) || (dropShorts && row.short === true) || (channelId && snoozed.has(channelId))) continue;
       const video: WebVideo = { videoId: id, channelId, title, channelTitle: author || null, durationS: typeof row.duration_s === "number" ? row.duration_s : undefined, short: row.short === true };
       if (!filterWebVideos(viewer, [video]).length || !personallyVisible(person, video)) continue;
       knownVideos.delete(id);

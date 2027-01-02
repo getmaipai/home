@@ -3,7 +3,7 @@ import { queryItems, registerMediaAppData } from "./appHost";
 import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
-import { homeLevels, markShownChannel } from "./youtubeBrowse";
+import { hiddenRows, homeLevels, markShownChannel } from "./youtubeBrowse";
 import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
 import { youtubeHistory } from "@/lib/videos/history";
 import { db } from "@/db";
@@ -13,6 +13,7 @@ registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels") return null;
   if (params.scope === "youtube-history") return youtubeHistory(person, params.query ?? "", false);
   if (params.scope?.startsWith("youtube-account-")) return accountRows(person, params.scope);
+  if (params.scope === "youtube-hidden") return hiddenRows(person);
   if (params.scope === "youtube-targets") {
     // The typed link travels with each row, so the row's button sends both the link and the person.
     return followTargets(person).map((target) => ({ id: target.id, label: target.id === person.id ? "Save for me" : `Save for ${target.displayName}`, url: params.query ?? "" }));
