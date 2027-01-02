@@ -36,6 +36,7 @@ import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
 import { useComposerModes, useComposerState } from "@/shell/composer/composerModes";
 import "@/apps/chat/chatOriginHighlight.css";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
+import { ComposerMentionSink } from "@/apps/code/composerMention";
 import { codeApi } from "@/apps/code/codeApi";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "@/apps/code/codeCommands";
 import { openProgress } from "@/apps/progress/progressEvents";
@@ -407,6 +408,7 @@ export function ChatThread({ personId, temporary, onEditSend, thinkingModeVisibl
       {TOOL_BINDINGS.map((binding) => <ElementBinding key={binding.toolName} binding={binding} />)}
       {DATA_BINDINGS.map((binding) => <DataElementBinding key={binding.name} binding={binding} />)}
       <ReplyAnnouncer />
+      <ComposerMentionSink sessionId={temporary ? null : workspaceSessionId} />
       <div className="flex justify-center">
         <ChatConnectionBanner />
       </div>
