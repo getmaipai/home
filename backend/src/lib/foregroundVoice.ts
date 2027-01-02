@@ -172,6 +172,12 @@ export class ForegroundVoice {
     return this.underPeak || mark > 0 ? mark : null;
   }
 
+  /** Which rule chose where the line's words start: for the [stt-span] log line. */
+  startRule(): string {
+    const wake = this.wokeInLine ? (this.afterWake >= REQUEST_AFTER_WAKE_S * this.sampleRate ? "+wake_at" : "+wake_lead") : "";
+    return (this.againstBackground ? "background" : this.underPeak ? "peak" : this.wokeInLine ? "wake_only" : "none") + wake + (this.lineKnown ? "+known" : "");
+  }
+
   /** Where the foreground voice was last clearly heard in the current line, in samples of the line, or null when the line had none. */
   endInLine(): number | null { return this.againstBackground || this.underPeak ? this.strongEnd : null; }
 

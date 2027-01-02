@@ -567,9 +567,11 @@ export class SttSession {
     // television's sentence before it and after it is not in the transcript. Empty (nothing was understood there): the whole line, as before.
     const voiceStart = this.foreground?.startInLine() ?? null;
     const voiceEnd = this.foreground?.endInLine() ?? null;
+    const spanRule = this.foreground?.startRule() ?? "off";
     let cutFrom = voiceStart === null ? 0 : Math.max(0, Math.floor(voiceStart - FOREGROUND_PREROLL_S * this.cfg.sampleRate));
     if (cutFrom < FOREGROUND_MIN_CUT_S * this.cfg.sampleRate) cutFrom = 0; // too little before the voice to be worth cutting
     const cutTo = voiceStart === null ? this.speechLen : Math.min(this.speechLen, (voiceEnd ?? this.lastVoicedLen) + Math.floor(FOREGROUND_TAIL_S * this.cfg.sampleRate));
+    { const ms = (n: number): number => Math.round((n * 1000) / this.cfg.sampleRate); console.info(`[stt-span] at=final rule=${spanRule} start_ms=${ms(cutFrom)} end_ms=${ms(cutTo)} line_ms=${ms(this.speechLen)} last_voiced_ms=${ms(this.lastVoicedLen)} voice_start_ms=${voiceStart === null ? "none" : ms(voiceStart)} voice_end_ms=${voiceEnd === null ? "none" : ms(voiceEnd)}`); }
     if (voiceStart !== null && cutTo - cutFrom >= MIN_SPEECH_SAMPLES_FRAC * this.cfg.sampleRate && (cutFrom > 0 || this.speechLen - cutTo >= FOREGROUND_MIN_CUT_S * this.cfg.sampleRate / 2)) {
       try { text = await (this.cfg.transcribe ?? transcribeUtterance)(this.flatten().subarray(cutFrom, cutTo), this.cfg.sampleRate); } catch { text = ""; }
       if (this.closed) { this.reset(); return; }
@@ -643,7 +645,7 @@ export class SttSession {
   }
 
   /** A person just woke the robot: the request that follows may come with no background speech learned yet (lib/foregroundVoice.ts). */
-  wake(): void { this.chain = this.chain.then(() => { this.foreground?.wake(this.speaking ? this.speechLen : 0); }).catch(() => {}); }
+  wake(): void { this.chain = this.chain.then(() => { const ms = (n: number): number => Math.round((n * 1000) / this.cfg.sampleRate); console.info(`[stt-span] at=wake line_open=${this.speaking} line_ms=${ms(this.speaking ? this.speechLen : 0)}`); this.foreground?.wake(this.speaking ? this.speechLen : 0); }).catch(() => {}); }
 
   private reset(): void {
     this.finishReplyPause();
