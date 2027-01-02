@@ -161,6 +161,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
 | `backend/packages/video/pages/youtube-playlists.json` | video | YouTube playlists |
 | `backend/packages/video/pages/youtube-public-playlist.json` | video | Playlist |
+| `backend/packages/video/pages/youtube-save.json` | video | Save offline |
 | `backend/packages/video/pages/youtube-settings.json` | video | Personal YouTube settings |
 | `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
 | `backend/packages/video/pages/youtube-subscriptions.json` | video | Subscriptions |
@@ -2463,7 +2464,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/make.ts` | MAX_TAKES, MINOR_MAKE_LINE, makeAudienceOf, readMakeBody, makeVideoFor, bodyOfVideoJob |
 | `backend/src/lib/videos/messagesCopy.ts` | videoFileName, animatedFileName, videoTitle, hasAudioTrack, messagesCopyOf, __resetMessagesCopiesForTests |
 | `backend/src/lib/videos/minorClip.ts` | MINOR_CLIP_KEYS, MINOR_DESCRIPTION_MAX, minorRatingOf, minorClipRequestFor, minorDoorWouldTake |
-| `backend/src/lib/videos/moments.ts` | MOMENT_PREFIX, MOMENT_GONE_PREFIX, MOMENT_CAP, momentsOf, addMoment, noteLastMoment |
+| `backend/src/lib/videos/moments.ts` | MOMENT_PREFIX, MOMENT_GONE_PREFIX, MOMENT_CAP, momentsOf, keptMediaId, keptVideo |
 | `backend/src/lib/videos/musicBed.ts` | __setMusicBedPollMsForTests, startMusicBed, whenMusicDone, setPendingMix, takePendingMix |
 | `backend/src/lib/videos/nleExport.ts` | writeEdl, writeFcpxml, writeZip |
 | `backend/src/lib/videos/phaseLabel.ts` | REFERENCE_PHASE, FIRST_FRAME_PHASE, SWAP_PHASE, phaseLabel |

@@ -165088,6 +165088,16 @@
                     "additionalProperties": {
                       "nullable": true
                     }
+                  },
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "360",
+                      "480",
+                      "720",
+                      "1080",
+                      "audio"
+                    ]
                   }
                 },
                 "required": [
