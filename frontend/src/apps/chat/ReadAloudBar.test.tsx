@@ -91,6 +91,8 @@ describe("ReadAloudBar player", () => {
     const queue = createReadAloudQueue(player);
     const view = renderBar(queue, <ReadAloudBar queue={queue} />);
     speak("a1");
+    // Docked in flow, so it never lies over the composer.
+    expect(view.container.querySelector('[data-slot="read-aloud"]')!.getAttribute("data-placement")).toBe("docked");
     expect((view.getByRole("button", { name: "Previous reply" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(view.getByRole("button", { name: "Next reply" }));
     expect(spoken).toEqual(["First reply.", "Second reply."]);
