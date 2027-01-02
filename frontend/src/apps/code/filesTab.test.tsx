@@ -153,4 +153,12 @@ describe("previews", () => {
     fireEvent.click(await view.findByRole("radio", { name: "Source" }));
     expect(view.queryByTitle("Preview of a.html")).toBeNull();
   });
+
+  test("the PDF reader, which covers the screen on a phone, has a way back", async () => {
+    answer(["a.pdf"]);
+    const view = open();
+    await pick(view, "a\\.pdf");
+    fireEvent.click(await view.findByRole("button", { name: "Close reader" }));
+    expect(view.queryByRole("region", { name: "a.pdf" })).toBeNull();
+  });
 });

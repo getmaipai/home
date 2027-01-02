@@ -10,7 +10,7 @@ import { codeErrorLine } from "./codeShared";
 import type { PreviewKind } from "./filesView";
 import { Stack } from "./layout";
 
-export function FilePreview({ session, path, kind, name }: { session: CodeSession; path: string; kind: PreviewKind; name: string }) {
+export function FilePreview({ session, path, kind, name, onClose }: { session: CodeSession; path: string; kind: PreviewKind; name: string; onClose: () => void }) {
   const file = useQuery({ queryKey: ["code-preview", session.id, path, session.last_activity_at], queryFn: () => codeApi.preview(session.id, path), retry: false });
   const [address, setAddress] = useState<string>();
   const [broken, setBroken] = useState(false);
@@ -29,7 +29,7 @@ export function FilePreview({ session, path, kind, name }: { session: CodeSessio
   return <Stack gap="tight">
     {error}
     {error || !file.data ? null
-      : kind === "pdf" ? <Reader src={codeApi.previewUrl(session.id, path)} format="pdf" title={name} />
+      : kind === "pdf" ? <Reader src={codeApi.previewUrl(session.id, path)} format="pdf" title={name} onClose={onClose} />
       : kind === "picture" ? (address ? <img src={address} alt={name} className="max-w-full" onError={() => setBroken(true)} /> : null)
       : page === undefined ? null : <iframe title={i18n._({ id: "Preview of {name}", message: "Preview of {name}", values: { name } })} sandbox="" srcDoc={page} className="h-[60vh] w-full rounded-md border border-border" />}
   </Stack>;

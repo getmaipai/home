@@ -120,7 +120,7 @@ function OpenFile({ session, path, onClose }: { session: CodeSession; path: stri
     {noClipboard ? <p role="status" className="text-supporting text-muted-foreground">{i18n._({ id: "This browser cannot copy here. Use Download instead.", message: "This browser cannot copy here. Use Download instead." })}</p> : null}
     {asked ? <p role="status" className="text-supporting text-muted-foreground">{asked === "added" ? i18n._({ id: "Added to your message.", message: "Added to your message." }) : i18n._({ id: "No message box is open for this session. Open the session, then try again.", message: "No message box is open for this session. Open the session, then try again." })}</p> : null}
     {file.isError ? <ErrorState title={codeErrorLine(file.error, i18n._({ id: "Could not open that file. Pick it again, or open another file.", message: "Could not open that file. Pick it again, or open another file." }))} retrying={file.isFetching} onRetry={() => void file.refetch()} layout="inline" /> : null}
-    {drawn ? <FilePreview key={path} session={session} path={path} kind={kind} name={baseName(path)} /> : null}
+    {drawn ? <FilePreview key={path} session={session} path={path} kind={kind} name={baseName(path)} onClose={onClose} /> : null}
     {file.data && !drawn ? (rendered ? <div data-slot="code-file-rendered"><MarkdownDocument text={file.data.content} /></div> : <CodeView code={file.data.content} language={languageOf(path)} filename={baseName(path)} />) : null}
   </Stack>;
 }
