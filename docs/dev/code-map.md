@@ -1136,7 +1136,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
 | `backend/src/lib/duplexSession.ts` | GATE_BUDGET_MS, isVisualSeekRequest, isNamedLookRequest, isLookRequest, isSleepRequest, yawFromBearing |
-| `backend/src/lib/duplexSpeech.ts` | DUPLEX_STT_CONFIG, duplexSttConfig, makeTranscriber, makeSynthesizer, holdingAudio, trimLeadingSilence |
+| `backend/src/lib/duplexSpeech.ts` | DUPLEX_MAX_LINE_S, DUPLEX_STT_CONFIG, duplexSttConfig, makeTranscriber, makeSynthesizer, holdingAudio |
 | `backend/src/lib/duplexSpokenRig.ts` | RIG_NAME, makeRig |
 | `backend/src/lib/duplexTurnLine.ts` | turnRecord, turnLine, reportTurn |
 | `backend/src/lib/duplexUsage.ts` | noteDuplexConnection, duplexUsageReport, registerDuplexSocket, closeDuplexSockets |
