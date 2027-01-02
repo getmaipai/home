@@ -139,6 +139,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/index.json` | video | Video |
 | `backend/packages/video/pages/library.json` | video | Library |
 | `backend/packages/video/pages/liked.json` | video | Liked videos |
+| `backend/packages/video/pages/playlist-edit.json` | video | Edit playlist |
 | `backend/packages/video/pages/playlist.json` | video | Playlist |
 | `backend/packages/video/pages/playlists.json` | video | Playlists |
 | `backend/packages/video/pages/search.json` | video | Search |
