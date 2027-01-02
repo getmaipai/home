@@ -44,7 +44,7 @@ import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
 import { rememberSentFiles, sentFor, storedAttachments, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
-import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord, contextFraction } from "./codeTranscript";
+import { CODE_UNGROUPED, timedOutWords, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stateWord, stopWords, tierWord, contextFraction, activityOf, fileTreeOf } from "./codeTranscript";
 import { useFittingPlaceholder } from "@/lib/fittingPlaceholder";
 import { messageWords, modeName, waitingWords } from "./codeWords";
 import { codeCommandDescriptions, codeStatusLine, compactFailureLine } from "./codeCommands";
@@ -66,6 +66,7 @@ import { ActivityFact, StatusLevelDot, agentStoppedNode, CodeAuthorMark, CodeToo
 import { CODE_SESSIONS_KEY } from "./NewSession";
 import { openNewSessionLike } from "@/lib/newSessionLike";
 import { fileRefOf, requestOpenFile } from "./openFile";
+import { leavesFolder } from "./filesView";
 import { CodeComposerContexts } from "./codeShared";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { CodeRewindItems, RewindHost, RewindMarker, markRewound, useIsRewound, pushRewindRow } from "./CodeRewind";
@@ -665,7 +666,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const hubModes = useQuery({ queryKey: ["code-modes"], queryFn: codeApi.modes, retry: false, refetchInterval: false });
   const fullAccess = hubModes.data?.modes?.some((entry) => entry.id === "full_access") === true;
   const composerModes = codeComposerModes({ fullAccess, ...(fitLine !== undefined ? { line: fitLine } : {}), mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
-  const mentions = useMemo(() => mentionItems(tree), [tree]);
+  // A folder this hub cannot list (a paired computer's) still offers what the agent wrote there, as the file panel does.
+  const mentions = useMemo(() => mentionItems(tree.length > 0 ? tree : fileTreeOf(activityOf(messages).files.filter((path) => !leavesFolder(path)))), [tree, messages]);
   // A file named in a reply (`path` or `path:12`) opens in the file panel; only a name the folder really lists is pressable.
   const markdown = useMemo(() => {
     const files = tree.filter((entry) => entry.kind === "file").map((entry) => entry.path);
