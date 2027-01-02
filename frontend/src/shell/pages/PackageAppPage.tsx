@@ -49,22 +49,6 @@ import { PodcastHome, PodcastNew, PodcastSearch } from "@/shell/pages/PodcastBro
 import { mediaDemoOf } from "@/shell/composer/composerModes";
 
 
-function VideoDetails({ id }: { id: string }) {
-  const query = useQuery({
-    queryKey: ["video-details", id],
-    queryFn: () => api.appData<{ rows?: { title?: string; channel?: string; date?: string; published_at?: string; description?: string }[] }>("video", "item", { id }),
-    enabled: Boolean(id),
-  });
-  const item = query.data?.rows?.[0];
-  if (!item) return null;
-  const date = item.date ?? item.published_at;
-  return <section className="flex flex-col gap-3" data-slot="video-details">
-    <h2 className="text-xl font-bold tracking-tight text-foreground">{item.title}</h2>
-    <p className="text-sm text-muted-foreground">{[item.channel, date].filter(Boolean).join(" · ")}</p>
-    {item.description ? <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">{item.description}</div> : null}
-  </section>;
-}
-
 const PAGE_FRESH_MS = 5 * 60_000;
 const ArrowLeftIcon = getIcon("arrow-left");
 const SearchIcon = getIcon("search");
@@ -356,12 +340,11 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
           {packageId === "podcasts" && pageId === "show" ? <PodcastShowToolbar /> : null}
           {packageId === "podcasts" && pageId === "search" && (arrivedState.genre || new URLSearchParams(location.search).get("genre")) ? <h2 className="px-4 pt-4 text-title font-semibold">{String(arrivedState.category ?? new URLSearchParams(location.search).get("category") ?? "")}</h2> : null}
           {packageId === "podcasts" && pageId === "categories" ? <PodcastCategoriesPage /> : packageId === "podcasts" && pageId === "filters" ? <PodcastFiltersPage /> : packageId === "podcasts" && pageId === "search" && !arrivedState.genre && !new URLSearchParams(location.search).get("genre") ? <PodcastSearch /> : isStudioPage(packageId, pageId) ? <MusicStudioPage pageId={pageId} search={location.search} adult={person.age_band === "adult"} /> : packageId === "weather" && pageId === "index" ? null : <ErrorBoundary key={`${packageId}/${pageId}`} region={{ label: pageDoc?.title ?? app?.label ?? "Page" }} fallback={<div><p>{i18n._({ id: "{label} did not load. Check your connection, then try again.", message: "{label} did not load. Check your connection, then try again.", values: { label: pageDoc?.title ?? app?.label ?? "Page" } })}</p><Button variant="ghost" onClick={() => void page.refetch()}>{i18n._({ id: "Try again", message: "Try again" })}</Button></div>}><ArticleSpeechBridge><SchemaPage key={`${packageId}/${pageId}`} page={doc} packageId={packageId} hideTitle sidebar={sidebarProps !== null} /></ArticleSpeechBridge></ErrorBoundary>}
-          {media && packageId !== "audio" && isMediaPlayPage(packageId, pageId) ? <div className="flex max-sm:hidden"><MinimizeButton appHome={`/apps/${packageId}`} /></div> : null}
+          {media && packageId !== "audio" && !(packageId === "video" && pageId === "watch") && isMediaPlayPage(packageId, pageId) ? <div className="flex max-sm:hidden"><MinimizeButton appHome={`/apps/${packageId}`} /></div> : null}
           {packageId === "podcasts" && pageId === "episode" ? <EpisodeSkipPrep id={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
           {packageId === "podcasts" && pageId === "skip" ? <PodcastSkipSettingsPage person={person} showId={new URLSearchParams(location.search).get("show") ?? (String((location.state as { pageState?: { show?: string } } | null)?.pageState?.show ?? "") || undefined)} /> : null}
           {packageId === "podcasts" && pageId === "stats" ? <PodcastTimeSaved person={person} /> : null}
           {packageId === "podcasts" && pageId === "show" ? <PodcastShowSkipSettingsAction person={person} showId={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
-          {packageId === "video" && pageId === "watch" ? <VideoDetails id={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
           {packageId === "audio" && pageId === "play" ? <MusicVisualizerSection id={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
           {packageId === "weather" && pageId === "index" ? <>
             {weatherProblem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={weatherProblem} /> : null}{weatherMessage ? <p role="status" className="text-sm text-muted-foreground">{weatherMessage}</p> : null}

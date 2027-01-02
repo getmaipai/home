@@ -3,6 +3,7 @@
 // (access.ts, progress.ts, collections.ts) so no app keeps a store of its own. Rows are shaped for the kit's `media_shelf`, `billboard`
 // and `player` nodes (docs/dev/media-library.md, "Media apps"). Every read goes through the person's band and each source's `visible_to`;
 // a child is allowlist-only (design section 11): the household's library plus channels an adult followed for them, and no discovery rows.
+import { savedItemText } from "./insights/textCleanup";
 import { feedNarrowed, narrowToFeed } from "@/lib/videos/sources";
 import { isGrantActive, listGrants } from "@/lib/grants";
 import { registerMediaAppGate, titleAppAllowed } from "./appGate";
@@ -100,6 +101,8 @@ export interface MediaRow {
 }
 
 export interface MediaItemView extends MediaRow {
+  /** The day a file was made at home, for the watch page's maker line. */
+  made_label?: string;
   song_fact?: { summary: string; url: string };
   /** MEDIA-DETAIL-04c: the Edit sheet shows only when true; the cover picker lists these (newest first, up to 24). */
   can_edit?: boolean;
@@ -256,12 +259,15 @@ export function madeFileFor(person: PersonRow, appId: "audio" | "video", id: str
 
 export function madeFileItemView(person: PersonRow, file: MadeLibraryFile, appId: "audio" | "video"): MediaItemView {
   const kind = appId === "audio" ? "track" : "video";
-  const title = publicationFor(person, file.id)?.title || file.name;
+  const stored = appId === "video" ? db.select().from(attachments).where(eq(attachments.id, file.id)).get() : undefined;
+  const words = stored ? madeVideoWords(person, stored) : null;
+  const title = words?.title ?? (publicationFor(person, file.id)?.title || file.name);
   const poster = file.thumb_url;
   return {
+    ...(words ? { made_label: `Made ${new Date(file.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` } : {}),
     id: file.id, title, channel: file.owner.display_name || "Made at home", summary: "", kind, thumbnail: poster, backdrop: poster,
     duration_s: file.duration_seconds, copy_label: "Saved", src: `/api/files/${encodeURIComponent(file.id)}/content`,
-    subtitle: null, description: null, poster, chapters: [], captions: appId === "video" ? captionsForItem(person, file.id) : [], liked: appId === "video" && collectionIds(person, "liked").includes(file.id), watch_later: appId === "video" && collectionIds(person, "watch_later").includes(file.id),
+    subtitle: null, description: words?.prompt || null, poster, chapters: [], captions: appId === "video" ? captionsForItem(person, file.id) : [], liked: appId === "video" && collectionIds(person, "liked").includes(file.id), watch_later: appId === "video" && collectionIds(person, "watch_later").includes(file.id),
     // ADULT-LOCK-05: an adult-only item plays only in its own page's player: the kit keeps it out of the host's element and the mini bar.
     ...(file.audience === "adult-only" ? { adult_only: true } : {}),
   };
@@ -492,18 +498,25 @@ export function canManageMadeFile(person: PersonRow, ownerId: string): boolean {
   return person.id === ownerId || (isOwnerOrAdmin(person) && getPersonRole(ownerId) === "child");
 }
 
+/** What a made video is called and described by: the words its maker gave it, else a short title the hub's model wrote from the prompt, else the prompt's first words. */
+function madeVideoWords(person: PersonRow, file: typeof attachments.$inferSelect): { title: string; prompt: string } {
+  const metadata = libraryProvenance(file.provenance) as Record<string, unknown>;
+  const jobId = typeof metadata.job === "string" ? metadata.job : "";
+  const job = jobId ? db.select().from(videoJobs).where(and(eq(videoJobs.id, jobId), eq(videoJobs.personId, file.ownerPersonId))).get() : undefined;
+  const prompt = safeText(job?.prompt) || safeText(metadata.prompt);
+  let request: Record<string, unknown> = {};
+  try { request = JSON.parse(job?.request ?? "{}") as Record<string, unknown>; } catch { request = {}; }
+  const given = publicationFor(person, file.id)?.title || safeText(metadata.title) || safeText(request.title);
+  const title = given || (prompt ? savedItemText(person, { source: "made", id: file.id, caption: prompt })?.title : "") || shortPromptTitle(prompt) || "Made at home";
+  return { title, prompt };
+}
+
 function videoCreation(person: PersonRow, id: string): unknown[] {
   const made = madeFileFor(person, "video", id);
   if (made) {
     const file = db.select().from(attachments).where(eq(attachments.id, id)).get();
     if (!file || file.deletedAt !== null || !canReadFileAudience(person, file)) return [];
-    const metadata = libraryProvenance(file.provenance) as Record<string, unknown>;
-    const jobId = typeof metadata.job === "string" ? metadata.job : "";
-    const job = jobId ? db.select().from(videoJobs).where(and(eq(videoJobs.id, jobId), eq(videoJobs.personId, file.ownerPersonId))).get() : undefined;
-    const prompt = safeText(job?.prompt) || safeText(metadata.prompt);
-    let request: Record<string, unknown> = {};
-    try { request = JSON.parse(job?.request ?? "{}") as Record<string, unknown>; } catch { request = {}; }
-    const title = safeText(metadata.title) || safeText(request.title) || shortPromptTitle(prompt) || "Made at home";
+    const { title, prompt } = madeVideoWords(person, file);
     const owner = db.select().from(people).where(eq(people.id, file.ownerPersonId)).get();
     const canManage = canManageMadeFile(person, file.ownerPersonId);
     const adultOnly = fileAudience(file.provenance) === "adult-only";
@@ -786,6 +799,13 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       return { as_of: new Date().toISOString(), rows: names.map((name) => ({ id: name, label: name })) };
     }
     case "up-next": {
+      if (appId === "video" && params.id && madeFileFor(person, "video", params.id)) {
+        return madeFiles(person, "video").filter((file) => file.id !== params.id).slice(0, limit).map((file) => {
+          const stored = db.select().from(attachments).where(eq(attachments.id, file.id)).get();
+          const row = madeVideoRow(person, file);
+          return { ...row, ...(stored ? { title: madeVideoWords(person, stored).title } : {}), byline: row.channel };
+        });
+      }
       const item = params.id ? readableIn(person, appId, params.id) : null;
       if (!item) return [];
       return rowsOf(person, upNextItems(person, appId, item, limit));

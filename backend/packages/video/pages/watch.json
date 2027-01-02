@@ -65,15 +65,12 @@
               }
             },
             {
-              "label": "Add to Family Picks",
-              "icon": "users",
+              "label": "Share",
+              "icon": "share",
               "action": {
-                "call": {
-                  "target": "/api/plugins/video/picks/add",
-                  "args": {
-                    "media_id": "{id}"
-                  },
-                  "success_label": "Added to Family Picks"
+                "share": {
+                  "to": "/apps/video/watch?id={id}",
+                  "title": "{title}"
                 }
               }
             },
@@ -92,14 +89,19 @@
               }
             },
             {
-              "label": "Share",
-              "icon": "share",
+              "label": "Add to Family Picks",
+              "icon": "users",
               "action": {
-                "share": {
-                  "to": "/apps/video/watch?id={id}",
-                  "title": "{title}"
+                "call": {
+                  "target": "/api/plugins/video/picks/add",
+                  "args": {
+                    "media_id": "{id}"
+                  },
+                  "success_label": "Added to Family Picks"
                 }
-              }
+              },
+              "menu": "More",
+              "menu_icon": "more-horizontal"
             }
           ],
           "on_progress": {
@@ -130,8 +132,7 @@
             "action_label": "Back to Video"
           },
           "fields": {
-            "description": "description",
-            "facts": "facts"
+            "description": "description"
           },
           "edit": {
             "label": "Edit",
@@ -180,12 +181,18 @@
             "field": "marks"
           },
           "details_show": [
-            "facts",
+            "title",
+            "description",
             "chapters"
           ],
           "pip": true,
           "double_tap_seek": true,
-          "long_press_speed": true
+          "long_press_speed": true,
+          "channel": {
+            "name_field": "channel",
+            "avatar_field": "channel_avatar",
+            "meta_field": "made_label"
+          }
         },
         {
           "type": "creation_header",
@@ -231,7 +238,8 @@
                 }
               }
             }
-          }
+          },
+          "variant": "chip"
         }
       ],
       "aside": [

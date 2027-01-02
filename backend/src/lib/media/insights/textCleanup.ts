@@ -67,8 +67,24 @@ const trimmedString = (person: PersonRow, value: unknown, field: "title" | "tran
   return text && safe(person, text, field) ? text : null;
 };
 
-export async function cleanItemText(person: PersonRow, item: { source: string; id: string; title?: string; description?: string; caption?: string }): Promise<CleanedText> {
-  const key = `${person.id}|${item.source}|${item.id}|${audienceBand(person)}|${hash(`${item.title ?? ""}\n${item.description ?? ""}\n${item.caption ?? ""}`)}`;
+type CleanInput = { source: string; id: string; title?: string; description?: string; caption?: string };
+const keyOf = (person: PersonRow, item: CleanInput): string => `${person.id}|${item.source}|${item.id}|${audienceBand(person)}|${hash(`${item.title ?? ""}\n${item.description ?? ""}\n${item.caption ?? ""}`)}`;
+const warming = new Set<string>();
+
+/** For a read that cannot wait on the model: the saved rewrite, judged again, or null while one is made in the background for the next read. */
+export function savedItemText(person: PersonRow, item: CleanInput): CleanedText | null {
+  const key = keyOf(person, item);
+  const hit = cache.get(key) ?? persisted(person).get(key);
+  if (hit) return hit.rewritten && hit.title && safe(person, hit.title, "title") ? hit : null;
+  if (!warming.has(key)) {
+    warming.add(key);
+    void cleanItemText(person, item).catch(() => undefined).finally(() => warming.delete(key));
+  }
+  return null;
+}
+
+export async function cleanItemText(person: PersonRow, item: CleanInput): Promise<CleanedText> {
+  const key = keyOf(person, item);
   // A saved rewrite is judged again on every read: the filter may have tightened since it was made.
   const allowed = (entry: CleanedText) => !entry.rewritten || ((!entry.title || safe(person, entry.title, "title")) && (!entry.description || safe(person, entry.description)));
   const hit = cache.get(key);

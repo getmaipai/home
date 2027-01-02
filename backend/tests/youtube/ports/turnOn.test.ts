@@ -1,17 +1,19 @@
-// With YouTube off, the Video page says so: an owner gets Turn on, anyone else is told to ask, and nothing changes the default.
+// YouTube starts on. A home that turned it off sees the Video page say so: an owner gets Turn on, anyone else is told to ask.
 import { beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { getHouseholdSettingValue } from "@/lib/settings";
+import { getHouseholdSettingValue, setHouseholdSettingValue } from "@/lib/settings";
 import { resetDb } from "../../reset-db";
 import { household } from "../../fixtures/adultLock";
 
 beforeEach(() => resetDb());
 
+test("a new home has YouTube on", () => expect(getHouseholdSettingValue("youtube.enabled")).toBe(true));
+
 test("owner turns it on; others only see the line", async () => {
   const h = await household();
   const rows = async (client: typeof h.owner, scope: string) => (await (await client.post("/api/plugins/video/data/channels", { scope })).json()) as Array<{ title: string; meta: string }>;
-  expect(getHouseholdSettingValue("youtube.enabled")).toBe(false);
+  expect(setHouseholdSettingValue("youtube.enabled", false).ok).toBe(true);
   expect((await rows(h.owner, "youtube-off"))[0]?.title).toBe("YouTube is off");
   expect(await rows(h.owner, "youtube-off-ask")).toEqual([]);
   expect(await rows(h.child.client, "youtube-off")).toEqual([]);

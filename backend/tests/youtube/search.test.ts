@@ -1,3 +1,4 @@
+import { setHouseholdSettingValue } from "@/lib/settings";
 // YT-SEARCH-01: search, channel and playlist rows from a fake Stack.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../reset-db";
@@ -40,6 +41,7 @@ test("the picture route refuses a child and serves an adult from the Stack", asy
 
 test("with YouTube off nothing is asked", async () => {
   const { owner } = await household(); const asked = fakeStack();
+  setHouseholdSettingValue("youtube.enabled", false);
   expect(await rows(owner, { scope: "youtube-search", q: "gardens" })).toEqual([]);
   expect(asked).toEqual([]);
 });

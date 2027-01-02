@@ -61,6 +61,7 @@ test("Explore reads charts and genres from the Stack only after opening it, then
 
 test("Explore follows the person audience and the YouTube switch", async () => {
   const { child } = await household();
+  setHouseholdSettingValue("youtube.enabled", false);
   let called = 0, audience = "";
   __setStackClientForTests({ youtubeMusicExplore: async (body: { audience: string }) => { called++; audience = body.audience; return { genres: [], songs: rows }; } } as never);
   expect(await (await child.post("/api/plugins/audio/data/songs", { scope: "youtube-music-explore-genres" })).json()).toEqual([]);
@@ -84,6 +85,7 @@ test("a station prompt makes one person-started search and seeds the saved stati
 
 test("the off switch prevents a Stack call", async () => {
   const { owner } = await household(); let called = 0;
+  setHouseholdSettingValue("youtube.enabled", false);
   __setStackClientForTests({ youtubeMusicSearch: async () => { called++; return { items: rows }; } } as never);
   expect((await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" })).status).toBe(200);
   expect(called).toBe(0);
