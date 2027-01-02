@@ -31,6 +31,7 @@ test("the person's own switch turns autoplay off, and back on", async () => {
   expect(await autoplay()).toBe(true);
   expect((await adult.post("/api/plugins/video/watch-flags", { on: false })).status).toBe(200);
   expect(await autoplay()).toBe(false);
+  expect((await (await watch(adult)).json() as { up_next: unknown }).up_next ?? null).toBeNull();
   await adult.post("/api/plugins/video/watch-flags", { on: true });
   expect(await autoplay()).toBe(true);
 });

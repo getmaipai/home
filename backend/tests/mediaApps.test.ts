@@ -375,6 +375,15 @@ describe("the media-app host: data ids", () => {
     expect(next[0]!.title).toBe("Fixing a squeaky door");
     expect(next.map((row) => row.id)).not.toContain(id);
   });
+
+  test("the person's Autoplay switch off leaves the watch page nothing to count down to", async () => {
+    const { adult, data, idOf } = await setup();
+    const id = await idOf("Building a birdhouse");
+    const view = async () => (await data(adult.client, "item", { id })) as unknown as { up_next?: unknown };
+    expect((await view()).up_next).toBeDefined();
+    expect((await adult.client.post("/api/plugins/video/watch-flags", { on: false })).status).toBe(200);
+    expect((await view()).up_next).toBeUndefined();
+  });
 });
 
 describe("the media-app host: a child", () => {

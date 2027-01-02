@@ -31,6 +31,8 @@ import { stationItemView, previewStationItemView } from "./radio";
 import { previewStationFor } from "./radioDirectory";
 import { previewEpisodeView } from "./podcasts";
 import { nowPlayingOf } from "./radioStream";
+import { ownAutoplayOff } from "./youtubeBrowse";
+import { watchFlags } from "./webWatch";
 import { liveSourceById, noDiscovery, readableItem, sourceVisibleTo, stampsForPage } from "./access";
 import { allowedBandsFor, bandAllows, mediaBandOf, trips } from "./band";
 import { addItem, createCollection, removeItemFrom, resolveCollection, listCollections, setItems, setPointer } from "./collections";
@@ -894,7 +896,8 @@ function itemView(person: PersonRow, appId: MediaAppId, item: MediaItem): MediaI
   const base = rowOf(item, context);
   const progress = getProgress(person.id, item.id);
   // A child's screen never counts down to the next video by itself (the Player's autoplay needs `up_next`).
-  const queue = appId === "audio" ? musicNext(person, item.id)[0] : noDiscovery(person) ? undefined : upNextItems(person, appId, item, 1)[0];
+  const autoplayOff = appId === "video" && (ownAutoplayOff(person.id) || !watchFlags({ person }).autoplay);
+  const queue = appId === "audio" ? musicNext(person, item.id)[0] : noDiscovery(person) || autoplayOff ? undefined : upNextItems(person, appId, item, 1)[0];
   const seconds = progress && "seconds" in progress.position ? progress.position.seconds : undefined;
   const address = (item.location as { url?: string }).url;
   const direct = item.kind === "podcast_episode" ? address?.replace(/^http:\/\//i, "https://") : address;

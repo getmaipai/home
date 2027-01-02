@@ -18,6 +18,7 @@
           },
           "kind": "video",
           "autoplay_next": true,
+          "sleep_timer": true,
           "details": true,
           "actions": [
             {
