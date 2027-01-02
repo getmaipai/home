@@ -1591,7 +1591,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
 | `backend/src/lib/media/youtubeMusic.ts` | youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs |
 | `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, youtubePictureBytes |
-| `backend/src/lib/media/youtubePlaylists.ts` | allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
+| `backend/src/lib/media/youtubePlaylists.ts` | trackOfSegment, allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/media/youtubeSearchChannel.ts` | sharedSearchCall, sharedChannelRead, youtubeSearchChannelData |

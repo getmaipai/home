@@ -17,7 +17,8 @@
               "scope": "youtube-watch-problem",
               "id": "$state.id",
               "t": "$state.t",
-              "height": "$state.height"
+              "height": "$state.height",
+              "audio": "$state.audio"
             }
           },
           "item_key_field": "id",
@@ -86,7 +87,8 @@
               "scope": "youtube-watch",
               "id": "$state.id",
               "t": "$state.t",
-              "height": "$state.height"
+              "height": "$state.height",
+              "audio": "$state.audio"
             }
           },
           "kind": "video",
@@ -126,7 +128,8 @@
               "scope": "youtube-watch",
               "id": "$state.id",
               "t": "$state.t",
-              "height": "$state.height"
+              "height": "$state.height",
+              "audio": "$state.audio"
             }
           },
           "on_progress": {
@@ -301,6 +304,26 @@
               }
             }
           ]
+        },
+        {
+          "type": "picker",
+          "state": "audio",
+          "label": "Audio language",
+          "placeholder": "Original audio",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-watch-audio",
+              "id": "$state.id",
+              "t": "$state.t",
+              "height": "$state.height",
+              "audio": "$state.audio"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "label",
+          "hide_when_empty": true
         },
         {
           "type": "action_bar",

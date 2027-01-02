@@ -250,14 +250,16 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (!await webWatchEntry(c.get("person"), c.get("deviceId"), id, webVideoLookup)) return c.json([] as never, 200);
       return c.json([360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ id, height, label: `${height}p` })) as never, 200);
     }
-    if (body.scope === "youtube-watch" || body.scope === "youtube-watch-problem") {
+    if (body.scope === "youtube-watch" || body.scope === "youtube-watch-problem" || body.scope === "youtube-watch-audio") {
       const person = c.get("person");
       const { youtubeWatchData, youtubeWatchProblemData } = await import("@/routes/youtube");
       const id = typeof body.id === "string" ? body.id : "";
       const device = c.get("deviceId") as string | undefined;
       const height = coerceNumber(body.height), t = coerceNumber(body.t);
-      if (body.scope === "youtube-watch-problem") return c.json(await youtubeWatchProblemData(person, device, id, height, t) as never, 200);
-      const row = await youtubeWatchData(person, device, id, height, t);
+      const audio = typeof body.audio === "string" && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})?$/.test(body.audio) ? body.audio : undefined;
+      if (body.scope === "youtube-watch-problem") return c.json(await youtubeWatchProblemData(person, device, id, height, t, audio) as never, 200);
+      const row = await youtubeWatchData(person, device, id, height, t, audio);
+      if (body.scope === "youtube-watch-audio") return c.json((row?.audio_options ?? []) as never, 200);
       return c.json(row ?? [], 200);
     }
     if (body.scope === "youtube-summary") {
