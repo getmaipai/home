@@ -4,91 +4,23 @@
   "title": "YouTube",
   "body": [
     {
-      "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
-      "label": "Search YouTube",
-      "placeholder": "Search YouTube",
-      "prompt_state": "query",
-      "max_length": 120,
-      "submit_label": "Search",
-      "submit": {
-        "navigate": {
-          "to": "/apps/video/youtube-home",
-          "state": {
-            "query": "{query}"
+      "type": "action_bar",
+      "primary": {
+        "label": "Saved from YouTube",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/youtube"
+          }
+        }
+      },
+      "secondary": {
+        "label": "YouTube history",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/youtube-history"
           }
         }
       }
-    },
-    {
-      "type": "section",
-      "condition": "query",
-      "children": [
-        {
-          "type": "media_shelf",
-          "heading": "Results",
-          "bind": {
-            "source": "package",
-            "path": "channels",
-            "params": {
-              "scope": "youtube-search",
-              "q": "$state.query",
-              "filter": "$state.kind"
-            }
-          },
-          "item_key_field": "id",
-          "item_label_field": "title",
-          "item_subtitle_field": "{author}",
-          "item_media_field": "thumbnail",
-          "aspect": "wide",
-          "variant": "plain",
-          "on_select": {
-            "navigate": {
-              "to": "/apps/video/{page}",
-              "state": {
-                "id": "{id}"
-              }
-            }
-          },
-          "chips": {
-            "state": "kind",
-            "label": "Show",
-            "options": [
-              {
-                "value": "all",
-                "label": "All"
-              },
-              {
-                "value": "video",
-                "label": "Videos"
-              },
-              {
-                "value": "short",
-                "label": "Shorts"
-              },
-              {
-                "value": "playlist",
-                "label": "Playlists"
-              },
-              {
-                "value": "channel",
-                "label": "Channels"
-              }
-            ]
-          },
-          "empty_state": {
-            "type": "empty_state",
-            "icon": "search",
-            "text": "Nothing found. Try other words."
-          },
-          "paging": {
-            "page_size": 10
-          },
-          "layout": "grid"
-        }
-      ]
     },
     {
       "type": "media_shelf",

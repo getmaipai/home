@@ -1,0 +1,52 @@
+{
+  "type": "page",
+  "id": "youtube-history",
+  "title": "YouTube history",
+  "body": [
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "Search YouTube history",
+      "placeholder": "Search watched videos",
+      "prompt_state": "q",
+      "max_length": 120,
+      "submit_label": "Search",
+      "submit": {
+        "navigate": {
+          "to": "/apps/video/youtube-history",
+          "state": {
+            "q": "{q}"
+          }
+        }
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Watched videos",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-history",
+          "q": "$state.q"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "item_subtitle_field": "{day} \u00b7 {channel}",
+      "orientation": "vertical",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/youtube-watch",
+          "state": {
+            "id": "{videoId}"
+          }
+        }
+      },
+      "empty_state": { "type": "empty_state", "icon": "clock", "text": "No watched YouTube videos to show. Videos you watch appear here." }
+    }
+  ]
+}

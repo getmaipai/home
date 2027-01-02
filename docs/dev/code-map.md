@@ -150,9 +150,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/voiceover.json` | video | Voiceover |
 | `backend/packages/video/pages/watch-later.json` | video | Watch later |
 | `backend/packages/video/pages/watch.json` | video | Watch |
+| `backend/packages/video/pages/youtube-ask.json` | video | Ask about this video |
 | `backend/packages/video/pages/youtube-channel.json` | video | Channel |
+| `backend/packages/video/pages/youtube-history.json` | video | YouTube history |
 | `backend/packages/video/pages/youtube-home.json` | video | YouTube |
 | `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
+| `backend/packages/video/pages/youtube-playlists.json` | video | YouTube playlists |
 | `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
 | `backend/packages/video/pages/youtube-video.json` | video | Video |
 | `backend/packages/video/pages/youtube-watch.json` | video | Watch YouTube |

@@ -1,0 +1,52 @@
+{
+  "type": "page",
+  "id": "youtube-ask",
+  "title": "Ask about this video",
+  "body": [
+    {
+      "type": "prompt_bar",
+      "label": "Question about the video",
+      "placeholder": "Ask a question",
+      "prompt_state": "question",
+      "max_length": 2000,
+      "submit_label": "Ask",
+      "submit": {
+        "navigate": {
+          "to": "/apps/video/youtube-ask",
+          "state": { "id": "$state.id", "question": "{question}" }
+        }
+      }
+    },
+    {
+      "type": "list",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": { "scope": "youtube-ask", "id": "$state.id", "question": "$state.question" }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{text}",
+      "empty_state": { "type": "empty_state", "icon": "message-circle-question", "text": "Ask a question to get a summary, answer and recap." }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Moments",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": { "scope": "youtube-ask-moments", "id": "$state.id", "question": "$state.question" }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/youtube-watch",
+          "state": { "id": "$state.id", "t": "{seconds}" }
+        }
+      },
+      "hide_when_empty": true
+    }
+  ]
+}

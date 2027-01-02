@@ -143,6 +143,70 @@
       },
       "card_radius": "soft",
       "item_avatar_field": "channel_avatar"
+    },
+    {
+      "type": "section",
+      "condition": "q",
+      "children": [
+        {
+          "type": "media_shelf",
+          "heading": "From YouTube",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-search",
+              "q": "$state.q",
+              "filter": "$state.ytkind"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{author}",
+          "item_media_field": "thumbnail",
+          "aspect": "wide",
+          "variant": "plain",
+          "on_select": {
+            "navigate": {
+              "to": "/apps/video/{page}",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          },
+          "chips": {
+            "state": "ytkind",
+            "label": "Show",
+            "options": [
+              {
+                "value": "all",
+                "label": "All"
+              },
+              {
+                "value": "video",
+                "label": "Videos"
+              },
+              {
+                "value": "short",
+                "label": "Shorts"
+              },
+              {
+                "value": "playlist",
+                "label": "Playlists"
+              },
+              {
+                "value": "channel",
+                "label": "Channels"
+              }
+            ]
+          },
+          "paging": {
+            "page_size": 10
+          },
+          "layout": "grid",
+          "hide_when_empty": true
+        }
+      ]
     }
   ]
 }

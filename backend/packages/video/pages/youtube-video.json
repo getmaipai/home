@@ -54,19 +54,88 @@
           }
         },
         {
-          "icon": "message-square",
-          "label": "Comments",
+          "icon": "play",
+          "label": "Watch",
           "action": {
             "navigate": {
-              "to": "/apps/video/youtube-video",
+              "to": "/apps/video/youtube-watch",
               "state": {
-                "id": "{id}",
-                "comments": "yes"
+                "id": "{id}"
               }
             }
           }
         }
       ]
+    },
+    {
+      "type": "action_bar",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-watch",
+          "id": "$state.id"
+        }
+      },
+      "primary": {
+        "label": "Like",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/youtube-push/{id}",
+            "args": {
+              "action": "like"
+            },
+            "success_label": "Like queued"
+          }
+        }
+      },
+      "secondary": {
+        "label": "Unlike",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/youtube-push/{id}",
+            "args": {
+              "action": "unlike"
+            },
+            "success_label": "Unlike queued"
+          }
+        }
+      }
+    },
+    {
+      "type": "action_bar",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-watch",
+          "id": "$state.id"
+        }
+      },
+      "primary": {
+        "label": "Subscribe",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/youtube-push/{id}",
+            "args": {
+              "action": "subscribe"
+            },
+            "success_label": "Subscribe queued"
+          }
+        }
+      },
+      "secondary": {
+        "label": "Unsubscribe",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/youtube-push/{id}",
+            "args": {
+              "action": "unsubscribe"
+            },
+            "success_label": "Unsubscribe queued"
+          }
+        }
+      }
     },
     {
       "type": "section",

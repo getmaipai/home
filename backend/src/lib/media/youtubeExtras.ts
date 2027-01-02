@@ -85,7 +85,9 @@ export async function rewrittenVideoTitles(input: { person: PersonRow; video: We
   const original = input.video.title;
   const description = cleanDescription(input.description ?? "");
   if (!allowed(input.person, input.video)) return { title: original, original, description, rewritten: false };
-  if (input.dearrowTitle?.trim()) return { title: input.dearrowTitle.trim(), original, description, rewritten: false };
+  // A crowd-written title is judged like any other title before a viewer sees it; a refused one leaves the original.
+  const dearrow = input.dearrowTitle?.trim();
+  if (dearrow && allowed(input.person, { ...input.video, title: dearrow }) && safe(input.person, dearrow, "title")) return { title: dearrow, original, description, rewritten: false };
   if (getHouseholdSettingValue("youtube.titles.enabled") !== true) return { title: original, original, description, rewritten: false };
   const title = await generated(input.person, "Rewrite this video title in a clear, accurate way. Return only the title.", `${original}\n${input.description ?? ""}`, 80);
   return { title: title && safe(input.person, title, "title") ? title : original, original, description, rewritten: !!title && safe(input.person, title, "title") };

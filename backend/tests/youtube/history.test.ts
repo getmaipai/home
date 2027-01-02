@@ -20,6 +20,7 @@ test("history groups by day, searches, clears only own YouTube rows and hides un
   expect(youtubeHistory(child.row())).toEqual([]);
   putStamp({ kind: "media_item", id: item.id }, rating, "fixture");
   expect(youtubeHistory(child.row(), "garden")).toHaveLength(1);
+  expect(youtubeHistory(child.row(), "garden")[0]).toMatchObject({ day: "2027-01-01", videoId: "aaaaaaaaaaa" });
   expect(youtubeHistory(child.row(), "missing")).toEqual([]);
   const cleared = clearYoutubeHistory(child.row());
   expect(cleared.ok && cleared.value.removed).toBe(1);

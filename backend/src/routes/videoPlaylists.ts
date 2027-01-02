@@ -15,6 +15,10 @@ export function videoPlaylistRoutes() {
   routes.post("/playlists/new", requireAuth, async (c) => respond(c, createVideoPlaylist(c.get("person"), (await jsonBody(c)).title)));
   routes.post("/playlists/clone", requireAuth, async (c) => respond(c, cloneVideoPlaylist(c.get("person"), await jsonBody(c), onSharedScreen(c.get("deviceId")))));
   routes.get("/playlists/:id/play", requireAuth, async (c) => respond(c, playVideoPlaylist(c.get("person"), c.req.param("id"), c.req.query("shuffle") === "1", onSharedScreen(c.get("deviceId")))));
+  routes.post("/playlists/play", requireAuth, async (c) => {
+    const body = await jsonBody(c);
+    return respond(c, playVideoPlaylist(c.get("person"), typeof body.playlist_id === "string" ? body.playlist_id : "", body.shuffle === true, onSharedScreen(c.get("deviceId"))));
+  });
   routes.post("/playlists/download", requireAuth, async (c) => respond(c, await downloadVideoPlaylist(c.get("person"), await jsonBody(c), onSharedScreen(c.get("deviceId")))));
   routes.post("/playlists/save", requireAuth, async (c) => respond(c, saveToVideoPlaylist(c.get("person"), await jsonBody(c))));
   routes.post("/playlists/reorder", requireAuth, async (c) => respond(c, reorderVideoPlaylist(c.get("person"), await jsonBody(c))));

@@ -89,6 +89,9 @@ export function videoScopedData(person: PersonRow, dataId: string, params: DataP
   if (dataId === "channels" && params.scope === "strip") return channelStrip(person);
   if (dataId !== "library" || !params.scope) return null;
   switch (params.scope) {
+    // YouTube's saved playlists use the same media collections and viewer gates as Video playlists.
+    case "youtube-playlists": return [...ownVideoPlaylists(person), ...memberVideoPlaylists(person)].map((c) => tile(person, c));
+    case "youtube-playlist": { const found = params.id ? videoPlaylistFor(person, params.id) : null; return found ? playlistEntryRows(person, found.collection) : []; }
     case "playlists": return ownVideoPlaylists(person).map((c) => tile(person, c));
     case "shared-playlists": return memberVideoPlaylists(person).map((c) => tile(person, c));
     case "new-playlist": return [{ id: "new", title: "New playlist", channel: "Start an empty playlist", summary: "", kind: "video", thumbnail: null, backdrop: null, duration_s: null, copy_label: "Saved" }];

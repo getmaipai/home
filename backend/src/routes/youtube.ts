@@ -2,10 +2,12 @@
 // All Stack access is through this small, replaceable fetch seam. Signed links are capabilities bound to a person, device, video,
 // session, and expiry; each read re-enters webVideoGuard before resolving the capability.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { db } from "@/db";
-import { mediaItems, mediaSources, people } from "@/db/schema";
+import { mediaItems, mediaSources, people, videoAccountOutbox, videoAccountSync } from "@/db/schema";
+import { collectionIds, mediaAppData } from "@/lib/media/appHost";
+import { TranscriptError, transcriptRowForItem } from "@/lib/transcripts/store";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { createStackHttp } from "@/lib/stack/http";
 import { requireAuth } from "@/middleware/auth";
@@ -32,6 +34,7 @@ import { getStamps } from "@/lib/filter/stamps";
 import type { PersonRow } from "@/types";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist } from "@/lib/media/youtubePlaylists";
+import { parseDescriptionChapters, rewrittenVideoTitles } from "@/lib/media/youtubeExtras";
 
 type Track = {
   id: string;
@@ -204,20 +207,49 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   const progress = progressItem ? getProgress(person.id, progressItem.id) : null;
   return { expires_at: new Date(expiry).toISOString(), duration: data.duration, start_seconds: startOverride ?? (progress && "seconds" in progress.position ? progress.position.seconds : 0), tracks: tracks.map((t) => ({ ...t, url: address("track", t.id) })), hls: address("master"), skips: address("skips"), session: id };
 }
+/** What this person pressed and what comes next. Never cached: a toggle must read back at once. */
+async function watchState(person: PersonRow, videoId: string, channelId: string | null) {
+  const item = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
+  const listed = (kind: "liked" | "watch_later") => Boolean(item && collectionIds(person, kind).includes(item.id));
+  const pushed = (on: string, off: string, remoteId: string) => db.select({ action: videoAccountOutbox.action }).from(videoAccountOutbox)
+    .where(and(eq(videoAccountOutbox.personId, person.id), eq(videoAccountOutbox.remoteId, remoteId), inArray(videoAccountOutbox.action, [on, off]))).orderBy(desc(videoAccountOutbox.createdAt), desc(sql`rowid`)).limit(1).get()?.action;
+  const synced = channelId ? db.select({ active: videoAccountSync.active }).from(videoAccountSync).where(and(eq(videoAccountSync.personId, person.id), eq(videoAccountSync.list, "subscriptions"), eq(videoAccountSync.remoteId, channelId))).get()?.active === true : false;
+  const latest = channelId ? pushed("subscribe", "unsubscribe", channelId) : undefined;
+  let transcript: Array<{ start_s: number; text: string }> = [];
+  try {
+    const record = item ? transcriptRowForItem(person, item.id) : null;
+    transcript = record ? record.segments.map((segment) => ({ start_s: segment.start, text: segment.text })) : [];
+  } catch (error) {
+    if (!(error instanceof TranscriptError)) throw error;
+  }
+  const next = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string }> | null)?.[0];
+  return {
+    liked: listed("liked") || pushed("like", "unlike", videoId) === "like",
+    watch_later: listed("watch_later"),
+    subscribed: latest ? latest === "subscribe" : synced,
+    transcript,
+    up_next: next ? { id: next.id, title: next.title } : null,
+  };
+}
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
   const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id));
   if (!found) return null;
   const cacheKey = `${person.id}|${device ?? ""}|${videoId}|${requestedHeight ?? ""}|${startOverride ?? ""}`;
   const cached = watchDataCache.get(cacheKey);
-  if (cached && cached.until > Date.now()) return cached.value;
+  if (cached && cached.until > Date.now()) return { ...cached.value, ...await watchState(person, videoId, found.channelId ?? null) };
   const created = await createYouTubePlaySession(person, device, videoId, requestedHeight, startOverride);
   if (!created) return null;
   const savedItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
   const asked = await askSponsorData(videoId, person).catch(() => null);
   const skip_ranges = segmentsOf(asked?.data ?? {}).map((segment) => ({ id: segment.id, kind: segment.kind === "sponsor" ? "sponsor" : "ad", start_sec: segment.startSec, end_sec: segment.endSec }));
-  const value = { id: videoId, media_id: savedItem?.id, title: found.title, subtitle: found.channelTitle ?? "YouTube", description: found.description ?? "", src: created.hls, position_s: created.start_seconds, skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl" };
+  const ceiling = maxHeight();
+  const branding = asked?.data.branding && typeof asked.data.branding === "object" ? asked.data.branding as { title?: unknown } : null;
+  const dearrowTitle = asked?.flags.dearrow && typeof branding?.title === "string" ? branding.title : null;
+  const titles = await rewrittenVideoTitles({ person, video: found, description: found.description ?? undefined, dearrowTitle });
+  const duration = typeof created.duration === "number" ? created.duration : 0;
+  const value = { id: videoId, media_id: savedItem?.id, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, position_s: created.start_seconds, skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl", chapters: parseDescriptionChapters(found.description ?? "", duration).map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: false, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
   watchDataCache.set(cacheKey, { until: Date.now() + 30_000, value });
-  return value;
+  return { ...value, ...await watchState(person, videoId, found.channelId ?? null) };
 }
 youtubeRelayRoutes.post(
   "/video/:videoId/play",

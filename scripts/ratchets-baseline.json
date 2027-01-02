@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1477,
+    "routes": 1486,
     "tables": 207,
     "settings": 423,
     "large_files_backend": 21,
@@ -206,6 +206,12 @@
       "from": 1472,
       "to": 1477,
       "reason": "merged YouTube branches: relay, follows, account, extras, library and browse routes"
+    },
+    {
+      "count": "routes",
+      "from": 1477,
+      "to": 1486,
+      "reason": "three live recording routes, playlist play and the YouTube history, push, export and transcribe actions the screens need"
     }
   ]
 }

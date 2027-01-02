@@ -53,3 +53,25 @@ test("download all asks the Stack for each missing video once, never above the c
   await __drainBackgroundWorkForTests();
   expect(asked.map((input) => input.quality)).toEqual(["1080"]);
 });
+
+test("YouTube playlist page scopes expose a playlist only to its owner or named viewer", async () => {
+  const { owner, ownerRow, adult, child } = await household();
+  const item = await savedVideo(owner, adult.id);
+  putStamp({ kind: "media_item", id: item.id }, rating, "fixture");
+  const playlist = addItem(createCollection(ownerRow().id, "playlist", "Household list", "video"), item.id);
+  db.update(mediaCollections).set({ members: JSON.stringify([adult.id, child.id]) }).where(eq(mediaCollections.id, playlist.id)).run();
+
+  const ask = async (client: typeof owner, scope: string, id?: string) => {
+    const response = await client.post("/api/plugins/video/data/library", { scope, id });
+    expect(response.status).toBe(200);
+    return await response.json() as Array<Record<string, unknown>>;
+  };
+  expect((await ask(owner, "youtube-playlists")).map((row) => row.id)).toContain(playlist.id);
+  expect((await ask(adult.client, "youtube-playlists")).map((row) => row.id)).toContain(playlist.id);
+  const shuffled = await owner.post("/api/plugins/video/playlists/play", { playlist_id: playlist.id, shuffle: true });
+  expect(shuffled.status).toBe(200);
+  expect(Array.isArray((await shuffled.json() as { ids: string[] }).ids)).toBe(true);
+  const childRows = await ask(child.client, "youtube-playlist", playlist.id);
+  expect(childRows.map((row) => row.id)).not.toContain(item.id);
+  expect(await ask(child.client, "youtube-playlists")).toHaveLength(1);
+});

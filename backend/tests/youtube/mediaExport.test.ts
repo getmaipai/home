@@ -110,3 +110,19 @@ test("child-owned follow exports only approved videos; non-admin route is refuse
     expect((await child.client.post("/api/youtube/export")).status).toBe(403);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
+
+test("the package export row is owner-only and its action reports the exported count", async () => {
+  const { owner, child } = await household();
+  const folder = mkdtempSync(join(tmpdir(), "yt-export-action-"));
+  try {
+    await owner.put("/api/settings", { scope: "household", key: "youtube.export.folder", value: folder });
+    const ownerRows = await owner.post("/api/plugins/video/data/channels", { scope: "youtube-admin-actions" });
+    const childRows = await child.client.post("/api/plugins/video/data/channels", { scope: "youtube-admin-actions" });
+    expect(await ownerRows.json()).toEqual([{ id: "youtube-export", label: "Export saved videos to media server" }]);
+    expect(await childRows.json()).toEqual([]);
+    const result = await owner.post("/api/plugins/video/actions/export-media", {});
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ exported: 0, message: "0 videos exported to the media server." });
+    expect((await child.client.post("/api/plugins/video/actions/export-media", {})).status).toBe(403);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});

@@ -4,6 +4,29 @@
   "title": "From YouTube",
   "body": [
     {
+      "type": "list",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-admin-actions"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "label",
+      "row_action": {
+        "icon": "download",
+        "label": "Export",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/export-media",
+            "success_label": "Export complete"
+          }
+        }
+      },
+      "hide_when_empty": true
+    },
+    {
       "type": "tabs",
       "state": "tab",
       "tabs": [
@@ -152,7 +175,7 @@
                     "target": "/api/plugins/video/follows/{id}",
                     "method": "PATCH",
                     "args": {
-                      "checking": "{on}"
+                      "paused": "{on}"
                     }
                   }
                 }
@@ -417,19 +440,171 @@
               }
             }
           ]
+        },
+        {
+          "id": "history",
+          "label": "History",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-history"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{day} \u00b7 {channel}",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/youtube-watch",
+                  "state": {
+                    "id": "{videoId}"
+                  }
+                }
+              },
+              "heading": "YouTube history",
+              "item_media_field": "thumbnail",
+              "orientation": "vertical",
+              "layout": "grid",
+              "row_actions": [
+                {
+                  "icon": "trash-2",
+                  "label": "Clear YouTube history",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/history/youtube/clear",
+                      "success_label": "YouTube history cleared"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
     {
       "type": "media_shelf",
+      "heading": "Followed channels",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-follows"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "label",
+      "item_subtitle_field": "{state}",
+      "row_actions": [
+        {
+          "icon": "download",
+          "label": "Catch up",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows/{id}/catch-up",
+              "args": {
+                "count": 1
+              },
+              "success_label": "Catch-up started"
+            }
+          }
+        },
+        {
+          "icon": "save",
+          "label": "Save now",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows/{id}/save-now",
+              "args": {
+                "count": "$state.count"
+              },
+              "success_label": "Saving videos"
+            }
+          }
+        },
+        {
+          "icon": "file-text",
+          "label": "Transcribe saved videos",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/actions/youtube-transcribe/{id}",
+              "success_label": "Transcription started"
+            }
+          }
+        }
+      ],
+      "item_media_field": "thumbnail",
+      "orientation": "vertical",
+      "layout": "grid",
+      "fallback_art": "icon"
+    },
+    {
+      "type": "action_bar",
+      "primary": {
+        "label": "YouTube playlists",
+        "action": {
+          "navigate": { "to": "/apps/video/youtube-playlists" }
+        }
+      }
+    },
+    {
+      "type": "action_bar",
+      "primary": {
+        "label": "Pause all automation",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/follows/pause",
+            "args": {
+              "paused": true
+            },
+            "success_label": "Automation paused"
+          }
+        }
+      }
+    },
+    {
+      "type": "media_shelf",
       "heading": "Saved YouTube videos",
-      "bind": { "source": "package", "path": "library", "params": { "scope": "youtube-saved" } },
+      "bind": {
+        "source": "package",
+        "path": "library",
+        "params": {
+          "scope": "youtube-saved"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "title",
-      "item_subtitle_field": "{channel}", "item_media_field": "thumbnail",
+      "item_subtitle_field": "{channel}",
+      "item_media_field": "thumbnail",
       "orientation": "horizontal",
-      "on_select": { "navigate": { "to": "/apps/video/youtube-watch", "state": { "id": "{id}" } } },
-      "hide_when_empty": true
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/youtube-video",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "file-text",
+          "label": "Transcribe saved video",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/actions/youtube-transcribe/{id}",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "Transcription started"
+            }
+          }
+        }
+      ]
     }
   ]
 }

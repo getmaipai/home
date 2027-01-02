@@ -29,7 +29,7 @@ test("a child's GET stream is refused after the daily allowance; progress meters
   const item = await savedVideo(owner, child.id);
   putStamp({ kind: "media_item", id: item.id }, rating, "fixture");
   await owner.put("/api/settings", { scope: `person:${child.id}`, key: "allowance.media.daily_minutes", value: 1 });
-  const start = new Date("2027-01-01T12:00:00.000Z");
+  const start = new Date(); // the request below is judged at the real clock, so the spent minute must be today
   addStreamSeconds(child.row(), 60, start);
   expect(mediaTimeUpRefusal(child.row(), start)).not.toBeNull();
   expect((await child.client.get(`/api/media/items/${item.id}/content`)).status).toBe(403);

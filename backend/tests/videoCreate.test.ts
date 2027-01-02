@@ -394,7 +394,7 @@ describe("Create is adult-only; Browse is unchanged", () => {
     // VF-IA-03: the top group is Home, Clips, All videos, then (adults) My clips and Unfinished; one "Watch" heading holds the five watching pages; the "coming soon" Discover group is gone (VF-STUBS-01).
     const adultGroups = adultApp.sidebar.groups as Array<{ id: string; title?: string; pages: Array<{ page: string }> }>;
     expect(adultGroups.find((g) => g.id === "play")!.pages.map((p) => p.page)).toEqual(["index", "clips-feed", "family-picks"]);
-    expect(adultGroups.find((g) => g.id === "you")!.pages.map((p) => p.page)).toEqual(["library", "playlists", "watch-later", "liked", "history", "youtube", "youtube-home"]);
+    expect(adultGroups.find((g) => g.id === "you")!.pages.map((p) => p.page)).toEqual(["library", "playlists", "watch-later", "liked", "history", "youtube-home"]);
     // The five watching pages are tabs of Library now (design spec 1.3); no "Watch" heading.
     expect(adultGroups.find((g) => g.id === "you")!.title).toBe("You");
     expect(adultGroups.find((g) => g.id === "play-watch")).toBeUndefined();

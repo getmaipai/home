@@ -43,7 +43,7 @@ export function youtubeHistory(person: PersonRow | null, query = "", shared = fa
     const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     grouped.set(day, [...(grouped.get(day) ?? []), entry]);
   }
-  return [...grouped].map(([day, videos]) => ({ day, videos }));
+  return [...grouped].flatMap(([day, videos]) => videos.map((video) => ({ ...video, day })));
 }
 
 export function clearYoutubeHistory(person: PersonRow | null, shared = false): ActionResult<{ removed: number }> {

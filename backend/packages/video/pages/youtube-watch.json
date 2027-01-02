@@ -5,19 +5,320 @@
   "body": [
     {
       "type": "split_view",
-      "aside_label": "Up next",
-      "main": [{
-      "type": "player",
-      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-watch", "id": "$state.id", "t": "$state.t", "height": "$state.height" } },
-      "kind": "video",
-      "details": true,
-      "fields": { "src": "src", "title": "title", "subtitle": "subtitle", "position": "position_s" },
-      "skip_ranges": { "source": "package", "path": "channels", "params": { "scope": "youtube-watch", "id": "$state.id", "t": "$state.t", "height": "$state.height" } },
-      "on_progress": { "call": { "target": "/api/plugins/video/progress", "args": { "media_id": "{media_id}", "position_s": "{position_s}", "duration_s": "{duration_s}", "reason": "{reason}" } } },
-      "empty_state": { "type": "empty_state", "icon": "film", "text": "This video is not available here. Go back to From YouTube and choose a saved video.", "action": { "navigate": { "to": "/apps/video/youtube" } }, "action_label": "Back to From YouTube" }
-    }],
-      "aside": [{ "type": "media_shelf", "heading": "Up next", "bind": { "source": "package", "path": "library", "params": { "scope": "youtube-next", "id": "$state.id" } }, "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{channel}", "item_media_field": "thumbnail", "on_select": { "navigate": { "to": "/apps/video/youtube-watch", "state": { "id": "{id}" } } }, "hide_when_empty": true }],
-      "aside_sheet": "phone"
+      "main": [
+        {
+          "type": "player",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-watch",
+              "id": "$state.id",
+              "t": "$state.t",
+              "height": "$state.height"
+            }
+          },
+          "kind": "video",
+          "details": true,
+          "details_show": [
+            "title",
+            "description",
+            "chapters",
+            "transcript"
+          ],
+          "fields": {
+            "src": "src",
+            "title": "title",
+            "subtitle": "subtitle",
+            "description": "description",
+            "position": "position_s",
+            "type": "media_type",
+            "chapters": "chapters",
+            "transcript": "transcript"
+          },
+          "skip_ranges": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-watch",
+              "id": "$state.id",
+              "t": "$state.t",
+              "height": "$state.height"
+            }
+          },
+          "on_progress": {
+            "call": {
+              "target": "/api/plugins/video/progress",
+              "args": {
+                "media_id": "{media_id}",
+                "position_s": "{position_s}",
+                "duration_s": "{duration_s}",
+                "reason": "{reason}"
+              }
+            }
+          },
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "film",
+            "text": "This video is not available here. Go back to From YouTube and choose a saved video.",
+            "action": {
+              "navigate": {
+                "to": "/apps/video/youtube"
+              }
+            },
+            "action_label": "Back to From YouTube"
+          },
+          "autoplay_next": true,
+          "pip": true,
+          "double_tap_seek": true,
+          "long_press_speed": true,
+          "on_next": {
+            "navigate": {
+              "to": "/apps/video/youtube-watch",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          },
+          "channel": {
+            "name_field": "channel",
+            "action": {
+              "label": "Subscribe",
+              "on_label": "Subscribed",
+              "field": "subscribed",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/actions/youtube-push/{id}",
+                  "args": {
+                    "action": "subscribe",
+                    "on": "{on}"
+                  }
+                }
+              }
+            }
+          },
+          "quality": {
+            "options_field": "quality_options",
+            "value_field": "height",
+            "action": {
+              "navigate": {
+                "to": "/apps/video/youtube-watch",
+                "state": {
+                  "id": "{id}",
+                  "height": "{value}"
+                }
+              }
+            }
+          },
+          "actions": [
+            {
+              "label": "Like",
+              "icon": "thumbs-up",
+              "field": "liked",
+              "on_label": "Liked",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/actions/youtube-push/{id}",
+                  "args": {
+                    "action": "like",
+                    "on": "{on}"
+                  }
+                }
+              }
+            },
+            {
+              "label": "Watch later",
+              "icon": "clock",
+              "field": "watch_later",
+              "on_label": "Saved for later",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/watch-later",
+                  "args": {
+                    "media_id": "{media_id}",
+                    "on": "{on}"
+                  }
+                }
+              }
+            },
+            {
+              "label": "Save to playlist",
+              "icon": "list-plus",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/playlists/save",
+                  "args": {
+                    "media_id": "{media_id}"
+                  },
+                  "success_label": "Saved to the playlist"
+                }
+              }
+            },
+            {
+              "label": "Share",
+              "icon": "share",
+              "action": {
+                "share": {
+                  "to": "/apps/video/youtube-watch?id={id}",
+                  "title": "{title}"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "aside": [
+        {
+          "type": "tabs",
+          "state": "tab",
+          "tabs": [
+            {
+              "id": "next",
+              "label": "Up next",
+              "body": [
+                {
+                  "type": "media_shelf",
+                  "bind": {
+                    "source": "package",
+                    "path": "library",
+                    "params": {
+                      "scope": "youtube-next",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{channel}",
+                  "item_media_field": "thumbnail",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-watch",
+                      "state": {
+                        "id": "{id}"
+                      }
+                    }
+                  },
+                  "variant": "plain",
+                  "orientation": "vertical",
+                  "aspect": "wide",
+                  "card_radius": "soft",
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "film",
+                    "text": "Nothing is up next."
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ask",
+              "label": "Ask",
+              "body": [
+                {
+                  "type": "prompt_bar",
+                  "label": "Question about the video",
+                  "placeholder": "Ask a question",
+                  "prompt_state": "question",
+                  "max_length": 2000,
+                  "submit_label": "Ask",
+                  "submit": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-watch",
+                      "state": {
+                        "id": "$state.id",
+                        "question": "{question}",
+                        "tab": "ask"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-ask",
+                      "id": "$state.id",
+                      "question": "$state.question"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{text}",
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "message-circle-question",
+                    "text": "Ask a question to get a summary, answer and recap."
+                  }
+                }
+              ]
+            },
+            {
+              "id": "moments",
+              "label": "Moments",
+              "body": [
+                {
+                  "type": "media_shelf",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-ask-moments",
+                      "id": "$state.id",
+                      "question": "$state.question"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_media_field": "thumbnail",
+                  "variant": "plain",
+                  "orientation": "vertical",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-watch",
+                      "state": {
+                        "id": "$state.id",
+                        "t": "{seconds}"
+                      }
+                    }
+                  },
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "bookmark",
+                    "text": "Ask a question first to find moments."
+                  }
+                }
+              ]
+            },
+            {
+              "id": "comments",
+              "label": "Comments",
+              "body": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-comments",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "author",
+                  "item_subtitle_field": "{text}",
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "message-square",
+                    "text": "No comments to show."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

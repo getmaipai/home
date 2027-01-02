@@ -4,11 +4,44 @@
   "title": "Playlist",
   "body": [
     {
+      "type": "creation_header",
+      "variant": "collection",
+      "backdrop": "art_gradient",
+      "bind": {
+        "source": "package",
+        "path": "library",
+        "params": { "scope": "playlist-header", "id": "$state.id" }
+      },
+      "candidates_bind": {
+        "source": "package",
+        "path": "library",
+        "params": { "scope": "playlist-people", "id": "$state.id" }
+      },
+      "share_change": {
+        "add": { "call": { "target": "/api/plugins/video/actions/share-add", "args": { "id": "{id}", "person_id": "{person_id}" } } },
+        "remove": { "call": { "target": "/api/plugins/video/actions/share-remove", "args": { "id": "{id}", "person_id": "{person_id}" } } },
+        "make_private": { "call": { "target": "/api/plugins/video/actions/share-private", "args": { "id": "{id}" } } }
+      },
+      "primary": { "label": "Play first video", "icon": "play", "action": { "play": { "media_id": "{play_id}" } } },
+      "more": [
+        {
+          "label": "Clone playlist",
+          "icon": "copy",
+          "action": { "call": { "target": "/api/plugins/video/playlists/clone", "args": { "playlist_id": "{id}" }, "success_label": "Playlist cloned" } }
+        },
+        {
+          "label": "Download all up to 1080p",
+          "icon": "download",
+          "action": { "call": { "target": "/api/plugins/video/playlists/download", "args": { "playlist_id": "{id}", "quality": 1080 }, "success_label": "Downloads queued" } }
+        }
+      ]
+    },
+    {
       "type": "media_shelf",
       "heading": "Playlist",
       "bind": {
         "source": "package",
-        "path": "channels",
+        "path": "library",
         "params": {
           "scope": "youtube-playlist",
           "id": "$state.id"
@@ -16,8 +49,17 @@
       },
       "item_key_field": "id",
       "item_label_field": "title",
-      "item_subtitle_field": "{author}",
+      "item_subtitle_field": "{channel}",
       "item_media_field": "thumbnail",
+      "reorder": {
+        "call": {
+          "call": {
+            "target": "/api/plugins/video/playlists/reorder",
+            "args": { "playlist_id": "$state.id" }
+          }
+        },
+        "id_param": "ids"
+      },
       "aspect": "wide",
       "variant": "plain",
       "on_select": {

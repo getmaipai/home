@@ -91,3 +91,10 @@ test("uses the saved server position for a separate recap and drops bad moments"
   model.mockRestore();
 });
 
+test("Ask package data hides an unapproved video from a child", async () => {
+  const { child, video } = await setupVideoPeople();
+  const minor = new TestClient();
+  expect((await minor.post("/api/auth/verify-secret", { personId: child.id, secret: "0000" })).status).toBe(200);
+  expect(await (await minor.post("/api/plugins/video/data/channels", { scope: "youtube-ask", id: video.videoId, question: "What happens?" })).json()).toEqual([]);
+});
+

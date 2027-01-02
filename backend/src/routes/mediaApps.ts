@@ -3,8 +3,10 @@
 // package, or an id it does not know, it passes on, so the generic route (and its 404) still decide. The rules live in
 // lib/media/appHost.ts; this file is the wire.
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
-import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink } from "@/lib/youtubeAccount";
-import { syncYouTubeAccount } from "@/lib/youtubeSync";
+import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccountStatus } from "@/lib/youtubeAccount";
+import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
+import { runYouTubeExport } from "@/lib/media/youtubeExport";
+import { askAboutVideo } from "@/lib/media/youtubeExtras";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -40,6 +42,7 @@ import { listSavedStations } from "@/lib/media/radio";
 import { radioRecordingRows } from "@/lib/media/radioRecordings";
 import { mediaBandOf } from "@/lib/media/band";
 import { changePlaylistMembers, musicPlaylistOps, playlistFor } from "@/lib/media/musicPlaylists";
+import { queryItems } from "@/lib/media/appHost";
 import { reportKeptSongs, clearMusicSearches, musicQueueAction, recentMusicSongs, pinMusicItem, recordMusicSearch } from "@/lib/media/musicLibrary";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { anotherTakeFor, bodyOfVideoJob, makeAudienceOf, makeTakesFor, makeVideoFor, readMakeBody } from "@/lib/videos/make";
@@ -77,12 +80,16 @@ import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveP
 
 import { catchUp, createFollow, pausePersonFollows, removeFollow, saveNow, startSave, updateFollow, mediaFetchResponse } from "@/lib/media/youtubeSaved";
 import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
-import { onSharedScreen, watchFlags, webVideoExportRoute } from "@/lib/media/webWatch";
+import { onSharedScreen, watchFlags, webVideoExportRoute, webVideoGuard, type WebVideoEnv, webWatchEntry } from "@/lib/media/webWatch";
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
+import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
 import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
+import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
+import { transcribeJob } from "@/lib/transcripts/stack";
+import { createTranscript } from "@/lib/transcripts/store";
 import { meterYoutubeBody } from "@/lib/media/byteMeter";
 
 type Body = Record<string, unknown>;
@@ -164,17 +171,96 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
     return next();
   });
+  if (appId === "video") routes.post("/history/youtube/clear", requireAuth, async (c) => {
+    const result = clearYoutubeHistory(c.get("person"), onSharedScreen(c.get("deviceId")));
+    return result.ok ? c.json({ ok: true, removed: result.value.removed }, 200) : refuseWith(c, result);
+  });
   // MEDIA-ONLINE-01: a screen the whole room sees gets no one's save targets or follow list.
   if (appId === "video") routes.post("/data/channels", requireAuth, async (c, next) => {
     const body = await jsonBody(c);
+    if (body.scope === "youtube-admin-actions") {
+      if (onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+      const role = c.get("person").role;
+      return c.json((role === "owner" || role === "admin") ? [{ id: "youtube-export", label: "Export saved videos to media server" }] as never : [] as never, 200);
+    }
+    if (body.scope === "youtube-qualities") {
+      const ceiling = Number(getHouseholdSettingValue("youtube.max_height") ?? 1080);
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!await webWatchEntry(c.get("person"), c.get("deviceId"), id, webVideoLookup)) return c.json([] as never, 200);
+      return c.json([360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ id, height, label: `${height}p` })) as never, 200);
+    }
     if (body.scope === "youtube-watch") {
       const person = c.get("person");
       const { youtubeWatchData } = await import("@/routes/youtube");
       const row = await youtubeWatchData(person, c.get("deviceId") as string | undefined, typeof body.id === "string" ? body.id : "", coerceNumber(body.height), coerceNumber(body.t));
       return c.json(row ?? [], 200);
     }
+    if (body.scope === "youtube-ask") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
+      if (!video) return c.json([] as never, 200);
+      const question = typeof body.question === "string" ? body.question.trim().slice(0, 2000) : "";
+      if (!question) return c.json([] as never, 200);
+      const answer = await askAboutVideo({ person, video, question });
+      return c.json([
+        { id: "summary", title: "Summary", text: answer.summary ?? "A summary is not available yet." },
+        { id: "answer", title: "Answer", text: answer.answer ?? "An answer is not available yet." },
+        { id: "recap", title: "Recap", text: answer.recap ?? "There is no earlier part to recap." },
+      ] as never, 200);
+    }
+    if (body.scope === "youtube-ask-moments") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
+      if (!video) return c.json([] as never, 200);
+      const question = typeof body.question === "string" ? body.question.trim().slice(0, 2000) : "";
+      if (!question) return c.json([] as never, 200);
+      const answer = await askAboutVideo({ person, video, question });
+      return c.json(answer.moments.map((moment, index) => ({ id: `moment-${index}`, title: `${Math.floor(moment.seconds / 60)}:${String(moment.seconds % 60).padStart(2, "0")} ${moment.text}`, seconds: moment.seconds })) as never, 200);
+    }
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
     return next();
+  });
+
+  if (appId === "video") routes.post("/actions/youtube-push/:videoId", requireAuth, webVideoGuard(webVideoLookup) as never, async (c) => {
+    const person = c.get("person");
+    const body = await jsonBody(c);
+    // A toggle sends `on`; false turns "like" into "unlike" and "subscribe" into "unsubscribe".
+    const off = body.on === false || body.on === "false";
+    const action = off && body.action === "like" ? "unlike" : off && body.action === "subscribe" ? "unsubscribe" : body.action;
+    if (typeof action !== "string" || !PUSH_ACTIONS.includes(action as typeof PUSH_ACTIONS[number]) || !(action === "like" || action === "unlike" || action === "subscribe" || action === "unsubscribe")) return c.json({ error: "Choose like, unlike, subscribe or unsubscribe, then try again." }, 400);
+    const linked = mayHaveExternalCredential(person) && youtubeAccountStatus(person.id).linked;
+    // A like on a saved video is kept in Home's own Liked list, with or without a linked account.
+    if (action === "like" || action === "unlike") {
+      const videoId = c.req.param("videoId")!;
+      const saved = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === videoId);
+      const kept = saved ? setListed(person, "video", "liked", saved.id, action === "like") : null;
+      if (kept?.ok && !linked) return c.json({ queued: false }, 200);
+    }
+    if (!mayHaveExternalCredential(person)) return c.json({ error: "Only an adult profile can change a linked YouTube account. Switch to your own adult profile." }, 403);
+    if (!youtubeAccountStatus(person.id).linked) return c.json({ error: "There is no linked YouTube account. Open your profile's YouTube account settings and link it first." }, 403);
+    // A subscription is to the channel; a like is to the video.
+    const channelId = (c as unknown as Context<WebVideoEnv>).var.webVideo.channelId;
+    const toChannel = action === "subscribe" || action === "unsubscribe";
+    if (toChannel && !channelId?.startsWith("UC")) return c.json({ error: "Home does not know this video's channel. Follow the channel by its link first, then try again." }, 409);
+    await enqueueYouTubePush(person, action as "like" | "unlike" | "subscribe" | "unsubscribe", toChannel ? channelId! : c.req.param("videoId")!);
+    return c.json({ queued: true }, 200);
+  });
+  if (appId === "video") routes.post("/actions/export-media", requireAuth, async (c) => {
+    const person = c.get("person");
+    if (person.role !== "owner" && person.role !== "admin") return c.json({ error: "Only an owner or admin can export saved YouTube videos." }, 403);
+    const result = await runYouTubeExport(person);
+    return c.json({ ...result, message: `${result.exported} videos exported to the media server.` }, 200);
+  });
+  if (appId === "video") routes.post("/actions/youtube-transcribe/:videoId", requireAuth, webVideoGuard(webVideoLookup) as never, async (c) => {
+    const person = c.get("person");
+    if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+    const id = c.req.param("videoId");
+    const item = queryItems(person, "video").find((candidate) => candidate.external?.extractor === "youtube" && candidate.external.id === id);
+    if (!item) return c.json({ error: "That saved YouTube video is not in your library. Save it first and try again." }, 404);
+    void transcribeJob(person, { item_id: item.id }).then((result) => createTranscript(person, { itemId: item.id, language: result.language || "und", segments: result.segments, speakers: result.speakers, vocabulary: result.vocabulary, provenance: { engine: result.engine ?? "stack", model_id: result.model_id ?? "unknown", source_kind: "generated" } })).catch(() => {});
+    return c.json({ ok: true, queued: 1 }, 202);
   });
 
   if (appId === "audio") {

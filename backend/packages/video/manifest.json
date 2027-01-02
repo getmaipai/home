@@ -186,7 +186,7 @@
             "playlists",
             "watch-later",
             "liked",
-            "history", "youtube", "youtube-home"
+            "history", "youtube-home"
           ]
         },
         {
@@ -440,10 +440,14 @@
         "module": "edit"
       },
       { "id": "youtube", "label": "From YouTube", "icon": "download", "min_role": "adult", "nav": true, "kind": "schema", "module": "youtube" },
+      { "id": "youtube-history", "label": "YouTube history", "icon": "history", "nav": false, "kind": "schema", "module": "youtube-history" },
       { "id": "youtube-home", "label": "YouTube", "icon": "search", "nav": true, "kind": "schema", "module": "youtube-home" },
       { "id": "youtube-channel", "label": "YouTube channel", "icon": "film", "nav": false, "kind": "schema", "module": "youtube-channel" },
       { "id": "youtube-playlist", "label": "YouTube playlist", "icon": "list-video", "nav": false, "kind": "schema", "module": "youtube-playlist" },
+      { "id": "youtube-playlists", "label": "YouTube playlists", "icon": "list-video", "nav": false, "kind": "schema", "module": "youtube-playlists" },
       { "id": "youtube-video", "label": "YouTube video", "icon": "play", "nav": false, "kind": "schema", "module": "youtube-video" },
+      { "id": "youtube-watch", "label": "Watch", "icon": "play", "nav": false, "kind": "schema", "module": "youtube-watch" },
+      { "id": "youtube-ask", "label": "Ask about video", "icon": "message-circle-question", "nav": false, "kind": "schema", "module": "youtube-ask" },
       { "id": "youtube-shorts", "label": "Shorts", "icon": "clapperboard", "nav": false, "kind": "schema", "module": "youtube-shorts" },
       {
         "id": "settings",

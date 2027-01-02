@@ -5,9 +5,11 @@ import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
 import { homeLevels } from "./youtubeBrowse";
 import { followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
+import { youtubeHistory } from "@/lib/videos/history";
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels") return null;
+  if (params.scope === "youtube-history") return youtubeHistory(person, params.query ?? "", false);
   if (params.scope?.startsWith("youtube-account-")) return accountRows(person, params.scope);
   if (params.scope === "youtube-targets") {
     // The typed link travels with each row, so the row's button sends both the link and the person.

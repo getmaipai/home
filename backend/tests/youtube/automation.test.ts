@@ -113,6 +113,17 @@ describe("YT-AUTO-01", () => {
     expect(queued).toBeGreaterThan(0);
   });
 
+  test("manual transcription action queues only gated saved YouTube videos", async () => {
+    const { owner } = await household(); fixture();
+    let queued = 0;
+    __setTranscriptStackClientForTests({ transcribeJob: async () => { queued++; return { language: "en", segments: [{ id: "s1", start: 0, end: 1, text: "hello" }], engine: "fixture", model_id: "fixture" }; } });
+    await addFollow(owner); await drain();
+    const result = await owner.post(`/api/plugins/video/actions/youtube-transcribe/${IDS[0]}`, {});
+    expect(result.status).toBe(202);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(queued).toBeGreaterThanOrEqual(1);
+  });
+
   test("a child cannot manage another person's follow and every endpoint refuses an unapproved video", async () => {
     const { owner, child } = await household(); fixture();
     await addFollow(owner); await drain();
