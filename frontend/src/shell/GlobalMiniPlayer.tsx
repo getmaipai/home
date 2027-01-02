@@ -10,6 +10,7 @@ import { Player } from "@maipai/ui/src/primitives/Player";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api } from "@/lib/api";
+import { ReadingDock } from "@/shell/ReadingDock";
 import { isMediaPlayPage, mediaAppOfPath, playPageOf } from "@/shell/mediaApps";
 import { storyIdOfListen } from "@/shell/newsListen";
 import { liveStationIdOf } from "@/shell/radioLive";
@@ -91,7 +92,7 @@ export function GlobalMiniPlayer() {
     return () => el.removeEventListener("podcast-skip-announced", announce);
   }, [el, held?.appId]);
   const fullPlayerOnPage = useFullPlayerOnPage();
-  if (!held || !held.started || fullPlayerOnPage || onPlayPageOf(held, pathname, search, stateId)) return null;
+  if (!held || !held.started || fullPlayerOnPage || onPlayPageOf(held, pathname, search, stateId)) return <ReadingDock standalone />;
 
   // A video keeps its picture: a small card the person can drag and resize, in place of the bar.
   const floating = held.kind === "video";
@@ -114,6 +115,7 @@ export function GlobalMiniPlayer() {
 
   return (
     <div data-slot="global-mini-player" data-testid="global-mini-player" className={floating ? "pointer-events-none fixed bottom-2 end-2 z-40 md:bottom-4 md:end-4 print:hidden" : "pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden"}>
+      <ReadingDock />
       <div className={floating ? "pointer-events-auto relative" : "pointer-events-auto surface-float relative overflow-hidden"}>
         <Player
           key={held.id}

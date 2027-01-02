@@ -7,7 +7,7 @@ import { createReadAloudQueue, type ReadAloudSnapshot, type SentencePlayback, ty
 import { readAloudQueue } from "@/lib/readAloudPlayer";
 import { createChatSpeechAdapter } from "./chatSpeechAdapter";
 import { ReadAloudBar } from "./ReadAloudBar";
-import { resetReadingSession } from "@/lib/readingSession";
+import { readingSession, resetReadingSession } from "@/lib/readingSession";
 import { audioSession } from "@/shell/audioSession";
 
 type Queue = typeof readAloudQueue;
@@ -220,6 +220,20 @@ describe("ReadAloudBar spoken word", () => {
     await waitFor(() => expect(spoken()).toBe("First"));
     at = 0.9;
     await waitFor(() => expect(spoken()).toBe("reply."));
+  });
+});
+
+describe("ReadAloudBar on return to the chat", () => {
+  afterEach(() => { cleanup(); audioSession._reset(); resetReadingSession(); });
+
+  test("finds the reply being read when the chat came back with new message ids", async () => {
+    const { player } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    readingSession.set({ messageId: "an-id-from-before" });
+    act(() => { queue.start("Second reply."); });
+    const view = renderBar(queue, <ReadAloudBar queue={queue} />);
+    expect((await view.findByRole("button", { name: "Previous reply" }) as HTMLButtonElement).disabled).toBe(false);
+    act(() => { queue.stop(); });
   });
 });
 

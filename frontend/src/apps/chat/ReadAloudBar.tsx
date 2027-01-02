@@ -4,8 +4,9 @@ import { useAui, useAuiState } from "@assistant-ui/react";
 import { ReadAloud } from "@maipai/ui/src/elements/read-aloud";
 import { useReadAlong } from "@maipai/ui/src/elements/read-along";
 import { readAloudQueue } from "@/lib/readAloudPlayer";
-import type { ReadAloudSnapshot } from "@/lib/readAloudQueue";
-import { readingSession } from "@/lib/readingSession";
+import { splitSentences, type ReadAloudSnapshot } from "@/lib/readAloudQueue";
+import { attachReadingBar, readingSession } from "@/lib/readingSession";
+import { useSpokenProgress } from "@/lib/useSpokenProgress";
 import { useAudioSession } from "@/shell/audioSessionContext";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -24,20 +25,6 @@ function useReadableReplies(): string[] {
 }
 
 const NOTHING: readonly string[] = [];
-const PROGRESS_MS = 100;
-
-/** How far into the sentence being read the voice is, looked at often while it plays and held while it is paused. */
-function useSpokenProgress(queue: typeof readAloudQueue, snap: ReadAloudSnapshot): number | undefined {
-  const [progress, setProgress] = useState<number>();
-  useEffect(() => {
-    const look = () => setProgress(queue.progress());
-    look();
-    if (snap?.phase !== "playing") return;
-    const timer = setInterval(look, PROGRESS_MS);
-    return () => clearInterval(timer);
-  }, [queue, snap]);
-  return snap ? progress : undefined;
-}
 
 /** The player over a thread: play and pause, skip by sentence or reply, speed, and keep reading later replies. It draws
  * nothing while nothing is read, except a finished player left waiting when keep reading is on. `autoSpoken`: this thread
@@ -56,11 +43,25 @@ export function ReadAloudBar({ queue = readAloudQueue, autoSpoken = false }: { q
   const [, setSpeedShown] = useState(0);
   const last = useRef<ReadAloudSnapshot>(null);
   if (snap) last.current = snap;
+  const chatId = useAuiState((s) => s.threadListItem?.remoteId);
+  useEffect(attachReadingBar, []);
+  // Where the reading was started, so a player drawn on another page can come back to it.
+  const chatIdNow = useRef(chatId);
+  chatIdNow.current = chatId;
   useEffect(() => {
-    if (speaking !== undefined) readingSession.set({ messageId: speaking });
+    if (speaking === undefined) return;
+    const here = new URL(window.location.href);
+    if (chatIdNow.current && here.pathname === "/chat") here.searchParams.set("conversation", chatIdNow.current);
+    readingSession.set({ messageId: speaking, path: here.pathname + here.search });
   }, [speaking]);
 
-  const current = speaking ?? readingId;
+  // A chat opened again draws its replies under new ids, so the one being read is then found by its words.
+  const known = readingId !== undefined && replies.includes(readingId);
+  const words = speaking === undefined && !known && snap ? snap.sentences.join("\n") : undefined;
+  const found = useAuiState((s) => words === undefined ? undefined : [...s.thread.messages].reverse()
+    .find((message) => message.role === "assistant" && splitSentences(message.content.flatMap((part) => part.type === "text" ? [part.text] : []).join("\n\n")).join("\n") === words)?.id);
+
+  const current = speaking ?? (known ? readingId : found ?? readingId);
   const at = current === undefined ? -1 : replies.indexOf(current);
   const before = at > 0 ? replies[at - 1] : undefined;
   const after = at >= 0 ? replies[at + 1] : undefined;
@@ -79,8 +80,8 @@ export function ReadAloudBar({ queue = readAloudQueue, autoSpoken = false }: { q
     const [count, id] = wasSent.current.split("\n");
     const [nextCount, nextId] = sent.split("\n");
     wasSent.current = sent;
-    // A new message of theirs, not a re-keyed or earlier-loaded one.
-    if (Number(nextCount) <= Number(count) || nextId === id || at < 0 || !snap || snap.phase === "paused") return;
+    // A new message of theirs, not a re-keyed or earlier-loaded one, and not the history of a chat that is only now arriving.
+    if (count === "0" || Number(nextCount) <= Number(count) || nextId === id || at < 0 || !snap || snap.phase === "paused") return;
     if (!autoSpoken) setMoving(new Set(replies));
     queue.stop();
   }, [sent, at, snap, autoSpoken, replies, queue]);
