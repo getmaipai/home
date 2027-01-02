@@ -49,3 +49,6 @@ This replaces the earlier "card queue is open" note and the three action limit o
 The personal YouTube settings page also holds: hidden channels and words a person adds themself (they only hide more, and never
 change an adult's limits), import and export of followed channels, the limits in force, and a switch that hides video pictures.
 A failed save or check shows Home's own sentence; what the service said stays in the log.
+
+Video pictures can also be a still from the video: rows then ask `/api/media/youtube/thumb/{id}?frame=1`, and the Stack's picture
+route answers a frame. An engine without that field answers the uploader's picture.

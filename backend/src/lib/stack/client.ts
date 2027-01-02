@@ -178,7 +178,7 @@ export interface StackClient {
   youtubeRelated?(body: { video: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string; altered?: boolean }>;
   youtubeSuggest?(body: { query: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ suggestions: string[] }>;
   youtubeDiscover?(body: { kind: "popular" | "trending"; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>> }>;
-  youtubeImage?(body: { kind: "video" | "channel" | "banner"; id: string }, opts?: { signal?: AbortSignal }): Promise<{ bytes: Uint8Array; contentType: string }>;
+  youtubeImage?(body: { kind: "video" | "channel" | "banner"; id: string; frame?: boolean }, opts?: { signal?: AbortSignal }): Promise<{ bytes: Uint8Array; contentType: string }>;
   releaseMediaOutput?(jobId: string, opts?: { signal?: AbortSignal }): Promise<{ released: boolean }>;
   /** POST /v1/audio/events: bounded raw mono PCM classification; the Stack drops the audio after the call. */
   audioEvents?(pcm16: Uint8Array, sampleRate: number, opts?: { signal?: AbortSignal }): Promise<{ data: { events: Array<{ class: string; score: number }> }; identity: EngineIdentity }>;

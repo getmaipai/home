@@ -389,7 +389,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
     if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose whether to skip this part or play it." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
-    if (key === THUMBNAILS_KEY && value !== "uploader" && value !== "plain") return c.json({ error: "Choose shown or hidden." }, 400);
+    if (key === THUMBNAILS_KEY && value !== "uploader" && value !== "frame" && value !== "plain") return c.json({ error: "Choose the uploader's picture, a still, or none." }, 400);
     if (key === "youtube.shorts_autoplay" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if ((key === "media.filler.ai" || key === "youtube.wait_music") && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if (key === "media.promotion.mode" && value !== "label" && value !== "lower" && value !== "hide") return c.json({ error: "Choose label, lower or hide." }, 400);
