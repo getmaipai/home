@@ -124,7 +124,7 @@ describe("a media app in the shell", () => {
     expect(itemBodies.every((body) => JSON.parse(body).id === "media-aaaaaa")).toBe(true);
   });
 
-  test("the shipped Videos watch schema renders the shared creation header and its share panel", async () => {
+  test("the shipped Videos watch schema renders the player title and the sharing panel", async () => {
     const recipients = ["Aster", "Basil", "Clover", "Dove"].map((name, index) => ({ id: `person-${index}`, name, avatar_url: null }));
     const candidates = [...recipients, { id: "person-4", name: "Elm", avatar_url: null }];
     globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -143,20 +143,13 @@ describe("a media app in the shell", () => {
       return baseFetch(input, init);
     }) as typeof fetch;
     const view = open("/apps/video/watch?id=file-rw9pa63jd4");
-    const title = await view.findByRole("heading", { level: 1, name: "A paper boat on a lake" });
-    expect(title.className).toContain("font-bold");
-    const creatorLink = view.getByRole("link", { name: "Jesse Torres, open profile" });
-    expect(creatorLink.getAttribute("href")).toBe("/people/person-jesse");
-    expect(creatorLink.querySelector('[data-slot="avatar"]')).toBeTruthy();
-    expect(view.container.querySelector("time")?.textContent).toMatch(/^Made /);
-    const shared = view.getByRole("button", { name: "Shared, manage sharing" });
+    // The player names the video and its maker; the sharing chip is the only part of the header left under it.
+    expect(await view.findByRole("heading", { name: "A paper boat on a lake" })).toBeTruthy();
+    const shared = await view.findByRole("button", { name: "Shared, manage sharing" });
+    expect(view.queryByRole("heading", { level: 1, name: "A paper boat on a lake" })).toBeNull();
     expect(shared.textContent).toContain("Shared");
     expect(shared.textContent).toContain("+1");
     expect(shared.querySelectorAll('[data-slot="avatar"]')).toHaveLength(3);
-    const description = view.getByText(/A paper boat glides/);
-    expect(description.closest('[data-slot="light-markdown"]')?.parentElement?.className).toContain("line-clamp-3");
-    fireEvent.click(view.getByRole("button", { name: "Show more" }));
-    expect(view.getByRole("button", { name: "Show less" })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/[{}]/);
     fireEvent.click(shared);
     expect(await view.findByRole("dialog")).toBeTruthy();
