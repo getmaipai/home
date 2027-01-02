@@ -2,7 +2,8 @@
 // robot, a television about three meters to its right talks first after the wake word and again over the conversation. Only the
 // person's lines reach the turn, because each line's source comes from the room map, the wake direction and what the robot saw.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { __resetRoomsForTests } from "@/lib/placeRoom";
+import { recordSighting, robotSourceId } from "@/lib/placeMemory";
+import { __resetRoomsForTests, currentPlace } from "@/lib/placeRoom";
 import { __resetSourceLabelsForTests } from "@/lib/robotSourceLabel";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { resetDb } from "./reset-db";
@@ -50,6 +51,19 @@ describe("a person straight ahead and a television to the right", () => {
 
   test("the person sits in line with the television: the wake word came from there, so their line is answered", async () => {
     expect((await room({ hello: { woke: "wake_word", wake_rad: TV }, surveyed: true, lines: [[ASK, TV]] })).turns).toEqual([ASK]);
+  });
+
+  // The live case of 2027-01-02: a person sits at a laptop the room map remembers, and the only thing on their bearing is that laptop.
+  test("a person at a remembered laptop is not the screen: their unnamed line reaches the judge, and the television's does not reach it", async () => {
+    const atLaptop = (bot: { deviceId: string }) => {
+      recordSighting(currentPlace(bot.deviceId)!.placeId, { views: [], things: [{ label: "laptop", class: "screen", bearing_deg: 0, source_id: robotSourceId(bot.deviceId) }] }, new Date().toISOString(), { offsetDeg: 0 });
+    };
+    const judged: string[] = [];
+    const judge = async (ctx: { lines: Array<{ text: string }> }) => { judged.push(JSON.stringify(ctx)); return { style: "conversation" as const, could_be_for_me: "yes" as const, name_use: "to" as const }; };
+    await room({ hello: {}, surveyed: true, floorClosed: true, setup: atLaptop, judge, lines: [[NEWS, TV], [ASK, PERSON]] });
+    // Before, both lines were set aside as the screen and the judge never ran. Now the judge hears the person's line, and only theirs.
+    expect(judged.length).toBe(1);
+    expect(judged[0]).toContain(ASK);
   });
 
   test("safety comes first: a crisis line from the television's bearing still reaches the turn", async () => {

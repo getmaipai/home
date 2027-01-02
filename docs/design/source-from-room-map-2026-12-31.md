@@ -61,7 +61,7 @@ The rules run in this order and the first that fits wins.
 
 1. `self_voice` gives `own_voice` (0.9).
 2. `face_at_voice` gives `person` (0.9). A map screen on the same bearing adds `screen_in_line` and lowers nothing: a person standing in front of a television is a person.
-3. Any screen cue with no person cue gives `screen`. Confidence is 0.6 for one cue, 0.8 for two, 0.9 for three or more. `thing` is set only when `map_screen` is among them.
+3. Any screen cue with no person cue gives `screen`, with one exception: `map_screen` alone counts only when the matched thing is a television. A laptop, monitor or phone has a person in front of it by nature, so its bearing needs a second loudspeaker cue (`looked_empty`, `empty_before`, `tv_direction` or `voice_media`); without one the line goes on to rules 5 and 6 with `screen_in_line` recorded. A television anywhere within 20 degrees is matched before a nearer desk screen. Confidence is 0.6 for one cue, 0.8 for two, 0.9 for three or more. `thing` is set only when `map_screen` is among them.
 4. `wake_direction` or `answered_direction` with `map_screen` and no camera reading gives `person` (0.55) with `screen_in_line`. The wake word was said from there, and a television rarely says it. A `looked_empty` reading on the same line moves it to rule 3.
 5. `wake_direction`, `answered_direction` or `voice_person` alone gives `person` (0.6).
 6. Anything else is `unknown` (0.3 with a bearing, 0 without).
@@ -71,6 +71,7 @@ The rules run in this order and the first that fits wins.
 | Room not surveyed, or the hub restarted (the current place is held in memory) | `no_map` is recorded. The label still works from faces, the wake direction, empty looks and the TV direction. A screen is labeled `screen` with no `thing`. |
 | Bot moved | A lift or a set-down starts a survey (the carry watch); its finish replaces the current place and the bearing offset. Until then a map match is one cue and never overrides a face. A map screen that is looked at and not seen loses stability like any landmark. |
 | Person in line with a screen | Rule 2 or rule 4. Bearing alone never drops a person. |
+| Person at a remembered laptop, monitor or phone | Not `screen` on the map alone (rule 3). A live case on 2027-01-02: a line from a person at a laptop was set aside as `source_screen`. |
 | Two sources at once | The chip gives one bearing per reading. The label uses the median for the line and records `beam_at_screen` when the strongest beam disagrees and points at a map screen. A face at the voice still wins. Clean separation is the measurement work of the [near and far voices note](near-far-voices-2026-12-31.md), not this change. |
 | Bot with no microphone array | Every line is `unknown` with `no_direction`, and the consumers behave as they do today. |
 

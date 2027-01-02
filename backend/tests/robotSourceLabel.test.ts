@@ -134,7 +134,7 @@ test("what to look at for a screen: the screen that last spoke, else the map's t
   expect(Math.round(labeler.screenToLookAt(NOW + 10)!.yawDeg)).toBe(-59);
   surveyedRoom([{ label: "laptop", bearing_deg: 70 }, { label: "tv", bearing_deg: -60 }]);
   expect(labeler.screenToLookAt(NOW + 10)).toMatchObject({ why: "map_screen", yawDeg: -60 });
-  labeler.label({ directionRad: rad(72), nowMs: NOW + 20 });
+  labeler.label({ directionRad: rad(72), evidence: empty, nowMs: NOW + 20 }); // a laptop's bearing needs that second cue
   expect(labeler.screenToLookAt(NOW + 30)).toMatchObject({ why: "screen_spoke", yawDeg: 70 });
   expect(labeler.screenToLookAt(NOW + 30 + 120_000)).toMatchObject({ why: "map_screen", yawDeg: -60 });
 });
@@ -150,4 +150,29 @@ test("the place Home just answered stays a person for the follow-up, even after 
   expect(followUp.evidence).toEqual(expect.arrayContaining(["answered_direction", "looked_empty", "screen_in_line"]));
   // Once the answer is older than the keep window the map decides again.
   expect(labeler.label({ directionRad: TV, evidence: empty, nowMs: NOW + 130_000 }).source).toBe("screen");
+});
+
+test("a laptop, a monitor or a phone alone does not make a line the screen: a person sits in front of one", () => {
+  for (const thing of ["laptop", "computer monitor", "phone"]) {
+    resetDb(); __resetRoomsForTests(); __resetSourceLabelsForTests();
+    surveyedRoom([{ label: thing, bearing_deg: 0 }]);
+    const label = sourceLabelerFor(D).label({ directionRad: FRONT, nowMs: NOW });
+    expect([thing, label.source]).toEqual([thing, "unknown"]);
+    expect(label.thing).toBeUndefined();
+    expect(label.evidence).toEqual(expect.arrayContaining(["map_screen", "screen_in_line"]));
+  }
+});
+
+test("a second loudspeaker cue on a laptop's bearing makes it the screen, and a voice heard before with a face keeps the person", () => {
+  surveyedRoom([{ label: "laptop", bearing_deg: 0 }]);
+  const labeler = sourceLabelerFor(D);
+  const plain = labeler.label({ directionRad: FRONT, nowMs: NOW });
+  expect(labeler.withVoice(plain, "person").source).toBe("person");
+  expect(labeler.withVoice(plain, "media")).toMatchObject({ source: "screen", confidence: 0.8 });
+  expect(labeler.label({ directionRad: FRONT, evidence: empty, nowMs: NOW + 1000 })).toMatchObject({ source: "screen", thing: "laptop" });
+});
+
+test("a television behind a laptop on the same bearing is still the screen", () => {
+  surveyedRoom([{ label: "laptop", bearing_deg: 0 }, { label: "tv", bearing_deg: 12 }]);
+  expect(sourceLabelerFor(D).label({ directionRad: FRONT, nowMs: NOW })).toMatchObject({ source: "screen", thing: "tv" });
 });

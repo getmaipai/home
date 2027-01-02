@@ -97,14 +97,20 @@ const PERSON_CUES: ReadonlySet<SourceCue> = new Set(["face_at_voice", "wake_dire
 /** Cues that say a place is a loudspeaker's. One empty look is not among them: a person can be out of view once. */
 const PLACE_CUES: ReadonlySet<SourceCue> = new Set(["map_screen", "empty_before", "tv_direction", "voice_media"]);
 
+/** A map bearing moved into the bot's own frame, kept within plus or minus 180 degrees. */
+const inBotFrame = (deg: number): number => { const turned = ((deg % 360) + 360) % 360; return turned > 180 ? turned - 360 : turned; };
+
 /** The rules of the design note, in order. Pure: the cues in, the label out. */
-function decide(cues: SourceCue[], base: { bearingDeg?: number; screen?: { thing: ScreenKind; bearingDeg: number } }): SourceLabel {
+function decide(cues: SourceCue[], base: { bearingDeg?: number; screen?: { thing?: ScreenKind; bearingDeg: number } }): SourceLabel {
   const has = (cue: SourceCue): boolean => cues.includes(cue);
   const where = { ...(base.bearingDeg === undefined ? {} : { bearingDeg: base.bearingDeg }), ...(base.screen ? { screenBearingDeg: base.screen.bearingDeg } : {}) };
   const inLine = (): SourceCue[] => (has("map_screen") && !has("screen_in_line") ? [...cues, "screen_in_line"] : cues);
   if (has("self_voice")) return { source: "own_voice", confidence: 0.9, evidence: cues, ...where };
   if (has("face_at_voice")) return { source: "person", confidence: 0.9, evidence: inLine(), ...where };
-  const place = cues.filter((cue) => PLACE_CUES.has(cue));
+  // A remembered screen says a screen is there, not that it is the one talking: a laptop, monitor or phone has a person in front of it by
+  // nature. Only a television's place speaks for itself; any other needs a second sign of a loudspeaker.
+  const loneDeskScreen = has("map_screen") && base.screen?.thing !== "tv" && !has("looked_empty") && !cues.some((cue) => cue !== "map_screen" && PLACE_CUES.has(cue));
+  const place = loneDeskScreen ? [] : cues.filter((cue) => PLACE_CUES.has(cue));
   const sawNobody = has("looked_empty") || has("empty_before");
   const whereThePersonIs = has("wake_direction") || has("answered_direction");
   // The wake word was said from here, or Home is talking with someone here: a screen on the same bearing does not make them a screen,
@@ -116,10 +122,10 @@ function decide(cues: SourceCue[], base: { bearingDeg?: number; screen?: { thing
   if (whereThePersonIs && place.length > 0 && !sawNobody) return { source: "person", confidence: 0.55, evidence: inLine(), ...where };
   if (place.length > 0) {
     const count = place.length + (has("looked_empty") ? 1 : 0);
-    return { source: "screen", ...(has("map_screen") && base.screen ? { thing: base.screen.thing } : {}), confidence: count >= 3 ? 0.9 : count === 2 ? 0.8 : 0.6, evidence: cues, ...where };
+    return { source: "screen", ...(has("map_screen") && base.screen?.thing ? { thing: base.screen.thing } : {}), confidence: count >= 3 ? 0.9 : count === 2 ? 0.8 : 0.6, evidence: cues, ...where };
   }
-  if (cues.some((cue) => PERSON_CUES.has(cue))) return { source: "person", confidence: 0.6, evidence: cues, ...where };
-  return { source: "unknown", confidence: base.bearingDeg === undefined ? 0 : 0.3, evidence: cues, ...where };
+  if (cues.some((cue) => PERSON_CUES.has(cue))) return { source: "person", confidence: 0.6, evidence: loneDeskScreen ? inLine() : cues, ...where };
+  return { source: "unknown", confidence: base.bearingDeg === undefined ? 0 : 0.3, evidence: loneDeskScreen ? inLine() : cues, ...where };
 }
 
 interface Spoke { yawDeg: number; at: number; mapped: boolean; source: SourceKind }
@@ -143,7 +149,7 @@ function makeSourceLabeler(deviceId: string): SourceLabeler {
     try {
       const mapped = rememberedScreens(place.placeId)
         .filter((one) => one.thing === "tv" || one.thing === "monitor" || now - Date.parse(one.lastSeenAt) <= MOVABLE_TRUST_MS)
-        .map((one) => ({ thing: one.thing, bearingDeg: one.bearingDeg - offset }));
+        .map((one) => ({ thing: one.thing, bearingDeg: inBotFrame(one.bearingDeg - offset) }));
       return [...mapped, ...seen.filter((one) => !mapped.some((known) => degGap(known.bearingDeg, one.bearingDeg) <= MAP_SCREEN_DEG))];
     } catch { return seen.length ? seen : null; } // the map is a cue: a read that fails never fails a line
   };
@@ -183,7 +189,8 @@ function makeSourceLabeler(deviceId: string): SourceLabeler {
       if (input.wakeOpen === true && wake && wake.rad !== undefined) cues.push(radGap(wake.rad, rad) <= WAKE_DIRECTION_RAD ? "wake_direction" : "away_from_wake");
       if (answeredAt && now - answeredAt.at <= ANSWERED_KEEP_MS && radGap(answeredAt.rad, rad) <= ANSWERED_DIRECTION_RAD) cues.push("answered_direction");
       const screens = mapScreens(now);
-      const screen = screens?.filter((one) => degGap(one.bearingDeg, bearingDeg) <= MAP_SCREEN_DEG).sort((a, b) => degGap(a.bearingDeg, bearingDeg) - degGap(b.bearingDeg, bearingDeg))[0];
+      // A television anywhere on the bearing comes before a nearer desk screen: it may be the one heard from behind it.
+      const screen = screens?.filter((one) => degGap(one.bearingDeg, bearingDeg) <= MAP_SCREEN_DEG).sort((a, b) => Number(b.thing === "tv") - Number(a.thing === "tv") || degGap(a.bearingDeg, bearingDeg) - degGap(b.bearingDeg, bearingDeg))[0];
       if (screen) cues.push("map_screen");
       if (seen?.noFaceAtVoice === true) cues.push("looked_empty");
       // A face verified at the voice in a mixed line is a person; the marked place beside it is the loudspeaker, not this line's source.
@@ -205,7 +212,7 @@ function makeSourceLabeler(deviceId: string): SourceLabeler {
       if (kind !== "media" && kind !== "person") return label;
       const cue: SourceCue = kind === "media" ? "voice_media" : "voice_person";
       if (label.evidence.includes(cue)) return label;
-      const next = decide([...label.evidence, cue], { ...(label.bearingDeg === undefined ? {} : { bearingDeg: label.bearingDeg }), ...(label.thing && label.screenBearingDeg !== undefined ? { screen: { thing: label.thing, bearingDeg: label.screenBearingDeg } } : {}) });
+      const next = decide([...label.evidence, cue], { ...(label.bearingDeg === undefined ? {} : { bearingDeg: label.bearingDeg }), ...(label.screenBearingDeg !== undefined ? { screen: { ...(label.thing ? { thing: label.thing } : {}), bearingDeg: label.screenBearingDeg } } : {}) });
       return next;
     },
     noteDirection(directionRad, nowMs = Date.now()) {
