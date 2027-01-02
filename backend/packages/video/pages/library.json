@@ -114,7 +114,6 @@
               "item_subtitle_field": "{byline}",
               "item_media_field": "thumbnail",
               "item_progress_field": "progress",
-              "item_badge_field": "copy_label",
               "item_meta_field": "duration_s",
               "row_actions": [
                 {
@@ -214,7 +213,6 @@
               "item_subtitle_field": "{byline}",
               "item_media_field": "thumbnail",
               "item_progress_field": "progress",
-              "item_badge_field": "copy_label",
               "item_meta_field": "duration_s",
               "row_actions": [
                 {
@@ -295,7 +293,6 @@
               "item_subtitle_field": "{byline}",
               "item_media_field": "thumbnail",
               "item_progress_field": "progress",
-              "item_badge_field": "copy_label",
               "item_meta_field": "duration_s",
               "row_actions": [
                 {
@@ -477,7 +474,6 @@
               "item_subtitle_field": "{byline}",
               "item_media_field": "thumbnail",
               "item_progress_field": "progress",
-              "item_badge_field": "copy_label",
               "item_meta_field": "duration_s",
               "row_actions": [
                 {

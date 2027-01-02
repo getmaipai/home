@@ -15,7 +15,7 @@ test("the served Video index uses tight shelf corners and grids for short shelve
   expect(shelves.every((shelf) => shelf.card_radius !== "soft")).toBe(true);
   expect(shelves.length).toBeGreaterThan(0);
   expect(shelves.every((shelf) => shelf.title_position === "below")).toBe(true);
-  expect(billboard?.fit).toBe("poster");
+  expect(billboard?.size).toBe("cinema"); // fable-review.md 1.3
   for (const heading of ["Made at home", "Clips", "Watch again"]) {
     expect(shelves.find((shelf) => shelf.heading === heading)?.layout).toBe("grid");
   }

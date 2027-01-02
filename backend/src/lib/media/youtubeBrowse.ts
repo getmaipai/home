@@ -256,7 +256,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
       card.meta = [author, ...facts].filter(Boolean).join(" · ");
       if (facts.length) keep(videoFacts, id, facts.join(" · "));
       card.url = `https://www.youtube.com/watch?v=${id}`;
-      card.badge = [text(row.quality), row.short === true ? "Short" : ""].filter(Boolean).join(" · ");
+      card.badge = [text(row.quality) === "4K" ? "" : text(row.quality), row.short === true ? "Short" : ""].filter(Boolean).join(" · ");
       card.progress = cardProgress(person, id);
       if (!minor(person)) card.media_id = `yt:${id}`;
       const views = row.view_count ?? row.views;
