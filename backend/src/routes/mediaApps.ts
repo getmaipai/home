@@ -300,7 +300,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       // The break card: when the stream is being held, when it starts and whether the soft pad plays (never in quiet hours).
       const { youtubeStartsAt } = await import("@/routes/youtube");
       const startsAt = row ? youtubeStartsAt(person, id) : undefined;
-      const held = startsAt === undefined ? {} : { starts_at: startsAt, wait_music: youtubeChoice(person.id, "youtube.wait_music", isAdultBand(audienceBand(person))) === true && !quietHours(person, new Date()).active };
+      const held = startsAt === undefined ? {} : { starts_at: startsAt, poster: `/api/media/youtube/thumb/${id}`, wait_music: youtubeChoice(person.id, "youtube.wait_music", isAdultBand(audienceBand(person))) === true && !quietHours(person, new Date()).active };
       return c.json(row ? { ...row, ...extra, ...held, ...(queued ? { up_next: queued } : {}) } : [], 200);
     }
     if (body.scope === "youtube-summary") {

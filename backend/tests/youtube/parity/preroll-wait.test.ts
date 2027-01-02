@@ -19,6 +19,8 @@ test("while the engine holds the stream the watch row says when it starts", asyn
   expect(row.starts_at! - Date.now()).toBeGreaterThan(15_000);
   expect(row.starts_at! - Date.now()).toBeLessThanOrEqual(20_000);
   expect(typeof row.wait_music).toBe("boolean");
+  // The card's backdrop is Home's own picture route, never an upstream address.
+  expect((row as { poster?: string }).poster).toStartWith("/api/media/youtube/thumb/");
 });
 
 test("no wait, no break card", async () => {
