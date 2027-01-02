@@ -19,6 +19,7 @@ Keep one wire: the host wire. Use the speech socket in `routes/stt.ts` for audio
 |---|---|---|
 | `look`, `audio`, `flush`, `transcript` | `routes/stt.ts` streams speech results; `bot-host` handles playback locally, but there is no parity contract for duplex generations, flush fades, or duplex transcript delivery | Port in FIX-03 where needed for Reachy host parity |
 | `state` (`listening`, `thinking`, `speaking`) | Host loop owns local listening and playback state; no duplex state message | Port state cues in FIX-03 only where the host lacks equivalent behavior |
+| `hearing_help` | No Home route or bot-host message says whether voices are being separated; bot-host 0.143.0 shows this one on the bot's page | Duplex only: sent when the decision changes, nothing to port |
 | `command` (`sleep`, `look_at_speaker`, `send_evidence`) | Host has sleep and local speaker direction; `/api/turn` accepts `speaker_evidence` and `present`; bot-host owns local controls | Port evidence request behavior in FIX-03; keep local controls local |
 | `command` `glance_sound` with `kind` and optional `yaw_deg` | Host speech socket reports sound events, but no matching glance contract is present in the cited host path | Port in FIX-03 if Reachy host does not already act on local sound events |
 | `RobotCommandMessage` (`volume`, `turn`, `look_direction`, `face_front`, `hold_still`, `look_at_speaker`) | `bot-host` has local movement and volume controls; compare individual command support during FIX-03 | Port unsupported commands in FIX-03 |

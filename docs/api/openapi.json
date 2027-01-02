@@ -58705,6 +58705,81 @@
         }
       }
     },
+    "/api/devices/{id}/hearing-help": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Whether a robot's hearing help is on, and why (admin)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The decision now, and whether the last line used the separated words. Held in memory only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "talk_share",
+                        "screen",
+                        "two_signs",
+                        "quiet",
+                        "ambient"
+                      ]
+                    },
+                    "used_last_turn": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "on",
+                    "reason",
+                    "used_last_turn"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin access is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Robot not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/perception/recognize": {
       "post": {
         "tags": [

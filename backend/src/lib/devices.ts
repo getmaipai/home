@@ -204,6 +204,7 @@ export function forgetDeviceRuntime(id: string): void {
   (require("@/lib/duplexUsage") as typeof import("@/lib/duplexUsage")).closeDuplexSockets(id);
   (require("@/lib/deviceCommands") as typeof import("@/lib/deviceCommands")).closeDeviceCommandChannel(id);
   (require("@/lib/robotCheckin") as typeof import("@/lib/robotCheckin")).forgetRobotCheckin(id);
+  (require("@/lib/wakerSample") as typeof import("@/lib/wakerSample")).forgetWakerSample(id);
 }
 
 export function deleteDevice(id: string, personId: string): boolean {

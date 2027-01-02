@@ -651,7 +651,13 @@ export function onHouseholdSettingWrite(listener: (key: string, value: unknown) 
   if (!householdWriteListeners.includes(listener)) householdWriteListeners.push(listener);
   return () => { const at = householdWriteListeners.indexOf(listener); if (at >= 0) householdWriteListeners.splice(at, 1); };
 }
+const deviceWriteListeners: Array<(deviceId: string, key: string) => void> = [];
+/** The same for a device-scope write (the waker voice sample is dropped when a bot stops listening all the time). */
+export function onDeviceSettingWrite(listener: (deviceId: string, key: string) => void): void {
+  if (!deviceWriteListeners.includes(listener)) deviceWriteListeners.push(listener);
+}
 function notifyHouseholdWrite(scope: string, key: string, value: unknown): void {
+  if (scope.startsWith("device:")) for (const listener of deviceWriteListeners) { try { listener(scope.slice("device:".length), key); } catch { /* a listener never fails the write */ } }
   if (scope !== "household") return;
   for (const listener of householdWriteListeners) { try { listener(key, value); } catch { /* a listener never fails the write */ } }
 }

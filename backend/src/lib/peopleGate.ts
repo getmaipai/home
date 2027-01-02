@@ -68,6 +68,13 @@ const sourceEvidenceV2Schema = z.object({
   level_delta_db: z.number().min(-120).max(120).nullable().optional(),
   direct_reverb_ratio_db: z.number().min(-120).max(120).nullable().optional(),
   mic_coherence: z.number().min(0).max(1).nullable().optional(),
+  // How busy the room sounds, for the busy-room switch (hearingHelp.ts). Memory only.
+  room: z.object({
+    talk_share: z.number().min(0).max(1).nullable(),
+    talk_through_wake: z.number().int().min(0).max(1).nullable(),
+    directions_deg: z.array(z.number().min(-180).max(180)).max(4).nullable(),
+    background_dbfs: z.number().min(-120).max(0).nullable(),
+  }).strict().nullable().optional(),
 }).strict();
 export const sourceEvidenceSchema = z.union([sourceEvidenceV1Schema, sourceEvidenceV2Schema]);
 export type SourceEvidence = z.infer<typeof sourceEvidenceSchema>;

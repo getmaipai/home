@@ -1694,6 +1694,8 @@ export const api = {
   robotStatus: (id: string) => request<RobotStatus>(`/api/devices/${encodeURIComponent(id)}/status`),
   robotStatusHistory: (id: string, limit = 60) => request<{ keep_days: number; entries: RobotStatusEntry[] }>(`/api/devices/${encodeURIComponent(id)}/history?limit=${limit}`),
   // PROACT-06: what a robot said first in the last day, and "do not tell me about this again" for the household.
+  // Hearing help (voice separation in a busy room): what Home decided for this robot, and whether the last line used it.
+  robotHearingHelp: (id: string) => request<RobotHearingHelpState>(`/api/devices/${encodeURIComponent(id)}/hearing-help`),
   robotProactive: (id: string) => request<{ items: ProactiveItem[] }>(`/api/devices/${encodeURIComponent(id)}/proactive`),
   dismissProactive: (id: string, fingerprint: string) =>
     request<{ ended: number }>(`/api/devices/${encodeURIComponent(id)}/proactive/dismiss`, { method: "POST", body: JSON.stringify({ fingerprint }) }),
@@ -2683,6 +2685,8 @@ type RobotStatusReading = {
   // ROBOT-PULSE-01: from the robot's pulse; absent or null for a robot that sends none.
   posture?: "upright" | "tilted" | "on_side" | "held" | "falling" | null; docked?: boolean | null; signal?: "strong" | "medium" | "weak" | null;
 };
+export type RobotHearingHelpState = { on: boolean; reason: "talk_share" | "screen" | "two_signs" | "quiet" | "ambient"; used_last_turn: boolean };
+
 export type ProactiveItem = { fingerprint: string; at: string; label: string; tier: number; telling: "first" | "update" | "follow_up" | "ended"; heard: boolean; acknowledged: boolean; dismissed: boolean };
 export type RobotStatus = RobotStatusReading & { device_id: string; name: string; last_seen: string | null; offline_since: string | null; offline_reason?: string | null; reason_hint: string | null };
 export type RobotStatusEntry = RobotStatusReading & { at: string; kind: "online" | "offline" | "change" | "sample"; reason?: string | null };
