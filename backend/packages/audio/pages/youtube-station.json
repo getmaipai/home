@@ -196,6 +196,34 @@
       }
     },
     {
+      "type": "category_tiles",
+      "label": "Station color",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-station-colors",
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_color_field": "color",
+      "hide_when_empty": true,
+      "on_select": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/save",
+          "args": {
+            "aiManage": true,
+            "action": "color",
+            "id": "{station}",
+            "value": "{id}"
+          },
+          "success_label": "Station color changed"
+        }
+      }
+    },
+    {
       "type": "media_shelf",
       "heading": "Station songs",
       "bind": {

@@ -96,7 +96,7 @@ import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVi
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
-import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicStreamUrl, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData, youtubeMusicStationRequest, youtubeMusicStationManageRequest, saveAnyYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, stationColorArt, youtubeMusicArt, youtubeMusicStreamUrl, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData, youtubeMusicStationRequest, youtubeMusicStationManageRequest, saveAnyYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { quietHours } from "@/lib/notifications";
@@ -477,7 +477,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       return result ? c.json({ ok: true }, 200) : c.json({ error: "That song or artist is not available." }, shared ? 403 : 404);
     });
     routes.post("/youtube-music/blocked", requireAuth, async (c) => { const body = await jsonBody(c); const index = typeof body.index === "number" ? body.index : typeof body.index === "string" && /^\d+$/.test(body.index) ? Number(body.index) : undefined; if (index !== undefined) return c.json({ ok: unblockYouTubeMusic(c.get("person"), index, onSharedScreen(c.get("deviceId"))) }, onSharedScreen(c.get("deviceId")) ? 403 : 200); return c.json(blockedYouTubeMusic(c.get("person"), onSharedScreen(c.get("deviceId"))), 200); });
-    routes.get("/youtube-music/art/:videoId", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownYouTubeMusic(id), "audio"), async (c) => {
+    routes.get("/youtube-music/art/:videoId", requireAuth, async (c, next) => stationColorArt(c.req.param("videoId")!) ?? next(), webVideoGuard((id) => webVideoLookup(id) ?? knownYouTubeMusic(id), "audio"), async (c) => {
       const art = await youtubeMusicArt(c.req.param("videoId")!, c.get("person"), c.get("deviceId"));
       return art ? new Response(art.bytes, { headers: { "content-type": art.contentType, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } }) : c.body(null, 404);
     });

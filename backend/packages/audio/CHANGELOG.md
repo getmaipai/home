@@ -8,6 +8,7 @@ All notable changes to the Audio package, in [Keep a Changelog](https://keepacha
 
 - YouTube Music song rows keep Play on the row; Block and Start station moved into a More menu.
 - A station card you own offers Edit station and Copy station.
+- Your station page has color swatches; the chosen color is the station cover.
 
 ## [0.3.20] - 2027-01-02
 

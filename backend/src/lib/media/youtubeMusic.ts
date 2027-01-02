@@ -30,7 +30,7 @@ const oldStack = "The AI engine needs an update before Home can search YouTube M
 type Song = { id: string; title: string; artist?: string; album?: string; duration?: string; explicit: boolean; artist_id?: string; album_id?: string };
 export type YouTubeMusicRow = Song & { thumbnail: string; video_id?: string; media_url?: string };
 type Row = YouTubeMusicRow;
-export type StationData = { live: true; seed: string; provenance: "youtube-music"; title: string; artist: string | null; explicit: boolean; prompt?: string; queries?: string[]; description?: string; tracks?: YouTubeMusicRow[]; tuning?: string[]; dj?: "off" | "minimal" | "full"; builtin?: string };
+export type StationData = { live: true; seed: string; provenance: "youtube-music"; title: string; artist: string | null; explicit: boolean; color?: string; prompt?: string; queries?: string[]; description?: string; tracks?: YouTubeMusicRow[]; tuning?: string[]; dj?: "off" | "minimal" | "full"; builtin?: string };
 export const AI_STATION_BUILTINS = [
   { id: "quiet-morning", name: "Quiet Morning", prompt: "gentle acoustic songs for a calm morning" },
   { id: "bright-pop", name: "Bright Pop", prompt: "uplifting pop songs with bright melodies" },
@@ -178,7 +178,7 @@ export function savedYouTubeMusicStations(person: PersonRow, deviceId?: string, 
     const known = knownYouTubeMusic(seed);
     if (!known || blockedSong(person.id, { id: known.videoId, artist: known.channelTitle ?? "" }) || !filterWebVideos({ person }, [known]).length) return [];
     const tracks = (station?.tracks ?? []).filter((track) => stillAllowed(person, track));
-    return [{ id: row.id, title: row.label, seed, thumbnail: `/api/plugins/audio/youtube-music/art/${seed}`, play_id: station?.tracks?.length ? `ytm-station:${row.id}` : `ytm-radio:${seed}`, owner: row.ownerPersonId === person.id, shared, ...(station?.tracks?.length ? { description: station.description ?? "", prompt: station.prompt ?? "", tracks: tracks.length, builtin: station.builtin } : {}) }];
+    return [{ id: row.id, title: row.label, seed, thumbnail: `/api/plugins/audio/youtube-music/art/${station?.color ? `station-color-${station.color}` : seed}`, play_id: station?.tracks?.length ? `ytm-station:${row.id}` : `ytm-radio:${seed}`, owner: row.ownerPersonId === person.id, shared, ...(station?.tracks?.length ? { description: station.description ?? "", prompt: station.prompt ?? "", tracks: tracks.length, builtin: station.builtin } : {}) }];
   });
 }
 /** Only the owner shares, and a child cannot. `off` takes one person away; no person makes the station private again. */
@@ -252,7 +252,7 @@ export function youtubeMusicStationManageRequest(person: PersonRow, deviceId: st
   const id = typeof body.id === "string" ? body.id : "", action = body.action;
   if (onSharedScreen(deviceId)) return { status: 403, body: { error: SHARED_SCREEN_LINE } };
   if (action === "copy") { const copied = copyYouTubeMusicStation(person, deviceId, id); return copied ? { status: 200, body: { id: copied } } : { status: 404, body: { error: "That station is not available." } }; }
-  if (action === "rename" || action === "dj" || action === "delete") return manageYouTubeMusicStation(person, deviceId, id, action, typeof body.value === "string" ? body.value : undefined) ? { status: 200, body: { ok: true } } : { status: 403, body: { error: "Only the station owner can change it." } };
+  if (action === "rename" || action === "dj" || action === "delete" || action === "color") return manageYouTubeMusicStation(person, deviceId, id, action, typeof body.value === "string" ? body.value : undefined) ? { status: 200, body: { ok: true } } : { status: 403, body: { error: "Only the station owner can change it." } };
   return { status: 400, body: { error: "That station action is not available." } };
 }
 export async function saveAnyYouTubeMusicStationOffline(person: PersonRow, deviceId: string | undefined, seed: string) {
@@ -320,7 +320,7 @@ export function youtubeMusicStationId(person: PersonRow, id: string) {
   const builtin = id.slice("builtin:".length);
   return db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, aiProv), isNull(mediaSources.deletedAt))).all().find((row) => parseStation(row)?.builtin === builtin)?.id ?? null;
 }
-export function manageYouTubeMusicStation(person: PersonRow, deviceId: string | undefined, id: string, action: "rename" | "dj" | "delete", value?: string) {
+export function manageYouTubeMusicStation(person: PersonRow, deviceId: string | undefined, id: string, action: "rename" | "dj" | "delete" | "color", value?: string) {
   if (!browseAllowed(person, deviceId)) return false;
   // Someone a station is shared with removes it from their own list only; the owner's station stays.
   if (action === "delete") {
@@ -334,6 +334,7 @@ export function manageYouTubeMusicStation(person: PersonRow, deviceId: string | 
   if (action === "delete") { db.update(mediaSources).set({ deletedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run(); return true; }
   const data = parseStation(row); if (!data) return false;
   if (action === "rename") db.update(mediaSources).set({ label: bounded(value, 100), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
+  else if (action === "color") { if (!value || !Object.hasOwn(STATION_COLORS, value)) return false; db.update(mediaSources).set({ station: JSON.stringify({ ...data, color: value }), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run(); }
   else if (value === "off" || value === "minimal" || value === "full") db.update(mediaSources).set({ station: JSON.stringify({ ...data, dj: value }), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run(); else return false; return true;
 }
 export function copyYouTubeMusicStation(person: PersonRow, deviceId: string | undefined, id: string) {
@@ -730,6 +731,18 @@ export async function importYouTubeMusicPlaylist(person: PersonRow, deviceId: st
 }
 
 /** The YouTube Music pages' list reads, one answer per scope. */
+const STATION_COLORS: Record<string, { name: string; hex: string }> = { rose: { name: "Rose", hex: "#b4436c" }, amber: { name: "Amber", hex: "#b7791f" }, green: { name: "Green", hex: "#2f855a" }, teal: { name: "Teal", hex: "#2c7a7b" }, blue: { name: "Blue", hex: "#2b6cb0" }, violet: { name: "Violet", hex: "#6b46c1" }, slate: { name: "Slate", hex: "#4a5568" }, clay: { name: "Clay", hex: "#9c4a2f" } };
+function youtubeMusicStationColors(person: PersonRow, deviceId: string | undefined, id: string) {
+  const mine = savedYouTubeMusicStations(person, deviceId).find((row) => row.id === id && row.owner);
+  const row = mine && person.role !== "child" ? db.select().from(mediaSources).where(eq(mediaSources.id, id)).get() : undefined;
+  const chosen = row ? parseStation(row)?.color : undefined;
+  return row ? Object.entries(STATION_COLORS).map(([key, { name, hex }]) => ({ id: key, title: key === chosen ? `${name} (chosen)` : name, color: hex, station: id })) : [];
+}
+/** A coloured station's cover: a plain square Home draws itself, so no picture is read from anywhere. */
+export function stationColorArt(name: string): Response | null {
+  const color = name.startsWith("station-color-") ? STATION_COLORS[name.slice("station-color-".length)] : undefined;
+  return color ? new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="${color.hex}"/></svg>`, { headers: { "content-type": "image/svg+xml", "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" } }) : null;
+}
 type PageParams = { id?: string; query?: string; value?: string; kind?: string };
 const PAGE_SCOPES: Record<string, (person: PersonRow, deviceId: string | undefined, params: PageParams) => unknown> = {
   "youtube-music-search": (person, deviceId, { query }) => youtubeMusicSearchRows(person, deviceId, query ?? ""),
@@ -750,6 +763,7 @@ const PAGE_SCOPES: Record<string, (person: PersonRow, deviceId: string | undefin
   "youtube-music-shared-stations": (person, deviceId) => savedYouTubeMusicStations(person, deviceId, true),
   "youtube-music-made-for-you": (person, deviceId) => savedYouTubeMusicSongs(person, deviceId).slice(0, 20).map((row) => ({ ...row, play_id: `ytm-radio:${videoIdOf(row.id)}` })),
   "youtube-music-station-header": (person, deviceId, { id }) => youtubeMusicStationHeader(person, deviceId, id ?? "") ?? [],
+  "youtube-music-station-colors": (person, deviceId, { id }) => youtubeMusicStationColors(person, deviceId, id ?? ""),
   "youtube-music-station": (person, deviceId, { id }) => youtubeMusicStationPreview(person, deviceId, id ?? ""),
   "youtube-music-builtins": (person, deviceId) => listYouTubeMusicBuiltins(person, deviceId),
 };
