@@ -289,6 +289,7 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr "{count, plural, one {# face sample saved.} other {# face samples saved.}}"
 
 #. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:57
 #: src/apps/projects/WorktreeRow.tsx:21
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# file changed} other {# files changed}}"
@@ -489,6 +490,11 @@ msgstr "{count, plural, one {Removed # finished worktree.} other {Removed # fini
 #: src/apps/people/FaceEnrollmentPage.tsx:762
 msgid "{count, plural, one {Saving # face sample…} other {Saving # face samples…}}"
 msgstr "{count, plural, one {Saving # face sample…} other {Saving # face samples…}}"
+
+#. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:65
+msgid "{count, plural, one {Send # comment} other {Send # comments}}"
+msgstr "{count, plural, one {Send # comment} other {Send # comments}}"
 
 #. js-lingui-explicit-id
 #: src/shell/skip/AdDetailsSheet.tsx:69
@@ -720,7 +726,7 @@ msgid "{feature} level"
 msgstr "{feature} level"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:47
+#: src/apps/code/SessionTabs.tsx:57
 msgid "{files} files changed, +{additions} -{deletions}"
 msgstr "{files} files changed, +{additions} -{deletions}"
 
@@ -1548,7 +1554,7 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr "{ok} of {total} updated. {failed} did not work."
 
 #. js-lingui-explicit-id
-#: src/apps/code/LineComment.tsx:40
+#: src/apps/code/LineComment.tsx:71
 msgid "{path}, line {line}"
 msgstr "{path}, line {line}"
 
@@ -1733,7 +1739,7 @@ msgid "{start} to {end}"
 msgstr "{start} to {end}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:292
+#: src/apps/code/CodeThread.tsx:294
 msgid "{steps} steps"
 msgstr "{steps} steps"
 
@@ -1935,7 +1941,7 @@ msgid "+{additions} -{deletions}"
 msgstr "+{additions} -{deletions}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:385
+#: src/apps/code/CodeThread.tsx:387
 #: src/shell/InstallDock.tsx:286
 #: src/shell/InstallDock.tsx:314
 #: src/shell/QueuedChips.tsx:46
@@ -1995,7 +2001,7 @@ msgid "1 file changed"
 msgstr "1 file changed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:47
+#: src/apps/code/SessionTabs.tsx:57
 msgid "1 file changed, +{additions} -{deletions}"
 msgstr "1 file changed, +{additions} -{deletions}"
 
@@ -2021,7 +2027,7 @@ msgid "settings.attention.robots.one"
 msgstr "1 robot"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:292
+#: src/apps/code/CodeThread.tsx:294
 msgid "1 step"
 msgstr "1 step"
 
@@ -2546,7 +2552,7 @@ msgid "setting.home.access_token.help"
 msgstr "A long-lived access token from your Home Assistant profile page, used to control your smart-home devices."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:266
+#: src/apps/code/CodeThread.tsx:268
 msgid "A look, when you can"
 msgstr "A look, when you can"
 
@@ -2686,7 +2692,7 @@ msgid "A session needs you"
 msgstr "A session needs you"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:118
+#: src/apps/code/SessionTabs.tsx:128
 msgid "A session on a folder or repository can keep notes for next time. This one has neither."
 msgstr "A session on a folder or repository can keep notes for next time. This one has neither."
 
@@ -3491,6 +3497,11 @@ msgid "Add to queue"
 msgstr "Add to queue"
 
 #. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:77
+msgid "Add to review"
+msgstr "Add to review"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:83
 msgid "Add to the song"
 msgstr "Add to the song"
@@ -4120,6 +4131,11 @@ msgstr "All apps"
 #: src/apps/code/SessionList.tsx:57
 msgid "All archived. Show archived."
 msgstr "All archived. Show archived."
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:54
+msgid "All changes"
+msgstr "All changes"
 
 #. js-lingui-explicit-id
 #: src/shell/TitleSwitcher.tsx:43
@@ -6214,7 +6230,7 @@ msgid "Bills due"
 msgstr "Bills due"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:55
+#: src/apps/code/SessionTabs.tsx:65
 msgid "binary file"
 msgstr "binary file"
 
@@ -6510,7 +6526,7 @@ msgid "Branch"
 msgstr "Branch"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:404
+#: src/apps/code/CodeThread.tsx:406
 msgid "Branch {branch}"
 msgstr "Branch {branch}"
 
@@ -6983,9 +6999,9 @@ msgstr "Can use it now"
 #: src/apps/code/ApplyBar.tsx:77
 #: src/apps/code/CodeRewind.tsx:114
 #: src/apps/code/codingSessionDialogs.tsx:75
-#: src/apps/code/LineComment.tsx:45
+#: src/apps/code/LineComment.tsx:76
 #: src/apps/code/ProjectFolder.tsx:33
-#: src/apps/code/SessionTabs.tsx:41
+#: src/apps/code/SessionTabs.tsx:46
 #: src/apps/code/UndoPreview.tsx:26
 #: src/apps/goals/GoalForm.tsx:33
 #: src/apps/memory/LearnedFacts.tsx:71
@@ -7449,7 +7465,7 @@ msgid "Changed. Now: {proposed}."
 msgstr "Changed. Now: {proposed}."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:46
+#: src/apps/code/SessionTabs.tsx:52
 #: src/apps/code/SessionView.tsx:244
 #: src/apps/code/useCodingPanel.tsx:55
 msgid "Changes"
@@ -9596,12 +9612,12 @@ msgid "area.Commands"
 msgstr "Commands"
 
 #. js-lingui-explicit-id
-#: src/apps/code/LineComment.tsx:39
+#: src/apps/code/LineComment.tsx:70
 msgid "Comment on a line"
 msgstr "Comment on a line"
 
 #. js-lingui-explicit-id
-#: src/apps/code/LineComment.tsx:52
+#: src/apps/code/LineComment.tsx:84
 msgid "Comment on line {line}"
 msgstr "Comment on line {line}"
 
@@ -9661,7 +9677,7 @@ msgid "Compact conversation"
 msgstr "Compact conversation"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:616
+#: src/apps/code/CodeThread.tsx:618
 msgid "Compacting this conversation."
 msgstr "Compacting this conversation."
 
@@ -9676,7 +9692,7 @@ msgid "setting.news.default_topics.teen.option.business"
 msgstr "Companies, markets, jobs, prices, the economy and personal money."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:339
+#: src/apps/code/CodeThread.tsx:341
 #: src/apps/library/appPresentation.ts:9
 #: src/apps/settings/RobotCompanionChoices.tsx:66
 #: src/apps/settings/RobotCompanionChoices.tsx:75
@@ -9803,7 +9819,7 @@ msgid "setting.news.default_topics.teen.option.technology"
 msgstr "Computers, phones, the internet, software, artificial intelligence, gadgets and the companies that make them."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:41
+#: src/apps/code/SessionTabs.tsx:46
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
@@ -10031,7 +10047,7 @@ msgstr "Content rules on News"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:29
-#: src/apps/code/SessionTabs.tsx:76
+#: src/apps/code/SessionTabs.tsx:86
 msgid "Context"
 msgstr "Context"
 
@@ -10154,7 +10170,7 @@ msgid "Conversation actions"
 msgstr "Conversation actions"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:296
+#: src/apps/code/CodeThread.tsx:298
 msgid "Conversation compacted"
 msgstr "Conversation compacted"
 
@@ -10473,7 +10489,7 @@ msgid "Could not change the morning brief. Try again."
 msgstr "Could not change the morning brief. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:114
+#: src/apps/code/SessionTabs.tsx:124
 msgid "Could not change the note. Try again."
 msgstr "Could not change the note. Try again."
 
@@ -11350,7 +11366,7 @@ msgid "Could not open that conversation. Check your connection and try again."
 msgstr "Could not open that conversation. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:101
+#: src/apps/code/SessionTabs.tsx:111
 msgid "Could not open that file. Pick it again, or open another file."
 msgstr "Could not open that file. Pick it again, or open another file."
 
@@ -11459,7 +11475,7 @@ msgid "Could not read that watch."
 msgstr "Could not read that watch."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:48
+#: src/apps/code/SessionTabs.tsx:58
 msgid "Could not read the changes. Check that the session is still running, then try again."
 msgstr "Could not read the changes. Check that the session is still running, then try again."
 
@@ -11469,7 +11485,7 @@ msgid "Could not read the progress. Close this and open it again."
 msgstr "Could not read the progress. Close this and open it again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:116
+#: src/apps/code/SessionTabs.tsx:126
 msgid "Could not read the project note. Try again."
 msgstr "Could not read the project note. Try again."
 
@@ -11937,7 +11953,7 @@ msgid "Could not send your choice."
 msgstr "Could not send your choice."
 
 #. js-lingui-explicit-id
-#: src/apps/code/LineComment.tsx:33
+#: src/apps/code/LineComment.tsx:46
 msgid "Could not send your comment. Check your connection, then try again."
 msgstr "Could not send your comment. Check your connection, then try again."
 
@@ -13313,7 +13329,7 @@ msgid "Details copied."
 msgstr "Details copied."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:298
+#: src/apps/code/CodeThread.tsx:300
 msgid "Details: {kind}"
 msgstr "Details: {kind}"
 
@@ -14699,7 +14715,7 @@ msgstr "Environment"
 #: src/apps/code/NewSession.tsx:64
 #: src/apps/code/NewSessionChoices.tsx:65
 #: src/apps/code/NewSessionChoices.tsx:66
-#: src/apps/code/SessionTabs.tsx:70
+#: src/apps/code/SessionTabs.tsx:80
 msgid "Environment"
 msgstr "Environment"
 
@@ -15393,7 +15409,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr "File unavailable. Ask the owner to share a suitable file."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:449
+#: src/apps/code/CodeThread.tsx:451
 #: src/apps/code/useCodingPanel.tsx:56
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
@@ -15405,7 +15421,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr "Files Home must skip"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:449
+#: src/apps/code/CodeThread.tsx:451
 msgid "Files in {folder}"
 msgstr "Files in {folder}"
 
@@ -18684,7 +18700,7 @@ msgid "failure.composer.mode_change.more"
 msgstr "Home is getting ready for another job. Chat comes back by itself."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1119
+#: src/apps/chat/chatModelAdapter.ts:1117
 #: src/lib/hubReachability.ts:12
 msgid "Home is not answering. It is likely restarting, so try again in about a minute."
 msgstr "Home is not answering. It is likely restarting, so try again in about a minute."
@@ -20072,7 +20088,7 @@ msgid "Included skills"
 msgstr "Included skills"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1125
+#: src/apps/chat/chatModelAdapter.ts:1123
 msgid "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 msgstr "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 
@@ -22222,7 +22238,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:507
+#: src/apps/code/CodeThread.tsx:509
 #: src/apps/code/SessionView.tsx:252
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
@@ -23306,7 +23322,7 @@ msgid "setting.news.default_topics.teen.option_label.local"
 msgstr "Local"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:339
+#: src/apps/code/CodeThread.tsx:341
 #: src/apps/code/codeThreadParts.tsx:209
 msgid "Local coder"
 msgstr "Local coder"
@@ -25055,7 +25071,7 @@ msgstr "Merged"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:106
-#: src/apps/code/CodeThread.tsx:432
+#: src/apps/code/CodeThread.tsx:434
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr "Message"
@@ -25091,8 +25107,8 @@ msgid "setting.chat.paused_message.label"
 msgstr "Message shown while chat is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:441
-#: src/apps/code/CodeThread.tsx:494
+#: src/apps/code/CodeThread.tsx:443
+#: src/apps/code/CodeThread.tsx:496
 msgid "Message the agent. Type @ to point at a file."
 msgstr "Message the agent. Type @ to point at a file."
 
@@ -26460,7 +26476,7 @@ msgstr "New project"
 #: src/apps/chat/chatHeaderBar.tsx:437
 #: src/apps/chat/chatHeaderBar.tsx:517
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:656
+#: src/apps/code/CodeThread.tsx:658
 #: src/apps/code/NewSession.tsx:239
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:78
@@ -26866,7 +26882,7 @@ msgid "No change was made."
 msgstr "No change was made."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:47
+#: src/apps/code/SessionTabs.tsx:57
 msgid "No changes yet."
 msgstr "No changes yet."
 
@@ -27139,7 +27155,7 @@ msgid "No next run"
 msgstr "No next run"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:129
+#: src/apps/code/SessionTabs.tsx:139
 msgid "No note yet. The agent saves one when it learns something worth keeping about this project."
 msgstr "No note yet. The agent saves one when it learns something worth keeping about this project."
 
@@ -27779,7 +27795,7 @@ msgid "Not allowed"
 msgstr "Not allowed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:309
+#: src/apps/code/CodeThread.tsx:311
 msgid "Not answered"
 msgstr "Not answered"
 
@@ -29305,7 +29321,7 @@ msgid "Only shows with this turned on are checked."
 msgstr "Only shows with this turned on are checked."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:100
+#: src/apps/code/SessionTabs.tsx:110
 msgid "Only the first files are listed."
 msgstr "Only the first files are listed."
 
@@ -29599,7 +29615,7 @@ msgid "Open one to play it and see everything you can do."
 msgstr "Open one to play it and see everything you can do."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:65
+#: src/apps/code/SessionTabs.tsx:75
 msgid "Open pull request"
 msgstr "Open pull request"
 
@@ -29875,8 +29891,8 @@ msgid "Or enter this setup link in your app:"
 msgstr "Or enter this setup link in your app:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:441
-#: src/apps/code/CodeThread.tsx:497
+#: src/apps/code/CodeThread.tsx:443
+#: src/apps/code/CodeThread.tsx:499
 msgid "Or type your own answer"
 msgstr "Or type your own answer"
 
@@ -30702,7 +30718,7 @@ msgid "Pick a note on the left to read or edit it, or press New note to start on
 msgstr "Pick a note on the left to read or edit it, or press New note to start one."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:240
+#: src/apps/code/CodeThread.tsx:242
 msgid "Pick a number or type your own answer below."
 msgstr "Pick a number or type your own answer below."
 
@@ -31250,7 +31266,7 @@ msgid "setting.coding.person.outside_max_mode.option_label.plan"
 msgstr "Plan only"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:294
+#: src/apps/code/CodeThread.tsx:296
 msgid "Plan updated."
 msgstr "Plan updated."
 
@@ -31383,7 +31399,7 @@ msgid "setting.audio.speed.video.does"
 msgstr "Plays videos faster or slower than normal."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:523
+#: src/apps/code/CodeThread.tsx:525
 msgid "Please look at the files I added."
 msgstr "Please look at the files I added."
 
@@ -31981,7 +31997,7 @@ msgid "Push alerts are not available from this Home server. Ask an admin to chec
 msgstr "Push alerts are not available from this Home server. Ask an admin to check its push setup."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:64
+#: src/apps/code/SessionTabs.tsx:74
 #: src/apps/projects/WorktreeRow.tsx:93
 msgid "Push branch"
 msgstr "Push branch"
@@ -32945,7 +32961,8 @@ msgstr "Remix this song"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
-#: src/apps/code/SessionTabs.tsx:127
+#: src/apps/code/LineComment.tsx:62
+#: src/apps/code/SessionTabs.tsx:137
 #: src/apps/reminders/PriceWatchesView.tsx:66
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
@@ -33051,6 +33068,11 @@ msgstr "Remove background noise"
 #: src/apps/trackers/TrackerList.tsx:59
 msgid "Remove column {number}"
 msgstr "Remove column {number}"
+
+#. js-lingui-explicit-id
+#: src/apps/code/LineComment.tsx:62
+msgid "Remove comment on {path}, line {line}"
+msgstr "Remove comment on {path}, line {line}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:143
@@ -34260,7 +34282,7 @@ msgid "Replies: \"{text}\""
 msgstr "Replies: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:272
+#: src/apps/code/CodeThread.tsx:274
 msgid "Reply"
 msgstr "Reply"
 
@@ -34608,8 +34630,8 @@ msgstr "Results copied."
 #. js-lingui-explicit-id
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:319
-#: src/apps/code/CodeThread.tsx:389
+#: src/apps/code/CodeThread.tsx:321
+#: src/apps/code/CodeThread.tsx:391
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
@@ -34662,7 +34684,7 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:389
+#: src/apps/code/CodeThread.tsx:391
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
@@ -34804,7 +34826,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr "Review your computers, files, checks, and plan."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:273
+#: src/apps/code/CodeThread.tsx:275
 msgid "Reviewed"
 msgstr "Reviewed"
 
@@ -34859,7 +34881,7 @@ msgid "Rewind undone. The chat and the files are back."
 msgstr "Rewind undone. The chat and the files are back."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:339
+#: src/apps/code/CodeThread.tsx:341
 msgid "Rewound"
 msgstr "Rewound"
 
@@ -35400,13 +35422,13 @@ msgid "Runs in"
 msgstr "Runs in"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:414
+#: src/apps/code/CodeThread.tsx:416
 #: src/apps/code/codeTranscript.ts:274
 msgid "Runs in {where}"
 msgstr "Runs in {where}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:403
+#: src/apps/code/CodeThread.tsx:405
 msgid "Runs on {computer}"
 msgstr "Runs on {computer}"
 
@@ -35768,7 +35790,7 @@ msgid "Saved"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:124
+#: src/apps/code/SessionTabs.tsx:134
 msgid "Saved {ago}"
 msgstr "Saved {ago}"
 
@@ -35997,7 +36019,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Say what to change, review it, then Home makes it."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:270
+#: src/apps/code/CodeThread.tsx:272
 msgid "Say what to change, then send."
 msgstr "Say what to change, then send."
 
@@ -36440,7 +36462,7 @@ msgid "Searched {n} times"
 msgstr "Searched {n} times"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:289
+#: src/apps/code/CodeThread.tsx:291
 msgid "Searched {pattern}: {matches} matches"
 msgstr "Searched {pattern}: {matches} matches"
 
@@ -36697,7 +36719,7 @@ msgid "Semitones, -12 to 12. A negative number lowers the voice."
 msgstr "Semitones, -12 to 12. A negative number lowers the voice."
 
 #. js-lingui-explicit-id
-#: src/apps/code/LineComment.tsx:46
+#: src/apps/code/LineComment.tsx:78
 #: src/apps/reminders/ErrandTaskPage.tsx:92
 #: src/shell/ChatWorkspaceCards.tsx:44
 #: src/shell/library/LibraryViewer.tsx:210
@@ -36743,7 +36765,7 @@ msgid "Send recordings of one voice. Home cleans them, finds the speech and teac
 msgstr "Send recordings of one voice. Home cleans them, finds the speech and teaches a voice model from it. About 10 minutes of clear speech works best."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:271
+#: src/apps/code/CodeThread.tsx:273
 msgid "Send reply"
 msgstr "Send reply"
 
@@ -38229,6 +38251,16 @@ msgstr "Since"
 #: src/shell/pages/settings/SettingsHomePage.tsx:77
 msgid "Since {date}"
 msgstr "Since {date}"
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:55
+msgid "Since my last message"
+msgstr "Since my last message"
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:68
+msgid "since your last message"
+msgstr "since your last message"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:83
@@ -40293,7 +40325,7 @@ msgstr "Stopwatch running"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:36
-#: src/apps/code/SessionTabs.tsx:80
+#: src/apps/code/SessionTabs.tsx:90
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:27
 #: src/shell/pageHeaderTitle.tsx:101
@@ -41338,12 +41370,12 @@ msgid "Testing…"
 msgstr "Testing…"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:85
+#: src/apps/code/SessionTabs.tsx:95
 msgid "Tests failed"
 msgstr "Tests failed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:85
+#: src/apps/code/SessionTabs.tsx:95
 msgid "Tests passed"
 msgstr "Tests passed"
 
@@ -41467,7 +41499,7 @@ msgid "That did not save. Try again."
 msgstr "That did not save. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1128
+#: src/apps/chat/chatModelAdapter.ts:1126
 msgid "That did not send. Try again."
 msgstr "That did not send. Try again."
 
@@ -41838,7 +41870,7 @@ msgid "api.error.project_missing"
 msgstr "That project was not found. Refresh Projects and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1091
+#: src/apps/chat/chatModelAdapter.ts:1089
 msgid "That question has timed out. Ask again if you still want it."
 msgstr "That question has timed out. Ask again if you still want it."
 
@@ -41960,7 +41992,7 @@ msgid "That voice sample is not available right now."
 msgstr "That voice sample is not available right now."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:1092
+#: src/apps/chat/chatModelAdapter.ts:1090
 msgid "That was already answered on another device."
 msgstr "That was already answered on another device."
 
@@ -42020,7 +42052,7 @@ msgid "The agent is asking first"
 msgstr "The agent is asking first"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:121
+#: src/apps/code/SessionTabs.tsx:131
 msgid "The agent keeps this note about the project and reads it when a new session starts here."
 msgstr "The agent keeps this note about the project and reads it when a new session starts here."
 
@@ -42406,7 +42438,7 @@ msgid "The details you want MaiPai to remember."
 msgstr "The details you want MaiPai to remember."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:62
+#: src/apps/code/SessionTabs.tsx:72
 msgid "The diff is long, so only the first part is shown."
 msgstr "The diff is long, so only the first part is shown."
 
@@ -42506,7 +42538,7 @@ msgid "The face samples could not be saved."
 msgstr "The face samples could not be saved."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:97
+#: src/apps/code/SessionTabs.tsx:107
 msgid "The files in the folder show here."
 msgstr "The files in the folder show here."
 
@@ -42557,7 +42589,7 @@ msgid "The health checks could not be run. Try again."
 msgstr "The health checks could not be run. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:292
+#: src/apps/code/CodeThread.tsx:294
 msgid "The helper could not finish."
 msgstr "The helper could not finish."
 
@@ -44377,7 +44409,7 @@ msgid "This replaces the note everyone can see now."
 msgstr "This replaces the note everyone can see now."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatModelAdapter.ts:266
+#: src/apps/chat/chatModelAdapter.ts:264
 msgid "This reply was cut off. Send your message again."
 msgstr "This reply was cut off. Send your message again."
 
@@ -44486,6 +44518,11 @@ msgstr "This show"
 #: src/shell/pages/PodcastShowHeader.tsx:32
 msgid "This show is no longer available. Search for it again or choose another show."
 msgstr "This show is no longer available. Search for it again or choose another show."
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:57
+msgid "This shows when the agent finishes. Switch to All changes to look now."
+msgstr "This shows when the agent finishes. Switch to All changes to look now."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:64
@@ -45848,7 +45885,7 @@ msgid "Undo the last apply"
 msgstr "Undo the last apply"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:126
+#: src/apps/code/SessionTabs.tsx:136
 msgid "Undo the last save"
 msgstr "Undo the last save"
 
@@ -47272,7 +47309,7 @@ msgid "Volume"
 msgstr "Volume"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:58
+#: src/apps/code/SessionTabs.tsx:68
 msgid "vs {branch}"
 msgstr "vs {branch}"
 
@@ -48424,6 +48461,11 @@ msgid "setting.weather.unit.help"
 msgstr "Whether weather shows degrees Fahrenheit or Celsius."
 
 #. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:53
+msgid "Which changes to show"
+msgstr "Which changes to show"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2270
 msgid "setting.robot.controls.help"
 msgstr "Which companions this robot may use: child controls allow child companions, teen controls child and teen, adult controls any. Only an admin sets it."
@@ -49377,7 +49419,7 @@ msgid "You are responsible for having the right to use this voice."
 msgstr "You are responsible for having the right to use this voice."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:309
+#: src/apps/code/CodeThread.tsx:311
 msgid "You asked for something else: {words}"
 msgstr "You asked for something else: {words}"
 
@@ -49537,17 +49579,17 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr "You need Chrome or Edge on a computer, Home opened at its https address, and the StackChan plugged into this computer with a USB-C data cable."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:267
+#: src/apps/code/CodeThread.tsx:269
 msgid "You reviewed it"
 msgstr "You reviewed it"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:309
+#: src/apps/code/CodeThread.tsx:311
 msgid "You said no"
 msgstr "You said no"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:309
+#: src/apps/code/CodeThread.tsx:311
 msgid "You said yes"
 msgstr "You said yes"
 
@@ -49757,7 +49799,7 @@ msgid "Your coming events, from the calendar you linked."
 msgstr "Your coming events, from the calendar you linked."
 
 #. js-lingui-explicit-id
-#: src/apps/code/LineComment.tsx:42
+#: src/apps/code/LineComment.tsx:73
 msgid "Your comment"
 msgstr "Your comment"
 
@@ -49951,6 +49993,11 @@ msgstr "Your key. Save it now; Home will show it only once."
 #: src/lib/settingCopy.generated.ts:3360
 msgid "area.Your keys"
 msgstr "Your keys"
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionTabs.tsx:57
+msgid "Your last message changed no files."
+msgstr "Your last message changed no files."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53
@@ -50164,7 +50211,7 @@ msgid "Your recordings, best first"
 msgstr "Your recordings, best first"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:270
+#: src/apps/code/CodeThread.tsx:272
 msgid "Your reply"
 msgstr "Your reply"
 
