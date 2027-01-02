@@ -22,7 +22,7 @@ function desktop() {
 }
 
 /** Opens a Settings page with the hub's answers to `held` waiting until `release()`. */
-function openHeld(held: string, home: Parameters<typeof mockHome>[0] = {}) {
+function openHeld(held: string, home: Parameters<typeof mockHome>[0] = {}, path = "/settings/account/profile") {
   desktop();
   fixture = mockHome(home);
   const answered = globalThis.fetch;
@@ -30,7 +30,7 @@ function openHeld(held: string, home: Parameters<typeof mockHome>[0] = {}) {
   const gate = new Promise<void>((resolve) => { release = resolve; });
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => String(input).includes(held) ? gate.then(() => answered(input, init)) : answered(input, init)) as typeof fetch;
   const person = makePerson("owner");
-  renderWithQueryClient(<MemoryRouter initialEntries={["/settings/account/profile"]}><Routes><Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} /></Routes></MemoryRouter>);
+  renderWithQueryClient(<MemoryRouter initialEntries={[path]}><Routes><Route path="settings/:section?/:detailId?/:subId?" element={<SettingsAreaPage person={person} onPersonChange={() => {}} />} /></Routes></MemoryRouter>);
   return { release, person };
 }
 const column = () => document.body.querySelector('[data-slot="settings-content"]');
@@ -54,4 +54,12 @@ test("a later visit draws the page from last time's capabilities while they are 
   await waitFor(() => expect(document.body.querySelector('[data-slot="settings-page-loading"]')).toBeNull());
   release();
   await waitFor(() => expect(readSettingsLayout(person.id)?.capabilities).toContain("robot.paired"));
+});
+
+test("a section that lists its own pages draws no loading rows above them (UI-SPEED-03)", async () => {
+  const { release } = openHeld("/api/settings/registry", {}, "/settings/account");
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(column()).toBeTruthy();
+  expect(document.body.querySelector('[data-slot="settings-page-loading"] [data-slot="skeleton"]')).toBeNull();
+  release();
 });

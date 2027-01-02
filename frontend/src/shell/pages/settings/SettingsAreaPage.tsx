@@ -180,8 +180,8 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
       onNavigate={(to) => { if (confirmRouteLeave()) navigate(to.kind === "link" ? to.href : pagePath(to.sectionId)); }}
       searchQuery={searchText} onSearchChange={setSearchText}>
       <div data-slot="settings-page-loading" role="status" aria-label={i18n._({ id: "Loading settings", message: "Loading settings" })} className="flex flex-col gap-4">
-        <div className="w-1/3"><Skeleton shape="line" /></div>
-        {Array.from({ length: 3 }, (_, index) => <Skeleton key={index} shape="row" />)}
+        {/* A section overview already lists its pages below: rows here would push that list down, then vanish. */}
+        {routeDetailId ? <><div className="w-1/3"><Skeleton shape="line" /></div>{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} shape="row" />)}</> : null}
       </div>
     </SettingsShell>
   );
