@@ -1,6 +1,7 @@
 import { titleMatch } from "./textMatch";
 import type { PersonRow } from "@/types";
-import { MEDIA_APP_IDS, madeFiles, queryItems, type MediaAppId } from "@/lib/media/appHost";
+import { titleAppAllowed } from "@/lib/media/appGate";
+import { MEDIA_APPS, MEDIA_APP_IDS, madeFiles, queryItems, type MediaAppId } from "@/lib/media/appHost";
 
 export interface MediaSearchRow {
   id: string;
@@ -35,6 +36,7 @@ export function searchMedia(person: PersonRow, query: string, perApp = 8): Media
   const where = titleMatch(normalized);
   const groups: MediaSearchGroup[] = [];
   for (const app of MEDIA_APP_IDS) {
+    if (!titleAppAllowed(person, MEDIA_APPS[app].kinds[0]!)) continue;
     const catalogRows: MediaSearchRow[] = queryItems(person, app, { where, limit: perApp }).map((item) => ({
       id: item.id,
       app,

@@ -1,6 +1,7 @@
 // MEDIA-LIB-01: reading and changing media items for the routes: paged lists by kind (filtered by band and source visibility),
 // one item with its parts and the item it is linked to, groups (shows, albums, authors), and a person's removal of an item.
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { deniedTitleKinds } from "./appGate";
+import { and, asc, desc, eq, inArray, notInArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { dirname } from "node:path";
 import { db } from "@/db";
 import { mediaItems, mediaSources } from "@/db/schema";
@@ -68,6 +69,9 @@ export function listItems(actor: PersonRow, query: ItemQuery): ItemPage {
   const conditions: SQL[] = [
     isNull(mediaItems.deletedAt), eq(mediaItems.hidden, false), inArray(mediaItems.sourceId, sources), inArray(mediaItems.bandOk, allowedBandsFor(actor)),
   ];
+  // A denied app closes its titles here too, and out of the count.
+  const denied = deniedTitleKinds(actor);
+  if (denied.length) conditions.push(notInArray(mediaItems.kind, denied));
   if (query.kind) conditions.push(eq(mediaItems.kind, query.kind));
   else if (!query.parentId) conditions.push(sql`${mediaItems.kind} <> 'chapter'`);
   if (query.sourceId) conditions.push(eq(mediaItems.sourceId, query.sourceId));

@@ -2,6 +2,7 @@
 // All Stack access is through this small, replaceable fetch seam. Signed links are capabilities bound to a person, device, video,
 // session, and expiry; each read re-enters webVideoGuard before resolving the capability.
 import { channelSpeedKey, storyboardOf, storyboardVtt, thumbnailLevel, type Storyboard } from "@/lib/media/youtubeStoryboard";
+import { readableItem } from "@/lib/media/access";
 import { listFollows } from "@/lib/media/youtubeSaved";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -497,27 +498,24 @@ youtubeRelayRoutes.post(
       }, 503);
     }
     const found = webVideoLookup(c.req.param("videoId"));
-    const related = found
-      ? db.select().from(mediaItems).where(
-        and(
-          eq(
-            mediaItems.sourceId,
-            db.select({ sourceId: mediaItems.sourceId }).from(mediaItems).where(
-              eq(mediaItems.externalId, c.req.param("videoId")),
-            ).get()?.sourceId ?? "",
-          ),
-          isNull(mediaItems.deletedAt),
-        ),
-      ).all()
+    // Up next comes from the folder this person can read the playing video in, and only titles they may read themselves.
+    const sourceId = db.select().from(mediaItems).where(eq(mediaItems.externalId, c.req.param("videoId"))).all()
+      .find((row) => readableItem(person, row.id))?.sourceId;
+    const related = found && sourceId
+      ? db.select().from(mediaItems).where(and(eq(mediaItems.sourceId, sourceId), isNull(mediaItems.deletedAt))).all()
+        .filter((row) => readableItem(person, row.id))
       : [];
-    const contextItems = related.map((row) => ({
-      videoId: row.externalId ?? "",
-      channelId: found?.channelId ?? null,
-      title: row.title,
-      channelTitle: found?.channelTitle ?? null,
-      description: row.description,
-      rating: getStamps("media_item", [row.id]).get(row.id) ?? null,
-    })).filter((row) => row.videoId);
+    const contextItems = related.map((row) => {
+      const own = webVideoLookup(row.externalId ?? "");
+      return {
+        videoId: row.externalId ?? "",
+        channelId: own?.channelId ?? null,
+        title: row.title,
+        channelTitle: own?.channelTitle ?? null,
+        description: row.description,
+        rating: getStamps("media_item", [row.id]).get(row.id) ?? null,
+      };
+    }).filter((row) => row.videoId);
     const upNext = filterWebVideos({ person }, contextItems).filter((row) =>
       row.videoId !== c.req.param("videoId")
     ).slice(0, 20);
@@ -727,7 +725,7 @@ const signedGate = signedWebVideoGuard(
     const session = verify(token, video, personId, deviceId, kind, track ?? "");
     if (!session) return null;
     const person = db.select().from(people).where(
-      and(eq(people.id, personId), isNull(people.deletedAt)),
+      and(eq(people.id, personId), isNull(people.deletedAt), eq(people.enabled, true)),
     ).get();
     return person
       ? { person: person as import("@/types").PersonRow, deviceId, use: session.music ? "audio" : "video" }
