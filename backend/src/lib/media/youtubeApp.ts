@@ -4,7 +4,8 @@ import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
 import { hiddenRows, homeLevels, markShownChannel } from "./youtubeBrowse";
-import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows, saveWindow } from "./youtubeSaved";
+import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
+import { downloadWindow, sourceNotifies } from "./downloads";
 import { noSkipChannels } from "./youtubeExtras";
 import { youtubeHistory } from "@/lib/videos/history";
 import { db } from "@/db";
@@ -25,7 +26,7 @@ registerMediaAppData("video", (person, dataId, params) => {
   if (params.scope === "youtube-hidden") return hiddenRows(person);
   if (params.scope === "youtube-save-window") {
     const names = { any: "Any time", night: "Night, 10 pm to 6 am", early: "Early, midnight to 6 am", day: "Day, 8 am to 6 pm" } as const;
-    return listFollows(person).length ? [{ id: "window", title: "Background downloads run", meta: names[saveWindow()] }] : [];
+    return listFollows(person).length ? [{ id: "window", title: "Background downloads run", meta: names[downloadWindow()] }] : [];
   }
   if (params.scope === "youtube-problems") {
     return listFollows(person).filter(({ row }) => !row.paused && (row.lastStatus === "failed" || row.lastStatus === "quiet"))
@@ -48,6 +49,7 @@ registerMediaAppData("video", (person, dataId, params) => {
       latest_only: ["Keep only the newest 5", auto.keep_latest != null],
       skip_shorts: ["Skip Shorts", auto.skip_shorts === true],
       no_skip: ["Never skip segments for me", noSkipChannels(person.id).includes(found.row.url?.split("/channel/")[1] ?? "")],
+      notify: ["Tell me about new videos", sourceNotifies("youtube", found.row.id)],
       home_shown: ["Show on YouTube Home", !level?.hidden],
       home_newest: ["Only the newest video on YouTube Home", level?.newest === true],
     };

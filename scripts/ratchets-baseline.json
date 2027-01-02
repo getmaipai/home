@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1512,
+    "routes": 1513,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -284,6 +284,12 @@
       "from": 1511,
       "to": 1512,
       "reason": "the Videos app needs one action that saves when background downloads run."
+    },
+    {
+      "count": "routes",
+      "from": 1512,
+      "to": 1513,
+      "reason": "one action that applies a followed channel's keep rules at once"
     }
   ]
 }

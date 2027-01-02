@@ -428,11 +428,22 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
   try { return await work; } finally { if (watchDataInflight.get(cacheKey) === work) watchDataInflight.delete(cacheKey); }
 }
 
+/** What a play session would say, for a saved file served by the media library's own gated route. */
+function savedSession(item: ReturnType<typeof queryItems>[number], person: PersonRow, startOverride: number | undefined) {
+  return { audio: undefined, audio_options: [], live: false, hls: `/api/media/items/${item.id}/content`, thumbnails: undefined, start_seconds: startOverride ?? secondsOf(getProgress(person.id, item.id)?.position), duration: item.duration_s ?? 0, captions: [], expires_at: new Date(Date.now() + 3 * 3_600_000).toISOString() };
+}
+
+const secondsOf = (position: { seconds?: number } | object | undefined): number => position && "seconds" in position && typeof position.seconds === "number" ? position.seconds : 0;
+
 async function buildYoutubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight: number | undefined, startOverride: number | undefined, cacheKey: string, found: NonNullable<Awaited<ReturnType<typeof webWatchEntry>>>, audio?: string) {
   try {
-  const created = await createYouTubePlaySession(person, device, videoId, requestedHeight, startOverride, false, audio);
+  // The library is read only when some row holds this video at all.
+  const savedItem = db.select({ id: mediaItems.id }).from(mediaItems).where(eq(mediaItems.externalId, videoId)).get()
+    ? queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === videoId) : undefined;
+  // A copy saved on this hub plays from the hub: no play session, so no request leaves. Picking a quality or a language still streams.
+  const local = savedItem?.location.file_id && savedItem.media_type?.startsWith("video/") && requestedHeight === undefined && !audio && getHouseholdSettingValue("youtube.enabled") === true ? savedItem : null;
+  const created = local ? savedSession(local, person, startOverride) : await createYouTubePlaySession(person, device, videoId, requestedHeight, startOverride, false, audio);
   if (!created) return null;
-  const savedItem = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === videoId);
   const asked = await askSponsorData(videoId, person).catch(() => null);
   const skip_ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}), found.channelId, isAdultBand(audienceBand(person)) ? "skip" : "off");
   const ceiling = maxHeight();
@@ -455,7 +466,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
     }).catch(() => undefined).finally(() => chapterJobs.delete(chapterKey));
     chapterJobs.set(chapterKey, job);
   }
-  const value = { audio: created.audio, audio_options: created.audio_options, live: created.live, id: videoId, media_id: savedItem?.id, save_id: savedItem?.id ?? `yt:${videoId}`, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, thumbnails: created.thumbnails, position_s: created.start_seconds, captions: (created as typeof created & { captions?: unknown[] }).captions ?? [], skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl", chapters: made ?? parsedChapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: made !== undefined, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
+  const value = { audio: created.audio, audio_options: created.audio_options, live: created.live, id: videoId, media_id: savedItem?.id, save_id: savedItem?.id ?? `yt:${videoId}`, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, thumbnails: created.thumbnails, position_s: created.start_seconds, captions: (created as typeof created & { captions?: unknown[] }).captions ?? [], skip_ranges, expires_at: created.expires_at, media_type: local?.media_type ?? "application/vnd.apple.mpegurl", chapters: made ?? parsedChapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: made !== undefined, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
   watchDataCache.set(cacheKey, { until: Date.now() + 30_000, value });
   watchFailures.delete(cacheKey);
   const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }).catch(() => undefined);

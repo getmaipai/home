@@ -1,6 +1,6 @@
 // YTPORT-11: background checks and downloads run only in the chosen hours; a person's own tap still runs at once.
 import { beforeEach, expect, test } from "bun:test";
-import { insideSaveWindow } from "@/lib/media/youtubeSaved";
+import { insideDownloadWindow as insideSaveWindow } from "@/lib/media/downloads";
 import { resetDb } from "../../reset-db";
 import { household } from "../browseFixtures";
 

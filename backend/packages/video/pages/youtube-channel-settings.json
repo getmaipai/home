@@ -209,7 +209,7 @@
         }
       }
     },
-    {
+    {"type": "action_bar", "primary": {"label": "Clean up now", "action": {"confirm": {"prompt": "Move watched and older videos to Trash, following the rules above?", "on_confirm": {"call": {"target": "/api/plugins/video/follows/{follow}/cleanup", "success_label": "Cleaned up"}}}}}}, {
       "type": "action_bar",
       "primary": {
         "label": "Unfollow",

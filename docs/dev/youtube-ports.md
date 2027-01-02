@@ -29,3 +29,10 @@ Every item keeps the standing rules: no cookies, every upstream request through 
 | Scrobbling to an outside music service | A new outgoing connection that needs its own privacy row, for low value |
 | Volume per output device, skip silence, most-replayed jump, radio mood and decade filters, a separate simple view | Low value or they need a design decision of their own |
 | Download list waiting time and retry | Part of the offline page work already in progress |
+
+## Downloads, second pass
+
+- One download mechanism (`backend/src/lib/media/downloads.ts`): download hours, the job under way, the failure sentence, per-source notices and view counts. Videos and podcasts plug in by adapter name; a new source does the same.
+- A check saves the newest few plus every upload since the follow began. What does not fit waits for the next check.
+- Shorts are left out when the feed links them under `/shorts/`. An older engine does not say, and then the one minute floor applies.
+- A saved copy plays from the hub when reached from search or a link, after the same gates. Choosing a quality or an audio language still streams.

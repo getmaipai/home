@@ -20,6 +20,7 @@ import { transcribeJob } from "@/lib/transcripts/stack";
 import { createTranscript } from "@/lib/transcripts/store";
 import type { PersonRow } from "@/types";
 import { bandOkAtIngest } from "./band";
+import { downloadFailure, forgetJob, insideDownloadWindow, interruptedSources, rememberJob, rememberViews, setDownloadFailure, sourceNotifies, storedJob } from "./downloads";
 import { createFetchedFileFromPath } from "./fetchedFiles";
 import { removeItem } from "./items";
 import { archivePath } from "./sources";
@@ -106,7 +107,6 @@ export function followName(row: SourceRow): string {
 }
 
 const running = new Set<string>();
-const errors = new Map<string, string>();
 const activeJobs = new Map<string, { job: string; title: string; percent: number | null; bytes: number | null; total_bytes: number | null }>();
 const cancelledSources = new Set<string>();
 
@@ -116,8 +116,8 @@ export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paus
   if (row.paused) return "Paused.";
   if (turnedOff()) return "YouTube is turned off. Turn it on in Settings to save videos.";
   if (row.lastStatus === "ok") return "Up to date.";
-  if (row.lastStatus === "quiet") return (errors.get(row.id) ?? "YouTube asked us to slow down. Home will try again later.") + lastTriedSentence(row.lastCheckedAt);
-  if (row.lastStatus === "failed") return (errors.get(row.id) ?? "The last try failed. Try again later.") + lastTriedSentence(row.lastCheckedAt);
+  if (row.lastStatus === "quiet") return (downloadFailure("youtube", row.id) ?? "YouTube asked us to slow down. Home will try again later.") + lastTriedSentence(row.lastCheckedAt);
+  if (row.lastStatus === "failed") return (downloadFailure("youtube", row.id) ?? "The last try failed. Try again later.") + lastTriedSentence(row.lastCheckedAt);
   return "Waiting to start.";
 }
 
@@ -287,7 +287,12 @@ export async function mediaFetch(input: Record<string, unknown>, use: (entries: 
   const until = restingUntil();
   if (until) throw new Quiet(until);
   const client = getStackClient();
-  let job: StackJob = await client.submitJob({ kind: "media.fetch", input });
+  // A download a restart interrupted is picked up where the Stack has it, not fetched again.
+  const request = JSON.stringify(input);
+  const before = sourceId ? storedJob("youtube", sourceId) : null;
+  const resumed = before?.request === request ? await client.job(before.job).catch(() => null) : null;
+  let job: StackJob = resumed && ["queued", "running", "paused", "stalled", "done"].includes(resumed.state) ? resumed : await client.submitJob({ kind: "media.fetch", input });
+  if (sourceId) rememberJob("youtube", sourceId, { job: job.id, request });
   const title = typeof input.url === "string" ? input.url : "YouTube download";
   try {
     if (sourceId) activeJobs.set(sourceId, { job: job.id, title, percent: null, bytes: null, total_bytes: null });
@@ -308,7 +313,7 @@ export async function mediaFetch(input: Record<string, unknown>, use: (entries: 
     }
     await use(result.items ?? []);
   } finally {
-    if (sourceId) { activeJobs.delete(sourceId); cancelledSources.delete(sourceId); }
+    if (sourceId) { activeJobs.delete(sourceId); cancelledSources.delete(sourceId); forgetJob("youtube", sourceId); }
     await client.releaseMediaOutput?.(job.id).catch(() => undefined);
   }
 }
@@ -351,7 +356,7 @@ export async function mediaFetchResponse(input: Record<string, unknown>, makeRes
   return new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
-interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; duration_s?: number | null; path?: string; ext?: string; description?: string | null; thumbnail_path?: string | null }
+interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; duration_s?: number | null; path?: string; ext?: string; description?: string | null; thumbnail_path?: string | null; view_count?: number | null }
 
 // ---- what Home already holds ----
 
@@ -394,6 +399,7 @@ async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntr
     added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance,
   });
   db.insert(mediaItems).values(itemToRow(item)).run();
+  rememberViews("youtube", entry.id, entry.view_count);
   // Kept with the saved copy, not in the picture cache, so it survives the video being removed upstream.
   await keepYouTubePicture(entry.id, entry.thumbnail_path);
   enqueue(() => autoTranscript(follower, item.id));
@@ -420,7 +426,7 @@ function restingUntil(): string | null {
 
 // ---- checks ----
 
-type Listing = { ids: Array<{ id: string; title?: string; published: string | null }>; channelId: string | null; title: string | null };
+type Listing = { ids: Array<{ id: string; title?: string; published: string | null; short?: boolean }>; channelId: string | null; title: string | null };
 type Rules = { save: "none" | "video" | "audio"; max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
 
 const rulesOf = (source: SourceRow): Rules => MediaSourceSchema.shape.auto.parse({ ...autoDefaults, ...(JSON.parse(source.auto) as object) }) as unknown as Rules;
@@ -522,7 +528,7 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
     try {
       if (!personInitiated) countBackgroundRequest();
       const feed = await client.youtubeFeed({ channel: address.url, ...(personInitiated ? {} : { background: true }) });
-      listing = { ids: feed.items.map((item) => ({ id: item.id, title: item.title, published: item.published })), channelId: feed.channel_id, title: feed.channel_title };
+      listing = { ids: feed.items.map((item) => ({ id: item.id, title: item.title, published: item.published, short: item.short })), channelId: feed.channel_id, title: feed.channel_title };
     } catch (error) {
       let code: string | undefined;
       if (error instanceof StackError) {
@@ -560,14 +566,16 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
   nameFor(source, follower, listing.title);
   await notifyNewUploads(source, follower, listing);
   if (rules.save === "none") return;
-  const wanted = listing.ids.filter((item) => VIDEO_ID.test(item.id) && (!rules.cutoff_date || !item.published || item.published.slice(0, 10) >= rules.cutoff_date)).slice(0, rules.max_per_check);
-  // The feed does not say which videos are Shorts, so skipping them is a floor of a minute.
-  const minimum = Math.max(rules.min_duration_s ?? 0, rules.skip_shorts ? 61 : 0);
+  const inRange = listing.ids.filter((item) => VIDEO_ID.test(item.id) && !(rules.skip_shorts && item.short) && (!rules.cutoff_date || !item.published || item.published.slice(0, 10) >= rules.cutoff_date));
+  // The newest few, plus every upload since the follow began: what did not fit in one check waits for the next.
+  const backlog = inRange.filter((item, index) => index < rules.max_per_check || (!!item.published && item.published >= source.createdAt));
+  const wanted = (rules.keep_latest ? backlog.slice(0, rules.keep_latest) : backlog).filter((item) => !archived(source.id, item.id)).filter((item) => !takeHeld(source, item.id)).slice(0, rules.max_per_check);
   let failure: unknown = null;
   for (const item of wanted) {
     if (currentFollow(source.id)?.paused || turnedOff()) return;
     if (!personInitiated && backgroundCapReached()) return;
-    if (archived(source.id, item.id) || takeHeld(source, item.id)) continue;
+    // The feed says which uploads are Shorts. An older engine does not, and then skipping them is a floor of a minute.
+    const minimum = Math.max(rules.min_duration_s ?? 0, rules.skip_shorts && item.short === undefined ? 61 : 0);
     try {
       if (!personInitiated) countBackgroundRequest();
       await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rules), ...(rules.save === "audio" ? { audio_only: true } : {}), playlist: false, person_initiated: personInitiated, ...(minimum ? { min_duration_s: minimum } : {}), ...(rules.max_duration_s ? { max_duration_s: rules.max_duration_s } : {}) }, async (entries) => {
@@ -606,7 +614,8 @@ async function notifyNewUploads(source: SourceRow, follower: PersonRow, listing:
   const videos = fresh.map((id) => webVideoLookup(id) ?? { videoId: id, channelId: listing.channelId, title: listing.ids.find((item) => item.id === id)?.title ?? "" });
   const allowed = new Set(filterWebVideos({ person: follower }, videos).map((video) => video.videoId));
   const titles = listing.ids.filter((item) => allowed.has(item.id) && fresh.includes(item.id)).map((item) => item.title).filter(Boolean);
-  if (!titles.length) return;
+  // A muted channel still remembers what was seen, so turning notices back on does not replay old uploads.
+  if (!titles.length || !sourceNotifies("youtube", source.id)) return;
   await trigger("youtube.channel_uploads", { channel: listing.title || source.label || "A followed channel", titles: titles.length > 3 ? `${titles.slice(0, 3).join(", ")} and ${titles.length - 3} more` : titles.join(", ") }, { recipientId: follower.id, repeatKey: `${source.id}:${current.join(",")}` });
 }
 
@@ -622,13 +631,22 @@ export function tidyFollow(source: SourceRow, follower: PersonRow): void {
   if (rules.keep_latest) for (const row of kept.slice(rules.keep_latest)) removeItem(row.id);
 }
 
+/** Apply this follow's keep rules now, not only after the next check. */
+export function cleanUpFollow(actor: PersonRow, id: string): { ok: true } | Fail {
+  const row = managedRow(actor, id);
+  if ("ok" in row) return row;
+  const follower = personById(row.ownerPersonId);
+  if (follower) tidyFollow(row, follower);
+  return { ok: true };
+}
+
 /** One follow, start to finish. Returns false when the whole run must stop. */
 async function runOne(sourceId: string, personInitiated: boolean, listings: Map<string, Listing>): Promise<boolean> {
   const source = liveFollowRows().find((row) => row.id === sourceId);
   const follower = personById(source?.ownerPersonId ?? null);
   if (!source || !follower) return true;
   const mark = (lastStatus: "ok" | "failed" | "quiet", backoffUntil: string | null, sentence?: string) => {
-    if (sentence) errors.set(source.id, sentence); else errors.delete(source.id);
+    setDownloadFailure("youtube", source.id, sentence ?? null);
     db.update(mediaSources).set({ lastStatus, backoffUntil, lastCheckedAt: now(), failures: lastStatus === "ok" ? 0 : source.failures + 1, hlc: nextHlc() }).where(eq(mediaSources.id, source.id)).run();
   };
   // Held up by the switch: "quiet" is what the scheduled run retries once YouTube is back on.
@@ -667,41 +685,18 @@ export function startSave(sourceId: string): void {
 
 let checkQueued = false;
 
-const SAVE_WINDOWS: Record<string, (hour: number) => boolean> = {
-  night: (hour) => hour >= 22 || hour < 6,
-  early: (hour) => hour < 6,
-  day: (hour) => hour >= 8 && hour < 18,
-};
-// A household choice set beside the downloads themselves; not a registry key (those are spec-owned).
-const WINDOW_KEY = "youtube.save_window";
-export const SAVE_WINDOW_CHOICES = ["any", "night", "early", "day"] as const;
-export function saveWindow(): (typeof SAVE_WINDOW_CHOICES)[number] {
-  const row = db.select().from(settingsValues).where(and(eq(settingsValues.scope, "household"), eq(settingsValues.key, WINDOW_KEY))).get();
-  return SAVE_WINDOW_CHOICES.find((choice) => JSON.stringify(choice) === row?.value) ?? "any";
-}
-export function setSaveWindow(actor: PersonRow, choice: (typeof SAVE_WINDOW_CHOICES)[number]): { ok: true } | Fail {
-  if (!managesFollows(actor) || !isAdultBand(audienceBand(actor))) return { ok: false, status: 403, error: "An adult can choose when downloads run." };
-  const value = JSON.stringify(choice), updatedAt = now();
-  db.insert(settingsValues).values({ scope: "household", key: WINDOW_KEY, value, hlc: nextHlc(), source: "home", updatedAt })
-    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt, hlc: nextHlc() } }).run();
-  return { ok: true };
-}
-/** Whether background checks may run now (this computer's clock). A person's own save never asks. */
-export function insideSaveWindow(at: Date = new Date()): boolean {
-  return SAVE_WINDOWS[saveWindow()]?.(at.getHours()) ?? true;
-}
-
 /** The scheduler's tick: queue every channel (and every pasted link a quiet answer held up) whose interval passed, without holding the scheduler while they run. */
 export function runDueYouTubeChecks(): Promise<unknown> | void {
-  if (turnedOff() || !insideSaveWindow()) return;
+  if (turnedOff() || !insideDownloadWindow()) return;
   if (checkQueued) return queue;
   checkQueued = true;
   return enqueue(async () => {
     try {
       const listings = new Map<string, Listing>();
-      const due = liveFollowRows().filter((row) => (row.kind === "channel" || row.lastStatus === "quiet") && !row.paused && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000));
+      const interrupted = new Set(interruptedSources("youtube"));
+      const due = liveFollowRows().filter((row) => !row.paused && (interrupted.has(row.id) || ((row.kind === "channel" || row.lastStatus === "quiet") && (!row.lastCheckedAt || Date.now() - Date.parse(row.lastCheckedAt) >= Math.max(60, row.pollMinutes) * 60_000))));
       for (const row of due) {
-        if (restingUntil() || turnedOff() || !insideSaveWindow()) return;
+        if (restingUntil() || turnedOff() || !insideDownloadWindow()) return;
         if (!(await runOne(row.id, false, listings))) return;
       }
     } finally {

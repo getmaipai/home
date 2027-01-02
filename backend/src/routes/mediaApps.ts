@@ -39,7 +39,8 @@ import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recip
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
 import { showSaveRows } from "@/lib/media/podcastParity";
 import { getProgress, getProgressMany, percentOf } from "@/lib/media/progress";
-import { activeYouTubeDownloads, cancelYouTubeDownload, setSaveWindow } from "@/lib/media/youtubeSaved";
+import { activeYouTubeDownloads, cancelYouTubeDownload, cleanUpFollow, managesFollows } from "@/lib/media/youtubeSaved";
+import { setDownloadWindow, setSourceNotifies } from "@/lib/media/downloads";
 import { videoPlaylistRoutes } from "./videoPlaylists";
 import { addPictureToCollection, createImageCollection, imageCollections } from "@/lib/images/collections";
 import { changeVideoPlaylistMembers, videoPlaylistFor } from "@/lib/videos/playlists";
@@ -1271,6 +1272,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const result = updateFollow(c.get("person"), c.req.param("id"), body.data);
       if (!result.ok) return refuseWith(c, result);
       setHomeLevel(c.get("person").id, c.req.param("id"), body.data.home);
+      if (body.data.notify !== undefined) setSourceNotifies("youtube", c.req.param("id"), body.data.notify);
       const channelId = result.source.url?.split("/channel/")[1];
       if (body.data.no_skip !== undefined && channelId) setNoSkipChannel(c.get("person").id, channelId, body.data.no_skip);
       return c.json({ ok: true as const }, 200);
@@ -1300,12 +1302,18 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const result = catchUp(c.get("person"), c.req.param("id"), body.data.count);
       return result.ok ? c.json({ ok: true as const }, 202) : refuseWith(c, result);
     });
+    routes.post("/follows/:id/cleanup", requireAuth, async (c) => {
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const result = cleanUpFollow(c.get("person"), c.req.param("id"));
+      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+    });
     routes.post("/follows/window", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
       const body = FollowWindowBody.safeParse(await jsonBody(c));
       if (!body.success) return c.json({ error: "Choose when downloads run." }, 400);
-      const result = setSaveWindow(c.get("person"), body.data.hours);
-      return result.ok ? c.json({ ok: true as const }, 200) : refuseWith(c, result);
+      if (!managesFollows(c.get("person"))) return c.json({ error: "An adult can choose when downloads run." }, 403);
+      setDownloadWindow(body.data.hours);
+      return c.json({ ok: true as const }, 200);
     });
     routes.post("/follows/pause", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);

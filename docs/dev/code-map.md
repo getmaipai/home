@@ -1529,6 +1529,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
 | `backend/src/lib/media/descriptionLinks.ts` | descriptionLinks |
 | `backend/src/lib/media/detailAuto.ts` | MAX_AUTO_DETAILS, inferScene, autoDetails |
+| `backend/src/lib/media/downloads.ts` | DOWNLOAD_WINDOW_CHOICES, downloadWindow, setDownloadWindow, insideDownloadWindow, sourceNotifies, setSourceNotifies |
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
 | `backend/src/lib/media/editToolTiles.ts` | EDIT_TOOL_ROWS |
 | `backend/src/lib/media/familyPicks.ts` | listPicks, addPick, togglePickVote |

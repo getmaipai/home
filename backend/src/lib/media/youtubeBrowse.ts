@@ -1,6 +1,7 @@
 // YT-SEARCH-01, DISCOVERY-01, SHORTS-01, BROWSE-01 and COMMENTS-01: the Videos app's YouTube browse rows. Every read here is
 // started by a person opening a page; no scheduler calls this module. Every row passes the web video gate (webWatch.ts), and
 // the browser only ever gets Home picture addresses.
+import { viewsLabel } from "./downloads";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { mediaItems, settingsValues } from "@/db/schema";
@@ -362,7 +363,7 @@ function savedVideo(person: PersonRow, mediaId: string): Saved | null {
   if (!item || external?.extractor !== "youtube") return null;
   if (external.channel_id && CHANNEL_ID.test(external.channel_id)) markShownChannel(person.id, external.channel_id);
   const storedThumbnail = item.artwork?.thumbnail;
-  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : VIDEO_ID.test(external.id ?? "") ? thumbOf(external.id!) : "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
+  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : VIDEO_ID.test(external.id ?? "") ? thumbOf(external.id!) : "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, viewsLabel("youtube", external.id ?? ""), ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
   return { row, sourceId: item.source_id, published: external.published_at ?? item.added_at };
 }
 

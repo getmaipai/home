@@ -3,6 +3,7 @@
 // feed's body to `ingestPodcastFeed`, which turns the episodes into `media-item` rows (kind podcast_episode, stream-only `{url}` until
 // saved) under a `media-source` of kind `feed`. Nothing here opens its own connection: the enclosure download for Save and the show's
 // picture go through the poller's `guardedGet`, so the guard, the pacing and the honest user agent are the same.
+import { insideDownloadWindow, setDownloadFailure } from "./downloads";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { generateOpml, parseFeed, parseOpml } from "feedsmith";
 import { db } from "@/db";
@@ -841,7 +842,10 @@ async function runAutoRules(sourceId: string, deps: PollDeps, nowMs: number, fre
     for (const row of rows) {
       if (!newest.has(row.id) || row.locFileId) continue;
       if (source.auto.remove_watched && completedByEveryone(row.id)) continue;
+      // The household's download hours and the kept failure sentence are shared with every other source.
+      if (!insideDownloadWindow(new Date(nowMs))) break;
       const result = await saveEpisode(owner, row.id, { auto: true, deps, now: () => nowMs });
+      setDownloadFailure("podcast", sourceId, result.ok ? null : result.error);
       if (result.ok) outcome.saved++;
       else break; // a failing server or a full disk: stop here, the next poll tries again
     }
