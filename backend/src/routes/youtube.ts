@@ -1007,9 +1007,10 @@ async function skipReply(
   if (!asked) return c.json({ error: "Skip information is unavailable. Try again later." }, 503);
   const { flags, data } = asked;
   const safe = segmentsOf(data);
-  const branding = data.branding && typeof data.branding === "object"
-    ? data.branding as { title?: string; thumbnail?: string }
+  const rawBranding = data.branding && typeof data.branding === "object"
+    ? data.branding as { title?: unknown }
     : null;
+  const branding = typeof rawBranding?.title === "string" ? { title: rawBranding.title } : null;
   const lookup = webVideoLookup(video);
   const brandingAllowed = !branding?.title ||
     isAdultBand(audienceBand(person)) ||

@@ -274,7 +274,8 @@ function savedVideo(person: PersonRow, mediaId: string): Saved | null {
   const external = item?.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null; published_at?: string | null } | null | undefined;
   if (!item || external?.extractor !== "youtube") return null;
   if (external.channel_id && CHANNEL_ID.test(external.channel_id)) markShownChannel(person.id, external.channel_id);
-  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: item.artwork?.thumbnail ?? "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
+  const storedThumbnail = item.artwork?.thumbnail;
+  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
   return { row, sourceId: item.source_id, published: external.published_at ?? item.added_at };
 }
 

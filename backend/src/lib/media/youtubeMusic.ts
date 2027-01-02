@@ -16,8 +16,8 @@ import { createFetchedFileFromPath, removeFetchedFile } from "./fetchedFiles";
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const oldStack = "The AI engine needs an update before Home can search YouTube Music. Update it in Settings, then try again.";
-type Song = { id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean };
-type Row = Omit<Song, "id"> & { id: string; thumbnail: string; video_id?: string; media_url?: string };
+type Song = { id: string; title: string; artist?: string; album?: string; duration?: string; explicit: boolean };
+type Row = Song & { thumbnail: string; video_id?: string; media_url?: string };
 /** The Stack sends "m:ss" or "h:mm:ss". */
 const seconds = (value?: string): number | null => (typeof value === "string" && /^\d+(:\d\d){0,2}$/.test(value) ? value.split(":").reduce((sum, part) => sum * 60 + Number(part), 0) : null);
 const videoIdOf = (id: string) => (id.startsWith("ytm:") ? id.slice(4) : id);
@@ -151,7 +151,7 @@ const clean = (items: Song[], viewer: PersonRow, shared: boolean) => {
     const video: WebVideo = { videoId: item.id, channelId: null, title: item.title, channelTitle: item.artist ?? null, durationS: seconds(item.duration) };
     rows.push(video);
     if (band(viewer) !== "adult" && item.explicit) continue;
-    out.push({ ...item, id: `ytm:${item.id}`, thumbnail: `/api/plugins/audio/youtube-music/art/${item.id}` });
+    out.push({ id: `ytm:${item.id}`, title: item.title, ...(item.artist !== undefined ? { artist: item.artist } : {}), ...(item.album !== undefined ? { album: item.album } : {}), ...(item.duration !== undefined ? { duration: item.duration } : {}), explicit: item.explicit, thumbnail: `/api/plugins/audio/youtube-music/art/${item.id}` });
   }
   const allowedRows = filterWebVideos({ person: viewer, shared }, rows);
   const allowed = new Set(allowedRows.map((row) => row.videoId));

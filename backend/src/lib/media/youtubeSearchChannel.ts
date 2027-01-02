@@ -88,7 +88,8 @@ export async function youtubeSearchChannelData(person: PersonRow, params: DataPa
       const video = { videoId: external.id!, channelId: id, title: item.title, channelTitle: external.channel_name ?? null, durationS: item.duration_s ?? undefined };
       if (!filterWebVideos({ person }, [video]).length) return [];
       markShownChannel(person.id, id);
-      return [{ id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: duration(item.duration_s), duration_s: item.duration_s ?? 0, thumbnail: item.artwork?.thumbnail ?? "", channel_avatar: art(id), meta: [external.channel_name, external.published_at].filter(Boolean).join(" · "), badge: "", progress: 0, published: external.published_at ?? item.added_at }];
+      const storedThumbnail = item.artwork?.thumbnail;
+      return [{ id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: duration(item.duration_s), duration_s: item.duration_s ?? 0, thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : "", channel_avatar: art(id), meta: [external.channel_name, external.published_at].filter(Boolean).join(" · "), badge: "", progress: 0, published: external.published_at ?? item.added_at }];
     });
     rows.sort((a, b) => order === "oldest" ? a.published.localeCompare(b.published) : order === "longest" ? b.duration_s - a.duration_s : order === "title" ? a.title.localeCompare(b.title) : b.published.localeCompare(a.published));
     return rows.map(({ published: _published, duration_s: _duration, ...row }) => row);
