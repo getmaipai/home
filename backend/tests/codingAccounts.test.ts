@@ -11,6 +11,7 @@ import {
   setApiKey, usageSummary,
 } from "@/lib/codingAccounts";
 import { outsideWorkerAllowed } from "@/lib/codingOutsideAdmin";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { TestClient } from "./client";
 import { person, startRig } from "./codingRig";
 
@@ -183,6 +184,7 @@ describe("routes", () => {
     client = new TestClient();
     await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
     actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+    setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true);
   });
   const setRole = (role: string) => { db.update(people).set({ role }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id); };
   test("signed out is refused", async () => {
@@ -206,10 +208,15 @@ describe("routes", () => {
     expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(true);
     expect(outsideWorkerAllowed(actor.id, "claude-code")).toBe(false);
   });
-  test("saving a key turns nothing on for an adult who does not manage Home", async () => {
+  test("so does any other adult who may use coding", async () => {
     setRole("adult");
     expect((await client.put("/api/code/accounts/anthropic/key", { key: ANT })).status).toBe(200);
-    expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(false);
+    expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(true);
+  });
+  test("without permission to use coding a key cannot be added", async () => {
+    setHouseholdSettingValue("coding.enabled", false);
+    expect((await client.put("/api/code/accounts/anthropic/key", { key: ANT })).status).toBe(403);
+    expect(db.select().from(codingCredentials).all()).toEqual([]);
   });
   test("a bad key is a 400 that does not echo it", async () => {
     const r = await client.put("/api/code/accounts/anthropic/key", { key: "nope-TESTONLY" });

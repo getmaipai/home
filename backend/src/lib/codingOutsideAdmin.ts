@@ -4,12 +4,13 @@
 //  - how many outside sessions the person may run at once (`coding.person.max_external_sessions`, inside the home cap).
 // The checks run on the server at create and at every send. They sit on top of the adult check and the person's own account check, never in place of them.
 // The admin sees a yes or no per person and worker, and the level: never prompts, titles or usage (RULES.md 6a).
+import { mayConnectAgents } from "@/lib/codingAccounts";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { isOutsideAgentAudience } from "@/lib/audience";
-import { setValue } from "@/lib/settings";
+import { setValue, writeLayerRow } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import { getSettingValueForPerson } from "@/lib/settings";
 import type { CodingWorker } from "@/lib/codingTurns";
@@ -69,10 +70,13 @@ export function outsideOverviewFor(personIds: readonly string[]): OutsidePersonR
   });
 }
 
-/** PREP-34: the person who manages Home turns an outside agent on for themself by connecting their own account to it (there is nobody else
- *  to ask). Anyone else's list stays an admin's decision. */
+/** PREP-34, owner's word 2027-01-01: permission to use coding is the only gate for a person's own account, so connecting one turns that agent on
+ *  for them. An admin can still switch it off afterwards. Only an adult allowed to code; the setting is admin-written otherwise. */
 export function allowOwnOutsideWorker(personId: string, worker: OutsideWorker): void {
   const me = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
-  if (!me || !isOwnerOrAdmin(me) || !isOutsideAgentAudience(me) || outsideWorkerAllowed(personId, worker)) return;
-  setValue(me, `person:${personId}`, "coding.person.outside_workers", [...outsidePolicyFor(personId).workers, worker]);
+  if (!me || !mayConnectAgents(me) || outsideWorkerAllowed(personId, worker)) return;
+  const next = [...outsidePolicyFor(personId).workers, worker];
+  // An admin's own change goes through the setting gate and its audit trail; anyone else's is the hub recording what connecting did.
+  if (isOwnerOrAdmin(me)) setValue(me, `person:${personId}`, "coding.person.outside_workers", next);
+  else writeLayerRow(personId, "coding.person.outside_workers", JSON.stringify(next), "self");
 }

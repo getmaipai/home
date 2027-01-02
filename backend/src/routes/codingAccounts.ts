@@ -10,7 +10,7 @@ import { cancelConnect, connectState, disconnect, startConnect, submitConnectCod
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { LOGIN_AGENTS, PROVIDERS, clearApiKey, credentialStatus, detectLogin, limitsFor, mayHaveExternalCredential, setApiKey, usageSummary } from "@/lib/codingAccounts";
+import { LOGIN_AGENTS, PROVIDERS, clearApiKey, credentialStatus, detectLogin, limitsFor, mayHaveExternalCredential, setApiKey, usageSummary, mayConnectAgents } from "@/lib/codingAccounts";
 
 export const codingAccountsRoutes = apiRouter();
 const NO = "Coding with Claude or OpenAI accounts is for adults. Ask the person who manages Home.";
@@ -48,10 +48,11 @@ const keyR = createRoute({ method: "put", path: "/{provider}/key", tags: ["Code"
   responses: { ...ok(Status, "Saved; the new states."), ...errorResponses({ 400: "Not a key of that provider", 401: "Not signed in", 403: "Adults only" }) } });
 codingAccountsRoutes.openapi(keyR, (c) => {
   const person = c.get("person"); const { provider } = c.req.valid("param");
+  if (!mayConnectAgents(person)) return c.json({ error: "You do not have permission to use coding. Ask the person who manages Home to turn it on." }, 403) as never;
   const r = setApiKey(person, provider, c.req.valid("json").key);
   c.header("cache-control", "no-store");
   if (!r.ok) return c.json({ error: r.message }, r.reason === "not_allowed" ? 403 : 400) as never;
-  // PREP-34, as a sign-in does: the person who manages Home turns it on for themself by connecting. Anyone else stays an admin's decision.
+  // As a sign-in does: connecting your own account turns that agent on.
   if (provider === "anthropic") allowOwnOutsideWorker(person.id, "claude-api");
   return c.json(credentialStatus(person), 200);
 });
