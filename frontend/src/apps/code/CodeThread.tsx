@@ -152,7 +152,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
     return [];
   }));
 }
-const KNOWN_PARTS: ReadonlySet<string> = new Set(["text", "image", "plan", "compaction", "search", "subagent", "tool", "approval", "question", "review", "stopped", "usage", "notice", "changes"]);
+const KNOWN_PARTS: ReadonlySet<string> = new Set(["text", "reasoning", "image", "plan", "compaction", "search", "subagent", "tool", "approval", "question", "review", "stopped", "usage", "notice", "changes"]);
 export function toThreadMessages(messages: readonly CodeMessage[], _running: boolean, hideErrorStop = false, helpersOf?: string): ThreadMessageLike[] {
   const out: ThreadMessageLike[] = [];
   const lastReal = messages.reduce((at, m, i) => (m.role === "system" ? at : i), -1);
@@ -185,7 +185,8 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
       const by = (p.type === "text" || p.type === "image") && p.author?.kind === "companion" ? `companion:${p.author.id}` : "agent";
       if (by !== author && (p.type === "text" || p.type === "image")) { flush(false); author = by; }
       else if (by === "agent" && author !== "agent" && p.type !== "text" && p.type !== "image") { flush(false); author = "agent"; }
-      if (p.type === "text") content.push({ type: "text", text: p.text });
+      if (p.type === "reasoning") content.push({ type: "reasoning", text: p.text });
+      else if (p.type === "text") content.push({ type: "text", text: p.text });
       else if (p.type === "image") content.push({ type: "tool-call", toolCallId: id, toolName: "image", args: { src: p.src, alt: p.alt, action: p.action ?? "", message_id: m.id, part_index: i }, result: {} });
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
@@ -511,7 +512,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, composerPasteCard: THREAD_SLOTS.composerPasteCard, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, SelectionToolbar, ComposerQuotePreview, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, composerPasteCard: THREAD_SLOTS.composerPasteCard, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: THREAD_SLOTS.ReasoningGroup, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, SelectionToolbar, ComposerQuotePreview, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {

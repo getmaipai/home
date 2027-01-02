@@ -310,8 +310,13 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       if (!CodingEventBody.safeParse(event).success) { appendLogLine(`coding stream_dropped session=${sessionId} kind=${String(event?.kind)}`); return; }
       // P2-T8: a worker's own helper is one summary row on this session, not a session of its own (the audit line below stays too).
       if (event.kind === "helper_start" || event.kind === "helper_end") recordHelperEvent(personId, sessionId, { kind: event.kind, detail: event.detail });
-      // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds. Reasoning text is shown nowhere and not kept.
-      if (event.kind === "text_delta") { if ((event.detail as { channel?: string }).channel !== "reasoning") this.emit({ kind: "text", text: String((event.detail as { text: string }).text) }); return; }
+      // The words an agent says belong to the transcript, the same text part the legacy `text` event builds; the audit trail keeps the other kinds. Its thinking is kept as its own `reasoning` part, apart from the reply.
+      if (event.kind === "text_delta") {
+        const { text, channel } = event.detail as { text: string; channel?: string };
+        if (channel !== "reasoning") this.emit({ kind: "text", text: String(text) });
+        else { const last = parts[parts.length - 1]; if (last?.type === "reasoning") write({ type: "reasoning", text: last.text + text }, true); else write({ type: "reasoning", text: String(text) }); }
+        return;
+      }
       // PREP-29: the plan record, and the task a command belongs to as it starts.
       if (event.kind === "plan_update") acceptPlan(sessionId, (event.detail as { entries: { text: string; status: "pending" | "in_progress" | "completed" }[] }).entries.map((e) => ({ text: e.text, state: PLAN_STATE[e.status] })), "acp_plan");
       if (event.kind === "tool_start") taskAtStart = currentPlanTaskId(sessionId);

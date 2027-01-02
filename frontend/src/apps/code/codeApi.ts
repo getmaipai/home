@@ -68,6 +68,8 @@ export interface CodeView {
 export type CodePartAuthor = { kind: "companion"; id: string };
 export type OutsideHelper = "claude-code" | "codex" | "claude-api";
 export type CodePart =
+  /** The agent's own thinking, folded above its reply. */
+  | { type: "reasoning"; text: string }
   | { type: "text"; text: string; author?: CodePartAuthor }
   /** Decision 22: a picture the companion made in this thread. Nothing enters the project until the person presses "Add to project". */
   /** What the person sent with a message: a name (and where the file went), never picture bytes. */

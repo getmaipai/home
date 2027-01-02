@@ -21,6 +21,8 @@ export type CodingPart =
   | { type: "text"; text: string; author?: CodingPartAuthor }
   /** A picture a companion shared into the thread. `src` is a site path of an existing asset; `action` names the button the screen may offer under it. */
   | { type: "image"; src: string; alt: string; author?: CodingPartAuthor; action?: "add_to_project" }
+  /** The agent's own thinking, shown folded above its reply. Never sent back to an agent, and not part of the reply's text. */
+  | { type: "reasoning"; text: string }
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string; /** PREP-29: the plan item running when it started. */ task_id?: string; /** PREP-31: the kept full output, present only when `output` was cut. */ output_ref?: string; output_bytes?: number }
   | { type: "search"; pattern: string; matches: number }
@@ -61,7 +63,7 @@ function inWriteTransaction<T>(fn: () => T): T {
 }
 
 export function appendCodingMessage(input: { sessionId: string; personId: string; role: CodingMessageWire["role"]; parts: CodingPart[] }): { id: string; seq: number; redacted: number } {
-  const clean = redactDeep(input.parts.map((p) => (p.type === "text" && p.text.length > MAX_PARTS_TEXT ? { ...p, text: p.text.slice(0, MAX_PARTS_TEXT) } : p)));
+  const clean = redactDeep(input.parts.map((p) => ((p.type === "text" || p.type === "reasoning") && p.text.length > MAX_PARTS_TEXT ? { ...p, text: p.text.slice(0, MAX_PARTS_TEXT) } : p)));
   const id = newCodingMessageId();
   // CODE-08 step C: with coding.write_parts_first ON both tables are written in one transaction, copy first. A message that cannot be placed falls through to the old order below.
   if (partsFirstOn()) {
