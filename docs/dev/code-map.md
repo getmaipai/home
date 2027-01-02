@@ -1614,6 +1614,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/search.ts` | searchMedia |
 | `backend/src/lib/media/serve.ts` | lightArt, parseRange, resolveUnderRoot, serveBytes, serveItemBytes, serveItemArtwork |
 | `backend/src/lib/media/shotCard.ts` | validatePalette, composeShotPrompt, sameShotFourLights |
+| `backend/src/lib/media/sizeText.ts` | sizeText |
 | `backend/src/lib/media/songFacts.ts` | SONG_WIKIMEDIA_KEY, lookupSongFact, songFactFor, runSongFactPass, kickSongFacts |
 | `backend/src/lib/media/sources.ts` | ROOT_KINDS, TRASH_DAYS, pathsOverlap, liveRoots, createRootSource, removeSource |
 | `backend/src/lib/media/templateName.ts` | templateNameFromWords |
