@@ -1,5 +1,6 @@
 {
   "toastError": {
+    "apps/chat/shareReplyAudio.ts": 1,
     "shell/RailProfile.tsx": 1,
     "shell/Routes.tsx": 1,
     "shell/useSideChat.tsx": 1,

@@ -1841,7 +1841,7 @@ msgid "{to} did not start, so Home went back to {from}. Try again after the next
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:941
+#: src/apps/chat/chatThreadSlots.tsx:963
 msgid "{tokens} tokens"
 msgstr ""
 
@@ -4718,7 +4718,7 @@ msgid "Animate Character"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:569
+#: src/apps/chat/chatThreadSlots.tsx:570
 msgid "Animate this picture"
 msgstr ""
 
@@ -5542,7 +5542,7 @@ msgid "Assistant access"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:685
+#: src/apps/chat/chatThreadSlots.tsx:707
 #: src/shell/AmbientCompanionPane.tsx:291
 msgid "Assistant is typing"
 msgstr ""
@@ -6034,7 +6034,7 @@ msgid "Bare mode is on"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:985
+#: src/apps/chat/chatThreadSlots.tsx:1007
 #: src/shell/pages/ChatPage.tsx:1945
 msgid "Bare model"
 msgstr ""
@@ -7029,6 +7029,7 @@ msgid "Can use it now"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/shareReplyAudio.ts:18
 #: src/apps/code/ApplyBar.tsx:77
 #: src/apps/code/CodeRewind.tsx:114
 #: src/apps/code/codingSessionDialogs.tsx:75
@@ -9252,6 +9253,7 @@ msgid "Clone settings"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/shareReplyAudio.ts:34
 #: src/apps/code/CodeRewind.tsx:114
 #: src/apps/code/SessionView.tsx:239
 #: src/apps/people/CareCards.tsx:128
@@ -13396,7 +13398,7 @@ msgid "setting.generation.picture_detailed.enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:409
+#: src/apps/chat/chatThreadSlots.tsx:410
 #: src/shell/components/SearchTestResultBody.tsx:23
 #: src/shell/InstallStrip.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:198
@@ -13662,7 +13664,7 @@ msgid "setting.youtube.person_dislikes.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:271
+#: src/apps/chat/chatThreadSlots.tsx:272
 #: src/apps/chat/useDictationProblemCard.ts:10
 #: src/shell/library/LibraryUploads.tsx:75
 #: src/shell/library/LibraryUploads.tsx:76
@@ -13858,6 +13860,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:114
+#: src/apps/chat/shareReplyAudio.ts:31
 #: src/apps/code/FilesTab.tsx:123
 #: src/apps/settings/AddVoiceBox.tsx:21
 #: src/apps/settings/BackupsSection.tsx:98
@@ -18467,6 +18470,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicVoiceCreate.tsx:58
 msgid "Home could not make that voiceover. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/shareReplyAudio.ts:39
+msgid "Home could not make the audio. Check that voice is ready, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24218,7 +24226,7 @@ msgid "Make a style"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:528
+#: src/apps/chat/chatThreadSlots.tsx:529
 msgid "Make a variation"
 msgstr ""
 
@@ -24562,6 +24570,11 @@ msgstr "Fazendo falar..."
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Making now"
 msgstr "Fazendo agora"
+
+#. js-lingui-explicit-id
+#: src/apps/chat/shareReplyAudio.ts:15
+msgid "Making the audio…"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:25
@@ -27744,7 +27757,7 @@ msgid "No worktrees yet."
 msgstr "Ainda não há cópias de trabalho."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1008
+#: src/apps/chat/chatThreadSlots.tsx:1030
 msgid "No, cancel"
 msgstr ""
 
@@ -32276,8 +32289,8 @@ msgid "Queue"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:127
-#: src/apps/chat/chatThreadSlots.tsx:127
+#: src/apps/chat/chatThreadSlots.tsx:128
+#: src/apps/chat/chatThreadSlots.tsx:128
 msgid "Queue message"
 msgstr ""
 
@@ -33300,7 +33313,7 @@ msgid "Remove silence"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:167
+#: src/apps/chat/chatThreadSlots.tsx:168
 msgid "Remove skill {name}"
 msgstr ""
 
@@ -34467,7 +34480,7 @@ msgid "Replies: \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:908
+#: src/apps/chat/chatThreadSlots.tsx:930
 #: src/apps/code/CodeThread.tsx:285
 msgid "Reply"
 msgstr ""
@@ -34498,7 +34511,7 @@ msgid "Reply time per day"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:615
+#: src/apps/chat/chatThreadSlots.tsx:637
 msgid "Report a problem"
 msgstr ""
 
@@ -34909,7 +34922,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:635
+#: src/apps/chat/chatThreadSlots.tsx:657
 msgid "Retry with current companion"
 msgstr ""
 
@@ -37728,6 +37741,7 @@ msgid "setting.music.eq_preset.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/chat/shareReplyAudio.ts:31
 #: src/apps/reminders/ListMenu.tsx:52
 #: src/shell/library/LibraryItems.tsx:47
 #: src/shell/library/LibraryItems.tsx:48
@@ -37743,6 +37757,11 @@ msgstr ""
 #: src/apps/reminders/ListMenu.tsx:78
 #: src/shell/pages/MusicLibrary.tsx:110
 msgid "Share {title}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/chatThreadSlots.tsx:589
+msgid "Share audio"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -38570,8 +38589,8 @@ msgid "Skill saved."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:167
-#: src/apps/chat/chatThreadSlots.tsx:1035
+#: src/apps/chat/chatThreadSlots.tsx:168
+#: src/apps/chat/chatThreadSlots.tsx:1057
 msgid "Skill: {name}"
 msgstr ""
 
@@ -40104,7 +40123,7 @@ msgid "failure.composer.starting.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:706
+#: src/apps/chat/chatThreadSlots.tsx:728
 msgid "Starting your AI…"
 msgstr ""
 
@@ -41704,7 +41723,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/calendar/CalendarPage.tsx:52
-#: src/apps/chat/chatThreadSlots.tsx:291
+#: src/apps/chat/chatThreadSlots.tsx:292
 #: src/apps/chat/chatToolUis.tsx:349
 #: src/apps/chat/chatToolUis.tsx:366
 #: src/apps/chat/guidedSessionChip.tsx:46
@@ -42404,6 +42423,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:117
 msgid "The assistant using it loses that access at once."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/chat/shareReplyAudio.ts:26
+msgid "The audio is ready."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -44134,7 +44158,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatPresence.ts:15
-#: src/apps/chat/chatThreadSlots.tsx:338
+#: src/apps/chat/chatThreadSlots.tsx:339
 #: src/apps/code/codeTranscript.ts:154
 #: src/apps/settings/RobotBody.tsx:21
 #: src/shell/composer/composerPick.ts:156
@@ -44278,7 +44302,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:722
+#: src/apps/chat/chatThreadSlots.tsx:744
 msgid "This chat won't be saved to your history."
 msgstr ""
 
@@ -45738,7 +45762,7 @@ msgid "setting.household.frigate.no_signin.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:460
+#: src/apps/chat/chatThreadSlots.tsx:461
 #: src/shell/Routes.tsx:389
 msgid "Turn trace"
 msgstr ""
@@ -46941,7 +46965,7 @@ msgid "Used in chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1048
+#: src/apps/chat/chatThreadSlots.tsx:1070
 msgid "Used memory"
 msgstr ""
 
@@ -48030,7 +48054,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:721
+#: src/apps/chat/chatThreadSlots.tsx:743
 msgid "What are we doing?"
 msgstr "O que vamos fazer?"
 
@@ -49520,7 +49544,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1008
+#: src/apps/chat/chatThreadSlots.tsx:1030
 #: src/apps/settings/CapabilityTable.tsx:17
 msgid "Yes"
 msgstr "Sim"

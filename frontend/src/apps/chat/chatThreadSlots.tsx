@@ -73,6 +73,7 @@ import { useStoppedRun } from "@/apps/chat/chatStoppedRun";
 import { BranchInNewChatMenuItem } from "@/apps/chat/branchInNewChatMenuItem";
 import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
 import { useReplyToMessage } from "@/apps/chat/replyToMessage";
+import { shareReplyAudio } from "@/apps/chat/shareReplyAudio";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { useChatActivity } from "@/apps/chat/chatActivity";
 import { useTurnActivity } from "@/apps/chat/chatTurnActivity";
@@ -570,10 +571,31 @@ export function AnimatePictureMenuItem() {
   );
 }
 
+const MORE_ITEM_CLASS = "aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none";
+
+const ShareAudioIcon = getIcon("share-2");
+
+/** SHARE-AUDIO-01: shown only where replies can be read aloud, and only for a reply with words. */
+export function ShareAudioMenuItem() {
+  const speech = useAuiState((s) => s.thread.capabilities.speech);
+  const text = useAuiState((s) => messageText(s.message));
+  if (!speech || !text.trim()) return null;
+  return (
+    <ActionBarMorePrimitive.Item
+      // eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
+      className={MORE_ITEM_CLASS}
+      onSelect={() => { void shareReplyAudio(text); }}
+    >
+      <ShareAudioIcon className="size-4" />{i18n._({ id: "Share audio", message: "Share audio" })}
+    </ActionBarMorePrimitive.Item>
+  );
+}
+
 export function AssistantMoreItems() {
   const temporary = useContext(TemporaryChatContext).on;
   return (
     <>
+      <ShareAudioMenuItem />
       <RememberThisMenuItem />
       <MakeVariationMenuItem />
       <AnimatePictureMenuItem />
@@ -630,7 +652,7 @@ export function RetryWithCurrentCompanionMenuItem() {
   if (!original?.companion_id || !currentId || original.companion_id === currentId || temporary) return null;
   return <ActionBarMorePrimitive.Item
     // eslint-disable-next-line shadcn/no-unknown-classes -- aui-action-bar-more-item is a kit ActionBarMorePrimitive class, not a Tailwind utility
-    className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+    className={MORE_ITEM_CLASS}
       onSelect={(event) => { event.preventDefault(); retryChoice.arm(); void Promise.resolve(aui.message().reload()).catch(() => { retryChoice.consume(); }); }}
   ><RetryCurrentIcon className="size-4" />{i18n._({ id: "Retry with current companion", message: "Retry with current companion" })}</ActionBarMorePrimitive.Item>;
 }
