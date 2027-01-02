@@ -271,6 +271,14 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const answer = await askAboutVideo({ person, video, question: "What is this video about?" });
       return c.json([{ id: "summary", title: "AI summary", text: answer.summary ?? "A summary is not available for this video yet." }] as never, 200);
     }
+    if (body.scope === "youtube-starting") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup)) return c.json([] as never, 200);
+      const { youtubeStarting } = await import("@/routes/youtube");
+      const held = await youtubeStarting(person, c.get("deviceId"), id, coerceNumber(body.height), coerceNumber(body.t));
+      return c.json((held ? [{ id: "starting", title: "Starting in a few seconds", state: "starting" }] : []) as never, 200);
+    }
     if (body.scope === "youtube-live-record" || body.scope === "youtube-live-stop") {
       const person = c.get("person");
       const id = typeof body.id === "string" ? body.id : "";

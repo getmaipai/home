@@ -87,6 +87,10 @@ export function __resetYouTubeRelayForTests() {
   chapterJobs.clear();
   chapterResults.clear();
 }
+/** When the engine will release each person's stream: it holds it as long as the ads before the video last. */
+const startTimes = new Map<string, number>();
+/** How long to wait for the engine's answer on a held stream: its longest hold is a minute. */
+const HELD_STREAM_TIMEOUT_MS = 90_000;
 const sessions = new Map<
   string,
   {
@@ -301,6 +305,9 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
     logYoutubeFailure(failure.status, failure.code, failure.error, videoId, person.id);
     throw Object.assign(new Error(failure.error), { status: failure.status, code: failure.code });
   }
+  const startsIn = typeof data.starts_in_ms === "number" && data.starts_in_ms > 0 ? data.starts_in_ms : 0;
+  if (startTimes.size >= 200) startTimes.delete(startTimes.keys().next().value!);
+  startTimes.set(`${person.id}|${videoId}`, Date.now() + startsIn);
   const ceiling = maxHeight();
   const height = typeof requestedHeight === "number" && [360, 480, 720, 1080, 1440, 2160].includes(requestedHeight) ? Math.min(ceiling, requestedHeight) : ceiling;
   const incomingTracks: Track[] = Array.isArray(data.tracks) ? data.tracks as Track[] : [];
@@ -374,6 +381,12 @@ function channelCard(person: PersonRow, videoId: string, channelId: string | nul
     subscribers: channelId ? knownSubscribers(channelId) : "",
     facts: knownVideoFacts(videoId),
   };
+}
+
+/** Whether the engine is still holding this video's stream. Shares the watch read, like the live check. */
+export async function youtubeStarting(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number): Promise<boolean> {
+  await youtubeWatchData(person, device, videoId, requestedHeight, startOverride).catch(() => null);
+  return (startTimes.get(`${person.id}|${videoId}`) ?? 0) > Date.now();
 }
 
 /** Whether this video is live for this person. The controls can load before the player, so this shares the watch read. */
@@ -764,7 +777,7 @@ youtubeRelayRoutes.get(
       const connectTimeout = new AbortController();
       const timer = setTimeout(
         () => connectTimeout.abort(new Error("Upstream headers timed out")),
-        60_000,
+        HELD_STREAM_TIMEOUT_MS,
       );
       let res: Response;
       try {
@@ -884,7 +897,7 @@ youtubeRelayRoutes.get(
         `/stack/v1/youtube/hevc/${encodeURIComponent(owner.stackId)}/${
           encodeURIComponent(file)
         }`,
-        { method: "GET", signal: c.req.raw.signal },
+        { method: "GET", signal: c.req.raw.signal, timeoutMs: HELD_STREAM_TIMEOUT_MS },
       );
       if (!res.ok) {
         return c.json({
@@ -947,7 +960,7 @@ youtubeRelayRoutes.get(
         `/stack/v1/youtube/sessions/${
           encodeURIComponent(s.stackSession)
         }/${suffix}`,
-        { method: "GET", signal: c.req.raw.signal },
+        { method: "GET", signal: c.req.raw.signal, timeoutMs: HELD_STREAM_TIMEOUT_MS },
       );
       if (!res.ok) {
         return c.json({
