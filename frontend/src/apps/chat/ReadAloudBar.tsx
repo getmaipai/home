@@ -64,7 +64,7 @@ export function ReadAloudBar({ queue = readAloudQueue, autoSpoken = false }: { q
   const player = (
     <ReadAloud
       variant="sentences"
-      placement="floating"
+      placement="docked"
       sentences={view.sentences}
       index={view.index}
       phase={idle ? "paused" : view.phase}
