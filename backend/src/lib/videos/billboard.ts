@@ -1,5 +1,6 @@
 // The Videos home banner takes slides from every source the person may see: videos made at home, the hub's library, then YouTube.
 // Each source keeps its own gates; another source joins by adding its rows to the list below. A video with no artwork keeps its slide (the kit draws a placeholder).
+import { inFeed } from "./sources";
 import { mediaAppData } from "@/lib/media/appHost";
 import { youtubeBrowseRows } from "@/lib/media/youtubeBrowse";
 import type { PersonRow } from "@/types";
@@ -17,12 +18,12 @@ const slide = (row: Row, page: string): Slide | null => {
 };
 
 const hubRows = (person: PersonRow, dataId: string): Row[] => {
-  const rows = mediaAppData(person, "video", dataId, {});
+  const rows = mediaAppData(person, "video", dataId, { feed: "home" });
   return Array.isArray(rows) ? (rows as unknown as Row[]) : [];
 };
 
 export async function videoBillboard(person: PersonRow, deviceId?: string): Promise<Slide[]> {
-  const youtube = (await youtubeBrowseRows(person, { scope: "youtube-billboard" }, deviceId)) as Row[];
+  const youtube = inFeed(person, "youtube") ? (await youtubeBrowseRows(person, { scope: "youtube-billboard" }, deviceId)) as Row[] : [];
   const sources = [
     hubRows(person, "made-at-home").slice(0, 2).map((row) => slide(row, "watch")),
     hubRows(person, "featured").map((row) => slide(row, "watch")),

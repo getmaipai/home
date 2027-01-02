@@ -3,6 +3,7 @@
 // (access.ts, progress.ts, collections.ts) so no app keeps a store of its own. Rows are shaped for the kit's `media_shelf`, `billboard`
 // and `player` nodes (docs/dev/media-library.md, "Media apps"). Every read goes through the person's band and each source's `visible_to`;
 // a child is allowlist-only (design section 11): the household's library plus channels an adult followed for them, and no discovery rows.
+import { feedNarrowed, narrowToFeed } from "@/lib/videos/sources";
 import { isGrantActive, listGrants } from "@/lib/grants";
 import { registerMediaAppGate, titleAppAllowed } from "./appGate";
 import { chaptersForMadeClip } from "@/lib/videos/chapters";
@@ -412,6 +413,9 @@ export const collectionIds = (person: PersonRow, kind: "liked" | "watch_later" |
 export interface DataParams {
   /** YouTube lists: the next-page token of the last row shown. */
   after?: string;
+  /** VIDEO-SOURCES-01: set by the Video home page's own lists, which follow the person's source choice; `source` is its chip. */
+  feed?: string;
+  source?: string;
   /** HANDOFF-01: the screen asking, so `continue-here` never offers it what it is itself playing. */
   screen?: string;
   id?: string;
@@ -836,7 +840,20 @@ export function safeTemplateFields<T>(value: T): T {
   return value;
 }
 
+const FEED_LISTS: Record<string, number> = { "made-at-home": 16, featured: 5, continue: 20, new: 20, recent: 20, "more-from": 20, again: 20, library: 200, recipes: 24 };
+
 export function mediaAppData(person: PersonRow, appId: MediaAppId, dataId: string, params: DataParams): ReturnType<typeof mediaAppDataRaw> {
+  // VIDEO-SOURCES-01: the feed's lists lose the sources this person left out. Asked wide first, so a narrowed shelf still fills.
+  const id = dataId.replace(/_/g, "-");
+  if (appId === "video" && params.feed && FEED_LISTS[id] !== undefined && (id !== "recipes" || params.scope === "short") && feedNarrowed(person, params.source)) {
+    const rows = buildMediaAppData(person, appId, dataId, { ...params, limit: 200 });
+    if (Array.isArray(rows)) return narrowToFeed(person, rows as MediaRow[], params.source).slice(0, params.limit ?? FEED_LISTS[id]) as never;
+    return rows;
+  }
+  return buildMediaAppData(person, appId, dataId, params);
+}
+
+function buildMediaAppData(person: PersonRow, appId: MediaAppId, dataId: string, params: DataParams): ReturnType<typeof mediaAppDataRaw> {
   // APPS-PARITY: the Videos chips (filter, type, channel) and the library sort narrow or order the rows the id already builds.
   if (appId === "video") {
     // MEDIA-PARITY-02: playlists, the channel strip and search suggestions answer by scope (lib/videos/playlistData.ts).

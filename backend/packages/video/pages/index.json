@@ -89,6 +89,29 @@
       "hide_when_empty": true
     },
     {
+      "type": "picker",
+      "variant": "pill",
+      "state": "vsource",
+      "label": "Source",
+      "placeholder": "All sources",
+      "hide_when_empty": true,
+      "leading": [
+        {
+          "value": "all",
+          "label": "All"
+        }
+      ],
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "source-chips"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "label"
+    },
+    {
       "type": "media_shelf",
       "heading": "Recently added",
       "bind": {
@@ -96,7 +119,9 @@
         "path": "recent",
         "params": {
           "filter": "$state.vfilter",
-          "channel": "$state.channel"
+          "channel": "$state.channel",
+          "feed": "home",
+          "source": "$state.vsource"
         }
       },
       "item_key_field": "id",
@@ -220,7 +245,9 @@
         "path": "channels",
         "params": {
           "scope": "youtube-shorts",
-          "q": "$state.query"
+          "q": "$state.query",
+          "feed": "home",
+          "source": "$state.vsource"
         }
       },
       "item_key_field": "id",
@@ -378,7 +405,9 @@
         "path": "continue",
         "params": {
           "filter": "$state.vfilter",
-          "channel": "$state.channel"
+          "channel": "$state.channel",
+          "feed": "home",
+          "source": "$state.vsource"
         }
       },
       "item_key_field": "id",
@@ -482,7 +511,9 @@
         "path": "new",
         "params": {
           "filter": "$state.vfilter",
-          "channel": "$state.channel"
+          "channel": "$state.channel",
+          "feed": "home",
+          "source": "$state.vsource"
         }
       },
       "item_key_field": "id",
@@ -584,7 +615,11 @@
       "layout": "grid",
       "bind": {
         "source": "package",
-        "path": "made-at-home"
+        "path": "made-at-home",
+        "params": {
+          "feed": "home",
+          "source": "$state.vsource"
+        }
       },
       "item_key_field": "id",
       "item_label_field": "title",
@@ -614,7 +649,9 @@
         "source": "package",
         "path": "recipes",
         "params": {
-          "scope": "short"
+          "scope": "short",
+          "feed": "home",
+          "source": "$state.vsource"
         }
       },
       "item_key_field": "id",
@@ -652,7 +689,9 @@
         "path": "again",
         "params": {
           "filter": "$state.vfilter",
-          "channel": "$state.channel"
+          "channel": "$state.channel",
+          "feed": "home",
+          "source": "$state.vsource"
         }
       },
       "item_key_field": "id",
@@ -756,7 +795,9 @@
         "path": "more-from",
         "params": {
           "filter": "$state.vfilter",
-          "channel": "$state.channel"
+          "channel": "$state.channel",
+          "feed": "home",
+          "source": "$state.vsource"
         }
       },
       "item_key_field": "id",
@@ -857,7 +898,11 @@
       "heading": "From your videos",
       "bind": {
         "source": "package",
-        "path": "library"
+        "path": "library",
+        "params": {
+          "feed": "home",
+          "source": "$state.vsource"
+        }
       },
       "item_key_field": "id",
       "item_label_field": "title",

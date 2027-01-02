@@ -1,6 +1,6 @@
 {
   "id": "video",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "kind": "app",
   "category": "Media",
   "display": "Video",
@@ -197,7 +197,8 @@
             "playlists",
             "watch-later",
             "library",
-            "family-picks"
+            "family-picks",
+            "sources"
           ]
         },
         {
@@ -579,6 +580,14 @@
         "nav": true,
         "kind": "schema",
         "module": "youtube-shorts"
+      },
+      {
+        "id": "sources",
+        "label": "Video sources",
+        "icon": "layers",
+        "nav": false,
+        "kind": "schema",
+        "module": "sources"
       },
       {
         "id": "settings",

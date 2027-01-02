@@ -24,6 +24,14 @@ A row with nothing in it does not show. **See all** beside a row opens the full 
 
 A badge on a picture says **Saved** when the video is stored on your hub.
 
+## Choose what shows on the Videos page
+
+Use the **Source** button near the top to see one source at a time: **Family** (your own videos) or **YouTube**. To keep a source off your page for good, open **Video sources** in the left column and press the arrows beside it. Only your page changes, and **Library** still lists your saved videos.
+
+**Family** also sits in the **Channels** row. Press it to see your household's videos in one place.
+
+An owner or admin can turn a source on or off for everyone on the same page. Other video services are listed there as off; you can't turn them on yet.
+
 ## Play a video
 
 Press a picture. The video opens with its title. Press the big play button.

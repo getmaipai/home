@@ -394,7 +394,7 @@ describe("Create is adult-only; Browse is unchanged", () => {
     // VF-IA-03: the top group is Home, Clips, All videos, then (adults) My clips and Unfinished; one "Watch" heading holds the five watching pages; the "coming soon" Discover group is gone (VF-STUBS-01).
     const adultGroups = adultApp.sidebar.groups as Array<{ id: string; title?: string; pages: Array<{ page: string }> }>;
     expect(adultGroups.find((g) => g.id === "play")!.pages.map((p) => p.page)).toEqual(["index", "youtube-shorts"]);
-    expect(adultGroups.find((g) => g.id === "you")!.pages.map((p) => p.page)).toEqual(["history", "playlists", "watch-later", "library", "family-picks"]);
+    expect(adultGroups.find((g) => g.id === "you")!.pages.map((p) => p.page)).toEqual(["history", "playlists", "watch-later", "library", "family-picks", "sources"]);
     // Home and Shorts, then the You links and the followed creators (75% YouTube, owner/BAR.md).
     expect(adultGroups.map((g) => g.title)).toEqual([undefined, "You", "Following", undefined]);
     expect(adultApp.header.modes.map((m: { id: string }) => m.id)).toEqual(["play", "create"]);
@@ -402,7 +402,7 @@ describe("Create is adult-only; Browse is unchanged", () => {
       const row = await appRow(other.client);
       expect(row.sidebar.groups.map((g: { id: string }) => g.id)).toEqual(["play", "you", "following"]);
       // A child sees the same five entries (Following lists approved channels only); no Create pages. The list is exact on purpose.
-      expect(row.sidebar.groups.flatMap((g: { pages?: Array<{ page: string }> }) => (g.pages ?? []).map((p) => p.page))).toEqual(["index", "youtube-shorts", "history", "playlists", "watch-later", "library", "family-picks"]);
+      expect(row.sidebar.groups.flatMap((g: { pages?: Array<{ page: string }> }) => (g.pages ?? []).map((p) => p.page))).toEqual(["index", "youtube-shorts", "history", "playlists", "watch-later", "library", "family-picks", "sources"]);
       expect(row.header.modes.map((m: { id: string }) => m.id)).toEqual(["play"]);
       // Every Create page, including the coming-soon rows, is adult-only: a teen and a child get 404.
       for (const page of [...PAGES, "from-picture", "talking-avatar", "animate", "film-maker", "templates", "trim", "captions", "voiceover", "drafts", "make-video", "creations"]) expect((await other.client.get(`/api/plugins/video/pages/${page}`)).status).toBe(404);
