@@ -5717,6 +5717,218 @@
                         "default": null,
                         "description": "NAT-07c: the memory judge's one withholding tag at extraction. True means this record must never be offered as an opening thread (\"how did the interview go?\"), even though it is not `sensitive`; the subject is one a person would rather raise themselves. It can only add withholding on top of the hub's deterministic floor, never lift it. Null or absent on records written before it existed, which read as not withheld by the judge. Distinct from `sensitive`, which withholds from shared surfaces and is the person's own."
                       },
+                      "discretion": {
+                        "anyOf": [
+                          {
+                            "type": "boolean",
+                            "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                      },
+                      "discretion_topics": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                      },
+                      "source_kind": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "told"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "witnessed"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "overheard"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "inferred"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "screen"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "nullable": true,
+                            "enum": [
+                              null
+                            ]
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "How the hub knows the item. Anything not told is judged, and held while unjudged."
+                      },
+                      "discretion_owner": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^person-[a-z0-9]{6,}$",
+                            "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                      },
+                      "audience": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "household"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "anyone"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "nullable": true,
+                            "enum": [
+                              null
+                            ]
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "For an ordinary item, the widest circle that may hear it. household: every listener must be a confirmed household member. Distinct from child_disclosure, and the gate applies the strictest of the old and new fields."
+                      },
+                      "subjects": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": "Person or entity ids the item is about, other than its owner."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "Person or entity ids the item is about, other than its owner."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "Person or entity ids the item is about, other than its owner."
+                      },
+                      "release_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When a surprise becomes an ordinary item. Null for everything else."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "When a surprise becomes an ordinary item. Null for everything else."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "When a surprise becomes an ordinary item. Null for everything else."
+                      },
+                      "fades_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                          },
+                          {
+                            "nullable": true,
+                            "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                      },
+                      "label_source": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "list"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "judge"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "person"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "nullable": true,
+                            "enum": [
+                              null
+                            ]
+                          },
+                          {
+                            "nullable": true
+                          }
+                        ],
+                        "description": "Who set the label. A person's mark outranks the judge, and the judge can only add discretion, never remove a list hit or a person's mark."
+                      },
                       "child_disclosure_set_by": {
                         "anyOf": [
                           {
@@ -6919,6 +7131,218 @@
                             "default": null,
                             "description": "NAT-07c: the memory judge's one withholding tag at extraction. True means this record must never be offered as an opening thread (\"how did the interview go?\"), even though it is not `sensitive`; the subject is one a person would rather raise themselves. It can only add withholding on top of the hub's deterministic floor, never lift it. Null or absent on records written before it existed, which read as not withheld by the judge. Distinct from `sensitive`, which withholds from shared surfaces and is the person's own."
                           },
+                          "discretion": {
+                            "anyOf": [
+                              {
+                                "type": "boolean",
+                                "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                          },
+                          "discretion_topics": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                          },
+                          "source_kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "told"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "witnessed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "overheard"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "inferred"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "screen"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "How the hub knows the item. Anything not told is judged, and held while unjudged."
+                          },
+                          "discretion_owner": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^person-[a-z0-9]{6,}$",
+                                "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                          },
+                          "audience": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "household"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "anyone"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "For an ordinary item, the widest circle that may hear it. household: every listener must be a confirmed household member. Distinct from child_disclosure, and the gate applies the strictest of the old and new fields."
+                          },
+                          "subjects": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "description": "Person or entity ids the item is about, other than its owner."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "Person or entity ids the item is about, other than its owner."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "Person or entity ids the item is about, other than its owner."
+                          },
+                          "release_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When a surprise becomes an ordinary item. Null for everything else."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "When a surprise becomes an ordinary item. Null for everything else."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "When a surprise becomes an ordinary item. Null for everything else."
+                          },
+                          "fades_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                          },
+                          "label_source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "list"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "judge"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "person"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                  null
+                                ]
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "description": "Who set the label. A person's mark outranks the judge, and the judge can only add discretion, never remove a list hit or a person's mark."
+                          },
                           "child_disclosure_set_by": {
                             "anyOf": [
                               {
@@ -8080,6 +8504,218 @@
                       ],
                       "default": null,
                       "description": "NAT-07c: the memory judge's one withholding tag at extraction. True means this record must never be offered as an opening thread (\"how did the interview go?\"), even though it is not `sensitive`; the subject is one a person would rather raise themselves. It can only add withholding on top of the hub's deterministic floor, never lift it. Null or absent on records written before it existed, which read as not withheld by the judge. Distinct from `sensitive`, which withholds from shared surfaces and is the person's own."
+                    },
+                    "discretion": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "Discretion design (docs/design/reachy-experience/discretion-design.md): true means a discretion item, held and never said aloud to anyone, the owner alone included; it appears only in the owner's signed-in log. Null or absent reads as not marked yet, which the gate treats as held when source_kind is witnessed, overheard, inferred or screen. A derived record (summary, task, reminder, inference) inherits the flag and the owner."
+                    },
+                    "discretion_topics": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "Topic ids from discretion/topics.json, or free text from the judge for a matter the list does not name."
+                    },
+                    "source_kind": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "told"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "witnessed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "overheard"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "inferred"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "screen"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "How the hub knows the item. Anything not told is judged, and held while unjudged."
+                    },
+                    "discretion_owner": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^person-[a-z0-9]{6,}$",
+                          "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "The one person who can read a discretion item, signed in: the teller, or the person witnessed. Nobody else reads it, an admin or a parent included."
+                    },
+                    "audience": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "household"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "anyone"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "For an ordinary item, the widest circle that may hear it. household: every listener must be a confirmed household member. Distinct from child_disclosure, and the gate applies the strictest of the old and new fields."
+                    },
+                    "subjects": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "description": "Person or entity ids the item is about, other than its owner."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "Person or entity ids the item is about, other than its owner."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "Person or entity ids the item is about, other than its owner."
+                    },
+                    "release_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When a surprise becomes an ordinary item. Null for everything else."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "When a surprise becomes an ordinary item. Null for everything else."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "When a surprise becomes an ordinary item. Null for everything else."
+                    },
+                    "fades_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                        },
+                        {
+                          "nullable": true,
+                          "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "30 days after last seen, for a witnessed, overheard or inferred discretion item; seeing it again moves it. Null for told items and for an owner's Keep."
+                    },
+                    "label_source": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "list"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "judge"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "person"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ],
+                      "description": "Who set the label. A person's mark outranks the judge, and the judge can only add discretion, never remove a list hit or a person's mark."
                     },
                     "child_disclosure_set_by": {
                       "anyOf": [
