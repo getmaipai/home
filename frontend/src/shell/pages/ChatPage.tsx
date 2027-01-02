@@ -1,4 +1,5 @@
 import { chatLevelOfPick, getPick, startNewChatPick } from "@/shell/composer/composerPick";
+import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { RouteFallback } from "@/shell/RouteFallback";
 import { useAssistantName } from "@/lib/useAssistantName";
 import { i18n } from "@lingui/core";
@@ -2127,9 +2128,9 @@ export function ChatPage({ person }: { person: Roster }) {
                 <PageContext.Provider value={projectPage?.context ?? null}>
                 <CompanionSpeechContext.Provider value={{ isSpeaking, liveVoiceListening: voiceSession.mode === "listening" }}>
                 {openFailed ? (
-                  <p data-slot="chat-missing-conversation" role="status" className="px-4 pt-2 text-center text-supporting text-muted-foreground">
-                    {i18n._({ id: "This chat could not be found.", message: "This chat could not be found." })} <Link to="/chat" className="underline underline-offset-2">{i18n._({ id: "Start a new chat", message: "Start a new chat" })}</Link>
-                  </p>
+                  <div data-slot="chat-missing-conversation" role="status" className="flex h-full flex-col">
+                    <EmptyState icon="message-circle" text={i18n._({ id: "This chat could not be found.", message: "This chat could not be found." })} actionLabel={i18n._({ id: "Start a new chat", message: "Start a new chat" })} onAction={() => navigate("/chat")} />
+                  </div>
                 ) : null}
                 {chatMissing ? null : embeddedSessionId ? <SessionView key={embeddedSessionId} id={embeddedSessionId} embedded lead={lead} /> : (
                   <WelcomeGreetingContext.Provider value={greeting}>

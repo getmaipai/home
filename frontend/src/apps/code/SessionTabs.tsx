@@ -47,7 +47,6 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
     {comment.review}
     {comment.dialog}
     {session.repo.kind === "hub_folder" ? <ApplyBar sessionId={session.id} busy={busy} /> : null}
-    <h3 className="text-body font-semibold">{i18n._({ id: "Changes", message: "Changes" })}</h3>
     {canScope ? <ToggleGroup type="single" variant="outline" size="sm" aria-label={i18n._({ id: "Which changes to show", message: "Which changes to show" })} value={scope} onValueChange={(next) => { if (next) { setScope(next as "all" | "last_message"); setOpenPath(undefined); } }}>
       <ToggleGroupItem value="all">{i18n._({ id: "All changes", message: "All changes" })}</ToggleGroupItem>
       <ToggleGroupItem value="last_message">{i18n._({ id: "Since my last message", message: "Since my last message" })}</ToggleGroupItem>
@@ -59,8 +58,8 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
         const lines = byFile[file.path];
         const expanded = (openPath === undefined ? ordered[0]?.path : openPath) === file.path;
         return <li key={file.path} className="border-b border-border last:border-b-0">
-          <Button type="button" variant="ghost" aria-expanded={expanded} disabled={file.binary || !lines || lines.length === 0} onClick={() => setOpenPath(expanded ? null : file.path)}>
-            <span className="min-w-0 flex-1 truncate text-start font-mono">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</span>
+          <Button type="button" variant="ghost" size="sm" aria-expanded={expanded} disabled={file.binary || !lines || lines.length === 0} onClick={() => setOpenPath(expanded ? null : file.path)}>
+            <span className="min-w-0 flex-1 truncate text-start font-mono text-supporting">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</span>
             {changes.data?.available ? <span className="shrink-0 tabular-nums"><span className="text-[color:var(--pro-add,var(--muted-foreground))]">+{file.additions}</span> <span className="text-[color:var(--pro-del,var(--muted-foreground))]">-{file.deletions}</span></span> : null}
           </Button>
           {expanded && lines ? <div className="pb-2"><CodeDiff wrap filename={file.path} additions={file.additions} deletions={file.deletions} lines={lines} compareLabel={recent ? i18n._({ id: "since your last message", message: "since your last message" }) : i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} onLineComment={comment.onLineComment} commentLabel={comment.commentLabel} renderLineNote={lineNote} /><ReviewComments data={reviews} path={file.path} lines={lines} /></div> : null}
@@ -76,8 +75,8 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
     {(session.checkpoints ?? []).slice().reverse().map((checkpoint) => <div key={checkpoint.id}><Confirmation icon="clock" sentence={checkpointLine(checkpoint.label, checkpoint.files)} undo={{ label: "Undo", action: "undo" }} onUndo={() => onUndo(checkpoint.id)} /></div>)}
     <Stack gap="tight" data-slot="code-environment">
       <h3 className="text-body font-semibold">{i18n._({ id: "Environment", message: "Environment" })}</h3>
-      <p className="truncate font-mono text-body text-muted-foreground">{repoLine(session.repo)}</p>
-      {session.repo.kind !== "none" ? <p className="truncate font-mono text-body text-muted-foreground">{session.repo.base_branch}</p> : null}
+      <p className="truncate font-mono text-supporting text-muted-foreground">{repoLine(session.repo)}</p>
+      {session.repo.kind !== "none" ? <p className="truncate font-mono text-supporting text-muted-foreground">{session.repo.base_branch}</p> : null}
     </Stack>
     {/* A ring at "<1%" is filler: Context and Storage show only when they are filling up (the footer carries the quiet figure). */}
     {context && (contextFraction(context.used_tokens, context.window_tokens) ?? 0) >= 0.65 ? <Stack gap="tight" data-slot="code-context-block">
@@ -92,7 +91,7 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
     {session.tests ? <Stack gap="tight" data-slot="code-tests">
       <h3 className="text-body font-semibold">{session.tests.exit === 0 ? i18n._({ id: "Tests passed", message: "Tests passed" }) : i18n._({ id: "Tests failed", message: "Tests failed" })}</h3>
       {session.tests.summary ? <p className="text-body text-muted-foreground">{session.tests.summary}</p> : null}
-      <p className="truncate font-mono text-body text-muted-foreground">{session.tests.command}</p>
+      <p className="truncate font-mono text-supporting text-muted-foreground">{session.tests.command}</p>
     </Stack> : null}
   </Stack>;
 }

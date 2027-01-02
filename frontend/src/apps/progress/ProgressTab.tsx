@@ -80,8 +80,8 @@ export function ProgressTab({ workRef, onShow }: { workRef: WorkRef; onShow?: ()
     {status.progress && counts && status.progress.total !== counts.total ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "{done} of {total} with helpers", message: "{done} of {total} with helpers", values: { done: status.progress.done, total: status.progress.total } })}</p> : null}
     {status.progress?.stale ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "The plan may be out of date.", message: "The plan may be out of date." })}</p> : null}
     {status.line && !asked.has(status.line) ? <p className="text-supporting text-muted-foreground">{status.line}</p> : null}
-    {status.claim_gap ? <StatusCard kind="info" title={status.claim_gap} /> : null}
-    {status.needs_you.map((item) => <StatusCard key={item.id} kind="attention" title={item.line} action={item.action === "show"
+    {status.claim_gap ? <StatusCard textStyle="status" kind="info" title={status.claim_gap} /> : null}
+    {status.needs_you.map((item) => <StatusCard key={item.id} kind="attention" textStyle="status" title={item.line} action={item.action === "show"
       ? { label: i18n._({ id: "Show", message: "Show" }), onSelect: () => onShow?.() }
       : { label: i18n._({ id: "Open", message: "Open" }), onSelect: () => setOpened((held) => [...held, item.ref]) }} />)}
     {planned ? <AgentPlan {...(status.goal?.about ? { title: goal, "aria-description": status.goal.about } : { title: goal })} items={status.tasks.map((task) => ({
@@ -91,9 +91,9 @@ export function ProgressTab({ workRef, onShow }: { workRef: WorkRef; onShow?: ()
       ...(task.steps > 0 ? { children: <Steps workRef={current} task={task.id} /> } : task.about ? { children: null } : {}),
     }))} /> : null}
     {!onePage ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "This list is too long to show here for now.", message: "This list is too long to show here for now." })}</p> : null}
-    {status.helpers.map((helper) => <StatusCard key={helper.ref.id} kind={HELPER_KIND[helper.state]} stateWord={stateName(helper.state)} title={helper.title} line={helper.line ?? undefined}
+    {status.helpers.map((helper) => <StatusCard key={helper.ref.id} textStyle="status" kind={HELPER_KIND[helper.state]} stateWord={stateName(helper.state)} title={helper.title} line={helper.line ?? undefined}
       action={{ label: i18n._({ id: "Open", message: "Open" }), onSelect: () => setOpened((held) => [...held, helper.ref]), tone: "quiet" }} />)}
-    {status.results.map((result) => <StatusCard key={result.id} kind={RESULT_KIND[result.state]} title={result.label} line={result.line ?? undefined} {...(result.thumb ? { thumb: result.thumb } : {})}
+    {status.results.map((result) => <StatusCard key={result.id} textStyle="status" kind={RESULT_KIND[result.state]} title={result.label} line={result.line ?? undefined} {...(result.thumb ? { thumb: result.thumb } : {})}
       {...(result.open ? { action: { label: i18n._({ id: "Open", message: "Open" }), onSelect: () => navigate(result.open!), tone: "quiet" as const } } : {})} />)}
   </Stack>;
 }

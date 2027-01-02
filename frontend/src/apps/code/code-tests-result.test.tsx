@@ -28,7 +28,7 @@ describe("the test result in the Changes tab", () => {
   });
   test("no run yet shows no test block", async () => {
     const v = open(null);
-    await v.findByText("Changes");
+    await v.findByText(/file changed/);
     expect(v.queryByText(/Tests (passed|failed)/)).toBeNull();
   });
 });

@@ -103,10 +103,6 @@ function ComposerAddMenuItem({ icon, name, description, className, ...props }: {
   );
 }
 
-function GroupLabel({ children }: { children: string }) {
-  return <div className="text-foreground/40 px-2.5 pt-2 pb-1 text-base font-medium uppercase tracking-wide first:pt-1">{children}</div>;
-}
-
 /** Add photos and files: the shipped `ComposerPrimitive.AddAttachment`
  * (opens the native file picker, accepts whatever the runtime's
  * attachments adapter declares - images, text/Markdown and PDF/office
@@ -259,7 +255,7 @@ function AppsGroup({ onSelect }: { onSelect: (pkg: InstalledPackage) => void }) 
   if (apps.length === 0) return null;
   return (
     <>
-      <GroupLabel>{i18n._({ id: "Apps", message: "Apps" })}</GroupLabel>
+      <ComposerMenuLabel>{i18n._({ id: "Apps", message: "Apps" })}</ComposerMenuLabel>
       {apps.map((pkg) => {
         const style = kindStyle(pkg.kind);
         // Deliberate type-floor exception: same compact-row shape as
@@ -286,7 +282,7 @@ function ModeOverrideGroup({ onSelect }: { onSelect: () => void }) {
   if (!overrides || others.length === 0) return null;
   return (
     <>
-      <GroupLabel>{i18n._({ id: "Make something", message: "Make something" })}</GroupLabel>
+      <ComposerMenuLabel>{i18n._({ id: "Make something", message: "Make something" })}</ComposerMenuLabel>
       {others.map((m) => <ComposerAddMenuItem key={m.id} icon={getIcon(m.icon)} name={m.label} description={m.label} onClick={() => { overrides.setMode(m.id); onSelect(); }} />)}
     </>
   );
@@ -298,7 +294,7 @@ function SkillsGroup({ onSelect }: { onSelect: () => void }) {
   if (skills.length === 0) return null;
   return (
     <>
-      <GroupLabel>{i18n._({ id: "Skills", message: "Skills" })}</GroupLabel>
+      <ComposerMenuLabel>{i18n._({ id: "Skills", message: "Skills" })}</ComposerMenuLabel>
       {skills.map((skill) => <ComposerAddMenuItem key={skill.id} icon={SparklesIcon} name={skill.name} description={skill.when_to_use} onClick={() => { setSkillPick({ id: skill.id, name: skill.name }); onSelect(); }} />)}
     </>
   );
@@ -344,7 +340,7 @@ export function ComposerAddMenu() {
           composer root, so "start" lines the two up. "end" put it over
           the right corner (Jesse, live, 2026-10-17). */}
       <ComposerMenu open={open} inert={!open} align="start">
-        <GroupLabel>{i18n._({ id: "Add", message: "Add" })}</GroupLabel>
+        <ComposerMenuLabel>{i18n._({ id: "Add", message: "Add" })}</ComposerMenuLabel>
         <AddPhotosAndFilesItem onSelect={close} photos={photosAllowed} reason={photoDisabledReason} />
         <AddAudioItem onSelect={close} />
         {photosAllowed && <TakeAPhotoItem onSelect={close} />}

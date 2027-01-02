@@ -207,13 +207,14 @@ function WorkspaceMenuItems({ data, onAttach, onDetach, onStart, onTabs }: { dat
   const handoff = useHandoffAction();
   return <>
     <DropdownMenuSeparator />
-    {data.codingSessionId ? <><DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(FIND_IN_SESSION_EVENT))}>{i18n._({ id: "Find in session", message: "Find in session" })}</DropdownMenuItem>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Folder tabs", message: "Folder tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change folder", message: "Change folder" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Remove folder", message: "Remove folder" })}</DropdownMenuItem></> : <>{data.codingSessions?.length || readiness.ready !== false ? <DropdownMenuItem disabled={!data.codingSessions?.length && readiness.ready === null} onSelect={data.codingSessions?.length ? onAttach : onStart}>{i18n._({ id: "Work in a folder", message: "Work in a folder" })}</DropdownMenuItem> : null}</>}
+    {data.codingSessionId ? <><DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(FIND_IN_SESSION_EVENT))}>{i18n._({ id: "Find in session", message: "Find in session" })}</DropdownMenuItem>{onTabs ? <DropdownMenuItem onSelect={onTabs}>{i18n._({ id: "Folder tabs", message: "Folder tabs" })}</DropdownMenuItem> : null}<DropdownMenuItem onSelect={() => void handoff(data.codingSessionId!)}>{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem><DropdownMenuItem onSelect={onAttach}>{i18n._({ id: "Change folder", message: "Change folder" })}</DropdownMenuItem><DropdownMenuItem onSelect={onDetach}>{i18n._({ id: "Remove folder", message: "Remove folder" })}</DropdownMenuItem></> : <>{data.codingSessions?.length || readiness.ready !== false ? <DropdownMenuItem disabled={!data.codingSessions?.length && readiness.ready === null} onSelect={data.codingSessions?.length ? onAttach : onStart}><FolderGlyph aria-hidden />{i18n._({ id: "Work in a folder", message: "Work in a folder" })}</DropdownMenuItem> : null}</>}
   </>;
 }
 
 /** DECISION-26: a coding chat can start a helper (a sub-session) of any kind. Phase 1 only announces the choice on the page (the sub-session cards in the thread listen);
  * routing is Phase 2. The menu is for coding chats only, so a plain chat never shows it. */
 const PlusGlyph = getIcon("plus");
+const FolderGlyph = getIcon("folder");
 const WorkspaceGlyph = getIcon("layout-grid");
 const CompactGlyph = getIcon("minimize");
 const SettingsGlyph = getIcon("settings");

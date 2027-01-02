@@ -27,7 +27,7 @@ export function AutoFixSwitch({ sessionId, note }: { sessionId: string; note?: s
   const id = `code-autofix-${sessionId}`;
   return <Stack gap="tight" data-slot="code-autofix">
     <div className="flex items-center justify-between gap-2">
-      <Label htmlFor={id}>{i18n._({ id: "Fix failing checks by itself", message: "Fix failing checks by itself" })}</Label>
+      <Label htmlFor={id}><span className="text-body font-medium">{i18n._({ id: "Fix failing checks by itself", message: "Fix failing checks by itself" })}</span></Label>
       <Switch id={id} checked={enabled} disabled={pending || state.isLoading} onCheckedChange={(next) => void toggle(next)} />
     </div>
     <p className="text-body text-muted-foreground">{i18n._({ id: "Home starts a fix when a check fails, up to 3 times. It never pushes.", message: "Home starts a fix when a check fails, up to 3 times. It never pushes." })}</p>

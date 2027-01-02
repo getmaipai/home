@@ -50,7 +50,7 @@ describe("W1-MISSCONV", () => {
     );
     const notice = await waitFor(() => { const el = view.container.querySelector('[data-slot="chat-missing-conversation"]'); if (!el) throw new Error("no notice"); return el; }, { timeout: 5000 });
     expect(notice.textContent).toContain("This chat could not be found.");
-    expect(notice.querySelector("a")?.getAttribute("href")).toBe("/chat");
+    expect([...notice.querySelectorAll("button")].map((b) => b.textContent)).toContain("Start a new chat");
     // PREP-44: only that message; no new-chat screen under it and no header naming another companion.
     expect(view.container.textContent).not.toContain("What are we doing?");
     expect(view.container.querySelector('[data-slot="composer-input"], textarea')).toBeNull();

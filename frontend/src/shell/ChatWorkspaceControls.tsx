@@ -72,7 +72,7 @@ export function ChatWorkspaceControls({ part = "all", fallback = null }: { part?
   const state = <span className={inPane && !isBusy(session.state) ? "sr-only" : undefined}>{stateWord(session.state)}</span>;
   const tail = <>{confirm.dialog}<span className="sr-only">{tierWord(session.tier ?? "standard")}</span></>;
   // The docked pane's header: the title on its own row, then one quiet line (state, then the mode menu); Stop sits at the end only while the agent works.
-  if (part === "pane-title") return <span className="flex min-w-0 flex-col items-start leading-tight"><span className="flex w-full min-w-0 items-center overflow-hidden @container">{titleField}</span><span className="text-supporting text-muted-foreground">{stateWord(session.state)}</span>{confirm.dialog}</span>;
+  if (part === "pane-title") return <span className="flex min-w-0 flex-col items-start leading-tight"><span className="flex w-full min-w-0 items-center overflow-hidden @container">{titleField}</span><span className="px-2 text-supporting text-muted-foreground">{stateWord(session.state)}</span>{confirm.dialog}</span>;
   if (part === "pane-actions") return <>{stop}{maxChip}</>;
   if (inPane) return <span className="flex w-full min-w-24 items-center overflow-hidden @container">{titleField}{state}</span>;
   if (part === "actions") return <>{stop}{maxChip}{readiness.ready === true && session.state !== "paused" ? modeMenu : null}{confirm.dialog}</>;
