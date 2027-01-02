@@ -17,10 +17,17 @@ describe("spellings of the same sound", () => {
       expect(nameUse(`Hey ${word}.`, ["Reachy"])).toBe("address");
     });
   }
-  const others = ["rich", "reach", "richer", "peachy", "preachy", "teach", "ricky", "reaching", "richard"];
+  // Owner, 2027-01-02: right after a greeting, "rich", "reach" and "ricky" are now taken as the name (robotWakePhraseSpellings.test.ts).
+  // Said with no greeting they are still ordinary words.
+  const others = ["richer", "peachy", "preachy", "teach", "reaching", "richard"];
   for (const word of others) {
     test(`"${word}" is an ordinary word, not the name`, () => {
       expect(nameUse(`Hey ${word}.`, ["Reachy"])).toBe("none");
+    });
+  }
+  for (const word of ["rich", "reach", "ricky", ...others]) {
+    test(`"${word}" with no greeting is an ordinary word, not the name`, () => {
+      expect(nameUse(`${word}, over here.`, ["Reachy"])).toBe("none");
     });
   }
   test("another robot name gets no borrowed spellings", () => {

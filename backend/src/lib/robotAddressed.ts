@@ -65,7 +65,7 @@ export const SAME_DIRECTION_RAD = 0.35;
 /** A no-name line longer than this is a monologue, not a follow-up. */
 export const FOLLOW_UP_MAX_WORDS = 10;
 
-const OPENERS = new Set(["hey", "hi", "hello", "ok", "okay", "yo", "so", "and", "but", "well", "oh", "um", "uh", "good", "morning", "afternoon", "evening", "night", "thanks", "thank", "you", "please", "sorry", "alright", "right", "now", "listen", "excuse", "me"]); // rule: closed vocabulary, talk-timing step 1
+const OPENERS = new Set(["hey", "hay", "hi", "hello", "ok", "okay", "yo", "so", "and", "but", "well", "oh", "um", "uh", "good", "morning", "afternoon", "evening", "night", "thanks", "thank", "you", "please", "sorry", "alright", "right", "now", "listen", "excuse", "me"]); // rule: closed vocabulary, talk-timing step 1
 const ABOUT_BEFORE = new Set(["ask", "asked", "asking", "tell", "told", "telling", "about", "with", "for", "like", "likes", "liked", "love", "loves", "loved", "hate", "hates", "of", "at", "to", "from", "call", "called", "named", "bought", "got", "get", "give", "gave", "the", "my", "our", "your", "that", "this", "a", "an", "and", "or", "than", "on", "by", "near", "show", "showed", "let", "make", "made", "see", "saw", "heard", "hear", "watch", "think", "thinks", "thought", "what", "when", "why", "how", "if", "because", "where", "did", "does", "is", "was", "has"]); // rule: closed vocabulary, talk-timing step 1
 const ABOUT_AFTER = new Set(["keeps", "kept", "seems", "seemed", "looks", "looked", "said", "says", "thinks", "thought", "heard", "got", "went", "just", "never", "always", "really", "still", "probably", "needs", "needed", "wants", "wanted", "likes", "liked", "and", "or", "too", "either"]); // rule: closed vocabulary, talk-timing step 1
 const UNSURE_AFTER = new Set(["is", "was", "are", "were", "can", "could", "will", "would", "should", "might", "may", "do", "does", "did", "has", "had", "have", "isn't", "wasn't", "won't", "doesn't", "didn't", "can't"]); // rule: closed vocabulary, talk-timing step 1
@@ -133,7 +133,32 @@ function wordsSoundingAlike(names: string[], heard: string, key: (word: string) 
 
 /** The robot's first names, plus every word of `heard` that sounds the same as one (speech-to-text wrote "ritchie" for "Reachy"). */
 export function nameVariants(names: string[], heard = ""): string[] {
-  return [...firstNames(names), ...wordsSoundingAlike(names, heard, soundKey)];
+  return [...new Set([...firstNames(names), ...wordsSoundingAlike(names, heard, soundKey), ...wakeSpellings(names, heard)])];
+}
+
+/** The greeting words of the wake phrase. "hay" is how speech-to-text sometimes writes "hey". */
+export const WAKE_GREETINGS = new Set(["hey", "hay", "hi", "hello", "ok", "okay"]); // rule: closed vocabulary, the wake phrase's greeting words
+/** WAKE-NAME: the looser sound used only for the word right after a greeting: ch, sh, k and a hard or soft c are one sound ("ricci", "reiki", "rishi", "ricky"). */
+function wakeKey(word: string): string { return soundKey(word).replace(/[ckS]/gu, "C"); } // rule: closed vocabulary, WAKE-NAME
+/**
+ * WAKE-NAME: the word right after a greeting that is a near hearing of the name. The greeting already says the line is a call, so the match is
+ * looser than for a bare name: the looser sound above, or the name with its last vowel cut off ("hey reach", "hey rich"). Anywhere else in a
+ * line these words are not the name.
+ */
+function wakeSpellings(names: string[], heard: string): string[] {
+  const bases = firstNames(names).filter((base) => base.length >= NEAR_NAME_MIN && soundKey(base).length >= NEAR_NAME_MIN);
+  if (bases.length === 0) return [];
+  const loose = new Set(bases.map(wakeKey));
+  const clipped = new Set(bases.map((base) => soundKey(base).replace(/[OUAEI]$/u, "")).filter((key) => key.length >= NEAR_NAME_MIN - 1)); // rule: closed vocabulary, WAKE-NAME
+  const tokens = tokenize(heard);
+  const found: string[] = [];
+  for (let i = 0; i + 1 < tokens.length; i += 1) {
+    if (!WAKE_GREETINGS.has(tokens[i]!.word)) continue;
+    const raw = tokens[i + 1]!.word;
+    const word = raw.endsWith("'s") ? raw.slice(0, -2) : raw; // rule: closed vocabulary, talk-timing step 1
+    if (word.length >= NEAR_NAME_MIN && (loose.has(wakeKey(word)) || clipped.has(soundKey(word)))) found.push(word);
+  }
+  return found;
 }
 
 /** A looser hearing ("rishi"): ch and sh taken as one sound. The rules never count it; only the judge reading it as said to the robot does. */
@@ -174,7 +199,6 @@ function invertedQuestion(aux: string, rest: string[]): boolean {
 /** The wake phrase itself: a greeting word, then the robot's name (in any spelling the name check accepts), anywhere in the line.
  * "Hey Reachy, turn off the light" holds one; so does a line that starts with a television's words and goes on "... hey reachy turn off
  * the light", because with a television on the sound never dips before the person speaks. A bare name ("Reachy, come here") is not one. */
-const WAKE_GREETINGS = new Set(["hey", "hi", "hello", "ok", "okay"]); // rule: closed vocabulary, the wake phrase's greeting words (same set as robotAddressedGate.ts)
 /** Where the LAST wake phrase starts in the text (a character count), or -1. */
 function wakePhraseStart(text: string, names: string[]): number {
   const variants = new Set(nameVariants(names, text));

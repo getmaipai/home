@@ -5,7 +5,7 @@
 // Step 3 runs each decision through the offer state and returns the body cues.
 import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
-import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine, fromWakePhrase, hasWakePhrase } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine, fromWakePhrase, hasWakePhrase, WAKE_GREETINGS } from "@/lib/robotAddressed";
 import type { EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { decideSoftWord, softWordLevel, softWordOn } from "@/lib/robotSoftWord";
@@ -28,8 +28,6 @@ export const SPEECH_MS_PER_CHAR = 65;
 const MAX_RECENT_LINES = 40;
 /** How long after a wake the first line still counts as said to the robot. */
 export const WOKE_WINDOW_MS = 30_000;
-/** Words that, around the name, are the wake phrase itself and not yet a remark. */
-const WAKE_PHRASE_WORDS = new Set(["hey", "hi", "hello", "ok", "okay"]);
 
 export interface AddressedGateOptions {
   deviceId: string;
@@ -157,7 +155,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (source?.evidence.includes("away_from_wake")) return source.source === "unknown" ? { verdict: "ignore", reason: "source_unknown" } : null;
     const words = input.text.toLowerCase().split(/[^a-z']+/).filter(Boolean);
     // "Hey Reachy" caught on its own is the wake itself: leave the wake for the remark that follows.
-    const rest = words.filter((word) => !WAKE_PHRASE_WORDS.has(word));
+    const rest = words.filter((word) => !WAKE_GREETINGS.has(word));
     if (rest.length === 1 && nameUse(input.text, input.names) === "address") return null;
     wokeAt = null;
     return { verdict: "answer", reason: "woke" };
