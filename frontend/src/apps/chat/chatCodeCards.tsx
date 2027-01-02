@@ -156,6 +156,8 @@ export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   return <HelpersList cards={helpers.map((h) => ({
     helper: { id: h.id, title: h.title, state: h.state, worker: workerWords(h.agent_kind), model: h.model, effort: h.effort, branch: h.repo.work_branch },
     onOpen: () => openSession(h.id),
+    // The same condition as the session's own Stop: only a helper that is still running can be stopped, and only that one is.
+    ...(isBusy(h.state) ? { onStop: () => { void codeApi.stop(h.id).then(() => client.invalidateQueries({ queryKey: ["code-sessions-list"] }), failed); } } : {}),
     request: requestOf(h.id),
   }))} />;
 };

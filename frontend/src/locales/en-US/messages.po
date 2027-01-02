@@ -40042,6 +40042,7 @@ msgstr "Stone"
 #: src/apps/chat/chatCodeCards.tsx:125
 #: src/apps/chat/guidedSessionChip.tsx:71
 #: src/apps/clock/StopwatchTab.tsx:66
+#: src/apps/code/codeThreadParts.tsx:203
 #: src/apps/code/SessionView.tsx:241
 #: src/apps/reminders/ErrandTaskPage.tsx:65
 #: src/apps/settings/PronunciationsEditor.tsx:68
@@ -40072,6 +40073,11 @@ msgstr "Stop"
 #: src/shell/pages/EnginesPage.tsx:208
 msgid "Stop {name}"
 msgstr "Stop {name}"
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeThreadParts.tsx:203
+msgid "Stop {title}"
+msgstr "Stop {title}"
 
 #. js-lingui-explicit-id
 #: src/shell/media/SleepMenu.tsx:10

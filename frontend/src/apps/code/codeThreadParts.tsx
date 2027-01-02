@@ -195,12 +195,12 @@ const helperState = (state: HelperFacts["state"]): TaskCardState => (state === "
 const STATE_WORD: Record<string, string> = { queued: "waiting to start", starting: "starting", working: "working", needs_you: "needs you", paused: "paused", idle: "idle", done: "done", failed: "failed" };
 
 /** One helper session, a card in its parent's thread: state, worker, model, effort, branch and Open; a request it holds is answered on the card (`request`). */
-export function subSessionCard(helper: HelperFacts, onOpen: () => void, request?: ReactNode): ReactNode {
+export function subSessionCard(helper: HelperFacts, onOpen: () => void, request?: ReactNode, onStop?: () => void): ReactNode {
   // The state is the card's own small word; worker, model, effort and branch read in full on their own line (a long name must never end in an ellipsis).
   const meta = STATE_WORD[helper.state] ?? helper.state;
   const facts = [helper.worker, helper.model, helper.effort, helper.branch].filter((x): x is string => typeof x === "string" && x !== "").join(" \u00b7 ");
   // The card is always open: its facts line and any request it holds show without a click.
-  return <TaskCard open width="fill" key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button>}>{facts ? <p data-slot="helper-facts" className="text-supporting text-muted-foreground">{facts}</p> : null}{request}</TaskCard>;
+  return <TaskCard open width="fill" key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<div className="flex gap-2">{onStop ? <Button variant="outline" size="sm" aria-label={i18n._({ id: "Stop {title}", message: "Stop {title}", values: { title: helper.title } })} onClick={onStop}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button></div>}>{facts ? <p data-slot="helper-facts" className="text-supporting text-muted-foreground">{facts}</p> : null}{request}</TaskCard>;
 }
 
 /** The worker's name as a person says it. Absent on a session from before workers were recorded. */
@@ -216,7 +216,7 @@ export function workerWords(kind: string | undefined): string | undefined {
 }
 
 /** The helper cards of one session, stacked; nothing when it started none. */
-export function HelpersList({ cards }: { cards: readonly { helper: HelperFacts; onOpen: () => void; request?: ReactNode }[] }) {
+export function HelpersList({ cards }: { cards: readonly { helper: HelperFacts; onOpen: () => void; onStop?: () => void; request?: ReactNode }[] }) {
   if (cards.length === 0) return null;
-  return <div data-slot="code-helpers" className="flex flex-col gap-2">{cards.map((c) => subSessionCard(c.helper, c.onOpen, c.request))}</div>;
+  return <div data-slot="code-helpers" className="flex flex-col gap-2">{cards.map((c) => subSessionCard(c.helper, c.onOpen, c.request, c.onStop))}</div>;
 }
