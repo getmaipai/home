@@ -2,15 +2,15 @@
 // Changes come from a clean copy of the committed branch (lib/gitHost.ts, hooks and filters off); Files go through the link-safe reader (lib/workspaceFs.ts),
 // so a link in the workspace never leads outside it. Content is size-capped, a binary file is refused, and credentials are removed from what is shown.
 import { changesSinceLastMessage } from "@/lib/codingCheckpoints";
-import { computerChanges } from "@/lib/codingComputerHistory";
+import { computerChanges, computerRead, computerSearch, computerTree } from "@/lib/codingComputerHistory";
 import { computerOfEnvironment } from "@/lib/codingComputers";
 import { readFile } from "node:fs/promises";
-import { realpath } from "node:fs/promises";
-import { basename, join, relative as relativeTo, sep } from "node:path";
+import { basename, join } from "node:path";
 import { codingWorkspace } from "@/lib/codingShare";
 import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import { diffBranchAgainstBase, GitHostError, type BranchDiff } from "@/lib/gitHost";
-import { listWorkspaceDir, readWorkspaceFile, resolveInsideWorkspace, WorkspacePathError } from "@/lib/workspaceFs";
+import { WorkspacePathError } from "@/lib/workspaceFs";
+import { folderRead, folderSearch, folderTree, SEARCH_RESULT_CAP, type Listing, type TreeEntry } from "@/lib/codingFolderBrowse";
 import { redactCredentials } from "@/lib/codingRedact";
 import { replayAgentServing } from "@/lib/codingReplay";
 import { replayChangesOf } from "@/lib/codingReplayFixtures";
@@ -18,13 +18,7 @@ import type { PersonRow } from "@/types";
 
 export const FILE_VIEW_CAP = 256 * 1024;
 export const FILE_DOWNLOAD_CAP = 5 * 1024 * 1024;
-const TREE_ENTRY_CAP = 1500;
-const TREE_DEPTH_CAP = 8;
-export const SEARCH_RESULT_CAP = 200;
-const SEARCH_VISIT_CAP = 100_000;
-const SEARCH_TIME_CAP_MS = 5_000;
-
-export interface TreeEntry { path: string; name: string; depth: number; kind: "folder" | "file" }
+export { SEARCH_RESULT_CAP, type TreeEntry };
 
 export function ownedSession(person: PersonRow, sessionId: string) {
   const refusal = codingSessionRefusal(person);
@@ -65,93 +59,48 @@ export async function workspaceBranch(personId: string, sessionId: string): Prom
   } catch { return null; }
 }
 
-export async function sessionTree(person: PersonRow, sessionId: string): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
-  ownedSession(person, sessionId);
-  const root = codingWorkspace(person.id, sessionId);
-  const entries: TreeEntry[] = []; let truncated = false;
-  const walk = async (rel: string, depth: number): Promise<void> => {
-    const list = (await listWorkspaceDir(root, rel === "" ? "." : rel)).filter((e) => e.name !== ".git" && (e.kind === "file" || e.kind === "dir"))
-      .sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "dir" ? -1 : 1));
-    for (const e of list) {
-      if (entries.length >= TREE_ENTRY_CAP) { truncated = true; return; }
-      const at = rel === "" ? e.name : `${rel}/${e.name}`;
-      entries.push({ path: at, name: e.name, depth, kind: e.kind === "dir" ? "folder" : "file" });
-      if (e.kind === "dir") { if (depth + 1 >= TREE_DEPTH_CAP) truncated = true; else await walk(at, depth + 1); }
-    }
-  };
-  try { await walk("", 0); } catch (e) {
+const onComputer = (row: { environmentId: string }): boolean => computerOfEnvironment(row.environmentId) !== null;
+
+export async function sessionTree(person: PersonRow, sessionId: string): Promise<Listing> {
+  const row = ownedSession(person, sessionId);
+  if (onComputer(row)) return computerTree(sessionId);
+  try { return await folderTree(codingWorkspace(person.id, sessionId)); } catch (e) {
     if (e instanceof WorkspacePathError) return { entries: [], truncated: false };
     return plain(e);
   }
-  return { entries, truncated };
 }
 
-/** Files whose path holds `query`, from the whole folder (no tree caps): names only, breadth first so the shallow ones come first, node_modules last.
- * `truncated` when a cap stopped it. .git is left out in any case and a link is never followed or listed. */
-export async function sessionFileSearch(person: PersonRow, sessionId: string, query: string): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
-  ownedSession(person, sessionId);
-  const needle = query.trim().toLowerCase();
-  const entries: TreeEntry[] = [];
-  if (!needle) return { entries, truncated: false };
-  const root = codingWorkspace(person.id, sessionId);
-  const queue: string[] = [""]; const later: string[] = [];
-  const stopAt = Date.now() + SEARCH_TIME_CAP_MS;
-  let seen = 0;
-  for (let at = 0; at < queue.length || later.length > 0; at++) {
-    if (at >= queue.length) queue.push(...later.splice(0));
-    const dir = queue[at]!;
-    let list: Awaited<ReturnType<typeof listWorkspaceDir>>;
-    // A folder the agent removed or swapped while this ran is skipped, not an error.
-    try { list = await listWorkspaceDir(root, dir === "" ? "." : dir); } catch { continue; }
-    for (const e of list.sort((a, b) => a.name.localeCompare(b.name))) {
-      if (e.name.toLowerCase() === ".git" || (e.kind !== "file" && e.kind !== "dir")) continue;
-      if (++seen > SEARCH_VISIT_CAP || Date.now() > stopAt) return { entries, truncated: true };
-      const path = dir === "" ? e.name : `${dir}/${e.name}`;
-      if (e.kind === "dir") (e.name === "node_modules" ? later : queue).push(path);
-      else if (path.toLowerCase().includes(needle)) {
-        if (entries.length >= SEARCH_RESULT_CAP) return { entries, truncated: true };
-        entries.push({ path, name: e.name, depth: path.split("/").length - 1, kind: "file" });
-      }
-    }
-  }
-  return { entries, truncated: false };
+export async function sessionFileSearch(person: PersonRow, sessionId: string, query: string): Promise<Listing> {
+  const row = ownedSession(person, sessionId);
+  if (!query.trim()) return { entries: [], truncated: false };
+  if (onComputer(row)) return computerSearch(sessionId, query.trim());
+  return folderSearch(codingWorkspace(person.id, sessionId), query);
 }
 
-/** The tree leaves .git out, so the readers do too: it can hold a remote's address with its sign-in. Judged on where the file really is, in any case. */
-function refuseGitRecords(real: string): void {
-  if (real.split(sep).some((part) => part.toLowerCase() === ".git")) throw new CodingSessionError("bad_input", "That file is part of git's own records, so Home does not open it here. Pick a file from the list.");
+/** One file of the session's folder, on the hub or on the person's computer, behind the same owner gate and the same folder guard. */
+async function readSessionBytes(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<{ bytes: Buffer; resolved: string }> {
+  const row = ownedSession(person, sessionId);
+  try { return onComputer(row) ? await computerRead(sessionId, relative, cap) : await folderRead(codingWorkspace(person.id, sessionId), relative, cap); } catch (e) { return plain(e); }
 }
 
-/** The bytes of one file of the session's folder, behind the same gate and folder guard as the text read (the preview reads through this). */
-export async function openSessionBytes(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<Buffer> {
-  ownedSession(person, sessionId);
-  const root = codingWorkspace(person.id, sessionId);
-  try { return await readWorkspaceFile(root, relative, cap, refuseGitRecords); } catch (e) { return plain(e); }
-}
+/** The bytes of one file (the preview reads through this). */
+export const openSessionBytes = async (person: PersonRow, sessionId: string, relative: string, cap: number): Promise<Buffer> => (await readSessionBytes(person, sessionId, relative, cap)).bytes;
 
 /** One text file of the session's folder, credentials removed: the one reader behind both the view and the download, so neither can do what the other refuses. */
-async function readSessionText(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<{ text: string; root: string }> {
-  ownedSession(person, sessionId);
-  const root = codingWorkspace(person.id, sessionId);
-  const buffer = await readWorkspaceFile(root, relative, cap, refuseGitRecords);
-  if (buffer.subarray(0, 8000).includes(0)) throw new CodingSessionError("bad_input", "That file is not text, so Home does not show it here.");
+async function readSessionText(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<{ text: string; resolved: string }> {
+  const { bytes, resolved } = await readSessionBytes(person, sessionId, relative, cap);
+  if (bytes.subarray(0, 8000).includes(0)) throw new CodingSessionError("bad_input", "That file is not text, so Home does not show it here.");
   let text: string;
-  try { text = new TextDecoder("utf-8", { fatal: true }).decode(buffer); } catch { throw new CodingSessionError("bad_input", "That file is not text, so Home does not show it here."); }
-  return { text: redactCredentials(text).text, root };
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { throw new CodingSessionError("bad_input", "That file is not text, so Home does not show it here."); }
+  return { text: redactCredentials(text).text, resolved };
 }
 
 export async function sessionFile(person: PersonRow, sessionId: string, relative: string): Promise<{ path: string; resolved: string; content: string }> {
-  try {
-    const { text, root } = await readSessionText(person, sessionId, relative, FILE_VIEW_CAP);
-    // Where the file really is, inside the folder: a folder link may point the clicked path somewhere else.
-    const resolved = relativeTo(await realpath(root), await resolveInsideWorkspace(root, relative));
-    return { path: relative, resolved, content: text };
-  } catch (e) { return plain(e); }
+  const { text, resolved } = await readSessionText(person, sessionId, relative, FILE_VIEW_CAP);
+  return { path: relative, resolved, content: text };
 }
 
 export async function sessionDownload(person: PersonRow, sessionId: string, relative: string): Promise<{ filename: string; content: string }> {
-  try {
-    const { text } = await readSessionText(person, sessionId, relative, FILE_DOWNLOAD_CAP);
-    return { filename: basename(relative), content: text };
-  } catch (e) { return plain(e); }
+  const { text } = await readSessionText(person, sessionId, relative, FILE_DOWNLOAD_CAP);
+  return { filename: basename(relative), content: text };
 }

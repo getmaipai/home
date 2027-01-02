@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { hasAgentConfig, piRun } from "./agent";
 import { turnDesktopOff } from "./desktop";
 import { resolveFolder, touches } from "./folders";
-import { folderOp, type FolderAsk, type Run } from "./history";
+import { folderLook, folderOp, type FolderAsk, type Run } from "./history";
 import { gatewayProxy, onThisComputer, tlsFor } from "./hub";
 import type { Keys } from "./keychain";
 import { findSandbox, probeSandbox, sandboxArgv, toolPath, type Box } from "./sandbox";
@@ -21,9 +21,9 @@ export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; s
 interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void> }
 /** Protocol 2: the agent is Pi, one process per round. `env` is what the hub asks Pi to run with, filtered here to the names in agent.ts. */
 interface RunFrame { t: "run"; engine?: string; protocol?: number; session_id: string; folder: string; level?: string; hub_data?: boolean; protected?: unknown; message: string; continue: boolean; env?: unknown }
-export const PROTOCOL = 3;
-/** Restore points for a session's folder (history.ts). */
-interface FolderFrame extends FolderAsk { t: "folder"; id: string; folder: string; level?: string }
+export const PROTOCOL = 4;
+/** Restore points and read-only looks for a session's folder (history.ts). */
+interface FolderFrame extends FolderAsk { t: "folder"; id: string; folder: string; level?: string; hub_data?: boolean; protected?: unknown }
 
 /** The process group and everything that descends from it, so a child that made its own group goes too. */
 function processes(): number[][] {
@@ -206,6 +206,12 @@ export function createHelper(options: HelperOptions) {
     const answer = (result: Record<string, unknown>): void => send({ t: "folder_result", id: frame.id, session_id: frame.session_id, ...result });
     const level = effectiveLevel(frame.level, state.read().ceiling ?? "folders");
     const folder = resolveFolder(state, frame.folder);
+    // Looking is allowed at every level, including look only, and never in a folder that holds Home's own data without the grant for it.
+    if (frame.op === "list" || frame.op === "search" || frame.op === "read") {
+      const hidden = frame.hub_data === true || !Array.isArray(frame.protected) ? [] : frame.protected.filter((p): p is string => typeof p === "string" && p.startsWith("/"));
+      const refused = !folder || !/^[A-Za-z0-9_-]{1,80}$/.test(frame.session_id) || touches(folder, hidden);
+      return answer(refused ? { ok: false, reason: "failed", error: "That folder is not open for looking on your computer. Check it is still allowed there." } : { ...(await folderLook(folder!, frame)) });
+    }
     // Look only writes nothing, not even a restore point.
     if (!folder || level === "look" || !/^[A-Za-z0-9_-]{1,80}$/.test(frame.session_id) || (frame.op === "restore" && sessions.has(frame.session_id))) return answer({ ok: false, reason: "failed" });
     const linux = (options.platform ?? process.platform) === "linux";

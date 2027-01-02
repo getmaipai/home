@@ -11,7 +11,7 @@ import { openState, type State } from "../src/state";
 import { keychain } from "../src/keychain";
 import { findSandbox, probeSandbox } from "../src/sandbox";
 import { piRun, HUB_ENV } from "../src/agent";
-import { createHelper, stopLocally } from "../src/helper";
+import { createHelper, PROTOCOL, stopLocally } from "../src/helper";
 import { pair } from "../src/hub";
 import { applyUpdate, installAgent, installedVersion, verifyAgent, type ReleaseEnvelope } from "../src/update";
 
@@ -160,7 +160,7 @@ describe("Pi rounds (protocol 2)", () => {
     const { state, project } = setup();
     const hub = fakeHub();
     const helper = await connected(state, hub);
-    expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ protocol: 3 });
+    expect(hub.frames.find((f) => f.t === "hello")).toMatchObject({ protocol: PROTOCOL });
     hub.send(run("proj", { message: "blocked" }));
     await until(() => hub.frames.some((f) => f.t === "done"));
     expect(hub.frames.find((f) => f.t === "event")!.line).toContain("MAIPAI_NEEDS_APPROVAL");

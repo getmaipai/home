@@ -120,8 +120,8 @@ export type HubFrame =
   /** `protected` only narrows: folders on the hub's own computer the agent may not reach without `hub_data`. */
   | { t: "run"; engine: "pi"; protocol: number; session_id: string; folder: string; level: Level; hub_data: boolean; protected?: string[]; message: string; continue: boolean; env: Record<string, string> }
   | { t: "stop"; session_id: string }
-  /** Restore points for the session's folder; the computer answers `folder_result` with the same id. */
-  | { t: "folder"; id: string; session_id: string; folder: string; level: string; op: "snapshot" | "plan" | "restore" | "test"; turns?: { before: string; after: string }[] };
+  /** Restore points, and read-only looks at the session's folder; the computer answers `folder_result` with the same id. */
+  | { t: "folder"; id: string; session_id: string; folder: string; level: string; op: "snapshot" | "plan" | "restore" | "test" | "list" | "search" | "read"; turns?: { before: string; after: string }[]; path?: string; query?: string; cap?: number; hub_data?: boolean; protected?: string[] };
 /** `event` carries one line Pi printed in `--mode json`; a blocked tool result in it is how Pi asks, and ends the round at `done`. */
 export type RunReply = { t: "event"; line: string } | { t: "done"; exit: number } | { t: "refused"; reason: string } | { t: "offline" };
 /** 4401 ends the pairing on the computer; 4403 only closes, and the computer comes back when the household allows it. */

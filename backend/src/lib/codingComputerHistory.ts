@@ -15,9 +15,13 @@ import { nextHlc } from "@/lib/hlc";
 import { appendLogLine } from "@/lib/log";
 import { AGENT_COMMAND_TIMEOUT_SECONDS } from "@/lib/codingAgentDefaults";
 import type { FolderAnswer, FolderAsk, Turn } from "../../../helper/src/history";
+import { inGitRecords, SEARCH_RESULT_CAP, TREE_ENTRY_CAP, type Listing, type TreeEntry } from "@/lib/codingFolderBrowse";
+import { classDir, dataDir, repoRoot } from "@/lib/paths";
 
 /** The helper answers folder asks from this protocol on. */
 export const HISTORY_PROTOCOL = 3;
+/** And read-only looks (list, search, read) from this one. An older helper is never sent them: it would not know the word. */
+export const BROWSE_PROTOCOL = 4;
 export const historyWait = { ms: 60_000, testMs: (AGENT_COMMAND_TIMEOUT_SECONDS + 30) * 1000 };
 const pending = new Map<string, { computerId: string; done: (answer: FolderAnswer) => void }>();
 /** Folder asks still waiting on a computer. */
@@ -28,18 +32,21 @@ export function folderResult(computerId: string, frame: Record<string, unknown>)
   if (held?.computerId === computerId) held.done(frame as unknown as FolderAnswer);
 }
 
+/** Where Home is installed and keeps its data, as this hub knows them. */
+export const hubFolders = (): string[] => [...new Set([repoRoot, dataDir, classDir("backups"), classDir("received-backups")])];
+
 const rowOf = (sessionId: string) => db.select().from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
-function reach(sessionId: string): { channel: Channel; folder: string; level: string; approval: string } | null {
+function reach(sessionId: string): { channel: Channel; folder: string; level: string; approval: string; hubData: boolean; hubHost: boolean } | null {
   const row = rowOf(sessionId);
   const computer = row && computerOfEnvironment(row.environmentId);
   const access = computer && !computer.revokedAt ? accessFor(row.personId, computer) : null;
   const folder = row?.computerFolder ?? "";
   const channel = computer && access ? channelOf(computer.id) : null;
-  return channel && access && channel.protocol >= HISTORY_PROTOCOL && folder && access.folders.includes(folder) && channel.folders.includes(folder) ? { channel, folder, level: access.level, approval: access.approval } : null;
+  return channel && access && channel.protocol >= HISTORY_PROTOCOL && folder && access.folders.includes(folder) && channel.folders.includes(folder) ? { channel, folder, level: access.level, approval: access.approval, hubData: access.hubData, hubHost: computer!.hubHost } : null;
 }
 
 /** `signal` ends the wait (and sends nothing once aborted). */
-async function ask(sessionId: string, request: Omit<FolderAsk, "session_id">, signal?: AbortSignal): Promise<FolderAnswer | null> {
+async function ask(sessionId: string, request: Omit<FolderAsk, "session_id"> & { hub_data?: boolean; protected?: string[] }, signal?: AbortSignal): Promise<FolderAnswer | null> {
   const at = reach(sessionId);
   if (!at || signal?.aborted) return null;
   const id = newCodingCheckpointId();
@@ -138,4 +145,41 @@ export async function computerUndo(sessionId: string, checkpointId: string): Pro
     // A file put back to where it started is no longer a change.
     showCounts(sessionId, all.changes);
   }
+}
+
+// ---- Looking at the folder (read only) --------------------------------------------------------------------------------------------------------
+// The person's own session, their live grant for its folder, and a helper that knows the ask: all read at every look. The computer fences the paths
+// (lib/codingFolderBrowse.ts there); the hub fences them again before asking and trusts no shape of the answer.
+const OFFLINE = "Home could not reach the folder on your computer. Check its MaiPai helper is running and you still have access to that folder, then try again.";
+const OLD_HELPER = "The MaiPai helper on that computer is too old to show its files here. Update it, then try again.";
+const BAD_PATH = "That path leaves the session's folder, so Home did not read it. Use a path inside the folder.";
+
+async function look(sessionId: string, request: Pick<FolderAsk, "op" | "path" | "query" | "cap">): Promise<FolderAnswer> {
+  const at = reach(sessionId);
+  if (!at) throw new CodingSessionError("busy", OFFLINE);
+  if (at.channel.protocol < BROWSE_PROTOCOL) throw new CodingSessionError("busy", OLD_HELPER);
+  // On the hub's own computer, a folder holding Home's data is not shown unless the grant says the person may reach it.
+  const guard = at.hubHost && !at.hubData ? { protected: hubFolders() } : {};
+  const got = await ask(sessionId, { ...request, ...guard, hub_data: at.hubData });
+  if (!got) throw new CodingSessionError("busy", OFFLINE);
+  if (!got.ok) throw new CodingSessionError("bad_input", typeof got.error === "string" ? got.error.slice(0, 300) : OFFLINE);
+  return got;
+}
+
+const insideAnswer = (p: unknown): p is string => typeof p === "string" && p.length > 0 && p.length <= 4096 && !p.startsWith("/") && !p.split(/[\\/]/).includes("..") && !inGitRecords(p);
+function listing(got: FolderAnswer, cap: number): Listing {
+  const entries: TreeEntry[] = (Array.isArray(got.entries) ? got.entries : []).filter((e) => e && insideAnswer(e.path) && (e.kind === "file" || e.kind === "folder"))
+    .slice(0, cap).map((e) => ({ path: e.path, name: e.path.slice(e.path.lastIndexOf("/") + 1), depth: e.path.split("/").length - 1, kind: e.kind }));
+  return { entries, truncated: got.truncated === true };
+}
+
+export const computerTree = async (sessionId: string): Promise<Listing> => listing(await look(sessionId, { op: "list" }), TREE_ENTRY_CAP);
+export const computerSearch = async (sessionId: string, query: string): Promise<Listing> => listing(await look(sessionId, { op: "search", query: query.slice(0, 200) }), SEARCH_RESULT_CAP);
+
+export async function computerRead(sessionId: string, path: string, cap: number): Promise<{ bytes: Buffer; resolved: string }> {
+  if (!insideAnswer(path) || path.includes("\0")) throw new CodingSessionError("bad_input", inGitRecords(path) ? "That file is part of git's own records, so Home does not open it here. Pick a file from the list." : BAD_PATH);
+  const got = await look(sessionId, { op: "read", path, cap });
+  const bytes = Buffer.from(typeof got.data === "string" ? got.data : "", "base64");
+  if (bytes.length > cap || !insideAnswer(got.resolved)) throw new CodingSessionError("bad_input", "That file is too large to open here. Choose a smaller file.");
+  return { bytes, resolved: got.resolved };
 }

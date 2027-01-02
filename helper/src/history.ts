@@ -6,9 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SNAPSHOT_EXCLUDES } from "../../backend/src/lib/codingSnapshotExcludes";
 import { testCommandFor } from "../../backend/src/lib/codingTestCommand";
+import { folderRead, folderSearch, folderTree, type TreeEntry } from "../../backend/src/lib/codingFolderBrowse";
+import { WorkspacePathError } from "../../backend/src/lib/workspaceFs";
 
 export interface Turn { before: string; after: string }
-export interface FolderAsk { session_id: string; op: "snapshot" | "plan" | "restore" | "test"; turns?: Turn[] }
+export interface FolderAsk { session_id: string; op: "snapshot" | "plan" | "restore" | "test" | "list" | "search" | "read"; turns?: Turn[]; path?: string; query?: string; cap?: number }
 export type Run = (argv: string[], opts: { cwd: string; env: Record<string, string> }) => Promise<{ exit: number; out: string }>;
 export interface FolderAnswer {
   ok: boolean; reason?: "no_repo" | "failed";
@@ -18,6 +20,26 @@ export interface FolderAnswer {
   /** The files an undo of these turns changes (`restore` has changed them). */
   restore?: string[];
   test?: { exit: number; command: string; output: string };
+  /** The read-only looks: the entries (list, search), one file in base64 and where it really is (read), or a plain line saying why not. */
+  entries?: TreeEntry[]; data?: string; resolved?: string; error?: string;
+}
+
+/** The most one `read` sends back, whatever the hub asks for. */
+const READ_MAX = 10 * 1024 * 1024;
+
+/** List, search and read of the folder: no git, no command, no write. The same link-safe walk the hub uses for its own workspaces. */
+export async function folderLook(folder: string, ask: FolderAsk): Promise<FolderAnswer> {
+  try {
+    if (ask.op === "list") return { ok: true, ...(await folderTree(folder)) };
+    if (ask.op === "search") return { ok: true, ...(await folderSearch(folder, String(ask.query ?? "").slice(0, 200))) };
+    if (ask.op !== "read" || typeof ask.path !== "string") return { ok: false, reason: "failed" };
+    const cap = Math.min(typeof ask.cap === "number" && ask.cap > 0 ? ask.cap : READ_MAX, READ_MAX);
+    const { bytes, resolved } = await folderRead(folder, ask.path, cap);
+    return { ok: true, data: bytes.toString("base64"), resolved };
+  } catch (e) {
+    // Only the reader's own sentences travel: anything else could name a path on this computer.
+    return { ok: false, reason: "failed", error: e instanceof WorkspacePathError ? e.message : "That file could not be read on your computer. Check it is still there, then try again." };
+  }
 }
 
 const TREE = /^[0-9a-f]{40,64}$/;

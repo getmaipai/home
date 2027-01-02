@@ -283,7 +283,7 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr "{count, plural, one {# muestra facial guardada.} other {# muestras faciales guardadas.}}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:81
+#: src/apps/code/FilesTab.tsx:82
 #: src/apps/code/SessionTabs.tsx:55
 #: src/apps/projects/WorktreeRow.tsx:21
 msgid "{count, plural, one {# file changed} other {# files changed}}"
@@ -310,7 +310,7 @@ msgid "{count, plural, one {# file would change} other {# files would change}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:82
+#: src/apps/code/FilesTab.tsx:83
 #: src/shell/pages/StoragePage.tsx:98
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# archivo} other {# archivos}}"
@@ -1560,7 +1560,7 @@ msgid "{passed} of {total} test cycles passed. Nothing was pushed."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:113
+#: src/apps/code/FilesTab.tsx:114
 msgid "{path} is outside the session's folder, so Home does not open it."
 msgstr ""
 
@@ -3574,7 +3574,7 @@ msgid "Added to this home"
 msgstr "Añadido a este hogar"
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:129
+#: src/apps/code/FilesTab.tsx:130
 msgid "Added to your message."
 msgstr ""
 
@@ -5321,8 +5321,8 @@ msgid "setting.synths.real_people.option_label.ask"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:116
-#: src/apps/code/FilesTab.tsx:124
+#: src/apps/code/FilesTab.tsx:117
+#: src/apps/code/FilesTab.tsx:125
 msgid "Ask about this file"
 msgstr ""
 
@@ -9305,7 +9305,7 @@ msgid "Close apps for big jobs"
 msgstr "Cerrar apps para tareas grandes"
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:126
+#: src/apps/code/FilesTab.tsx:127
 msgid "Close file"
 msgstr ""
 
@@ -10285,7 +10285,7 @@ msgid "Cooldown scope"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:122
+#: src/apps/code/FilesTab.tsx:123
 #: src/apps/settings/AddRobotSection.tsx:190
 #: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/settings/EngineLinkCredentialSection.tsx:76
@@ -10320,7 +10320,7 @@ msgid "setting.youtube.export.folder.does"
 msgstr "Copia los videos de YouTube guardados a una carpeta de biblioteca de TV local."
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:122
+#: src/apps/code/FilesTab.tsx:123
 #: src/apps/settings/AddRobotSection.tsx:190
 #: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/settings/CodingSettings.tsx:153
@@ -10917,6 +10917,11 @@ msgid "Could not list backups. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/FilesTab.tsx:77
+msgid "Could not list the files. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:94
 msgid "Could not load"
 msgstr ""
@@ -11451,7 +11456,7 @@ msgid "Could not open that conversation. Check your connection and try again."
 msgstr "No se pudo abrir esa conversación. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:130
+#: src/apps/code/FilesTab.tsx:131
 msgid "Could not open that file. Pick it again, or open another file."
 msgstr ""
 
@@ -13877,7 +13882,7 @@ msgstr "caído durante {time} ({percent}% de actividad)"
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:114
 #: src/apps/chat/shareReplyAudio.ts:31
-#: src/apps/code/FilesTab.tsx:123
+#: src/apps/code/FilesTab.tsx:124
 #: src/apps/settings/AddVoiceBox.tsx:21
 #: src/apps/settings/BackupsSection.tsx:98
 #: src/apps/setup/SetupWizard.tsx:496
@@ -23646,7 +23651,7 @@ msgid "Looking for the mouth and eyes..."
 msgstr "Buscando la boca y los ojos..."
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:78
+#: src/apps/code/FilesTab.tsx:79
 msgid "Looking through the folder..."
 msgstr ""
 
@@ -27052,7 +27057,7 @@ msgid "No change was made."
 msgstr "No se hicieron cambios."
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:78
+#: src/apps/code/FilesTab.tsx:79
 #: src/apps/code/SessionTabs.tsx:55
 msgid "No changes yet."
 msgstr ""
@@ -27201,7 +27206,7 @@ msgid "No family members yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:78
+#: src/apps/code/FilesTab.tsx:79
 msgid "No file matches."
 msgstr ""
 
@@ -27296,7 +27301,7 @@ msgid "No matching projects"
 msgstr "No hay proyectos que coincidan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:129
+#: src/apps/code/FilesTab.tsx:130
 msgid "No message box is open for this session. Open the session, then try again."
 msgstr ""
 
@@ -29534,12 +29539,12 @@ msgid "Only shows with this turned on are checked."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:83
+#: src/apps/code/FilesTab.tsx:84
 msgid "Only the first files are listed. Type in the filter to search them all."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:83
+#: src/apps/code/FilesTab.tsx:84
 msgid "Only the first matches are listed. Type more of the name."
 msgstr ""
 
@@ -29767,7 +29772,7 @@ msgid "Open equalizer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:86
+#: src/apps/code/FilesTab.tsx:87
 msgid "Open files"
 msgstr ""
 
@@ -33535,7 +33540,7 @@ msgid "Renamed."
 msgstr "Nombre cambiado."
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:118
+#: src/apps/code/FilesTab.tsx:119
 msgid "Rendered"
 msgstr ""
 
@@ -37983,7 +37988,7 @@ msgid "Show archived ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:117
+#: src/apps/code/FilesTab.tsx:118
 msgid "Show as"
 msgstr ""
 
@@ -39436,7 +39441,7 @@ msgid "Sounds you have saved."
 msgstr "Sonidos que has guardado."
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:119
+#: src/apps/code/FilesTab.tsx:120
 #: src/apps/settings/VoiceManagerSection.tsx:107
 #: src/shell/pages/StoragePage.tsx:55
 msgid "Source"
@@ -44293,7 +44298,7 @@ msgid "this book"
 msgstr "este libro"
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:128
+#: src/apps/code/FilesTab.tsx:129
 msgid "This browser cannot copy here. Use Download instead."
 msgstr ""
 
@@ -44521,7 +44526,7 @@ msgid "This is my own home network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:114
+#: src/apps/code/FilesTab.tsx:115
 msgid "This is not the path you picked. You picked {path}; the file is at {resolved}."
 msgstr ""
 

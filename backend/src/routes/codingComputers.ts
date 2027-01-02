@@ -20,7 +20,7 @@ import {
   renameComputer, revokeComputer, SHUT_REASON, reportComputer, type Channel, type ShutCode,
 } from "@/lib/codingComputers";
 import { endRunsWithoutAccess } from "@/lib/codingComputerAgent";
-import { folderResult } from "@/lib/codingComputerHistory";
+import { folderResult, historyAsksOpen } from "@/lib/codingComputerHistory";
 import { adminComputerView, listOwnAudit } from "@/lib/computerAudit";
 import { AccessError, accessRecord, grantAccess, LEVELS, liveGrants, mayUseComputers, revokeAccess } from "@/lib/computerAccess";
 import { codingSessions } from "@/db/schema";
@@ -37,6 +37,8 @@ export const codingComputersRoutes = apiRouter();
 /** How often an idle channel reads its key again, so an expired or revoked key closes it within P5's five seconds. */
 export const CHANNEL_RECHECK_MS = 4_000;
 const MAX_FRAME_CHARS = 2_000_000;
+/** A file the hub asked to see comes back in base64: the one frame that may be larger, and only while an ask is waiting (the preview cap, plus a third). */
+const MAX_LOOK_FRAME_CHARS = 14_500_000;
 
 async function transport(c: Context) {
   const refusal = transportRefusal(c);
@@ -265,10 +267,11 @@ codingComputersRoutes.get("/channel",
       onMessage(event) {
         if (!channel || !who) return;
         if (!check()) return;
-        if (typeof event.data !== "string" || event.data.length > MAX_FRAME_CHARS) return;
+        if (typeof event.data !== "string" || event.data.length > (historyAsksOpen() ? MAX_LOOK_FRAME_CHARS : MAX_FRAME_CHARS)) return;
         let frame: Record<string, unknown>;
         try { frame = JSON.parse(event.data) as Record<string, unknown>; } catch { return; }
         if (!frame || typeof frame !== "object") return;
+        if (event.data.length > MAX_FRAME_CHARS && frame.t !== "folder_result") return;
         if (frame.t === "hello" && Array.isArray(frame.folders)) { channel.protocol = typeof frame.protocol === "number" && Number.isInteger(frame.protocol) && frame.protocol > 0 && frame.protocol < 100 ? frame.protocol : 1; channel.folders = [...new Set(frame.folders.filter(isFolderName))].slice(0, 50); reportComputer(who.computerId, { folders: channel.folders, ceiling: frame.ceiling, hubHost: local || frame.hub_host === true }); return; }
         const sessionId = typeof frame.session_id === "string" ? frame.session_id : "";
         // Only a session that runs on this computer, whoever's it is: a frame for any other session is ignored.

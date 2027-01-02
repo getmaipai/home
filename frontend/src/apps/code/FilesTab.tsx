@@ -53,7 +53,7 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
   const all = tree.data && tree.data.entries.length > 0 ? tree.data.entries : fileTreeOf(activity.files.filter((path) => !leavesFolder(path)));
   const nodes = which === "changed" ? changed : all;
   const searchAll = which === "all" && Boolean(tree.data?.truncated) && query.trim() !== "";
-  if (all.length === 0 && changed.length === 0) return <EmptyState icon="file-text" text={i18n._({ id: "The files in the folder show here.", message: "The files in the folder show here." })} />;
+  if (all.length === 0 && changed.length === 0 && !tree.isError) return <EmptyState icon="file-text" text={i18n._({ id: "The files in the folder show here.", message: "The files in the folder show here." })} />;
   // A tree that stopped at its cap cannot be filtered for what it left out, so the hub searches the folder.
   const shown = searchAll && found.entries.length > 0 ? fileTreeOf(found.entries.map((entry) => entry.path)) : filterNodes(nodes, query);
 
@@ -74,6 +74,7 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
       <ToggleGroupItem value="all">{i18n._({ id: "All files", message: "All files" })}</ToggleGroupItem>
       <ToggleGroupItem value="changed">{i18n._({ id: "Changed", message: "Changed" })}</ToggleGroupItem>
     </ToggleGroup>
+    {which === "all" && tree.isError ? <ErrorState title={codeErrorLine(tree.error, i18n._({ id: "Could not list the files. Try again.", message: "Could not list the files. Try again." }))} retrying={tree.isFetching} onRetry={() => void tree.refetch()} layout="inline" /> : null}
     {shown.length === 0
       ? <p className="text-body text-muted-foreground">{found.searching ? i18n._({ id: "Looking through the folder...", message: "Looking through the folder..." }) : query.trim() ? i18n._({ id: "No file matches.", message: "No file matches." }) : i18n._({ id: "No changes yet.", message: "No changes yet." })}</p>
       : <FileTree nodes={shown} live selectedPath={opened.active ?? undefined} onSelect={open} totalAdditions={session.changes.additions} totalDeletions={session.changes.deletions}

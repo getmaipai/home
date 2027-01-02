@@ -7,9 +7,8 @@ import { denyPendingFor, type CodingHost, type PermissionAnswer, type Permission
 import { channelOf, computerOfEnvironment, type Channel } from "@/lib/codingComputers";
 import { accessFor } from "@/lib/computerAccess";
 import { recordComputerAudit, type AuditKind } from "@/lib/computerAudit";
-import { classDir, dataDir, repoRoot } from "@/lib/paths";
 import { createPiAgent, type PiExec } from "@/lib/codingPi";
-import { afterTurn, beforeTurn } from "@/lib/codingComputerHistory";
+import { afterTurn, beforeTurn, hubFolders } from "@/lib/codingComputerHistory";
 import { newCodingCheckpointId } from "@/lib/id";
 import type { ExecChunk } from "@/lib/codingSandbox";
 import { CodingTurnError, type CodingAgent } from "@/lib/codingTurns";
@@ -95,9 +94,6 @@ const computerExec: PiExec = ({ sessionId, env, message, continued, signal }) =>
     }
   })();
 };
-
-/** Where Home is installed and keeps its data, as this hub knows them. */
-const hubFolders = (): string[] => [...new Set([repoRoot, dataDir, classDir("backups"), classDir("received-backups")])];
 
 export function createComputerCodingAgent(sessionKey: (input: { personId: string; sessionId: string; tier: Tier }) => Promise<string | null>): CodingAgent {
   const agent = createPiAgent({ exec: computerExec, sessionKey, canMintKeys: () => true, gatewayUrl: (sessionId) => (sessionId ? channelFor(sessionId)?.gatewayUrl ?? null : null) });

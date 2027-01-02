@@ -102,6 +102,8 @@ Whole machine access is turned off for now. The same page shows who is working n
 
 In a folder that uses git, each message that changes files leaves a restore point. You also see the changed files and, if the project has tests, the result.
 
+**Files** there shows the folder on that computer. You can search names, open a file, and download it. Passwords and keys that Home recognizes are hidden, and git's own records are never shown. The computer must be on, and its helper up to date.
+
 **Undo** there changes your real folder. It puts back only what the session changed. A file you edited since stays as you left it. Both computer and helper must be on and up to date. **Look only** sessions have no restore points.
 
 The helper for the other computer is early. It runs on Mac and Linux, is not signed, and has not been tried on a freshly set up computer.
