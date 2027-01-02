@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { readSettingsLayout, rememberSettingsLayout } from "@/shell/pages/settings/settingsLayoutMemory";
 import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
 import { meetsMinRole } from "@/apps/people/roles";
 import { useFamilyCalendarAccess } from "@/apps/familyCalendar/useFamilyCalendarAccess";
@@ -40,5 +42,14 @@ export function useSettingsCapabilities(person: Roster, includeCodingAccess = fa
   if (coding.data?.accounts === true) capabilities.push("coding.accounts");
   if (calendar === true) capabilities.push("calendar.eligible");
   const settled = (query: { isLoading: boolean; fetchStatus: string }) => !query.isLoading || query.fetchStatus === "idle";
-  return { capabilities, ready: settled(wakeword) && settled(robots) && settled(settingsCapabilities) && settled(people) && settled(coding) && calendar !== undefined };
+  const ready = settled(wakeword) && settled(robots) && settled(settingsCapabilities) && settled(people) && settled(coding) && calendar !== undefined;
+  // UI-SPEED-03: the ids are remembered for the next visit (ids only), so a Settings page can draw before these reads answer.
+  const ids = capabilities.join(",");
+  useEffect(() => {
+    if (!ready) return;
+    // A caller that does not read Coding access keeps what another page learned about it.
+    const kept = includeCodingAccess ? [] : (readSettingsLayout(person.id)?.capabilities ?? []).filter((id) => id.startsWith("coding."));
+    rememberSettingsLayout(person.id, { capabilities: [...(ids ? ids.split(",") : []), ...kept] });
+  }, [ready, ids, includeCodingAccess, person.id]);
+  return { capabilities, ready };
 }

@@ -19,7 +19,9 @@ import type { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 import { Empty, EmptyDescription, EmptyHeader } from "@maipai/ui/src/dashboard/components/ui/empty";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { settingsArea } from "@/shell/pages/settings/settingsAreas";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { Skeleton } from "@maipai/ui/src/ui/skeleton";
+import { readSettingsLayout, rememberSettingsLayout } from "@/shell/pages/settings/settingsLayoutMemory";
 import { formatDate } from "@/lib/format";
 import { meetsMinRole } from "@/apps/people/roles";
 import { PageHeading } from "@/shell/PageHeading";
@@ -43,7 +45,14 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const attention = useQuery({ queryKey: ["settings-attention"], queryFn: api.settingsAttention, staleTime: 30_000 });
   // CODE-REVAMP-E: the Accounts and Usage links need the person's coding access; a child or teen never asks, so they never see the links.
   const codingAccess = useQuery({ queryKey: ["coding-access", person.id], queryFn: api.codingAccess, enabled: meetsMinRole(person.role, "adult") });
-  const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role, capabilities: [...(codingAccess.data?.allowed === true ? ["coding.allowed_for_me"] : []), ...(codingAccess.data?.accounts === true ? ["coding.accounts"] : [])] };
+  // UI-SPEED-03: what this page looked like last time (layout facts only). While Home answers, the page keeps that much room, so the
+  // warnings and the capability-gated links do not arrive late and push the menu groups down (they jumped 224 px).
+  const [remembered] = useState(() => readSettingsLayout(person.id));
+  const codingPending = codingAccess.isLoading && codingAccess.fetchStatus !== "idle";
+  const codingCapabilities = codingPending
+    ? (remembered?.capabilities ?? []).filter((id) => id === "coding.allowed_for_me" || id === "coding.accounts")
+    : [...(codingAccess.data?.allowed === true ? ["coding.allowed_for_me"] : []), ...(codingAccess.data?.accounts === true ? ["coding.accounts"] : [])];
+  const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role, capabilities: codingCapabilities };
   const area = settingsArea("settings") ?? emptyArea;
   // The search looks inside the pages too, so it needs what the area pages load; nothing is asked for until someone types.
   const searching = query.trim().length > 0;
@@ -63,11 +72,27 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const attentionItems = (summary?.items ?? []).filter((item) => !isAttentionSnoozed(item.id));
   const visibleAttentionItems = showAllAttention ? attentionItems : attentionItems.slice(0, 3);
   const hiddenAttentionCount = attentionItems.length - visibleAttentionItems.length;
+  const attentionPending = attention.isLoading;
+  // A first visit has nothing to go by: the overview waits for the warnings (one short read), then draws once, in its final place.
+  const holdOverview = !searching && !remembered?.attention && (attentionPending || codingPending);
+  const placeholderRows = attentionPending ? Math.max(1, Math.min(3, remembered?.attention?.count ?? 1)) : 0;
+  const describedBefore = new Set(attentionPending ? remembered?.attention?.described ?? [] : []);
+  const describedNow = visibleSections.filter((section) => [section.id, ...(ATTENTION_ROWS[section.id] ?? [])].flatMap((id) => rows[id] ?? []).some((row) => row.summary)).map((section) => section.id);
+  const describedKey = describedNow.join(",");
+  const shownAttention = Math.min(3, attentionItems.length);
+  const settled = attention.isSuccess && !codingPending;
+  useEffect(() => {
+    if (!settled) return;
+    rememberSettingsLayout(person.id, { attention: { count: shownAttention, described: describedKey ? describedKey.split(",") : [] } });
+  }, [settled, person.id, shownAttention, describedKey]);
   const attentionList = (
     <section aria-labelledby="settings-attention" className="flex flex-col gap-2">
       <PageHeading level={2}>{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: attentionItems.length } })}</PageHeading>
       <ItemGroup variant="card">
-        {attention.isLoading ? null : attentionItems.length === 0
+        {attentionPending ? Array.from({ length: placeholderRows }, (_, index) => <Fragment key={index}>
+          {index > 0 ? <ItemSeparator variant="inset" /> : null}
+          <Item size="setting" data-slot="attention-placeholder" aria-hidden="true"><ItemContent><ItemTitle>{"\u00a0"}</ItemTitle><ItemDescription>{"\u00a0"}</ItemDescription></ItemContent></Item>
+        </Fragment>) : attentionItems.length === 0
           ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Everything is fine.", message: "Everything is fine." })}</ItemTitle><ItemDescription>{i18n._({ id: "Checked just now.", message: "Checked just now." })}</ItemDescription></ItemContent></Item>
           : visibleAttentionItems.map((item, index) => <Fragment key={item.id}>
             {index > 0 ? <ItemSeparator variant="inset" /> : null}
@@ -100,7 +125,10 @@ export function SettingsHomePage({ person }: { person: Roster }) {
     onSearchChange={setQuery}
     onNavigate={(to) => navigate(to.href)}
   >
-    <div className="flex flex-col gap-6">
+    {holdOverview ? <div data-slot="settings-overview-loading" role="status" aria-label={i18n._({ id: "Loading settings", message: "Loading settings" })} className="flex flex-col gap-6">
+      <div className="w-1/3"><Skeleton shape="line" /></div>
+      {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} shape="row" />)}
+    </div> : <div className="flex flex-col gap-6">
       {searching ? null : <header><p className="text-supporting text-muted-foreground">{isOwnerOrAdminRole(person.role) ? i18n._({ id: "{name}, {role} · checked just now", message: "{name}, {role} · checked just now", values: { name: person.display_name, role: person.role } }) : i18n._({ id: "{name} · checked just now", message: "{name} · checked just now", values: { name: person.display_name } })}</p></header>}
       {searching || belowLg ? null : attentionList}
       {shownGroups.map(([title, sections]) => sections.length ? <section key={title} className="flex flex-col gap-2"><PageHeading level={2}>{title}</PageHeading><ItemGroup variant="card" role="list" aria-label={title}>
@@ -110,14 +138,14 @@ export function SettingsHomePage({ person }: { person: Roster }) {
           const Icon = getIcon(section.icon ?? "settings");
           return <Fragment key={section.id}><Item size="setting" variant="default" render={<Link to={settingsPath(section.id)} aria-label={section.label} />}>
             <ItemMedia variant="icon"><Icon aria-hidden="true" /></ItemMedia>
-            <ItemContent><ItemTitle>{section.label}</ItemTitle>{state?.summary ? <ItemDescription>{state.summary}</ItemDescription> : null}</ItemContent>
+            <ItemContent><ItemTitle>{section.label}</ItemTitle>{state?.summary ? <ItemDescription>{state.summary}</ItemDescription> : describedBefore.has(section.id) ? <ItemDescription data-slot="summary-placeholder" aria-hidden="true">{"\u00a0"}</ItemDescription> : null}</ItemContent>
             {state && state.state !== "ok" ? <Badge variant="outline" tone="warning" aria-label={state.state}><span aria-hidden="true" className="size-2 rounded-full bg-current" /></Badge> : null}
           </Item>{index < sections.length - 1 ? <ItemSeparator variant="inset" /> : null}</Fragment>;
         })}
       </ItemGroup></section> : null)}
       {registry && ready ? <SettingsSearchResults area={area} person={person} registry={registry} viewer={searchViewer} policyViewer={policyViewer} query={query}
         noMatch={shownGroups.length ? null : <Empty><EmptyHeader><EmptyDescription>{i18n._({ id: "No settings match that search.", message: "No settings match that search." })}</EmptyDescription></EmptyHeader></Empty>} /> : null}
-    </div>
+    </div>}
   </SettingsShell>;
 }
 

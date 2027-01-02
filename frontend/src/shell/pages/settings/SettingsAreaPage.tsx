@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { areaText } from "@/lib/settingCopy";
-import { useCallback, useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchText } from "@/shell/pages/settings/useSearchText";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
@@ -27,6 +27,8 @@ import {
   type SettingsViewer,
 } from "@maipai/ui/src/settings/settingsAudience";
 import { api, type DeviceInfo, type Roster } from "@/lib/api";
+import { Skeleton } from "@maipai/ui/src/ui/skeleton";
+import { readSettingsLayout } from "@/shell/pages/settings/settingsLayoutMemory";
 import "@/shell/pages/settings/settingsTokens.css";
 import { settingsArea, settingsPath } from "@/shell/pages/settings/settingsAreas";
 import { usePackageAreas } from "@/shell/pages/settings/packageAreas";
@@ -127,7 +129,12 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   const registryQuery = useQuery<SettingsKey[]>({ queryKey: ["settings-registry"], queryFn: () => api.settingsRegistry(), staleTime: Infinity });
   const people = useQuery({ queryKey: ["people"], queryFn: api.people, enabled: area.id === "settings" && sectionId === "ai-media" && routeDetailId === "coding" && (person.role === "owner" || person.role === "admin"), retry: false });
   const robotQuery = useQuery<DeviceInfo[]>({ queryKey: ["robot-devices"], queryFn: () => api.robotDevices(), enabled: area.id === "settings" && sectionId === "devices" && Boolean(routeDetailId) });
-  const { capabilities, ready } = useSettingsCapabilities(person, true);
+  const { capabilities: readCapabilities, ready } = useSettingsCapabilities(person, true);
+  // UI-SPEED-03: while the capability reads are out, the page is drawn from the capability ids this person had last time, so the
+  // menu column and the page are on screen at once. Anything that would send the person elsewhere still waits for the real answer.
+  const [rememberedCapabilities] = useState(() => readSettingsLayout(person.id)?.capabilities);
+  const provisional = !ready && rememberedCapabilities !== undefined;
+  const capabilities = useMemo(() => (provisional ? rememberedCapabilities : readCapabilities), [provisional, rememberedCapabilities, readCapabilities.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps -- the hook rebuilds its list each render; the ids are what matter
   const viewer: SettingsViewer = useMemo(() => ({ ...baseViewer(person), capabilities }), [person, capabilities]);
   const packageKeys = registryQuery.data ? packageAreaKeySet(packageAreas, registryQuery.data) : undefined;
   const expertPage = area.id === "settings" && ((sectionId === "system" && ["network", "developer"].includes(routeDetailId ?? "")) || (sectionId === "privacy-memory" && routeDetailId === "advanced"));
@@ -135,7 +142,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     ? visibleRegistry(registryQuery.data, viewer.band, expertPage ? registryQuery.data.filter((key) => key.level === "expert").filter((key) => sectionId === "privacy-memory" ? ["person.security", "household.ai_developer"].includes(key.lives_in) : ["household.network_port", "household.ai_developer", "media.budget"].includes(key.lives_in)).map((key) => key.key) : [], packageKeys)
     : undefined;
 
-  const policyViewer: SettingsViewer = useMemo(() => ({ ...viewer, role: person.role === "owner" ? "admin" : viewer.role, capabilities: ready ? capabilities : [] }), [viewer, person.role, ready, capabilities]);
+  const policyViewer: SettingsViewer = useMemo(() => ({ ...viewer, role: person.role === "owner" ? "admin" : viewer.role, capabilities: ready || provisional ? capabilities : [] }), [viewer, person.role, ready, provisional, capabilities]);
   const groups = registry ? visibleGroups(area, policyViewer, registry, "home") : [];
   const active = groups.flatMap((group) => group.sections).find((section) => section.id === sectionId);
   const installed = useQuery({ queryKey: ["updates"], queryFn: () => api.updates(), enabled: area.id === "settings" && active?.id === "system" && (person.role === "owner" || person.role === "admin"), retry: false });
@@ -165,11 +172,25 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
     return () => window.removeEventListener("keydown", onKey);
   }, [query, setParams]);
 
-  if (!registry || !ready) return <Progress mode="spinner" label={i18n._({ id: "Loading settings", message: "Loading settings" })} />;
+  // UI-SPEED-03: the shell stays up while the page's data loads. The menu column used to be replaced by a one-line spinner and drawn
+  // again a moment later, so everything on screen moved twice on the way in.
+  const loadingShell = (
+    <SettingsShell layout={desktop ? "docked" : "default"} labels={{ columnTitle: "Settings" }} contentAs="section" area={area} viewer={viewer} registry={registry} honouredBy="home" activeSection={sectionId}
+      sectionHref={(id) => packageArea && area.id !== "clock" ? `/settings/${area.id}/${id}` : settingsPath(id)}
+      onNavigate={(to) => { if (confirmRouteLeave()) navigate(to.kind === "link" ? to.href : pagePath(to.sectionId)); }}
+      searchQuery={searchText} onSearchChange={setSearchText}>
+      <div data-slot="settings-page-loading" role="status" aria-label={i18n._({ id: "Loading settings", message: "Loading settings" })} className="flex flex-col gap-4">
+        <div className="w-1/3"><Skeleton shape="line" /></div>
+        {Array.from({ length: 3 }, (_, index) => <Skeleton key={index} shape="row" />)}
+      </div>
+    </SettingsShell>
+  );
+  if (!registry || (!ready && !provisional)) return loadingShell;
 
   // No section named: a desktop opens the first one; a phone shows the column.
   if (!sectionId && desktop && first) return <Navigate to={pagePath(first.id)} replace />;
   // A section that is hidden, unknown or has no content here: the response never says it exists.
+  if (sectionId && !active && provisional) return loadingShell;
   if (sectionId && !active && !(sectionDefinition && sectionDefinition.needs && !ready)) {
     // AUDIT-UI-01: nothing to open here is a page that does not exist, never an empty shell.
     if (area.id === "settings" && !first) return <NotFoundPage />;
@@ -179,6 +200,7 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   // A page that opens from another page is only as reachable as every step above it.
   const chain = activePage && active ? pageChain(active, activePage.id) : [];
   const parentPage = chain.at(-2);
+  if (activePage && provisional && !chain.every((step) => audienceAllows(policyViewer, step))) return loadingShell;
   if (activePage && !chain.every((step) => audienceAllows(policyViewer, step))) return <Navigate to={settingsPath(active?.id)} replace />;
   if (active?.detail && params.has("device") && !detailId) {
     const next = new URLSearchParams(params);

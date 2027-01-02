@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { requestJson } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
+import { SettingsLoadingRows } from "@/shell/pages/settings/SettingsLoadingRows";
 import type { SettingsViewProps } from "@/shell/pages/settings/settingsViews";
 
 export interface StackGeneralView {
@@ -43,7 +44,7 @@ export function withStackDown(View: ComponentType<SettingsViewProps>): Component
     if (general.isError || (general.data && !general.data.reachable)) {
       return <div className="flex min-w-0 flex-col gap-4" data-testid="stack-down"><StatusCard {...stackDownProps({ reason: general.data?.reason ?? null, error: general.error, onCheck: () => void general.refetch() })} /></div>;
     }
-    if (!general.data) return null;
+    if (!general.data) return <SettingsLoadingRows />;
     return <View {...props} />;
   }
   Guarded.displayName = `StackDown(${View.displayName ?? View.name})`;
