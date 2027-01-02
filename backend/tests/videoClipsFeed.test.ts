@@ -251,7 +251,7 @@ describe("the one Shorts feed (fable-review.md 1.6)", () => {
     const clip = await makeClip(adult.client, row("Marlow"));
     const feed = (await (await adult.client.post("/api/plugins/video/data/channels", { scope: "youtube-shorts-feed" })).json()) as Row[];
     expect(feed).toHaveLength(1);
-    expect(feed[0]).toMatchObject({ id: clip.fileId, src: `/api/files/${clip.fileId}/content`, like_path: "actions/favorite", save_path: "actions/favorite" });
+    expect(feed[0]).toMatchObject({ id: clip.fileId, src: `/api/files/${clip.fileId}/content`, like_path: "actions/favorite", save_path: "actions/favorite", open_path: "watch" });
     expect((await action(adult.client, "favorite", { id: clip.fileId, favorite: true, list: "liked", on: true })).status).toBe(200);
   });
 });

@@ -32,7 +32,12 @@
           }
         }
       },
-      "banner_field": "banner"
+      "banner_field": "banner",
+      "buttons": [
+        { "icon": "share", "label": "Share channel", "show_when_field": "id", "action": { "share": { "to": "/apps/video/youtube-channel?id={id}", "title": "{title}" } } },
+        { "icon": "settings-2", "label": "Channel settings", "show_when_field": "follow_id", "action": { "navigate": { "to": "/apps/video/youtube-channel-settings", "state": { "follow": "{follow_id}" } } } },
+        { "icon": "external-link", "label": "Open original", "show_when_field": "url", "action": { "open_url": { "url_field": "url" } } }
+      ]
     },
     {
       "type": "tabs",

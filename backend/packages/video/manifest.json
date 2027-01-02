@@ -185,7 +185,8 @@
           "mode": "play",
           "pages": [
             "index",
-            "youtube-shorts"
+            "youtube-shorts",
+            "family-picks"
           ]
         },
         {
@@ -196,8 +197,7 @@
             "history",
             "playlists",
             "watch-later",
-            "library",
-            "family-picks"
+            "library"
           ]
         },
         {

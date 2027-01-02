@@ -538,7 +538,7 @@ export async function playlistNext(person: PersonRow, list: string, videoId: str
 async function shortsFeed(person: PersonRow, params: DataParams): Promise<unknown[]> {
   // Loaded here: videoCreateApp registers with the app host, which loads this module.
   const { shortClipRows } = await import("@/lib/media/videoCreateApp");
-  const home: Array<Record<string, unknown>> = shortClipRows(person).map((row) => ({ ...row, like_path: "actions/favorite", save_path: "actions/favorite" }));
+  const home: Array<Record<string, unknown>> = shortClipRows(person).map((row) => ({ ...row, like_path: "actions/favorite", save_path: "actions/favorite", open_path: "watch" }));
   if (!youtubeEnabled() || noShorts(person) || minor(person)) return home;
   const shared = false;
   const who = audience(person);
@@ -546,7 +546,7 @@ async function shortsFeed(person: PersonRow, params: DataParams): Promise<unknow
   const page = await readPage((more) => getStackClient().youtubeSearch?.({ query: params.query?.trim() || "shorts", filter: "short", safe: webVideoSearchMode({ person, shared }), audience: who, ...more }), "shorts-feed", params.after, person, shared);
   const ordered = requested && filterWebVideos({ person, shared }, [requested]).length && personallyVisible(person, requested)
     ? [videoRow(requested.videoId, requested.title, requested.channelTitle ?? ""), ...page.filter((row) => row.id !== requested.videoId)] : page;
-  const online: Array<Record<string, unknown>> = ordered.map((row) => ({ id: row.id, title: row.title, subtitle: row.author, src: `/api/youtube/video/${row.id}/play`, poster: row.thumbnail, duration_s: row.duration || "0", liked: false, autoplay: youtubeShortsAutoplay(person), like_path: `actions/youtube-keep/${row.id}`, save_path: `actions/youtube-keep/${row.id}` }));
+  const online: Array<Record<string, unknown>> = ordered.map((row) => ({ id: row.id, title: row.title, subtitle: row.author, src: `/api/youtube/video/${row.id}/play`, poster: row.thumbnail, duration_s: row.duration || "0", liked: false, autoplay: youtubeShortsAutoplay(person), like_path: `actions/youtube-keep/${row.id}`, save_path: `actions/youtube-keep/${row.id}`, open_path: "youtube-watch" }));
   // The next page of YouTube Shorts is only YouTube's: the home clips came with the first one.
   if (params.after) return online;
   return Array.from({ length: Math.max(online.length, home.length) }, (_, i) => [online[i], home[i]]).flat().filter(Boolean);

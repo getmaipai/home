@@ -4,6 +4,7 @@ All notable changes to the Video package, in [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+- Family sits beside Shorts in the sidebar. Shorts has previous, next and open-full buttons. A channel page has Share, Channel settings and Open original buttons.
 - YTGAP: the watch page has an Audio language choice when a video has two or more languages.
 
 - YTUI-14/08/09/23: YouTube Home has the full topic set, a search entry, metadata-rich rails, Subscriptions tabs, and an Offline view over saved local videos. Stack view counts and known upload metadata flow to cards. Popular and Trending have no Stack browse source; action support for unsaved videos is incomplete.

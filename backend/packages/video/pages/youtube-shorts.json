@@ -25,6 +25,11 @@
         "liked": "liked"
       },
       "actions": {
+        "open": {
+          "navigate": {
+            "to": "/apps/video/{open_path}?id={id}"
+          }
+        },
         "like": {
           "call": {
             "target": "/api/plugins/video/{like_path}",

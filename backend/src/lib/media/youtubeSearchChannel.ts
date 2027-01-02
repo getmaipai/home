@@ -47,8 +47,10 @@ export function sharedChannelRead(person: PersonRow, id: string, tab: "videos" |
   });
 }
 
+const followIdOf = (person: PersonRow, id: string): string | undefined =>
+  listFollows(person).find(({ row }) => row.kind === "channel" && row.url?.endsWith(`/channel/${id}`))?.row.id;
 function followed(person: PersonRow, id: string): boolean {
-  return listFollows(person).some(({ row }) => row.kind === "channel" && row.url?.endsWith(`/channel/${id}`));
+  return followIdOf(person, id) !== undefined;
 }
 
 export async function youtubeSearchChannelData(person: PersonRow, params: DataParams, deviceId?: string): Promise<unknown[] | Record<string, unknown> | null> {
@@ -75,7 +77,8 @@ export async function youtubeSearchChannelData(person: PersonRow, params: DataPa
       // One line under the name: the handle, whether this person follows it, and the start of its description.
       const description = text(header.description).replace(/\s+/g, " ").trim();
       const facts = [handle ? `@${handle}` : "", text(header.subscribers), description.length > 120 ? `${description.slice(0, 119)}…` : description].filter(Boolean).join(" · ");
-      return { title, ...(facts ? { facts } : {}), subscribed: followed(person, id), art: art(id), ...(header.has_banner === true ? { banner: `/api/media/channel-banner/${id}` } : {}), person_id: person.id, url: `https://www.youtube.com/channel/${id}` };
+      const followId = followIdOf(person, id);
+      return { id, title, ...(facts ? { facts } : {}), subscribed: followId !== undefined, ...(followId ? { follow_id: followId } : {}), art: art(id), ...(header.has_banner === true ? { banner: `/api/media/channel-banner/${id}` } : {}), person_id: person.id, url: `https://www.youtube.com/channel/${id}` };
     } catch { return null; }
   }
   if (scope === "youtube-channel-saved") {
