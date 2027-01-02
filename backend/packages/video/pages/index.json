@@ -4,6 +4,45 @@
   "title": "Video",
   "body": [
     {
+      "type": "list",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-off"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "hide_when_empty": true,
+      "row_action": {
+        "icon": "power",
+        "label": "Turn on",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/turn-on-web-videos",
+            "args": {},
+            "success_label": "YouTube is on"
+          }
+        }
+      }
+    },
+    {
+      "type": "list",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-off-ask"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "hide_when_empty": true
+    },
+    {
       "type": "billboard",
       "bind": {
         "source": "package",

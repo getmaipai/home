@@ -3358,6 +3358,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "Who can use Coding": () => i18n._({ id: "area.Who can use Coding", message: "Who can use Coding" }),
   "Who is connected": () => i18n._({ id: "area.Who is connected", message: "Who is connected" }),
   "You": () => i18n._({ id: "area.You", message: "You" }),
+  "YouTube": () => i18n._({ id: "area.YouTube", message: "YouTube" }),
   "Your connections": () => i18n._({ id: "area.Your connections", message: "Your connections" }),
   "Your data": () => i18n._({ id: "area.Your data", message: "Your data" }),
   "Your keys": () => i18n._({ id: "area.Your keys", message: "Your keys" }),

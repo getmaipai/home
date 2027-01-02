@@ -1841,7 +1841,7 @@ msgid "{to} did not start, so Home went back to {from}. Try again after the next
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:963
+#: src/apps/chat/chatThreadSlots.tsx:962
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
 
@@ -5542,7 +5542,7 @@ msgid "Assistant access"
 msgstr "Acceso del asistente"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:707
+#: src/apps/chat/chatThreadSlots.tsx:706
 #: src/shell/AmbientCompanionPane.tsx:291
 msgid "Assistant is typing"
 msgstr ""
@@ -6035,7 +6035,7 @@ msgid "Bare mode is on"
 msgstr "Modo base activado"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1007
+#: src/apps/chat/chatThreadSlots.tsx:1006
 #: src/shell/pages/ChatPage.tsx:1945
 msgid "Bare model"
 msgstr "Modelo básico"
@@ -27768,7 +27768,7 @@ msgid "No worktrees yet."
 msgstr "Todavía no hay copias de trabajo."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1030
+#: src/apps/chat/chatThreadSlots.tsx:1029
 msgid "No, cancel"
 msgstr ""
 
@@ -34496,7 +34496,7 @@ msgid "Replies: \"{text}\""
 msgstr "Responde: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:930
+#: src/apps/chat/chatThreadSlots.tsx:929
 #: src/apps/code/CodeThread.tsx:286
 msgid "Reply"
 msgstr "Responder"
@@ -34943,7 +34943,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr "Inténtalo de nuevo cuando vuelva la conexión. Si sigue caído, revisa Reparaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:657
+#: src/apps/chat/chatThreadSlots.tsx:656
 msgid "Retry with current companion"
 msgstr "Reintenta con la compañía actual"
 
@@ -38611,7 +38611,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:168
-#: src/apps/chat/chatThreadSlots.tsx:1057
+#: src/apps/chat/chatThreadSlots.tsx:1056
 msgid "Skill: {name}"
 msgstr ""
 
@@ -40144,7 +40144,7 @@ msgid "failure.composer.starting.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:728
+#: src/apps/chat/chatThreadSlots.tsx:727
 msgid "Starting your AI…"
 msgstr "Iniciando tu IA..."
 
@@ -44323,7 +44323,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr "Este chat creó {media}. ¿Los eliminas también o los conservas en tu Biblioteca? Los archivos eliminados esperan en la Papelera durante 30 días."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:744
+#: src/apps/chat/chatThreadSlots.tsx:743
 msgid "This chat won't be saved to your history."
 msgstr "Este chat no se guardará en tu historial."
 
@@ -46986,7 +46986,7 @@ msgid "Used in chat"
 msgstr "Usado en el chat"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1070
+#: src/apps/chat/chatThreadSlots.tsx:1069
 msgid "Used memory"
 msgstr ""
 
@@ -48075,7 +48075,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr "Qué hace una tarea grande si el chat nunca se calma: seguir en el siguiente turno o seguir esperando."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:743
+#: src/apps/chat/chatThreadSlots.tsx:742
 msgid "What are we doing?"
 msgstr "¿Qué hacemos?"
 
@@ -49565,7 +49565,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1030
+#: src/apps/chat/chatThreadSlots.tsx:1029
 #: src/apps/settings/CapabilityTable.tsx:17
 msgid "Yes"
 msgstr "Sí"
@@ -50122,7 +50122,7 @@ msgid "Your computers"
 msgstr "Tus equipos"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3361
+#: src/lib/settingCopy.generated.ts:3362
 msgid "area.Your connections"
 msgstr ""
 
@@ -50177,7 +50177,7 @@ msgid "Your current text stays in history."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3362
+#: src/lib/settingCopy.generated.ts:3363
 msgid "area.Your data"
 msgstr "Tus datos"
 
@@ -50270,7 +50270,7 @@ msgid "Your key. Save it now; Home will show it only once."
 msgstr "Tu clave. Guárdala ahora; Home solo la mostrará una vez."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3363
+#: src/lib/settingCopy.generated.ts:3364
 msgid "area.Your keys"
 msgstr ""
 
@@ -50667,6 +50667,11 @@ msgstr "El tuyo, de {name}"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:3067
 msgid "setting.youtube.enabled.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3361
+msgid "area.YouTube"
 msgstr ""
 
 #. js-lingui-explicit-id

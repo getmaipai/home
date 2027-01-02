@@ -1,6 +1,7 @@
 // The rest of a person's YouTube settings page: their own hidden channels and words, moving the follow list in and out,
 // the limits they are held to, and whether video pictures are drawn. Own hidden entries only ever hide more: the limits
 // an adult set are stored elsewhere and nothing here writes them.
+import { getHouseholdSettingValue, setValue } from "@/lib/settings";
 import type { Hono, MiddlewareHandler } from "hono";
 import type { AppEnv, PersonRow } from "@/types";
 import { requireAuth } from "@/middleware/auth";
@@ -42,8 +43,15 @@ const EXPORTS = [
   { id: "feeds", title: "Followed channels as a feed list", url: "/api/plugins/video/follows/export.feeds", name: "youtube-follows.txt" },
 ];
 
+const mayTurnOn = (person: PersonRow): boolean => person.role === "owner" || person.role === "admin";
+
 registerMediaAppData("video", (person: PersonRow, dataId, params) => {
   if (dataId !== "channels") return null;
+  // The Video page says why it has no YouTube: one line, with the switch for the people who may flip it.
+  if (params.scope === "youtube-off" || params.scope === "youtube-off-ask") {
+    if (getHouseholdSettingValue("youtube.enabled") === true || mayTurnOn(person) !== (params.scope === "youtube-off")) return [];
+    return [{ id: "youtube-off", title: "YouTube is off", meta: mayTurnOn(person) ? "Turn it on to browse and save videos." : "Ask an owner to turn it on." }];
+  }
   // A child's page is empty, never an error: nothing here is theirs to change.
   if (person.role === "child") return ["youtube-own-hidden", "youtube-export", "youtube-limits"].includes(params.scope ?? "") ? [] : null;
   if (params.scope === "youtube-own-hidden") return [
@@ -63,6 +71,13 @@ registerMediaAppData("video", (person: PersonRow, dataId, params) => {
 
 export function registerYouTubeSettingsRoutes(routes: Hono<AppEnv>): void {
   routes.use("/data/*", chosenThumbnails);
+  routes.post("/actions/turn-on-web-videos", requireAuth, async (c) => {
+    const person = c.get("person");
+    if (onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen." }, 403);
+    // The settings write checks the role again.
+    const result = await setValue(person, "household", "youtube.enabled", true);
+    return result.ok ? c.json({ ok: true as const }, 200) : c.json({ error: "Only an owner can turn YouTube on." }, 403);
+  });
   routes.post("/actions/personal-video-hide", requireAuth, async (c) => {
     const person = c.get("person");
     if (person.role === "child" || onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen, or ask an adult." }, 403);

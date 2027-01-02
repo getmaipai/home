@@ -1843,7 +1843,7 @@ msgid "{to} did not start, so Home went back to {from}. Try again after the next
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:963
+#: src/apps/chat/chatThreadSlots.tsx:962
 msgid "{tokens} tokens"
 msgstr ""
 
@@ -5544,7 +5544,7 @@ msgid "Assistant access"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:707
+#: src/apps/chat/chatThreadSlots.tsx:706
 #: src/shell/AmbientCompanionPane.tsx:291
 msgid "Assistant is typing"
 msgstr ""
@@ -6036,7 +6036,7 @@ msgid "Bare mode is on"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1007
+#: src/apps/chat/chatThreadSlots.tsx:1006
 #: src/shell/pages/ChatPage.tsx:1945
 msgid "Bare model"
 msgstr ""
@@ -27759,7 +27759,7 @@ msgid "No worktrees yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1030
+#: src/apps/chat/chatThreadSlots.tsx:1029
 msgid "No, cancel"
 msgstr ""
 
@@ -34487,7 +34487,7 @@ msgid "Replies: \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:930
+#: src/apps/chat/chatThreadSlots.tsx:929
 #: src/apps/code/CodeThread.tsx:286
 msgid "Reply"
 msgstr ""
@@ -34934,7 +34934,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:657
+#: src/apps/chat/chatThreadSlots.tsx:656
 msgid "Retry with current companion"
 msgstr ""
 
@@ -38602,7 +38602,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:168
-#: src/apps/chat/chatThreadSlots.tsx:1057
+#: src/apps/chat/chatThreadSlots.tsx:1056
 msgid "Skill: {name}"
 msgstr ""
 
@@ -40135,7 +40135,7 @@ msgid "failure.composer.starting.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:728
+#: src/apps/chat/chatThreadSlots.tsx:727
 msgid "Starting your AI…"
 msgstr ""
 
@@ -44314,7 +44314,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:744
+#: src/apps/chat/chatThreadSlots.tsx:743
 msgid "This chat won't be saved to your history."
 msgstr ""
 
@@ -46977,7 +46977,7 @@ msgid "Used in chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1070
+#: src/apps/chat/chatThreadSlots.tsx:1069
 msgid "Used memory"
 msgstr ""
 
@@ -48066,7 +48066,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:743
+#: src/apps/chat/chatThreadSlots.tsx:742
 msgid "What are we doing?"
 msgstr ""
 
@@ -49556,7 +49556,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1030
+#: src/apps/chat/chatThreadSlots.tsx:1029
 #: src/apps/settings/CapabilityTable.tsx:17
 msgid "Yes"
 msgstr ""
@@ -50113,7 +50113,7 @@ msgid "Your computers"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3361
+#: src/lib/settingCopy.generated.ts:3362
 msgid "area.Your connections"
 msgstr ""
 
@@ -50168,7 +50168,7 @@ msgid "Your current text stays in history."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3362
+#: src/lib/settingCopy.generated.ts:3363
 msgid "area.Your data"
 msgstr ""
 
@@ -50261,7 +50261,7 @@ msgid "Your key. Save it now; Home will show it only once."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3363
+#: src/lib/settingCopy.generated.ts:3364
 msgid "area.Your keys"
 msgstr ""
 
@@ -50658,6 +50658,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:3067
 msgid "setting.youtube.enabled.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3361
+msgid "area.YouTube"
 msgstr ""
 
 #. js-lingui-explicit-id

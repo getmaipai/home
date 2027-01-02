@@ -1847,7 +1847,7 @@ msgid "{to} did not start, so Home went back to {from}. Try again after the next
 msgstr "{to} did not start, so Home went back to {from}. Try again after the next release."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:963
+#: src/apps/chat/chatThreadSlots.tsx:962
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
 
@@ -5548,7 +5548,7 @@ msgid "Assistant access"
 msgstr "Assistant access"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:707
+#: src/apps/chat/chatThreadSlots.tsx:706
 #: src/shell/AmbientCompanionPane.tsx:291
 msgid "Assistant is typing"
 msgstr "Assistant is typing"
@@ -6040,7 +6040,7 @@ msgid "Bare mode is on"
 msgstr "Bare mode is on"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1007
+#: src/apps/chat/chatThreadSlots.tsx:1006
 #: src/shell/pages/ChatPage.tsx:1945
 msgid "Bare model"
 msgstr "Bare model"
@@ -27773,7 +27773,7 @@ msgid "No worktrees yet."
 msgstr "No worktrees yet."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1030
+#: src/apps/chat/chatThreadSlots.tsx:1029
 msgid "No, cancel"
 msgstr "No, cancel"
 
@@ -34501,7 +34501,7 @@ msgid "Replies: \"{text}\""
 msgstr "Replies: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:930
+#: src/apps/chat/chatThreadSlots.tsx:929
 #: src/apps/code/CodeThread.tsx:286
 msgid "Reply"
 msgstr "Reply"
@@ -34948,7 +34948,7 @@ msgid "failure.advice.engine_computer.next_step"
 msgstr "Retry when the connection is back. If it stays down, check Repairs."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:657
+#: src/apps/chat/chatThreadSlots.tsx:656
 msgid "Retry with current companion"
 msgstr "Retry with current companion"
 
@@ -38616,7 +38616,7 @@ msgstr "Skill saved."
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:168
-#: src/apps/chat/chatThreadSlots.tsx:1057
+#: src/apps/chat/chatThreadSlots.tsx:1056
 msgid "Skill: {name}"
 msgstr "Skill: {name}"
 
@@ -40149,7 +40149,7 @@ msgid "failure.composer.starting.teen"
 msgstr "Starting up. Send in a moment."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:728
+#: src/apps/chat/chatThreadSlots.tsx:727
 msgid "Starting your AI…"
 msgstr "Starting your AI…"
 
@@ -44328,7 +44328,7 @@ msgid "This chat made {media}. Delete them too, or keep them in your Library? De
 msgstr "This chat made {media}. Delete them too, or keep them in your Library? Deleted files wait in Trash for 30 days."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:744
+#: src/apps/chat/chatThreadSlots.tsx:743
 msgid "This chat won't be saved to your history."
 msgstr "This chat won't be saved to your history."
 
@@ -46991,7 +46991,7 @@ msgid "Used in chat"
 msgstr "Used in chat"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1070
+#: src/apps/chat/chatThreadSlots.tsx:1069
 msgid "Used memory"
 msgstr "Used memory"
 
@@ -48080,7 +48080,7 @@ msgid "setting.resources.quiet_timeout.help"
 msgstr "What a big job does when chat never goes quiet: go ahead at the next turn boundary, or keep waiting."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:743
+#: src/apps/chat/chatThreadSlots.tsx:742
 msgid "What are we doing?"
 msgstr "What are we doing?"
 
@@ -49570,7 +49570,7 @@ msgid "setting.content.unrated.web.option_label.yes"
 msgstr "Yes"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatThreadSlots.tsx:1030
+#: src/apps/chat/chatThreadSlots.tsx:1029
 #: src/apps/settings/CapabilityTable.tsx:17
 msgid "Yes"
 msgstr "Yes"
@@ -50127,7 +50127,7 @@ msgid "Your computers"
 msgstr "Your computers"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3361
+#: src/lib/settingCopy.generated.ts:3362
 msgid "area.Your connections"
 msgstr "Your connections"
 
@@ -50182,7 +50182,7 @@ msgid "Your current text stays in history."
 msgstr "Your current text stays in history."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3362
+#: src/lib/settingCopy.generated.ts:3363
 msgid "area.Your data"
 msgstr "Your data"
 
@@ -50275,7 +50275,7 @@ msgid "Your key. Save it now; Home will show it only once."
 msgstr "Your key. Save it now; Home will show it only once."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3363
+#: src/lib/settingCopy.generated.ts:3364
 msgid "area.Your keys"
 msgstr "Your keys"
 
@@ -50672,6 +50672,11 @@ msgstr "Yours, from {name}"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:3067
 msgid "setting.youtube.enabled.label"
+msgstr "YouTube"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3361
+msgid "area.YouTube"
 msgstr "YouTube"
 
 #. js-lingui-explicit-id
