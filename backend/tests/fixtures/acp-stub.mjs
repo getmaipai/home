@@ -5,12 +5,14 @@ const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 const upd = (u) => out({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: u } });
 const ask = (params) => new Promise((resolve) => { const id = nextId++; waits.set(id, resolve); out({ jsonrpc: "2.0", id, method: "session/request_permission", params: { sessionId: sid, ...params } }); });
 const rl = createInterface({ input: process.stdin });
-let method = "new"; let modeSet = "none"; let modelSet = "none"; let effortSet = "none"; let mcpSeen = 0;
+let method = "new"; let airSeen = false; let bgStopped = null; let modeSet = "none"; let modelSet = "none"; let effortSet = "none"; let mcpSeen = 0;
 rl.on("line", async (line) => {
   const m = JSON.parse(line);
   if (m.id !== undefined && !m.method) { waits.get(m.id)?.(m.result); waits.delete(m.id); return; }
   if (m.method === "session/cancel") { cancelResolve?.(); return; }
   const reply = (result) => out({ jsonrpc: "2.0", id: m.id, result });
+  if (m.method === "_session/async_task/stop") { const ok = m.params.asyncTaskId === "bg-1" && bgStopped !== null; reply({ stopped: ok }); if (ok) { upd({ sessionUpdate: "async_task_state_update", asyncTaskId: "bg-1", state: "stopped" }); bgStopped(); } return; }
+  if (m.method === "initialize") airSeen = (m.params.clientCapabilities?._meta?.jetbrains?.air?.capabilities ?? []).includes("asyncTasks");
   if (m.method === "initialize") return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [], ...(process.argv.find((a) => a.startsWith("--version=")) ? { agentInfo: { name: "stub", version: process.argv.find((a) => a.startsWith("--version=")).slice(10) } } : {}) });
   if (m.method === "session/set_model") { modelSet = m.params.modelId; return reply({}); }
   if (m.method === "session/set_config_option") { effortSet = `${m.params.configId}=${m.params.value}`; return reply({}); }
@@ -42,6 +44,15 @@ rl.on("line", async (line) => {
       upd({ sessionUpdate: "tool_call_update", toolCallId: "w1", title: "Write /ws/out.txt" });
       upd({ sessionUpdate: "tool_call_update", toolCallId: "w1", content: [{ type: "diff", path: "/ws/out.txt", oldText: null, newText: "done" }] });
       upd({ sessionUpdate: "tool_call_update", toolCallId: "w1", status: "completed", content: null });
+    }
+    if (text.includes("airreport")) upd({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: `air=${airSeen} ` } });
+    if (text.includes("bgtask")) { // Claude Code's background commands: one it can stop, one monitor it cannot, one that ends by itself
+      upd({ sessionUpdate: "async_task_spawned", asyncTaskId: "bg-1", name: "bun run dev", taskType: "local_bash", description: "Dev server", canStop: true });
+      upd({ sessionUpdate: "async_task_spawned", asyncTaskId: "bg-2", name: "watch log", taskType: "monitor", description: "Watching the log", canStop: false });
+      upd({ sessionUpdate: "async_task_spawned", asyncTaskId: "bg-3", name: "sleep 1", taskType: "local_bash", canStop: true });
+      upd({ sessionUpdate: "async_task_state_update", asyncTaskId: "bg-3", state: "completed" });
+      await new Promise((r) => { bgStopped = r; cancelResolve = r; });
+      bgStopped = null;
     }
     if (text.includes("asyncagent")) { // an async helper: the launch note completes the call at once, its own calls come later
       upd({ sessionUpdate: "tool_call", toolCallId: "a1", title: "Task", kind: "think", status: "pending", _meta: { claudeCode: { toolName: "Agent" } } });

@@ -1,3 +1,4 @@
+import { listBackground, stopBackground } from "@/lib/codingBackground";
 import { ensureEffortLevels } from "@/lib/effortLevels";
 import { spokenLineFor } from "@/lib/codingSpokenApproval";
 import { workStatus } from "@/lib/workStatus";
@@ -628,6 +629,34 @@ const stopR = createRoute({
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Stopped." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(stopR, (c) => stopCodingSession(c.get("person"), c.req.valid("param").id, { keepQueue: true }) ? c.json({ ok: true as const }, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404));
+
+const backgroundRow = z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), monitor: z.boolean(), can_stop: z.boolean() });
+const backgroundR = createRoute({
+  method: "get", path: "/{id}/background", tags: ["Code"], summary: "The commands, servers and monitors the running turn has in the background", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.array(backgroundRow) } }, description: "Empty when nothing runs. The list ends with the turn." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(backgroundR, (c) => {
+  const person = c.get("person"); const id = c.req.valid("param").id;
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  return c.json(listBackground(id), 200);
+});
+
+const stopBackgroundR = createRoute({
+  method: "post", path: "/{id}/background/{task}/stop", tags: ["Code"], summary: "Stops one background command; the turn keeps running", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam.extend({ task: z.string().min(1).max(200) }) },
+  responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Stopped." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(stopBackgroundR, async (c) => {
+  const person = c.get("person"); const { id, task } = c.req.valid("param");
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  const outcome = await stopBackground(id, task);
+  if (outcome === "stopped") return c.json({ ok: true as const }, 200);
+  if (outcome === "gone") return c.json({ error: "That command already ended. Look at the list again." }, 404);
+  return c.json({ error: "That command did not stop. Stop the whole reply instead." }, 409);
+});
 
 const deleteR = createRoute({
   method: "delete", path: "/{id}", tags: ["Code"], summary: "Delete a session: it moves to the household Trash for 30 days and POST /api/trash/coding_session/{id}/restore brings it back", middleware: [requireAuth] as const,

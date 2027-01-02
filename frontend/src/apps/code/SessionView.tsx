@@ -1,6 +1,7 @@
 // CODE-APP-01 and CODE-TIER-04: one session. The header (kit chat-header) carries the title, the state and the tier control; the transcript, the held
 // request and queue cards, the composer and its one status line fill the middle; Changes, Files, Terminal and Plan are tabs of the kit right pane
 // (pinned open on a wide screen, a sheet on a phone).
+import { BackgroundTasks } from "@/apps/code/BackgroundTasks";
 import { sendApproval } from "./approvalAnswer";
 import { useSelfEditConfirm } from "./useSelfEditConfirm";
 import { ComputerNotice } from "./ComputerNotice";
@@ -265,6 +266,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : (embedded ? "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" : "flex min-h-0 flex-1 flex-col pb-[max(var(--phone-nav-offset),env(safe-area-inset-bottom,0px))]")} data-slot="code-thread" ref={threadBox}>
           {/* The command audit is written only for a paired computer (RULES 6a), so only there do admins see commands. */}
           {onComputer ? <InThreadTop box={threadBox}><ComputerNotice quiet={embedded} level={environments.data?.environments.find((e) => e.id === `computer:${session.environment_id!.slice("cenv-".length)}`)?.level} /></InThreadTop> : null}
+          <BackgroundTasks sessionId={id} working={working} />
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread embedded={embedded} messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}

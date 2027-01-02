@@ -4,6 +4,7 @@
 // and report usage; pi-acp (community) NEVER asks, has no per-turn usage and passes no MCP tool. So Pi is NOT routed through ACP: the local coder and the
 // Claude API worker (Pi with the person's key) stay on the Pi rpc path in lib/codingPi.ts, which keeps Home's own approval gate (decision recorded in
 // ACP_WORKERS below and pinned by tests/codingAcp.test.ts).
+import { openBackground } from "@/lib/codingBackground";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
@@ -329,6 +330,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
             if (!live) return;
             sign();
             const up = u as Record<string, any>;
+            background.note(up);
             if ((up.sessionUpdate === "tool_call" || up.sessionUpdate === "tool_call_update") && up.toolCallId) {
               // Titles, kinds and inputs arrive on earlier or later updates of the same call: keep the latest of each by call id.
               const prev = known.get(String(up.toolCallId)) ?? {};
@@ -366,10 +368,11 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       });
       const stop = (): void => { if (acpId) client.notify("session/cancel", { sessionId: acpId }); else void client.close(); };
       input.signal.addEventListener("abort", stop, { once: true });
+      const background = openBackground(input.sessionId, async (taskId) => (await client.request<{ stopped?: boolean }>("_session/async_task/stop", { sessionId: acpId, asyncTaskId: taskId }, 20_000)).stopped === true);
       // A stop is a request: an adapter that does not answer session/cancel within the grace is closed (its process killed), so the turn ends stopped and the slot is freed.
       const releaseClose = closeAfterAbort(input.signal, () => client.close());
       try {
-        const init = await client.initialize();
+        const init = await client.initialize(deps.worker === "claude-code");
         const gotVersion = (init as any).agentInfo?.version;
         if (typeof gotVersion === "string" && gotVersion !== adapter.version) throw new CodingTurnError("outside_version");
         const prior = store.get(personId, input.sessionId);
@@ -421,6 +424,7 @@ export function createAcpAgent(deps: AcpAgentDeps): CodingAgent {
       } finally {
         input.signal.removeEventListener("abort", stop);
         releaseClose();
+        background.close();
         ended = true;
         await client.close();
         await tool?.close();

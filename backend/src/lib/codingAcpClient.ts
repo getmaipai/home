@@ -78,8 +78,10 @@ export class AcpClient {
     });
   }
   notify(method: string, params: unknown): void { this.send({ jsonrpc: "2.0", method, params }); }
-  initialize(): Promise<{ agentCapabilities?: Record<string, any>; authMethods?: { id: string }[] }> {
-    return this.request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "maipai-home", version: "1" } }, 60_000);
+  /** `backgroundTasks`: ask the adapter to report its background commands (Claude Code's `asyncTasks` extension). */
+  initialize(backgroundTasks = false): Promise<{ agentCapabilities?: Record<string, any>; authMethods?: { id: string }[] }> {
+    const _meta = backgroundTasks ? { _meta: { jetbrains: { air: { version: 1, capabilities: ["asyncTasks"] } } } } : {};
+    return this.request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false, ..._meta }, clientInfo: { name: "maipai-home", version: "1" } }, 60_000);
   }
   async close(): Promise<void> {
     if (this.closed) return;

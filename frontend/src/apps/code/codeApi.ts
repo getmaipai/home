@@ -128,6 +128,8 @@ export interface PairedComputer { id: string; name: string; online: boolean; fol
 export type ComputerLevel = "look" | "folders" | "machine";
 /** An admin's row of GET /api/code/computers: `folders` is what the computer offers, `ceiling` the most that was set on it. */
 export interface AdminComputer extends PairedComputer { platform: string; ceiling: ComputerLevel; hub_host: boolean }
+/** A command, server or monitor the running turn left in the background. */
+export interface CodeBackgroundTask { id: string; name: string; description: string | null; monitor: boolean; can_stop: boolean }
 export interface ComputerAccessRow { id: string; person_id: string; computer_id: string; level: ComputerLevel; folders: string[]; approval: "ask_each" | "no_ask"; hub_data: boolean }
 export interface ComputerGrantInput { person_id: string; level: ComputerLevel; folders?: string[]; approval?: "ask_each" | "no_ask"; hub_data?: boolean }
 export interface ComputerOverview {
@@ -242,6 +244,8 @@ export const codeApi = {
   warm: (id: string) => request<{ ok: true }>(`${base}/${id}/warm`, json({})).catch(() => undefined),
   /** Start a helper (a child session) under this one. `worker` is local, claude-code, codex or claude-api; the brief is the helper's first task. Agreed shape from the sub-sessions track; an older hub answers 404. */
   startHelper: (id: string, worker: string, brief: string) => request<{ session_id?: string }>(`${base}/${id}/children`, json({ worker, brief })),
+  background: (id: string) => request<CodeBackgroundTask[]>(`${base}/${id}/background`),
+  stopBackground: (id: string, task: string) => request<{ ok: true }>(`${base}/${id}/background/${encodeURIComponent(task)}/stop`, json({})),
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
   /** W2-G: `scope` "session" keeps an allow for commands and file writes for the rest of this session. */
   /** The only way a companion's words reach the agent: the person's own press on one answer. */
