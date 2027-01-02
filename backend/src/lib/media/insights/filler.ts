@@ -12,7 +12,7 @@ const CHOICE_KEY = "media.filler.ai";
 const KNOWN_LIMIT = 500;
 const known = new Map<string, Array<{ kind: string; start_s: number; end_s: number }>>();
 
-export function __resetFillerForTests(): void { known.clear(); }
+export function __resetFillerForTests(): void { paid.clear(); known.clear(); }
 
 /** Empty unless the person opted in; then the model's filler ranges become skip segments. */
 export async function fillerSegments(person: PersonRow, source: { title: string; duration: number; cues: Cue[] }): Promise<FillerSegment[]> {
@@ -29,6 +29,17 @@ export function rememberSegments(itemKey: string, segments: Array<{ kind: string
 }
 
 /** The segments remembered for an item, or an empty list. */
+// Videos whose player declared a paid promotion, noted when a play session is made.
+const paid = new Set<string>();
+
+export function rememberPaidPromotion(itemKey: string, declared: boolean): void {
+  if (!declared) { paid.delete(itemKey); return; }
+  paid.add(itemKey);
+  while (paid.size > KNOWN_LIMIT) paid.delete(paid.values().next().value as string);
+}
+
+export const knownPaidPromotion = (itemKey: string): boolean => paid.has(itemKey);
+
 export function knownSegments(itemKey: string): Array<{ kind: string; start_s: number; end_s: number }> {
   return known.get(itemKey) ?? [];
 }

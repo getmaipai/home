@@ -1544,12 +1544,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/heal.ts` | healMadeSources |
 | `backend/src/lib/media/ingest.ts` | fingerprintOf, isSpokenGenre, bookPathHints, draftsForDirectory, folderFingerprint |
 | `backend/src/lib/media/insights/factCheck.ts` | factCheck, tellMore |
-| `backend/src/lib/media/insights/filler.ts` | __resetFillerForTests, fillerSegments, rememberSegments, knownSegments |
+| `backend/src/lib/media/insights/filler.ts` | __resetFillerForTests, fillerSegments, rememberSegments, rememberPaidPromotion, knownPaidPromotion, knownSegments |
 | `backend/src/lib/media/insights/generate.ts` | safe, generated, parseJson |
 | `backend/src/lib/media/insights/library.ts` | librarySource, translateCues |
 | `backend/src/lib/media/insights/mediaInsights.ts` | INSIGHT_KINDS, worthRows, studyRows, clipsRows, mediaInsight |
 | `backend/src/lib/media/insights/pageReads.ts` | insightPageRead |
-| `backend/src/lib/media/insights/promotion.ts` | promotionChoice, setPromotionChoice, promotionCheck, __resetPromotionForTests, worthWithPromotion, applyPromotionChoice |
+| `backend/src/lib/media/insights/promotion.ts` | promotionChoice, setPromotionChoice, promotionCheck, __resetPromotionForTests, worthWithPromotion, promotionRows |
 | `backend/src/lib/media/insights/textCleanup.ts` | __resetTextCleanupForTests, cleanDescription, splitCaption, cleanItemText |
 | `backend/src/lib/media/items.ts` | KINDS, visibleSourceIds, listItems, linkedItems, itemDetail, listGroups |
 | `backend/src/lib/media/kinds.ts` | VIDEO_TYPES, AUDIO_TYPES, BOOK_TYPES, IMAGE_TYPES, classOfExtension, mediaTypeOfExtension |
