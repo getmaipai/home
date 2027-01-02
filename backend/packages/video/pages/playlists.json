@@ -4,27 +4,29 @@
   "title": "Playlists",
   "body": [
     {
-      "type": "media_shelf",
-      "heading": "Start a playlist",
-      "bind": {
-        "source": "package",
-        "path": "library",
-        "params": {
-          "scope": "new-playlist"
+      "type": "form",
+      "trigger_label": "New playlist",
+      "submit_label": "Create",
+      "fields": [
+        {
+          "name": "title",
+          "selector": "text",
+          "placeholder": "Name"
+        },
+        {
+          "name": "description",
+          "selector": "text",
+          "placeholder": "What is it for? (optional)"
         }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel}",
-      "item_media_field": "thumbnail",
-      "aspect": "wide",
-      "caption_lines": 2,
-      "variant": "plain",
-      "card_radius": "soft",
-      "on_select": {
+      ],
+      "on_submit": {
         "call": {
           "target": "/api/plugins/video/playlists/new",
-          "args": {},
+          "args": {
+            "title": "{title}",
+            "description": "{description}"
+          },
+          "success_label": "Created",
           "then": {
             "navigate": {
               "to": "/apps/video/playlist",
@@ -97,44 +99,6 @@
         }
       },
       "hide_when_empty": true
-    },
-    {
-      "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
-      "label": "New playlist name",
-      "placeholder": "Name this playlist.",
-      "prompt_state": "title",
-      "max_length": 100,
-      "submit_label": "Create playlist",
-      "submit": {
-        "call": {
-          "target": "/api/plugins/video/playlists/new",
-          "args": {
-            "title": "{title}",
-            "description": "{description}"
-          },
-          "success_label": "Created",
-          "then": {
-            "navigate": {
-              "to": "/apps/video/playlist",
-              "state": {
-                "id": "{id}"
-              }
-            }
-          }
-        }
-      },
-      "fields": [
-        {
-          "state": "description",
-          "kind": "text",
-          "label": "Description",
-          "placeholder": "What is this playlist for?",
-          "max_length": 300
-        }
-      ]
     }
   ]
 }
