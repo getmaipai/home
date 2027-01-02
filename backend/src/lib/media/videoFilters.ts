@@ -60,7 +60,7 @@ export function videoRules(person: PersonRow, dataId: string, params: DataParams
   const filter = videoFilterOf(params.filter);
   const wide: DataParams = { ...params, limit: 200 };
   const query = params.query?.trim().toLocaleLowerCase() ?? "";
-  const made = (): MediaRow[] => madeFiles(person, "video").map(madeVideoRow).filter((row) => query === "" || row.title.toLocaleLowerCase().includes(query)) as MediaRow[];
+  const made = (): MediaRow[] => madeFiles(person, "video").map((file) => madeVideoRow(person, file)).filter((row) => query === "" || row.title.toLocaleLowerCase().includes(query)) as MediaRow[];
   let rows: MediaRow[];
   if (filter === "made" || (dataId === "library" && params.type === "made")) rows = dataId === "recent" || dataId === "library" ? made() : [];
   else {

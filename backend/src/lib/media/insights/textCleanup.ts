@@ -69,10 +69,13 @@ const trimmedString = (person: PersonRow, value: unknown, field: "title" | "tran
 
 export async function cleanItemText(person: PersonRow, item: { source: string; id: string; title?: string; description?: string; caption?: string }): Promise<CleanedText> {
   const key = `${person.id}|${item.source}|${item.id}|${audienceBand(person)}|${hash(`${item.title ?? ""}\n${item.description ?? ""}\n${item.caption ?? ""}`)}`;
+  // A saved rewrite is judged again on every read: the filter may have tightened since it was made.
+  const allowed = (entry: CleanedText) => !entry.rewritten || ((!entry.title || safe(person, entry.title, "title")) && (!entry.description || safe(person, entry.description)));
   const hit = cache.get(key);
-  if (hit) return hit;
+  if (hit && allowed(hit)) return hit;
+  cache.delete(key);
   const storedHit = persisted(person).get(key);
-  if (storedHit) {
+  if (storedHit && allowed(storedHit)) {
     if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
     cache.set(key, storedHit);
     return storedHit;

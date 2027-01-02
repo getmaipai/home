@@ -1,7 +1,8 @@
 // Fact checking for any media item: the local model pulls checkable claims out of the transcript, each claim gets one
 // web search, and the verdict rests only on the snippets those pages returned. Tell more answers a follow-up the same way.
 import type { PersonRow } from "@/types";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isAdultBand } from "@/lib/audience";
+import { minorQueryHit } from "@/lib/retrieval/minorQueryCheck";
 import * as packageHost from "@/lib/packageHost";
 import { generated, parseJson, safe } from "./generate";
 
@@ -29,6 +30,9 @@ function publicRow(row: Row): KeptRow | null {
 }
 
 async function searchRows(person: PersonRow, query: string): Promise<Row[]> {
+  // Fails closed: adults only, and the same personal-detail check chat search runs. Nothing is sent on either.
+  const band = audienceBand(person);
+  if (!isAdultBand(band) || minorQueryHit(query, band)) return [];
   const result = await packageHost.searchPickedWebSources({
     args: { query, read_page: false },
     band: audienceBand(person),
@@ -47,6 +51,7 @@ const snippetBlock = (rows: KeptRow[]): string => rows.map((row, index) => `${in
 /** Each claim in the item gets a verdict and the public links behind it. Claims with no usable page stay unverified. */
 export async function factCheck(input: { person: PersonRow; source: { title: string; duration: number; cues: Cue[] } }): Promise<Array<{ seconds: number; claim: string; verdict: Verdict; sources: SourceLink[] }>> {
   const { person, source } = input;
+  if (!isAdultBand(audienceBand(person))) return [];
   const transcript = source.cues.map((cue) => `[${cue.start_s}-${cue.end_s}] ${cue.text}`).join("\n");
   const claimText = await generated(person, "Pull at most 5 checkable factual claims from this media item, never opinions. Return JSON {claims: [{seconds, text}]}.", `Title: ${source.title}\nDuration seconds: ${source.duration}\n\n${transcript}`, 500);
   if (!claimText) return [];
