@@ -2,6 +2,13 @@
 
 All notable changes to the Audio package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.17] - 2027-01-02
+
+### Added
+
+- Online YouTube Music artist and album headers show their details and can play the complete collection or start a station.
+- Now playing for online songs supports a person-started lyrics lookup and 15-second back and 30-second forward controls.
+
 ## [0.3.16] - 2027-01-02
 
 ### Added

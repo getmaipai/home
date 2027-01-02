@@ -86,7 +86,7 @@ import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVi
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
-import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicBrowseSongs, youtubeMusicArtistAlbums, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicBrowseSongs, youtubeMusicArtistAlbums, youtubeMusicCollectionHeader, youtubeMusicCollectionTracks, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
@@ -498,6 +498,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const rawDataParams = await jsonBody(c);
     const dataParams = { ...paramsOf(rawDataParams), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen"), ...(typeof rawDataParams.value === "string" ? { value: rawDataParams.value } : {}) };
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-search") return c.json(youtubeMusicSearchRows(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "") as never, 200);
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-header") return c.json(await youtubeMusicCollectionHeader(person, c.get("deviceId"), dataParams.query ?? "", dataParams.kind === "album" ? "album" : "artist", dataParams.value ?? dataParams.id ?? "") as never, 200);
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-tracks") return c.json(await youtubeMusicCollectionTracks(person, c.get("deviceId"), dataParams.kind === "album" ? "album" : "artist", dataParams.id ?? "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artists" || dataParams.scope === "youtube-music-albums")) return c.json(youtubeMusicSearchGroups(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "", dataParams.scope.endsWith("artists") ? "artist" : "album") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artist-songs" || dataParams.scope === "youtube-music-album-songs" || dataParams.scope === "youtube-music-artist-albums")) {
       const query = typeof dataParams.query === "string" ? dataParams.query : "";
@@ -992,7 +994,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (!appRouteAllowed(person, appId, "actions", "lyrics")) return next();
     const body = await jsonBody(c);
     const id = typeof body.id === "string" ? body.id : typeof body.media_id === "string" ? body.media_id : "";
-    const result = await lookupLyricsFor(person, id);
+    const result = await lookupLyricsFor(person, id, { deviceId: c.get("deviceId") });
     return respond(c, result);
   });
 

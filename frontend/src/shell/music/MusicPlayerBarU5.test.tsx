@@ -319,4 +319,21 @@ describe("an online song", () => {
     fireEvent.click(button!);
     expect(at).toBe("/apps/video/youtube-watch?id=aaaaaaaaaaa&t=0");
   });
+
+  test("shows the person-started lyrics lookup and 15/30 second controls", async () => {
+    const asked: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => { asked.push(String(input)); return new Response(JSON.stringify({ lookup: "found", lyrics: "A line", timed_lyrics: [{ t: 0, line: "A line" }] }), { status: 200, headers: { "content-type": "application/json" } }); }) as typeof fetch;
+    const view = mount();
+    const online = { ...song, mediaId: "ytm:aaaaaaaaaaa", key: "ytm:aaaaaaaaaaa", url: "/api/plugins/audio/youtube-music/stream/aaaaaaaaaaa", lyrics: undefined };
+    act(() => musicPlayer.toggle(online, [online]));
+    const back = body().querySelector<HTMLElement>('[data-testid="music-bar-back-15"]');
+    const forward = body().querySelector<HTMLElement>('[data-testid="music-bar-forward-30"]');
+    expect(back).not.toBeNull(); expect(forward).not.toBeNull();
+    const element = document.querySelector("audio")!;
+    Object.defineProperty(element, "currentTime", { configurable: true, writable: true, value: 60 });
+    fireEvent.click(back!); expect(element.currentTime).toBe(45);
+    fireEvent.click(forward!); expect(element.currentTime).toBe(75);
+    fireEvent.click(view.getByTestId("music-bar-lookup-lyrics")!);
+    await waitFor(() => expect(asked.some((url) => url.includes("/api/plugins/audio/actions/lyrics"))).toBe(true));
+  });
 });

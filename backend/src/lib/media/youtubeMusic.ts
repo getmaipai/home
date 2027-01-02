@@ -271,6 +271,34 @@ export async function youtubeMusicBrowseSongs(person: PersonRow, deviceId: strin
   }
 }
 
+/** Gated title metadata for the package collection header. */
+export async function youtubeMusicCollectionHeader(person: PersonRow, deviceId: string | undefined, query: string, kind: "artist" | "album", value: string): Promise<Record<string, unknown> | null> {
+  if (!browseAllowed(person, deviceId)) return null;
+  const id = browseId(person, deviceId, query, kind, value);
+  if (!id) return null;
+  const client = stack();
+  try {
+    if (kind === "artist" && client?.youtubeMusicArtist) {
+      const reply = await browse(person, id, () => client.youtubeMusicArtist!({ id, audience: band(person) }));
+      const songs = clean(reply.songs, person, false);
+      if (!songs.length) return null;
+      const first = songs[0]?.id;
+      return { id, title: reply.name, artist: reply.name, creator: { label: "YouTube Music" }, description: reply.about ?? "", thumbnail: first ? `/api/plugins/audio/youtube-music/art/${encodeURIComponent(first.slice(4))}` : null, play_id: `ytm-collection:artist:${id}`, radio_id: first ? `ytm-radio:${first.slice(4)}` : "" };
+    }
+    if (kind === "album" && client?.youtubeMusicAlbum) {
+      const reply = await browse(person, id, () => client.youtubeMusicAlbum!({ id, audience: band(person) }));
+      const tracks = clean(reply.tracks, person, false);
+      if (!tracks.length) return null;
+      return { id, title: reply.title, artist: reply.artist ?? "", creator: { name: reply.artist || "YouTube Music", label: "YouTube Music" }, year: reply.year ?? "", description: "", play_id: `ytm-collection:album:${id}`, radio_id: tracks[0] ? `ytm-radio:${String(tracks[0].id).slice(4)}` : "", thumbnail: tracks[0]?.thumbnail ?? null };
+    }
+  } catch { return null; }
+  return null;
+}
+
+export async function youtubeMusicCollectionTracks(person: PersonRow, deviceId: string | undefined, kind: "artist" | "album", id: string): Promise<Row[]> {
+  return youtubeMusicBrowseSongs(person, deviceId, "", kind, id);
+}
+
 /** An artist's albums. Titles pass the same gate as videos, so a person held to approved videos sees none. No upstream covers. */
 export async function youtubeMusicArtistAlbums(person: PersonRow, deviceId: string | undefined, query: string, value: string): Promise<Array<{ id: string; title: string; year?: string }>> {
   if (!browseAllowed(person, deviceId)) return [];

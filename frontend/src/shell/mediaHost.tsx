@@ -364,6 +364,16 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
           musicPlayer.toggle(queue[0]!, queue, null);
           return;
         }
+        if (mediaId.startsWith("ytm-collection:")) {
+          const [, kind, id] = mediaId.split(":");
+          if ((kind !== "artist" && kind !== "album") || !id) throw new Error(i18n._({ id: "This collection is not available. Go back and try again.", message: "This collection is not available. Go back and try again." }));
+          const rows = await api.appData<Array<Record<string, unknown>>>("audio", "songs", { scope: "youtube-music-collection-tracks", kind, id });
+          const queue = youtubeMusicTracks(Array.isArray(rows) ? rows : []);
+          if (!queue.length) throw new Error(i18n._({ id: "This collection has no songs right now. Try again later.", message: "This collection has no songs right now. Try again later." }));
+          youtubeRadio.active = null;
+          musicPlayer.toggle(queue[0]!, queue, null);
+          return;
+        }
         if (mediaId.startsWith("ytm:")) {
           youtubeRadio.active = null;
           const q = (location.state as { pageState?: Record<string, unknown> } | null)?.pageState?.asked ?? new URLSearchParams(location.search).get("asked") ?? "";

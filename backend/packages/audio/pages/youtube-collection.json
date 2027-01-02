@@ -4,29 +4,32 @@
   "title": "YouTube Music",
   "body": [
     {
-      "type": "section",
-      "condition": "kind == 'artist'",
-      "children": [
-        {
-          "type": "media_shelf",
-          "heading": "Popular songs",
-          "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artist-songs", "query": "$state.q", "value": "$state.value" } },
-          "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "item_meta_field": "duration", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "vertical", "density": "compact", "hide_when_empty": true,
-          "on_select": { "play": { "media_id": "{id}" } },
-          "row_actions": [
-            { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } },
-            { "icon": "radio", "label": "Start radio", "action": { "play": { "media_id": "ytm-radio:{id}" } } }
-          ]
-        }
-      ]
+      "type": "creation_header",
+      "variant": "collection",
+      "backdrop": "art_gradient",
+      "fields": { "art": "thumbnail", "meta": "year" },
+      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-collection-header", "query": "$state.q", "value": "$state.value", "kind": "$state.kind" } },
+      "share_change": {
+        "add": { "call": { "target": "/api/plugins/audio/actions/share-add", "args": { "id": "{id}", "person_id": "{person_id}" } } },
+        "remove": { "call": { "target": "/api/plugins/audio/actions/share-remove", "args": { "id": "{id}", "person_id": "{person_id}" } } },
+        "make_private": { "call": { "target": "/api/plugins/audio/actions/share-private", "args": { "id": "{id}" } } }
+      },
+      "primary": { "label": "Play", "icon": "play", "action": { "play": { "media_id": "{play_id}" } } },
+      "shuffle": { "label": "Start station", "icon": "radio", "labeled": true, "action": { "play": { "media_id": "{radio_id}" } } }
     },
     {
       "type": "section",
       "condition": "kind == 'artist'",
       "children": [
         {
-          "type": "media_shelf",
-          "heading": "Albums",
+          "type": "media_shelf", "heading": "Popular songs",
+          "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artist-songs", "query": "$state.q", "value": "$state.value" } },
+          "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "item_meta_field": "duration", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "vertical", "density": "compact", "hide_when_empty": true,
+          "on_select": { "play": { "media_id": "{id}" } },
+          "row_actions": [ { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } }, { "icon": "radio", "label": "Start station", "action": { "play": { "media_id": "ytm-radio:{id}" } } } ]
+        },
+        {
+          "type": "media_shelf", "heading": "Albums",
           "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-artist-albums", "query": "$state.q", "value": "$state.value" } },
           "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{year}", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
           "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "kind": "album", "value": "{id}", "name": "{title}" } } }
@@ -34,19 +37,13 @@
       ]
     },
     {
-      "type": "section",
-      "condition": "kind == 'album'",
-      "children": [
+      "type": "section", "condition": "kind == 'album'", "children": [
         {
-          "type": "media_shelf",
-          "heading": "Songs",
+          "type": "media_shelf", "heading": "Songs",
           "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-album-songs", "query": "$state.q", "value": "$state.value" } },
           "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "item_meta_field": "duration", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "vertical", "density": "compact", "hide_when_empty": true,
           "on_select": { "play": { "media_id": "{id}" } },
-          "row_actions": [
-            { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } },
-            { "icon": "radio", "label": "Start radio", "action": { "play": { "media_id": "ytm-radio:{id}" } } }
-          ]
+          "row_actions": [ { "icon": "play", "label": "Play", "action": { "play": { "media_id": "{id}" } } }, { "icon": "radio", "label": "Start station", "action": { "play": { "media_id": "ytm-radio:{id}" } } } ]
         }
       ]
     }

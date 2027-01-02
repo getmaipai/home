@@ -8,7 +8,7 @@ function stack() {
   return {
     calls,
     youtubeMusicSearch: async () => ({ items: [song("a", "Garden Song", { album: "Garden", artist_id: ARTIST, album_id: "MPREb_garden001" })] }),
-    youtubeMusicArtist: async () => { calls.push("artist"); return { name: "Fixture Artist", songs: [song("b", "River Song"), song("c", "Loud Song", { explicit: true })], albums: [{ id: "MPREb_garden001", title: "Garden", year: "2024", explicit: false }] }; },
+    youtubeMusicArtist: async () => { calls.push("artist"); return { name: "Fixture Artist", about: "A fixture bio.", songs: [song("b", "River Song"), song("c", "Loud Song", { explicit: true })], albums: [{ id: "MPREb_garden001", title: "Garden", year: "2024", explicit: false }] }; },
     youtubeMusicAlbum: async () => { calls.push("album"); return { title: "Garden", tracks: [song("d", "Moss Song")] }; },
   };
 }
@@ -25,6 +25,21 @@ test("an artist and an album are read once and list what the library does not ho
   const tracks = await (await read(owner, "youtube-music-album-songs", "MPREb_garden001")).json() as Array<Record<string, unknown>>;
   expect(tracks[0]).toMatchObject({ id: `ytm:${"d".repeat(11)}`, thumbnail: `${API}/art/${"d".repeat(11)}` });
   expect(fake.calls).toEqual(["artist", "album"]);
+});
+
+test("collection headers and complete-play rows reuse the gated artist and album reads", async () => {
+  const { owner } = await musicHousehold(stack());
+  const artist = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-collection-header", kind: "artist", value: ARTIST });
+  expect(await artist.json()).toMatchObject({ title: "Fixture Artist", artist: "Fixture Artist", description: "A fixture bio.", play_id: `ytm-collection:artist:${ARTIST}` });
+  const rows = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-collection-tracks", kind: "artist", id: ARTIST });
+  expect(await ids(rows)).toEqual([`ytm:${"b".repeat(11)}`, `ytm:${"c".repeat(11)}`]);
+});
+
+test("a child artist collection header and tracks pass the same video filter as shelves", async () => {
+  const { child } = await musicHousehold(stack());
+  const denied = await child.post("/api/plugins/audio/data/songs", { scope: "youtube-music-collection-header", kind: "artist", value: ARTIST });
+  expect(await denied.json()).toBeNull();
+  expect(await ids(await child.post("/api/plugins/audio/data/songs", { scope: "youtube-music-collection-tracks", kind: "album", id: "MPREb_garden001" }))).toEqual([]);
 });
 
 test("a child held to approved videos gets no online artist or album rows", async () => {

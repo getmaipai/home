@@ -12,11 +12,13 @@ import { mediaItems, mediaSources } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { tryConsume } from "@/lib/rateLimiter";
-import { readableIn } from "./appHost";
+import { mediaAppAllowed, readableIn } from "./appHost";
 import { bandAllows, bandOkAtIngest, mediaBandOf, wordsAllowFor } from "./band";
+import { filterWebVideos, onSharedScreen } from "./webWatch";
 import { stampMediaById } from "@/lib/filter/ratingsSweep";
 import { startLibraryAlign } from "@/lib/music/libraryAlign";
 import { lookupLyrics } from "./lyricsLookup";
+import { knownYouTubeMusic } from "./youtubeMusic";
 import { hasReceipt, isPaused, recordReceipt, recordRefusal, recordSuccess } from "./lyricsReceipts";
 import type { MediaItem } from "./model";
 import type { Result } from "@/lib/result";
@@ -38,9 +40,22 @@ export type LookupResult = Result<Record<string, unknown>, 400 | 403 | 404 | 429
 export async function lookupLyricsFor(
   person: PersonRow,
   mediaId: unknown,
-  deps?: { fetch?: typeof fetch; nowMs?: () => number },
+  deps?: { fetch?: typeof fetch; nowMs?: () => number; deviceId?: string },
 ): Promise<LookupResult> {
   const now = deps?.nowMs?.() ?? Date.now();
+  if (typeof mediaId === "string" && mediaId.startsWith("ytm:")) {
+    const videoId = mediaId.slice(4);
+    const known = knownYouTubeMusic(videoId);
+    if (!known || mediaBandOf(person) === "child" || getHouseholdSettingValue("youtube.enabled") !== true || getHouseholdSettingValue("music.lyrics_online") === false || onSharedScreen(deps?.deviceId) || !mediaAppAllowed(person, "audio") || !filterWebVideos({ person }, [known]).length || !known.title?.trim() || !known.channelTitle?.trim()) return { ok: true, value: { lookup: "none" } };
+    if (hasReceipt(mediaId) || isPaused(now)) return { ok: true, value: { lookup: "paused" } };
+    if (!tryConsume(LOOKUP_BUCKET_KEY, { capacity: 1, refillPerSecond: 1 }, now)) return { ok: true, value: { lookup: "paused" } };
+    const outcome = await lookupLyrics({ title: known.title, artist: known.channelTitle, durationS: known.durationS }, { fetch: deps?.fetch });
+    if (outcome.outcome === "refused") { recordRefusal(now); return { ok: true, value: { lookup: "paused" } }; }
+    if (outcome.outcome === "miss") { recordSuccess(); recordReceipt(mediaId, "miss", now); return { ok: true, value: { lookup: "none" } }; }
+    if (!wordsAllowFor(person, outcome.text)) { recordSuccess(); recordReceipt(mediaId, "miss", now); return { ok: true, value: { lookup: "none" } }; }
+    recordSuccess(); recordReceipt(mediaId, "hit", now);
+    return { ok: true, value: { lookup: "found", lyrics: outcome.text, ...(outcome.timed ? { timed_lyrics: outcome.timed } : {}) } };
+  }
   const item = typeof mediaId === "string" ? readableIn(person, "audio", mediaId) : null;
   if (!item) return { ok: false, status: 404, error: "That song is not in the library." };
 

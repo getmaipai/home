@@ -22,6 +22,7 @@ import { useMediaDock } from "@/shell/mediaHost";
 import { getPlayMode, nextRepeat, setPlayMode, usePlayMode } from "@/shell/media/playMode";
 import { clock } from "@/shell/media/NowPlayingStage";
 import { VisualizerMenu } from "@/shell/media/VisualizerMenu";
+import { SleepMenu } from "@/shell/media/SleepMenu";
 import { useVisualizerEnabled } from "@/shell/media/AudioVisualizer";
 import { studioAddress } from "@/shell/pages/musicAddresses";
 import { musicPlayer, useMusicClock, useMusicPlayer, useMusicRate, useMusicVolume } from "./musicPlayer";
@@ -229,6 +230,7 @@ export function MusicPlayerBar() {
   const eqSupported = playerAudioAvailable();
   useEffect(() => { applyEqSettings(eqSettings, snap.track?.loudnessLufs); saveEqSettings(eqSettings); }, [eqSettings, snap.track?.loudnessLufs]);
   const [expanded, setExpanded] = useState(false);
+  const [lookedUpLyrics, setLookedUpLyrics] = useState<{ id: string; text: string; timed?: Array<{ t: number; line: string }> } | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const pane = useMusicPane();
   const [drawer, setDrawer] = useState<MusicPaneTab | null>(null);
@@ -324,7 +326,8 @@ export function MusicPlayerBar() {
     </PopoverContent>
   </Popover>;
   const poster = cover ?? undefined;
-  const lyrics = track.timed?.length ? { lines: track.timed } : track.lyrics?.trim() && track.lyrics.trim() !== "[Instrumental]" ? { text: track.lyrics } : undefined;
+  const onlineLyrics = lookedUpLyrics?.id === track.mediaId ? lookedUpLyrics : null;
+  const lyrics = onlineLyrics?.timed?.length ? { lines: onlineLyrics.timed } : onlineLyrics?.text ? { text: onlineLyrics.text } : track.timed?.length ? { lines: track.timed } : track.lyrics?.trim() && track.lyrics.trim() !== "[Instrumental]" ? { text: track.lyrics } : undefined;
   const common = {
     media: musicPlayer.element(), src: track.url, kind: "audio" as const, title: track.title, mediaSession: false,
     ...(track.subtitle ? { subtitle: track.subtitle } : {}), ...(poster ? { poster } : {}),
@@ -346,6 +349,14 @@ export function MusicPlayerBar() {
       youtubeRadio.active = page.continuation ? { seed: onlineVideoId, continuation: page.continuation, busy: false } : null;
     } catch { push(i18n._({ id: "Radio could not be started. Try again.", message: "Radio could not be started. Try again." })); }
   };
+  const lookupOnlineLyrics = async () => {
+    if (!onlineVideoId || !track.mediaId) return;
+    try {
+      const result = await request<{ lookup: string; lyrics?: string; timed_lyrics?: Array<{ t: number; line: string }> }>("/api/plugins/audio/actions/lyrics", { method: "POST", body: JSON.stringify({ media_id: track.mediaId }) });
+      if (result.lyrics) setLookedUpLyrics({ id: track.mediaId, text: result.lyrics, ...(result.timed_lyrics ? { timed: result.timed_lyrics } : {}) });
+      else push(i18n._({ id: "Lyrics were not found for this song.", message: "Lyrics were not found for this song." }));
+    } catch { push(i18n._({ id: "Lyrics could not be looked up. Try again.", message: "Lyrics could not be looked up. Try again." })); }
+  };
   // The same song as a video, from the same second; the sound stops so the two never play over each other.
   const watchVideo = () => {
     if (!onlineVideoId) return;
@@ -356,6 +367,9 @@ export function MusicPlayerBar() {
   };
   const videoButton = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-video" aria-label={i18n._({ id: "Watch video", message: "Watch video" })} title={i18n._({ id: "Watch video", message: "Watch video" })} onClick={watchVideo}>{icon("tv")}</Button> : null;
   const radioButton = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-radio" aria-label={i18n._({ id: "Start radio", message: "Start radio" })} title={i18n._({ id: "Start radio", message: "Start radio" })} onClick={() => { void startRadio(); }}>{icon("radio")}</Button> : null;
+  const lyricsButton = onlineVideoId && !lyrics ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-lookup-lyrics" aria-label={i18n._({ id: "Look up lyrics", message: "Look up lyrics" })} title={i18n._({ id: "Look up lyrics", message: "Look up lyrics" })} onClick={() => { void lookupOnlineLyrics(); }}>{icon("mic")}</Button> : null;
+  const seekBack = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-back-15" aria-label={i18n._({ id: "Back 15 seconds", message: "Back 15 seconds" })} title={i18n._({ id: "Back 15 seconds", message: "Back 15 seconds" })} onClick={() => musicPlayer.seekBy(-15)}>{icon("rotate-ccw")}</Button> : null;
+  const seekForward = onlineVideoId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-forward-30" aria-label={i18n._({ id: "Forward 30 seconds", message: "Forward 30 seconds" })} title={i18n._({ id: "Forward 30 seconds", message: "Forward 30 seconds" })} onClick={() => musicPlayer.seekBy(30)}>{icon("skip-forward")}</Button> : null;
   const shortcutsLabel = i18n._({ id: "Shortcuts", message: "Shortcuts" });
   const shortcutsButton = () => <Button type="button" variant="ghost" size="icon" data-testid="music-bar-shortcuts" aria-label={shortcutsLabel} title={shortcutsLabel} onClick={() => setShortcutsOpen(true)}>{icon("keyboard")}</Button>;
   const body = (
@@ -364,11 +378,11 @@ export function MusicPlayerBar() {
         ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, ...(vizOn ? { spectrum: { levels: spectrum.levels } } : {}), ...(lyrics ? { lyrics } : {}),
           ...likeSlot, onQueue: () => { setExpanded(false); pressQueue(); }, rate: musicRate, onRateChange: musicPlayer.setRate,
           ...(phone ? { size: "full" as const, rateVariant: "chips" as const, onClose: () => setExpanded(false) } : { audioLayout: "container" as const }),
-          actionsSlot: <>{videoButton}{radioButton}{equalizer}<VisualizerMenu /><VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
+          actionsSlot: <>{seekBack}{seekForward}{videoButton}{radioButton}{lyricsButton}{equalizer}<VisualizerMenu /><SleepMenu /><VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
           actionsSlot: <>
-            {radioButton}
+            {seekBack}{seekForward}{radioButton}{lyricsButton}
             {track.mediaId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-like" aria-label={likeLabel} title={likeLabel} aria-pressed={liked}
               onClick={() => { void toggleLike().then((kept) => { if (!kept) push(i18n._({ id: "That could not be saved. Try again.", message: "That could not be saved. Try again." })); }); }}>{icon("heart", liked ? "fill-primary text-primary" : undefined)}</Button> : null}
             <span className="hidden lg:contents">
