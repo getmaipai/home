@@ -42,52 +42,6 @@
       }
     },
     {
-      "type": "section",
-      "condition": "q",
-      "children": [
-    {
-          "type": "creation_header",
-          "variant": "display",
-          "bind": {
-            "source": "package",
-            "path": "channels",
-            "params": {
-              "scope": "youtube-search-title",
-              "q": "$state.q"
-            }
-          },
-          "share_change": {
-            "add": {
-              "call": {
-                "target": "/api/plugins/video/actions/share-add",
-                "args": {
-                  "id": "{id}",
-                  "person_id": "{person_id}"
-                }
-              }
-            },
-            "remove": {
-              "call": {
-                "target": "/api/plugins/video/actions/share-remove",
-                "args": {
-                  "id": "{id}",
-                  "person_id": "{person_id}"
-                }
-              }
-            },
-            "make_private": {
-              "call": {
-                "target": "/api/plugins/video/actions/share-private",
-                "args": {
-                  "id": "{id}"
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
-    {
       "type": "media_shelf",
       "heading": "On this hub",
       "bind": {
@@ -103,7 +57,8 @@
       "item_label_field": "title",
       "item_subtitle_field": "{byline}",
       "item_media_field": "thumbnail",
-      "aspect": "wide", "caption_lines": 2,
+      "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "empty_state": {
         "type": "empty_state",
@@ -153,7 +108,35 @@
               "title": "{title}"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        },
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
       ],
       "chips": {
         "state": "when",
@@ -217,8 +200,7 @@
             "t": "{t}"
           }
         }
-      },
-      "card_radius": "soft"
+      }
     },
     {
       "type": "section",
@@ -251,7 +233,6 @@
                   "art_shape": "circle",
                   "aspect": "square",
                   "variant": "plain",
-                  "layout": "grid",
                   "hide_when_empty": true,
                   "on_select": {
                     "navigate": {
@@ -261,7 +242,7 @@
                       }
                     }
                   },
-                  "card_radius": "soft"
+                  "orientation": "vertical"
                 },
                 {
                   "type": "media_shelf",
@@ -280,7 +261,8 @@
                   "item_label_field": "title",
                   "item_subtitle_field": "{meta}",
                   "item_media_field": "thumbnail",
-                  "aspect": "wide", "caption_lines": 2,
+                  "aspect": "wide",
+                  "caption_lines": 2,
                   "variant": "plain",
                   "layout": "grid",
                   "item_avatar_field": "channel_avatar",
@@ -298,8 +280,7 @@
                       }
                     }
                   },
-                  "hide_when_empty": true,
-                  "card_radius": "soft"
+                  "hide_when_empty": true
                 },
                 {
                   "type": "media_shelf",
@@ -318,7 +299,8 @@
                   "item_label_field": "title",
                   "item_subtitle_field": "{meta}",
                   "item_media_field": "thumbnail",
-                  "aspect": "wide", "caption_lines": 2,
+                  "aspect": "wide",
+                  "caption_lines": 2,
                   "variant": "plain",
                   "layout": "grid",
                   "item_avatar_field": "channel_avatar",
@@ -336,8 +318,7 @@
                       }
                     }
                   },
-                  "hide_when_empty": true,
-                  "card_radius": "soft"
+                  "hide_when_empty": true
                 }
               ]
             },
@@ -362,7 +343,8 @@
                   "item_label_field": "title",
                   "item_subtitle_field": "{meta}",
                   "item_media_field": "thumbnail",
-                  "aspect": "wide", "caption_lines": 2,
+                  "aspect": "wide",
+                  "caption_lines": 2,
                   "variant": "plain",
                   "layout": "grid",
                   "item_avatar_field": "channel_avatar",
@@ -384,8 +366,7 @@
                     "type": "empty_state",
                     "icon": "film",
                     "text": "Nothing found."
-                  },
-                  "card_radius": "soft"
+                  }
                 }
               ]
             },
@@ -411,7 +392,8 @@
                   "item_label_field": "title",
                   "item_subtitle_field": "{meta}",
                   "item_media_field": "thumbnail",
-                  "aspect": "wide", "caption_lines": 2,
+                  "aspect": "wide",
+                  "caption_lines": 2,
                   "variant": "plain",
                   "layout": "grid",
                   "item_avatar_field": "channel_avatar",
@@ -433,8 +415,7 @@
                     "type": "empty_state",
                     "icon": "film",
                     "text": "Nothing found."
-                  },
-                  "card_radius": "soft"
+                  }
                 }
               ]
             },
@@ -461,7 +442,6 @@
                   "art_shape": "circle",
                   "aspect": "square",
                   "variant": "plain",
-                  "layout": "grid",
                   "hide_when_empty": true,
                   "on_select": {
                     "navigate": {
@@ -471,7 +451,7 @@
                       }
                     }
                   },
-                  "card_radius": "soft"
+                  "orientation": "vertical"
                 }
               ]
             },
@@ -496,7 +476,8 @@
                   "item_label_field": "title",
                   "item_subtitle_field": "{meta}",
                   "item_media_field": "thumbnail",
-                  "aspect": "wide", "caption_lines": 2,
+                  "aspect": "wide",
+                  "caption_lines": 2,
                   "variant": "plain",
                   "layout": "grid",
                   "item_avatar_field": "channel_avatar",
@@ -518,8 +499,7 @@
                     "type": "empty_state",
                     "icon": "film",
                     "text": "Nothing found."
-                  },
-                  "card_radius": "soft"
+                  }
                 }
               ]
             }
