@@ -309,7 +309,8 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
   } : sidebarFull;
   // An app whose header carries the search draws it there, not a second time in the column.
   const sidebarProps = resolvedSidebarFull && app?.header?.search ? { ...resolvedSidebarFull, search: undefined } : resolvedSidebarFull;
-  const searchTo = navigateTo(app?.sidebar?.search);
+  // The YouTube home page carries its own search (suggestions, pasted links): a second box in the header would repeat it.
+  const searchTo = packageId === "video" && pageId === "youtube-home" ? undefined : navigateTo(app?.sidebar?.search);
   const pageDoc = page.data as { title?: string; body?: Array<{ type?: string }> } | undefined;
   const activeLabel = sidebarProps?.groups?.flatMap((group) => group.items).find((item) => item.active)?.label;
   const categoryTitle = packageId === "podcasts" && pageId === "search" && typeof arrivedState.category === "string" ? arrivedState.category : undefined;

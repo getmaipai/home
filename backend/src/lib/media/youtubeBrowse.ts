@@ -17,7 +17,7 @@ import { listFollows } from "./youtubeSaved";
 import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from "./youtubeSearchChannel";
 
 export const BROWSE_SCOPES = new Set([
-  "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist", "youtube-queue",
+  "youtube-billboard", "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist", "youtube-queue",
   "youtube-video", "youtube-comments", "youtube-comment-count", "youtube-suggest", "youtube-moments", "youtube-popular", "youtube-trending", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
@@ -30,6 +30,7 @@ const MAX_KNOWN = 2000;
 const HOME_ROWS = 20;
 /** "Latest" is the long row: the page draws it twenty at a time. */
 const LATEST_ROWS = 60;
+const BILLBOARD_ROWS = 6;
 
 type StackRow = Record<string, unknown>;
 export type BrowseRow = { t?: string; id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string; url?: string; media_id?: string };
@@ -488,6 +489,18 @@ function moments(person: PersonRow, shared: boolean, query: string): unknown[] {
   return found;
 }
 
+/** The home page's rotating banner: popular first, then recommended, then the newest from followed channels; only rows Watch later can take. */
+async function billboard(person: PersonRow, shared: boolean): Promise<BrowseRow[]> {
+  const rows: BrowseRow[] = [];
+  for (const source of [() => discover(person, shared, "popular"), () => recommended(person, shared), () => subscriptions(person, true)]) {
+    for (const row of await source()) {
+      if (row.media_id && row.thumbnail && !rows.some((seen) => seen.id === row.id)) rows.push(row);
+      if (rows.length === BILLBOARD_ROWS) return rows;
+    }
+  }
+  return rows;
+}
+
 /** What is popular this week or today. Discovery: adults who allow it, one read when the person opens the page, and an empty row otherwise. */
 async function discover(person: PersonRow, shared: boolean, kind: "popular" | "trending"): Promise<BrowseRow[]> {
   if (minor(person) || !discoveryAllowed(person)) return [];
@@ -614,6 +627,7 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
   }
   if (scope === "youtube-popular" || scope === "youtube-trending") return discover(person, shared, scope === "youtube-popular" ? "popular" : "trending");
   if (scope === "youtube-suggest") return suggest(person, query);
+  if (scope === "youtube-billboard") return billboard(person, shared);
   if (scope === "youtube-moments") return moments(person, shared, query);
   if (scope === "youtube-continue") return continueWatching(person);
   if (scope === "youtube-subscriptions") return subscriptions(person);
