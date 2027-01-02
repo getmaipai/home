@@ -351,6 +351,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/McpConnectorsSection.tsx` | McpConnectorsSection |
 | `frontend/src/apps/settings/MicrophoneSection.tsx` | MicrophoneSection |
 | `frontend/src/apps/settings/OutsideAgentsSection.tsx` | OutsideAgentsSection |
+| `frontend/src/apps/settings/OutsideTrail.tsx` | OutsideSends, OutsideCounts |
 | `frontend/src/apps/settings/PeopleAccess.tsx` | PeopleAccess |
 | `frontend/src/apps/settings/PerformanceCustomize.tsx` | PerformanceCustomize |
 | `frontend/src/apps/settings/PerformanceSettings.tsx` | PerformanceSettings |
