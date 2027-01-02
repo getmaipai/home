@@ -13,6 +13,7 @@ import { trashedWebVideos } from "./items";
 import { isGuestRole } from "@/lib/audience";
 import { knownWebVideo } from "./youtubeBrowse";
 import { mediaSources } from "@/db/schema";
+import { sizeText } from "./sizeText";
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels") return null;
@@ -76,7 +77,7 @@ registerMediaAppData("video", (person, dataId, params) => {
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels" || params.scope !== "youtube-downloads") return null;
-  return activeYouTubeDownloads(person).map((job) => ({ id: job.source_id, title: job.title, meta: job.waiting ? WAITING : `${job.percent === null ? "Starting" : `${Math.round(job.percent)}%`} · ${job.bytes === null ? "Size pending" : `${(job.bytes / 1024 / 1024).toFixed(1)} MB`}${job.total_bytes === null ? "" : ` of ${(job.total_bytes / 1024 / 1024).toFixed(1)} MB`}`, percent: job.percent, active: "running" }));
+  return activeYouTubeDownloads(person).map((job) => ({ id: job.source_id, title: job.title, meta: job.waiting ? WAITING : `${job.percent === null ? "Starting" : `${Math.round(job.percent)}%`} · ${job.bytes === null ? "Size pending" : sizeText(job.bytes)}${job.total_bytes === null ? "" : ` of ${sizeText(job.total_bytes)}`}`, percent: job.percent, active: "running" }));
 });
 
 /** A row's pictures come from this hub's own routes; the kit draws initials when the channel has none. */
@@ -113,6 +114,6 @@ registerMediaAppData("video", (person, dataId, params) => {
   const sourceRows = new Map(db.select().from(mediaSources).all().map((source) => [source.id, source]));
   return saved.map((item) => {
     const source = sourceRows.get(item.source_id);
-    return { id: item.id, video_id: item.external?.id ?? "", title: item.title, meta: `${item.subtitle ?? "YouTube"} · ${item.size ? `${(item.size / 1024 / 1024).toFixed(1)} MB` : "Size unknown"}`, thumbnail: item.external?.id ? `/api/media/youtube/thumb/${item.external.id}` : null, duration: item.duration_s ? `${Math.round(item.duration_s)} sec` : "", badge: source?.kind === "channel" ? "Channel auto-save" : "Saved by hand", progress: "Complete" };
+    return { id: item.id, video_id: item.external?.id ?? "", title: item.title, meta: `${item.subtitle ?? "YouTube"} · ${item.size ? sizeText(item.size) : "Size unknown"}`, thumbnail: item.external?.id ? `/api/media/youtube/thumb/${item.external.id}` : null, duration: item.duration_s ? `${Math.round(item.duration_s)} sec` : "", badge: source?.kind === "channel" ? "Channel auto-save" : "Saved by hand", progress: "Complete" };
   }).filter((item) => params.scope === "youtube-offline" || item.badge === (params.scope === "youtube-offline-automatic" ? "Channel auto-save" : "Saved by hand"));
 });
