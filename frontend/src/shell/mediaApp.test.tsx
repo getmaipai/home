@@ -286,7 +286,7 @@ describe("MEDIA-POLISH-01 the docked mini bar", () => {
     const bar = document.querySelector('[data-slot="global-mini-player"] [data-slot="player"][data-layout="mini"]')!;
     expect(bar.querySelector("video")).toBe(video);
     // A video gets Picture in picture (when the browser has it) and Full screen; it is not offered the audio visualizer.
-    expect(view.queryByRole("button", { name: "Full screen" })).not.toBeNull();
+    expect(bar.querySelector('media-fullscreen-button, [aria-label="Full screen"]')).not.toBeNull();
     expect(view.queryByRole("button", { name: "Open Now playing with visualizer" })).toBeNull();
     fireEvent.click(view.getByRole("link", { name: "Go to Videos" }));
     expect(await view.findByRole("button", { name: "Open the player: Building a birdhouse" })).toBeTruthy();

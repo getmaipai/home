@@ -309,6 +309,8 @@ export const WEB_VIDEO_OPERATIONS = {
 export function webVideoExportRoute(lookup: WebVideoLookup, handler: Handler<WebVideoEnv>, formats: Handler<WebVideoEnv>): Hono<WebVideoEnv> {
   const router = new Hono<WebVideoEnv>();
   router.post("/video/:videoId/export", requireAuth, webVideoGuard(lookup), handler);
+  // A page's Download button is a plain link, so the same export also answers a GET, for this hub's own page only.
+  router.get("/video/:videoId/export", requireAuth, webVideoGuard(lookup), async (c, next) => c.req.header("sec-fetch-site") === "same-origin" ? next() : c.json({ error: "Open the video on this hub and press Download there." }, 403), handler);
   router.get("/video/:videoId/export/formats", requireAuth, webVideoGuard(lookup), formats);
   return router;
 }

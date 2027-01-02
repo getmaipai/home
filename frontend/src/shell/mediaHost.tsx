@@ -545,8 +545,24 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
     const ahead = mode.shuffle ? (await api.appData<Array<{ id: string }>>("audio", "up-next", { id: heldId })).map((row) => row.id) : [];
     return chooseNext({ nextId, ahead, currentId: heldId, first: history.current[0], mode });
   }, []);
+  // YTUI-22: the floating video's previous and next. Next is the watch page's own "up next"; previous is what this card played before.
+  const watched = useRef<string[]>([]);
+  const playVideo = useCallback(async (wanted: string | null, held: HoistedMedia, remember: boolean) => {
+    type Watch = { src?: string; title?: string; subtitle?: string; poster?: string; up_next?: { id?: string } | null };
+    const read = async (id: string) => { const row = await api.appData<Watch | []>("video", "channels", { scope: "youtube-watch", id }); return Array.isArray(row) ? null : row; };
+    const target = wanted ?? (await read(held.id))?.up_next?.id;
+    if (!target) return;
+    const row = await read(target);
+    if (!row?.src || store.get()?.id !== held.id) return;
+    if (remember) watched.current.push(held.id);
+    const { parkMedia } = await import("@maipai/ui/src/primitives/Player");
+    const el = store.elementFor({ id: target, src: row.src, kind: "video", title: row.title ?? "", subtitle: row.subtitle, poster: row.poster }, "video");
+    parkMedia(el);
+    await el.play();
+  }, [store]);
   const advance = useCallback(async () => {
     const held = store.get();
+    if (held?.appId === "video") { try { await playVideo(null, held, true); } catch { /* the video stays as it was */ } return; }
     if (!held || held.appId !== "audio") return;
     try {
       const queuedId = await nextAfter(held.id);
@@ -555,9 +571,15 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
     } catch {
       // Keep the last item available for Play when a queue read or browser autoplay fails.
     }
-  }, [store, playQueued, nextAfter]);
+  }, [store, playQueued, nextAfter, playVideo]);
   const previous = useCallback(async () => {
     const held = store.get();
+    if (held?.appId === "video") {
+      if (held.el.currentTime > 3 || watched.current.length === 0) { held.el.currentTime = 0; return; }
+      const last = watched.current.pop()!;
+      try { await playVideo(last, held, false); } catch { watched.current.push(last); }
+      return;
+    }
     if (!held || held.appId !== "audio") return;
     const before = history.current[history.current.length - 1];
     if (!before || held.el.currentTime > 3) { held.el.currentTime = 0; return; }
@@ -565,7 +587,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
       history.current.pop();
       await playQueued(before, held, false);
     } catch { history.current.push(before); }
-  }, [store, playQueued]);
+  }, [store, playQueued, playVideo]);
   const playId = useCallback(async (id: string) => {
     const held = store.get();
     if (!held || held.appId !== "audio" || held.id === id) return;

@@ -58,25 +58,6 @@ export function useFullPlayerOnPage(): boolean {
   return present;
 }
 
-/** Video plays in a hidden element under the mini layout; for Picture in picture or Full screen it is shown for as long as the browser holds it. */
-async function withVideoShown(el: HTMLMediaElement, enter: () => Promise<unknown>, leaveEvent: "leavepictureinpicture" | "fullscreenchange") {
-  const before = el.style.display;
-  el.style.display = "";
-  const restore = () => {
-    if (leaveEvent === "fullscreenchange" && document.fullscreenElement) return;
-    el.style.display = before;
-    el.removeEventListener(leaveEvent, restore);
-    if (leaveEvent === "fullscreenchange") document.removeEventListener("fullscreenchange", restore);
-  };
-  try {
-    await enter();
-    if (leaveEvent === "fullscreenchange") document.addEventListener("fullscreenchange", restore);
-    else el.addEventListener(leaveEvent, restore);
-  } catch {
-    el.style.display = before;
-  }
-}
-
 export function GlobalMiniPlayer() {
   const dock = useMediaDock();
   const held = dock.current;
@@ -112,6 +93,9 @@ export function GlobalMiniPlayer() {
   const fullPlayerOnPage = useFullPlayerOnPage();
   if (!held || !held.started || fullPlayerOnPage || onPlayPageOf(held, pathname, search, stateId)) return null;
 
+  // A video keeps its picture: a small card the person can drag and resize, in place of the bar.
+  const floating = held.kind === "video";
+  const youtube = held.appId === "video" && /^[A-Za-z0-9_-]{11}$/.test(held.id);
   const PipIcon = getIcon("picture-in-picture"), FullIcon = getIcon("maximize");
   const playerEl = held.el;
   const activeRange = held.appId === "podcasts" ? applySkip(shownPlan, position) : null;
@@ -129,8 +113,8 @@ export function GlobalMiniPlayer() {
   const openPlayPage = () => navigate(listening ? `/apps/news/story?id=${encodeURIComponent(listenStory!)}` : `/apps/${held.appId}/${live ? "station" : playPageOf(held.appId)}?id=${encodeURIComponent(held.id)}`, listening ? undefined : { state: { pageState: { id: held.id } } });
 
   return (
-    <div data-slot="global-mini-player" data-testid="global-mini-player" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden">
-      <div className="pointer-events-auto surface-float relative overflow-hidden">
+    <div data-slot="global-mini-player" data-testid="global-mini-player" className={floating ? "pointer-events-none fixed bottom-2 end-2 z-40 md:bottom-4 md:end-4 print:hidden" : "pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden"}>
+      <div className={floating ? "pointer-events-auto relative" : "pointer-events-auto surface-float relative overflow-hidden"}>
         <Player
           key={held.id}
           media={playerEl}
@@ -138,7 +122,7 @@ export function GlobalMiniPlayer() {
           kind={held.kind}
           layout="mini"
           onClose={dock.clear}
-          placement="dock"
+          placement={floating ? "float" : "dock"}
           title={held.title}
           subtitle={section ? section.label : held.subtitle}
           poster={held.poster}
@@ -147,6 +131,7 @@ export function GlobalMiniPlayer() {
           mediaSession={false}
           onExpand={openPlayPage}
           {...(held.appId === "audio" && !live ? { swipeToSkip: true, onNext: () => { void dock.next(); }, ...(dock.previous ? { onPrevious: () => { void dock.previous?.(); } } : {}) } : {})}
+          {...(youtube ? { onNext: () => { void dock.next(); }, onPrevious: () => { void dock.previous?.(); } } : {})}
           onProgress={listening || live ? undefined : (p) => {
             api.mediaProgress(held.appId, { media_id: held.id, position_s: p.position_s, duration_s: p.duration_s, reason: p.reason }, p.reason === "unload").catch(() => {});
           }}
@@ -180,8 +165,7 @@ export function GlobalMiniPlayer() {
               {isAudio ? <VisualizerMenu /> : null}
               {isAudio ? <SleepMenu /> : null}
               {isAudio ? <Button variant="ghost" size="icon" aria-label={i18n._({ id: "Full screen visualizer", message: "Full screen visualizer" })} onClick={() => setStage(true)}><FullIcon aria-hidden="true" /></Button> : null}
-              {pictureInPicture ? <Button variant="ghost" size="icon" aria-label={i18n._({ id: "Picture in picture", message: "Picture in picture" })} onClick={() => void withVideoShown(playerEl, () => (playerEl as HTMLVideoElement).requestPictureInPicture(), "leavepictureinpicture")}><PipIcon aria-hidden="true" /></Button> : null}
-              {held.kind === "video" ? <Button variant="ghost" size="icon" aria-label={i18n._({ id: "Full screen", message: "Full screen" })} onClick={() => void withVideoShown(playerEl, () => playerEl.requestFullscreen(), "fullscreenchange")}><FullIcon aria-hidden="true" /></Button> : null}
+              {pictureInPicture ? <Button variant="ghost" size="icon" aria-label={i18n._({ id: "Picture in picture", message: "Picture in picture" })} onClick={() => void (playerEl as HTMLVideoElement).requestPictureInPicture()}><PipIcon aria-hidden="true" /></Button> : null}
             </>
           }
         />

@@ -194,8 +194,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const exportRoutes = webVideoExportRoute(lookupWebVideo, async (c) => {
       const person = c.get("person");
       if (isGuestRole(person.role) || !isAdultBand(audienceBand(person)) || onSharedScreen(c.get("deviceId"))) return c.json({ error: "Video export is available to adults on a private screen." }, 403);
-      const body = await jsonBody(c);
-      const quality = body.quality;
+      const quality = c.req.method === "GET" ? c.req.query("quality") : (await jsonBody(c)).quality;
       if (!(quality === "360" || quality === "480" || quality === "720" || quality === "1080")) return c.json({ error: "Choose 360, 480, 720, or 1080 quality." }, 400);
       try {
         return await mediaFetchResponse({ url: `https://www.youtube.com/watch?v=${c.req.param("videoId")}`, kind: "video", quality, playlist: false, person_initiated: true }, async (entries) => {
@@ -289,7 +288,10 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const row = await youtubeWatchData(person, device, id, height, t, audio);
       if (body.scope === "youtube-watch-audio") return c.json((row?.audio_options ?? []) as never, 200);
       const queued = row && typeof body.list === "string" ? await playlistNext(person, body.list, id, device) : null;
-      return c.json(row ? (queued ? { ...row, up_next: queued } : row) : [], 200);
+      // Keeping a copy and leaving for the original site are for an adult on their own screen.
+      const keeps = !isGuestRole(person.role) && isAdultBand(audienceBand(person)) && !onSharedScreen(device);
+      const extra = keeps && row ? { download_url: `/api/plugins/video/video/${id}/export?quality=720`, original_url: `https://www.youtube.com/watch?v=${id}` } : {};
+      return c.json(row ? { ...row, ...extra, ...(queued ? { up_next: queued } : {}) } : [], 200);
     }
     if (body.scope === "youtube-summary") {
       const person = c.get("person");

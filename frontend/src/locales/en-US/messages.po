@@ -6778,7 +6778,7 @@ msgid "Budgets are not turned on for you. They are for adults, after an admin tu
 msgstr "Budgets are not turned on for you. They are for adults, after an admin turns them on in Settings."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:162
+#: src/shell/GlobalMiniPlayer.tsx:147
 msgid "Buffering"
 msgstr "Buffering"
 
@@ -8297,7 +8297,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr "Chit Chat"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:720
+#: src/shell/mediaHost.tsx:742
 msgid "Choose a clip"
 msgstr "Choose a clip"
 
@@ -8581,7 +8581,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Choose one computer, or add a bigger one for the AI."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:721
+#: src/shell/mediaHost.tsx:743
 msgid "Choose one of your own pictures, or add a new one."
 msgstr "Choose one of your own pictures, or add a new one."
 
@@ -9974,7 +9974,7 @@ msgstr "Connected over the internet"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:162
+#: src/shell/GlobalMiniPlayer.tsx:147
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr "Connecting"
@@ -15867,7 +15867,7 @@ msgid "Folder restored."
 msgstr "Folder restored."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:142
+#: src/apps/chat/ChatThread.tsx:143
 msgid "Folder status is unavailable."
 msgstr "Folder status is unavailable."
 
@@ -16653,13 +16653,12 @@ msgid "Full release page"
 msgstr "Full release page"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:184
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen"
 msgstr "Full screen"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:182
+#: src/shell/GlobalMiniPlayer.tsx:167
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr "Full screen visualizer"
@@ -17987,7 +17986,7 @@ msgid "setting.calendar.holidays.label"
 msgstr "Holiday calendars"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:97
+#: src/apps/chat/ChatThread.tsx:98
 #: src/apps/clock/WorldClocksTab.tsx:72
 #: src/apps/settings/CameraAlertsSettings.tsx:60
 #: src/shell/activityRows.tsx:35
@@ -30928,7 +30927,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr "Pick one and it goes into the bar above."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:721
+#: src/shell/mediaHost.tsx:743
 msgid "Pick one of your own clips to put after this one."
 msgstr "Pick one of your own clips to put after this one."
 
@@ -31130,7 +31129,7 @@ msgid "Picture"
 msgstr "Picture"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:183
+#: src/shell/GlobalMiniPlayer.tsx:168
 msgid "Picture in picture"
 msgstr "Picture in picture"
 
@@ -34841,7 +34840,7 @@ msgstr "Retired. The MaiPai Stack now decides which engine does each job, so thi
 #: src/apps/trackers/TrackerList.tsx:91
 #: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/composer/composerPickerGroups.ts:43
-#: src/shell/GlobalMiniPlayer.tsx:167
+#: src/shell/GlobalMiniPlayer.tsx:152
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
@@ -35940,7 +35939,7 @@ msgid "Saved {ago}"
 msgstr "Saved {ago}"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:157
+#: src/shell/GlobalMiniPlayer.tsx:142
 msgid "Saved {time}"
 msgstr "Saved {time}"
 
@@ -36774,7 +36773,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr "Seed {seed}. Take {index} of {total}."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:174
+#: src/shell/GlobalMiniPlayer.tsx:159
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPendingBar.tsx:28
 #: src/shell/music/MusicPlayerBar.tsx:180
@@ -38656,7 +38655,7 @@ msgid "Skip ads"
 msgstr "Skip ads"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:158
+#: src/shell/GlobalMiniPlayer.tsx:143
 msgid "Skip ads this time"
 msgstr "Skip ads this time"
 
@@ -41907,7 +41906,7 @@ msgid "failure.prompt_limit.too_big.adult"
 msgstr "That message is more than I can read in one go on this computer, so I couldn't answer it."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/ChatThread.tsx:417
+#: src/apps/chat/ChatThread.tsx:419
 msgid "That message is no longer available. This chat is open at the end."
 msgstr "That message is no longer available. This chat is open at the end."
 
@@ -44738,7 +44737,7 @@ msgid "This song's file is missing. Make it again."
 msgstr "This song's file is missing. Make it again."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:167
+#: src/shell/GlobalMiniPlayer.tsx:152
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr "This station did not start. Check your connection, then press Retry."
 

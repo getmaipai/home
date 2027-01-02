@@ -108,7 +108,7 @@
           }
         },
         {
-          "type": "player",
+          "type": "player", "auto_pip": true,
           "bind": {
             "source": "package",
             "path": "channels",
@@ -305,6 +305,9 @@
                 }
               }
             },
+            { "label": "Save to Music", "icon": "music", "action": { "call": { "target": "/api/plugins/video/youtube-music-save/{id}", "success_label": "Saved to your Audio library" } } },
+            { "label": "Download", "icon": "download", "when_field": "download_url", "action": { "download": { "url_field": "download_url", "filename_field": "title" } } },
+            { "label": "Open original", "icon": "external-link", "when_field": "original_url", "action": { "open_url": { "url_field": "original_url" } } },
             {
               "label": "Save moment",
               "icon": "bookmark",
@@ -355,27 +358,6 @@
           "item_key_field": "id",
           "item_label_field": "label",
           "hide_when_empty": true
-        },
-    {
-          "type": "action_bar",
-      "sticky": false,
-          "bind": {
-            "source": "package",
-            "path": "channels",
-            "params": {
-              "scope": "youtube-watch",
-              "id": "$state.id"
-            }
-          },
-          "primary": {
-            "label": "Save to Music",
-            "action": {
-              "call": {
-                "target": "/api/plugins/video/youtube-music-save/{id}",
-                "success_label": "Saved to your Audio library"
-              }
-            }
-          }
         }
       ],
       "aside": [
