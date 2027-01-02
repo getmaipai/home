@@ -418,7 +418,10 @@ function queuedNext(person: PersonRow, current: string): { id: string; title: st
 }
 
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number, audio?: string) {
-  const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
+  const judged = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
+  // A song opened as a video is known to the music side only: borrow its name and artist, after the same judgement.
+  const song = judged && !judged.title ? knownYouTubeMusic(videoId) : null;
+  const found = judged && song ? { ...judged, title: song.title, channelTitle: song.channelTitle } : judged;
   if (!found) return null;
   playedFromUpNext("video", person.id, `yt:${videoId}`);
   // Saved before the key is made, so the reads that follow share this play.
