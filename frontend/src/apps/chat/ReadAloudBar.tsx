@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAui, useAuiState } from "@assistant-ui/react";
 
 import { ReadAloud } from "@maipai/ui/src/elements/read-aloud";
+import { useReadAlong } from "@maipai/ui/src/elements/read-along";
 import { readAloudQueue } from "@/lib/readAloudPlayer";
 import type { ReadAloudSnapshot } from "@/lib/readAloudQueue";
 import { readingSession } from "@/lib/readingSession";
@@ -20,6 +21,22 @@ function useReadableReplies(): string[] {
       .join("\n"),
   );
   return joined ? joined.split("\n") : [];
+}
+
+const NOTHING: readonly string[] = [];
+const PROGRESS_MS = 100;
+
+/** How far into the sentence being read the voice is, looked at often while it plays and held while it is paused. */
+function useSpokenProgress(queue: typeof readAloudQueue, snap: ReadAloudSnapshot): number | undefined {
+  const [progress, setProgress] = useState<number>();
+  useEffect(() => {
+    const look = () => setProgress(queue.progress());
+    look();
+    if (snap?.phase !== "playing") return;
+    const timer = setInterval(look, PROGRESS_MS);
+    return () => clearInterval(timer);
+  }, [queue, snap]);
+  return snap ? progress : undefined;
 }
 
 /** The player over a thread: play and pause, skip by sentence or reply, speed, and keep reading later replies. It draws
@@ -91,6 +108,10 @@ export function ReadAloudBar({ queue = readAloudQueue, autoSpoken = false }: { q
     if (!moving && !snap && queue.lastEnd() === "cancelled") readingSession.set({ keepReading: false });
   }, [snap, queue, moving]);
 
+  const progress = useSpokenProgress(queue, snap);
+  // The words light up in the reply itself too, and the thread scrolls with them unless the reader has moved away.
+  useReadAlong({ messageId: snap ? current : undefined, sentences: snap?.sentences ?? NOTHING, index: snap?.index ?? 0, progress });
+
   const view = snap ?? (waiting ? last.current : null);
   if (!view) return null;
   const rate = session.speedFor("spoken_reply");
@@ -101,6 +122,7 @@ export function ReadAloudBar({ queue = readAloudQueue, autoSpoken = false }: { q
       placement="docked"
       sentences={view.sentences}
       index={view.index}
+      wordProgress={progress}
       phase={idle ? "paused" : view.phase}
       onPrevious={idle ? undefined : queue.previous}
       onNext={idle ? undefined : queue.next}

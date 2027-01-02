@@ -39,6 +39,7 @@ function loadingQueue(inner: Queue): Queue {
     stop: inner.stop,
     subscribe: inner.subscribe,
     lastEnd: inner.lastEnd,
+    progress: inner.progress,
     getSnapshot() {
       const now = inner.getSnapshot();
       if (now !== source) {
@@ -203,6 +204,22 @@ describe("ReadAloudBar and a new message", () => {
     first.unmount();
     const again = renderBar(queue, <ReadAloudBar queue={queue} />);
     expect(again.getByRole("button", { name: "Keep reading" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("ReadAloudBar spoken word", () => {
+  afterEach(() => { cleanup(); audioSession._reset(); resetReadingSession(); });
+
+  test("lights the word as the audio reaches it", async () => {
+    let at = 0;
+    const player: SentencePlayer = { play: () => ({ done: new Promise<void>(() => {}), pause() {}, resume() {}, progress: () => at }) };
+    const queue = createReadAloudQueue(player);
+    const view = renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    const spoken = () => view.container.querySelector('[data-spoken="true"]')?.textContent?.trim();
+    await waitFor(() => expect(spoken()).toBe("First"));
+    at = 0.9;
+    await waitFor(() => expect(spoken()).toBe("reply."));
   });
 });
 

@@ -2,6 +2,8 @@ export interface SentencePlayback {
   done: Promise<void>;
   pause(): void;
   resume(): void;
+  /** 0 to 1 through this sentence's audio; undefined until its length is known. */
+  progress?(): number | undefined;
 }
 
 export interface SentencePlayer {
@@ -88,6 +90,8 @@ export function createReadAloudQueue(player: SentencePlayer): {
   stop(): void;
   subscribe(listener: () => void): () => void;
   getSnapshot(): ReadAloudSnapshot;
+  /** How far through the current sentence's audio, 0 to 1. It changes all the time, so it is read, not published. */
+  progress(): number | undefined;
   /** How the last reading ended; null while one runs or before any. */
   lastEnd(): ReadAloudEnd | null;
 } {
@@ -252,6 +256,9 @@ export function createReadAloudQueue(player: SentencePlayer): {
     },
     getSnapshot() {
       return snapshotCache;
+    },
+    progress() {
+      return active?.playback.progress?.();
     },
     lastEnd() {
       return ended;
