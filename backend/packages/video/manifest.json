@@ -185,11 +185,53 @@
           "mode": "play",
           "pages": [
             "index",
-            "youtube-shorts",
-            "youtube-subscriptions",
-            "family-picks",
-            "library"
+            "youtube-shorts"
           ]
+        },
+        {
+          "id": "you",
+          "mode": "play",
+          "title": "You",
+          "pages": [
+            "history",
+            "playlists",
+            "watch-later",
+            "library",
+            "family-picks"
+          ]
+        },
+        {
+          "id": "following",
+          "mode": "play",
+          "title": "Following",
+          "rows": {
+            "bind": {
+              "source": "package",
+              "path": "channels",
+              "params": {
+                "scope": "youtube-rail"
+              }
+            },
+            "item_key_field": "id",
+            "item_label_field": "title",
+            "item_media_field": "thumbnail",
+            "open": {
+              "navigate": {
+                "to": "/apps/video/youtube-channel",
+                "state": {
+                  "id": "{id}"
+                }
+              }
+            },
+            "manage": {
+              "label": "All following",
+              "open": {
+                "navigate": {
+                  "to": "/apps/video/youtube-subscriptions"
+                }
+              }
+            }
+          }
         },
         {
           "id": "create-make",

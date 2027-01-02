@@ -258,7 +258,7 @@ describe("the Videos pages", () => {
     const ids = manifest.contributes.pages.map((p: { id: string }) => p.id);
     for (const id of ["playlists", "playlist", "channel"]) expect(ids).toContain(id);
     // Playlists is a tab of Library, which is one of the five sidebar entries (fable-review.md 1.2).
-    expect(manifest.contributes.sidebar.groups.find((g: { id: string }) => g.id === "play")?.pages).toContain("library");
+    expect(manifest.contributes.sidebar.groups.find((g: { id: string }) => g.id === "you")?.pages).toContain("library");
     expect(JSON.stringify(JSON.parse(await Bun.file(new URL("../packages/video/pages/library.json", import.meta.url)).text()))).toContain('"id":"playlists"');
     expect(manifest.contributes.data.length).toBeLessThanOrEqual(16);
     const list = shelves("playlist").find((n) => n.reorder)!;

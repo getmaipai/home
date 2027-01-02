@@ -12,6 +12,12 @@ type Rows = NonNullable<Sidebar["groups"][number]["rows"]>;
  * reduced by the hub to what this person may open). It fetches each group's rows through the package's own data route, fills an
  * entry's `navigate` from its row, and returns props only: the page renders the kit part with them (from wide screens up; a phone
  * gets the same entries in the shell's drawer). Home holds no per-app code. Null when the app declares no column. */
+/** The rows' name: the data id, and its fixed inputs when it has any (two groups may read one id two ways). */
+const rowsId = (bind: unknown): string => {
+  const { path, params } = bind as { path: string; params?: Record<string, unknown> };
+  return params ? `${path}?${Object.entries(params).map(([name, value]) => `${name}=${String(value)}`).join("&")}` : String(path);
+};
+
 export function useAppSidebar(app: Pick<AppRow, "package" | "to" | "label"> | undefined, sidebar: Sidebar | undefined, current: string, pageState: Record<string, unknown>, ownerId = ""): Pick<SectionSidebarProps, "groups" | "search"> | null {
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,14 +31,15 @@ export function useAppSidebar(app: Pick<AppRow, "package" | "to" | "label"> | un
   const rowGroups = (sidebar?.groups ?? []).filter((group) => group.rows);
   const results = useQueries({
     queries: rowGroups.map((group) => ({
-      queryKey: ["app-sidebar", app?.package, String((group.rows as Rows).bind.path)],
+      queryKey: ["app-sidebar", app?.package, rowsId((group.rows as Rows).bind)],
       queryFn: async () => {
-        const data = await api.appData<Row[] | { rows?: Row[] }>(app!.package, String((group.rows as Rows).bind.path));
-        rememberRows(ownerId, app!.package, String((group.rows as Rows).bind.path), data);
+        const bind = (group.rows as Rows).bind as { path: string; params?: Record<string, unknown> };
+        const data = await api.appData<Row[] | { rows?: Row[] }>(app!.package, String(bind.path), bind.params);
+        rememberRows(ownerId, app!.package, rowsId(bind), data);
         return data;
       },
       // The column's rows from this browser's last visit draw at once while the fresh rows load behind them.
-      initialData: (group.rows as Rows).initial ?? (app ? storedRows(ownerId, app.package, String((group.rows as Rows).bind.path)) : undefined),
+      initialData: (group.rows as Rows).initial ?? (app ? storedRows(ownerId, app.package, rowsId((group.rows as Rows).bind)) : undefined),
       initialDataUpdatedAt: 0,
       enabled: app !== undefined,
       placeholderData: keepPreviousData,

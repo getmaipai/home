@@ -79,10 +79,10 @@ test("a comment never sends the browser to an outside picture", async () => {
   expect((await rows(owner, { scope: "youtube-comments", id: VIDEO }))[0]!.avatar).toBe("");
 });
 
-test("the Videos sidebar lists Home, Shorts, Following, Family and Library; downloads live in Library", () => {
+test("the Videos sidebar lists Home, Shorts, the You links and the followed creators; downloads live in Library", () => {
   const manifest = JSON.parse(readFileSync(join(import.meta.dir, "../../packages/video/manifest.json"), "utf8"));
   const groups = manifest.contributes.sidebar.groups.filter((g: any) => g.mode === "play");
-  expect(groups.flatMap((g: any) => g.pages)).toEqual(["index", "youtube-shorts", "youtube-subscriptions", "family-picks", "library"]);
+  expect(groups.flatMap((g: any) => g.pages)).toEqual(["index", "youtube-shorts", "history", "playlists", "watch-later", "library", "family-picks"]);
   expect(JSON.stringify(page("library"))).toContain('"scope":"youtube-offline"');
   expect(JSON.stringify(page("library"))).toContain('"scope":"youtube-downloads"');
 });

@@ -44,7 +44,7 @@ import { HeaderTitle as KitHeaderTitle } from "@maipai/ui/src/dashboard/layouts/
 
 // The kit breaks a name anywhere and wraps to two lines ("Vi d.."), which a phone header with a mode switch beside the name cannot
 // afford: keep the name whole on one line, tighten the gap, and let it end in an ellipsis only when it truly cannot fit.
-const HEADER_NAME_ONE_LINE = "max-sm:min-w-0 max-sm:gap-1.5 max-sm:px-1 [&_[data-slot=header-title]]:line-clamp-none [&_[data-slot=header-title]]:truncate [&_[data-slot=header-title]]:wrap-normal [&_svg]:max-sm:size-5";
+const HEADER_NAME_ONE_LINE = "max-sm:min-w-0 max-sm:flex-nowrap max-sm:gap-1.5 max-sm:px-1 [&_[data-slot=header-title]]:line-clamp-none [&_[data-slot=header-title]]:truncate [&_[data-slot=header-title]]:wrap-normal [&_svg]:max-sm:size-5";
 
 interface PageHeaderEntry {
   icon: Icon;
