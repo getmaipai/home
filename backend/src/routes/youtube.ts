@@ -60,7 +60,7 @@ type Session = {
   tracks: Track[];
 };
 const stack = createStackHttp({
-  makeError: (_s, _c, m) => new Error(m),
+  makeError: (status, code, message) => Object.assign(new Error(message), { status, code }),
   noStackMessage:
     "YouTube playback is unavailable. Set up the engine in Settings, then try again.",
   unreachableMessage:
@@ -75,6 +75,8 @@ export function __resetYouTubeRelayForTests() {
   sessions.clear();
   hevcOwners.clear();
   watchDataCache.clear();
+  watchDataInflight.clear();
+  watchFailures.clear();
   chapterJobs.clear();
   chapterResults.clear();
 }
@@ -97,7 +99,44 @@ const hevcOwners = new Map<
   string,
   { person: string; video: string; stackId: string; exp: number; seconds: Map<string, number> }
 >();
+type WatchFailure = { status: number; code: string; error: string };
 const watchDataCache = new Map<string, { until: number; value: Record<string, unknown> }>();
+const watchDataInflight = new Map<string, Promise<Record<string, unknown> | null>>();
+const watchFailures = new Map<string, { until: number; failure: WatchFailure }>();
+
+function scrubYoutubeLog(value: string): string {
+  return value.replace(/https?:\/\/\S+/gi, "<url>").replace(/\b(token|authorization|cookie|key|secret)\s*[:=]\s*(?:Bearer\s+)?[^\s,;]+/gi, "$1=<url>").slice(0, 300);
+}
+function logYoutubeFailure(status: number, code: string, error: string, videoId?: string, personId?: string) {
+  let safe = scrubYoutubeLog(error);
+  for (const secret of [videoId, personId]) if (secret) safe = safe.split(secret).join("<id>");
+  console.warn(`[youtube] play failed: status=${status} code=${code} ${safe}`.slice(0, 300));
+}
+function watchProblem(failure: WatchFailure): string {
+  if (["not_found", "not_saved", "blocked"].includes(failure.code)) return "It is not saved or followed in Home. Choose a video from From YouTube.";
+  if (failure.code === "refused") return "YouTube did not give a stream this hub can play. Try another video, or try again after an update.";
+  if (["bot_check", "sign_in", "service_stopped"].includes(failure.code)) return "YouTube asked this hub to stop for a while. Try again later.";
+  if (failure.code === "age") return "YouTube marked this video as age restricted; choose another video.";
+  if (failure.code === "geo") return "This video is not available in this region; choose another video.";
+  if (failure.code === "gone") return "This video has been removed; choose another video from From YouTube.";
+  if (failure.code === "live") return "This live video cannot be played here yet; try again after it has ended.";
+  if (failure.code === "no_stack" || failure.code === "unreachable") return "The engine is not answering. Check that it is running, then try again.";
+  return "Playback could not start. Try again; if it keeps failing, an admin can find the reason in the Home log.";
+}
+export function youtubeWatchProblem(failure: WatchFailure | null): Array<{ id: string; title: string; text: string }> {
+  return failure ? [{ id: "problem", title: "This video did not play", text: watchProblem(failure) }] : [];
+}
+export async function youtubeWatchProblemData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
+  const cacheKey = `${person.id}|${device ?? ""}|${videoId}|${requestedHeight ?? ""}|${startOverride ?? ""}`;
+  let found = false;
+  try { found = Boolean(await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id))); } catch { /* no item is visible */ }
+  if (!found) return youtubeWatchProblem({ status: 404, code: "not_found", error: "" });
+  // A play that just worked is not read again only to learn that nothing is wrong.
+  if ((watchDataCache.get(cacheKey)?.until ?? 0) > Date.now()) return [];
+  await youtubeWatchData(person, device, videoId, requestedHeight, startOverride);
+  const failure = watchFailures.get(cacheKey);
+  return youtubeWatchProblem(failure && failure.until > Date.now() ? failure.failure : null);
+}
 const chapterJobs = new Map<string, Promise<void>>();
 /** Made chapters kept for the next time this person opens the video: the first answer never waits for them. */
 const chapterResults = new Map<string, Array<{ start_s: number; title: string }>>();
@@ -198,8 +237,29 @@ export const youtubeRelayRoutes = new Hono<WebVideoEnv>();
 const gate = webVideoGuard((id) => webVideoLookup(id));
 export async function createYouTubePlaySession(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
   if (getHouseholdSettingValue("youtube.enabled") !== true) return null;
-  const { res, data } = await json("/stack/v1/youtube/sessions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }) });
-  if (!res.ok || typeof data.session !== "string" || typeof data.expires_at !== "string") return null;
+  let res: Response;
+  let data: StackJson;
+  try { ({ res, data } = await json("/stack/v1/youtube/sessions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }) })); }
+  catch (cause) {
+    const failure = cause as Error & { status?: number; code?: string };
+    const status = typeof failure.status === "number" ? failure.status : 503;
+    const code = failure.code ?? "unreachable";
+    logYoutubeFailure(status, code, failure.message || "The engine is not answering.", videoId, person.id);
+    throw Object.assign(failure instanceof Error ? failure : new Error("The engine is not answering."), { status, code });
+  }
+  if (!res.ok) {
+    let body: StackJson = {};
+    try { const parsed: unknown = await res.clone().json(); if (parsed && typeof parsed === "object") body = parsed as StackJson; } catch { /* status is enough */ }
+    const code = typeof body.code === "string" ? body.code : `http_${res.status}`;
+    const error = typeof body.error === "string" ? body.error : `Stack returned HTTP ${res.status}`;
+    logYoutubeFailure(res.status, code, error, videoId, person.id);
+    throw Object.assign(new Error(error), { status: res.status, code });
+  }
+  if (typeof data.session !== "string" || typeof data.expires_at !== "string") {
+    const failure = { status: res.status, code: "invalid_response", error: "Stack returned an invalid YouTube session." };
+    logYoutubeFailure(failure.status, failure.code, failure.error, videoId, person.id);
+    throw Object.assign(new Error(failure.error), { status: failure.status, code: failure.code });
+  }
   const ceiling = maxHeight();
   const height = typeof requestedHeight === "number" && [360, 480, 720, 1080, 1440, 2160].includes(requestedHeight) ? Math.min(ceiling, requestedHeight) : ceiling;
   const incomingTracks: Track[] = Array.isArray(data.tracks) ? data.tracks as Track[] : [];
@@ -251,6 +311,8 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
   const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id));
   if (!found) return null;
   const cacheKey = `${person.id}|${device ?? ""}|${videoId}|${requestedHeight ?? ""}|${startOverride ?? ""}`;
+  const pending = watchDataInflight.get(cacheKey);
+  if (pending) return pending;
   const cached = watchDataCache.get(cacheKey);
   if (cached && cached.until > Date.now()) {
     const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }).catch(() => undefined);
@@ -262,6 +324,15 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
     const saved = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string }> | null) ?? [];
     return { ...cached.value, up_next: saved[0] ?? rows[0] ?? null, autoplay_next: watchFlags({ person }).autoplay, ...await watchState(person, videoId, found.channelId ?? null) };
   }
+  const failed = watchFailures.get(cacheKey);
+  if (failed && failed.until > Date.now()) return null;
+  const work = buildYoutubeWatchData(person, device, videoId, requestedHeight, startOverride, cacheKey, found);
+  watchDataInflight.set(cacheKey, work);
+  try { return await work; } finally { if (watchDataInflight.get(cacheKey) === work) watchDataInflight.delete(cacheKey); }
+}
+
+async function buildYoutubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight: number | undefined, startOverride: number | undefined, cacheKey: string, found: NonNullable<Awaited<ReturnType<typeof webWatchEntry>>>) {
+  try {
   const created = await createYouTubePlaySession(person, device, videoId, requestedHeight, startOverride);
   if (!created) return null;
   const savedItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
@@ -293,6 +364,7 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
   }
   const value = { id: videoId, media_id: savedItem?.id, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, position_s: created.start_seconds, captions: (created as typeof created & { captions?: unknown[] }).captions ?? [], skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl", chapters: made ?? parsedChapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: made !== undefined, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
   watchDataCache.set(cacheKey, { until: Date.now() + 30_000, value });
+  watchFailures.delete(cacheKey);
   const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }).catch(() => undefined);
   const relatedRows = Array.isArray(related?.items) ? related!.items.flatMap((row) => {
     const id = typeof row.id === "string" ? row.id : "";
@@ -304,6 +376,12 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
   const savedNext = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string; channel?: string }> | null) ?? [];
   const up_next = [...savedNext, ...relatedRows.filter((row) => !savedNext.some((saved) => saved.id === row.id))][0] ?? null;
   return { ...value, ...await watchState(person, videoId, found.channelId ?? null), up_next: up_next ?? relatedRows[0] ?? null, autoplay_next: watchFlags({ person }).autoplay };
+  } catch (cause) {
+    const error = cause as Error & { status?: number; code?: string };
+    const failure = { status: error.status ?? 503, code: error.code ?? "unreachable", error: error.message || "The engine is not answering." };
+    watchFailures.set(cacheKey, { until: Date.now() + 30_000, failure });
+    return null;
+  }
 }
 youtubeRelayRoutes.post(
   "/video/:videoId/play",
@@ -315,7 +393,8 @@ youtubeRelayRoutes.post(
     const requested = await c.req.json<{ height?: number }>().catch(() => ({ height: undefined }));
     const startRaw = c.req.query("t");
     const startOverride = parseStart(startRaw);
-    const created = await createYouTubePlaySession(person, device, c.req.param("videoId"), requested.height, startOverride ?? undefined);
+    // The reason is already logged; this route keeps its one plain sentence.
+    const created = await createYouTubePlaySession(person, device, c.req.param("videoId"), requested.height, startOverride ?? undefined).catch(() => null);
     if (!created) {
       return c.json({
         error:

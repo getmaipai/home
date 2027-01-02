@@ -7,6 +7,23 @@
       "type": "split_view",
       "main": [
         {
+          "type": "list",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-watch-problem",
+              "id": "$state.id",
+              "t": "$state.t",
+              "height": "$state.height"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{text}",
+          "hide_when_empty": true
+        },
+        {
           "type": "player",
           "bind": {
             "source": "package",
@@ -62,7 +79,7 @@
           "empty_state": {
             "type": "empty_state",
             "icon": "film",
-            "text": "This video is not available here. Go back to From YouTube and choose a saved video.",
+            "text": "This video did not play. Go back to From YouTube and choose a video.",
             "action": {
               "navigate": {
                 "to": "/apps/video/youtube"

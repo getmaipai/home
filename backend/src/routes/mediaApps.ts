@@ -193,10 +193,14 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (!await webWatchEntry(c.get("person"), c.get("deviceId"), id, webVideoLookup)) return c.json([] as never, 200);
       return c.json([360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ id, height, label: `${height}p` })) as never, 200);
     }
-    if (body.scope === "youtube-watch") {
+    if (body.scope === "youtube-watch" || body.scope === "youtube-watch-problem") {
       const person = c.get("person");
-      const { youtubeWatchData } = await import("@/routes/youtube");
-      const row = await youtubeWatchData(person, c.get("deviceId") as string | undefined, typeof body.id === "string" ? body.id : "", coerceNumber(body.height), coerceNumber(body.t));
+      const { youtubeWatchData, youtubeWatchProblemData } = await import("@/routes/youtube");
+      const id = typeof body.id === "string" ? body.id : "";
+      const device = c.get("deviceId") as string | undefined;
+      const height = coerceNumber(body.height), t = coerceNumber(body.t);
+      if (body.scope === "youtube-watch-problem") return c.json(await youtubeWatchProblemData(person, device, id, height, t) as never, 200);
+      const row = await youtubeWatchData(person, device, id, height, t);
       return c.json(row ?? [], 200);
     }
     if (body.scope === "youtube-ask") {

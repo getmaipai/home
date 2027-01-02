@@ -81,6 +81,42 @@ test("youtube disabled returns no web watch item and makes no Stack call", async
   expect(called).toBe(false);
 });
 
+test("failed play explains refused, shares one session across watch and problem, and logs no URL", async () => {
+  const adult = new TestClient();
+  await adult.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  setHouseholdSettingValue("youtube.enabled", true);
+  const at = new Date().toISOString();
+  const who = await adult.get("/api/auth/me");
+  const ownerId = (await who.json() as { id: string }).id;
+  db.insert(mediaSources).values({ id: "msrc-yt-refused", kind: "link", scope: "person", ownerPersonId: ownerId, label: "YouTube", url: "https://www.youtube.com/watch?v=rrrrrrrrrrr", createdAt: at, hlc: nextHlc(), provenance: `person:${ownerId}`, visibleTo: JSON.stringify([ownerId]) }).run();
+  const oldWarn = console.warn;
+  const warnings: string[] = [];
+  console.warn = (...args: unknown[]) => warnings.push(args.map(String).join(" "));
+  let sessionPosts = 0;
+  __setYouTubeFetchForTests((async (input: string) => {
+    if (String(input).endsWith("/sessions")) {
+      sessionPosts++;
+      return Response.json({ code: "refused", error: "refused https://secret.example/path token=abc" }, { status: 422 });
+    }
+    return Response.json({});
+  }) as unknown as typeof fetch);
+  try {
+    const [watch, concurrentWatch, problem] = await Promise.all([
+      adult.post("/api/plugins/video/data/channels", { scope: "youtube-watch", id: "rrrrrrrrrrr" }),
+      adult.post("/api/plugins/video/data/channels", { scope: "youtube-watch", id: "rrrrrrrrrrr" }),
+      adult.post("/api/plugins/video/data/channels", { scope: "youtube-watch-problem", id: "rrrrrrrrrrr" }),
+    ]);
+    expect(await watch.json()).toEqual([]);
+    expect(await concurrentWatch.json()).toEqual([]);
+    expect(await problem.json()).toEqual([{ id: "problem", title: "This video did not play", text: "YouTube did not give a stream this hub can play. Try another video, or try again after an update." }]);
+    expect(sessionPosts).toBe(1);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("[youtube] play failed: status=422 code=refused");
+    expect(warnings[0]).not.toContain("http");
+    expect(warnings[0]).not.toContain("rrrrrrrrrrr");
+  } finally { console.warn = oldWarn; }
+});
+
 test("a child web watch gets nothing and never calls the fake Stack", async () => {
   const child = await childClient();
   setHouseholdSettingValue("youtube.enabled", true);
@@ -181,4 +217,21 @@ test("every YouTube page a page or scope can open is declared in the package man
   const root = resolve(import.meta.dir, "../../packages/video");
   const declared = (JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8")) as { contributes: { pages: { module: string }[] } }).contributes.pages.map((page) => page.module);
   for (const file of readdirSync(resolve(root, "pages")).filter((name) => name.startsWith("youtube"))) expect(declared).toContain(file.replace(/\.json$/, ""));
+});
+
+test("the play route answers 503, not a crash, when the Stack refuses", async () => {
+  const adult = new TestClient();
+  await adult.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  setHouseholdSettingValue("youtube.enabled", true);
+  const at = new Date().toISOString();
+  const ownerId = (await (await adult.get("/api/auth/me")).json() as { id: string }).id;
+  db.insert(mediaSources).values({ id: "msrc-yt-play", kind: "link", scope: "person", ownerPersonId: ownerId, label: "YouTube", url: "https://www.youtube.com/watch?v=ppppppppppp", createdAt: at, hlc: nextHlc(), provenance: `person:${ownerId}`, visibleTo: JSON.stringify([ownerId]) }).run();
+  db.insert(mediaItems).values({ id: "mitem-yt-play", sourceId: "msrc-yt-play", kind: "video", externalId: "ppppppppppp", title: "Fixture", description: "", durationS: 90, bandOk: "child", locUrl: "https://fixture.invalid/media", mediaType: "video/mp4", playable: "original", addedAt: at, createdAt: at, hlc: nextHlc(), provenance: `person:${ownerId}` }).run();
+  const oldWarn = console.warn;
+  console.warn = () => {};
+  __setYouTubeFetchForTests((async () => Response.json({ code: "refused", error: "refused" }, { status: 422 })) as unknown as typeof fetch);
+  try {
+    const res = await adult.post("/api/youtube/video/ppppppppppp/play", {});
+    expect(res.status).toBe(503);
+  } finally { console.warn = oldWarn; }
 });
