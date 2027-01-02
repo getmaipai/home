@@ -23,3 +23,12 @@ test("a child cannot write personal skip settings", async () => {
   expect((await client.post("/api/auth/verify-secret", { personId: child.id, secret: "0000" })).status).toBe(200);
   expect((await client.post("/api/plugins/video/actions/personal-video-setting", { key: "youtube.skip.ad", value: "off" })).status).toBe(403);
 });
+
+test("the personal settings rows read as plain words", async () => {
+  const { adult } = await setupVideoPeople();
+  const client = new (await import("../../client")).TestClient();
+  expect((await client.post("/api/auth/verify-secret", { personId: adult.id, secret: "0000" })).status).toBe(200);
+  const rows = await (await client.post("/api/plugins/video/data/channels", { scope: "youtube-personal-settings" })).json() as Array<{ title: string; value: string }>;
+  expect(rows.map((row) => row.title)).toContain("Self-promotion");
+  for (const row of rows) expect(`${row.title} ${row.value}`).not.toMatch(/selfpromo|segments|unavailable|Current:/i);
+});

@@ -254,19 +254,20 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (body.scope === "youtube-personal-settings") {
       const person = c.get("person");
       if (person.role === "child") return c.json([] as never, 200);
-      const keys = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview", "music_offtopic"];
-      const rows: Array<Record<string, unknown>> = keys.map((kind) => {
+      const parts = { ad: "Ads", sponsor: "Sponsor messages", bumper: "Bumpers", selfpromo: "Self-promotion", intro: "Intros", outro: "Endings", recap: "Recaps", filler: "Off-topic parts", interaction: "Like and subscribe reminders", preview: "Previews", music_offtopic: "Talk in music videos" };
+      const rows: Array<Record<string, unknown>> = Object.entries(parts).map(([kind, title]) => {
         const key = `youtube.skip.${kind}`;
         const value = youtubeChoice<string>(person.id, key, kind === "music_offtopic" && !isAdultBand(audienceBand(person)) ? "off" : "skip");
-        return { id: key, key, title: kind === "music_offtopic" ? "Talk in music videos" : `${kind[0]!.toUpperCase()}${kind.slice(1)} segments`, value: `Current: ${value}. Change switches Off and Skip. Show and Ask are unavailable in this player.`, next: value === "off" ? "skip" : "off" };
+        return { id: key, key, title, value: value === "off" ? "Played. Change to skip them." : "Skipped for you. Change to play them.", next: value === "off" ? "skip" : "off" };
       });
       const titleMode = youtubeChoice<string>(person.id, "youtube.titles.mode", "original");
-      rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "YouTube titles", value: `Current: ${titleMode}. Change switches original and cleaned.`, next: titleMode === "original" ? "cleaned" : "original" });
+      rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "Video titles", value: titleMode === "original" ? "As the uploader wrote them. Change to tidy them up." : "Tidied up. Change to see the originals.", next: titleMode === "original" ? "cleaned" : "original" });
       const autoplay = youtubeChoice(person.id, "youtube.shorts_autoplay", true);
-      rows.push({ id: "youtube.shorts_autoplay", key: "youtube.shorts_autoplay", title: "Shorts autoplay", value: `Current: ${autoplay ? "on" : "off"}. Change switches it.`, next: String(!autoplay) });
+      rows.push({ id: "youtube.shorts_autoplay", key: "youtube.shorts_autoplay", title: "Shorts autoplay", value: autoplay ? "On. Change to turn it off." : "Off. Change to turn it on.", next: String(!autoplay) });
       const promotionMode = youtubeChoice<string>(person.id, "media.promotion.mode", "label");
       const promotionOrder = ["label", "lower", "hide"] as const;
-      rows.push({ id: "media.promotion.mode", key: "media.promotion.mode", title: "Videos that sell one product", value: `Current: ${promotionMode}. Change cycles Label, Lower and Hide.`, next: promotionOrder[(promotionOrder.indexOf(promotionMode as (typeof promotionOrder)[number]) + 1) % promotionOrder.length] });
+      const promotionText = { label: "Marked with a label.", lower: "Moved lower in lists.", hide: "Hidden." };
+      rows.push({ id: "media.promotion.mode", key: "media.promotion.mode", title: "Videos that sell one product", value: `${promotionText[promotionMode as keyof typeof promotionText] ?? promotionText.label} Change to pick another.`, next: promotionOrder[(promotionOrder.indexOf(promotionMode as (typeof promotionOrder)[number]) + 1) % promotionOrder.length] });
       return c.json(rows as never, 200);
     }
     if (body.scope === "youtube-qualities") {
@@ -398,7 +399,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const value = body.value;
     const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode"]);
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
-    if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose off or skip. Show and Ask are unavailable in this player." }, 400);
+    if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose whether to skip this part or play it." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
     if (key === "youtube.shorts_autoplay" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if (key === "media.promotion.mode" && value !== "label" && value !== "lower" && value !== "hide") return c.json({ error: "Choose label, lower or hide." }, 400);

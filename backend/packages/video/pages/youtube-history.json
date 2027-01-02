@@ -75,6 +75,7 @@
     },
     {
       "type": "media_shelf",
+      "hide_when_empty": true,
       "fallback_art": "icon",
       "heading": "Watched on your account",
       "bind": {
