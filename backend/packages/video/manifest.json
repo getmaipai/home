@@ -504,6 +504,14 @@
         "module": "youtube-playlist"
       },
       {
+        "id": "youtube-save",
+        "label": "Save offline",
+        "icon": "download",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-save"
+      },
+      {
         "id": "youtube-public-playlist",
         "label": "YouTube playlist",
         "icon": "list-video",

@@ -135,13 +135,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         },
@@ -257,13 +255,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         }
@@ -352,13 +348,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         },
@@ -467,13 +461,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         },
@@ -498,6 +490,222 @@
       "layout": "rail",
       "item_avatar_name_field": "author",
       "eager_count": 8
+    },
+    {
+      "type": "media_shelf",
+      "fallback_art": "icon",
+      "heading": "Popular",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-popular"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "You will not see it in these lists again"
+            }
+          }
+        }
+      ],
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "layout": "rail",
+      "item_avatar_name_field": "author",
+      "eager_count": 8,
+      "paging": {
+        "page_size": 20
+      }
+    },
+    {
+      "type": "media_shelf",
+      "fallback_art": "icon",
+      "heading": "Trending",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-trending"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "You will not see it in these lists again"
+            }
+          }
+        }
+      ],
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "layout": "rail",
+      "item_avatar_name_field": "author",
+      "eager_count": 8,
+      "paging": {
+        "page_size": 20
+      }
     },
     {
       "type": "media_shelf",
@@ -583,13 +791,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         },

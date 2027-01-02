@@ -28,6 +28,8 @@ const TABS = ["videos", "shorts", "playlists", "live"] as const;
 const FILTERS = ["all", "video", "short", "playlist", "channel"] as const;
 const MAX_KNOWN = 2000;
 const HOME_ROWS = 20;
+/** "Latest" is the long row: the page draws it twenty at a time. */
+const LATEST_ROWS = 60;
 
 type StackRow = Record<string, unknown>;
 export type BrowseRow = { t?: string; id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string; url?: string; media_id?: string };
@@ -254,6 +256,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
       card.url = `https://www.youtube.com/watch?v=${id}`;
       card.badge = [text(row.quality), row.short === true ? "Short" : ""].filter(Boolean).join(" · ");
       card.progress = cardProgress(person, id);
+      if (!minor(person)) card.media_id = `yt:${id}`;
       const views = row.view_count ?? row.views;
       if (typeof views === "number" || typeof views === "string") card.views = views;
       out.push(card);
@@ -358,12 +361,21 @@ function savedVideo(person: PersonRow, mediaId: string): Saved | null {
   if (!item || external?.extractor !== "youtube") return null;
   if (external.channel_id && CHANNEL_ID.test(external.channel_id)) markShownChannel(person.id, external.channel_id);
   const storedThumbnail = item.artwork?.thumbnail;
-  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
+  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : VIDEO_ID.test(external.id ?? "") ? thumbOf(external.id!) : "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
   return { row, sourceId: item.source_id, published: external.published_at ?? item.added_at };
 }
 
 function continueWatching(person: PersonRow): BrowseRow[] {
   return recentProgress(person.id, 200).filter((p) => !p.completed).flatMap((p) => savedVideo(person, p.media_id)?.row ?? []).slice(0, HOME_ROWS);
+}
+
+/** Rows already newest first, dealt out a channel at a time: one from each, then the next from each. */
+export function interleaveByChannel<T extends { sourceId: string }>(rows: T[]): T[] {
+  const queues = new Map<string, T[]>();
+  for (const row of rows) queues.set(row.sourceId, [...(queues.get(row.sourceId) ?? []), row]);
+  const out: T[] = [];
+  for (let turn = 0; out.length < rows.length; turn++) for (const queue of queues.values()) if (queue[turn]) out.push(queue[turn]!);
+  return out;
 }
 
 /** Saved videos of followed channels, newest first. The follow levels filter before the page is cut. */
@@ -374,13 +386,14 @@ function subscriptions(person: PersonRow, latestOnly = false): BrowseRow[] {
   const saved = db.select({ id: mediaItems.id }).from(mediaItems).where(inArray(mediaItems.sourceId, [...follows])).all().flatMap(({ id }) => savedVideo(person, id) ?? []);
   saved.sort((a, b) => b.published.localeCompare(a.published));
   const taken = new Set<string>();
-  return saved.filter(({ sourceId }) => {
+  const kept = saved.filter(({ sourceId }) => {
     const level = levels[sourceId];
     if (level?.hidden) return false;
-    if ((latestOnly || level?.newest) && taken.has(sourceId)) return false;
+    if (level?.newest && taken.has(sourceId)) return false;
     taken.add(sourceId);
     return true;
-  }).slice(0, HOME_ROWS).map((s) => s.row);
+  });
+  return (latestOnly ? interleaveByChannel(kept) : kept).slice(0, latestOnly ? LATEST_ROWS : HOME_ROWS).map((s) => s.row);
 }
 
 function channelRail(person: PersonRow): BrowseRow[] {
@@ -475,6 +488,13 @@ function moments(person: PersonRow, shared: boolean, query: string): unknown[] {
   return found;
 }
 
+/** What is popular this week or today. Discovery: adults who allow it, one read when the person opens the page, and an empty row otherwise. */
+async function discover(person: PersonRow, shared: boolean, kind: "popular" | "trending"): Promise<BrowseRow[]> {
+  if (minor(person) || !discoveryAllowed(person)) return [];
+  const rows = await read(() => getStackClient().youtubeDiscover?.({ kind, audience: "adult" }), person, shared);
+  return rows.filter((row) => row.type !== "notice");
+}
+
 /** The rows of one browse scope. An off household switch, or a shared screen, gets nothing. */
 const QUEUE_PAGES = 5;
 
@@ -505,11 +525,13 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
   const shared = onSharedScreen(deviceId);
   if (!youtubeEnabled() || shared) return [];
   const who = audience(person);
-  const query = params.query?.trim() ?? "";
+  let query = params.query?.trim() ?? "";
   if (scope === "youtube-search" || scope === "youtube-topics" || scope === "youtube-shorts") {
     const asked = FILTERS.find((f) => f === params.filter) ?? "all";
     const filter = scope === "youtube-shorts" ? "short" : asked;
     // "none" is the topic chips' resting value: nothing is asked until the person taps a topic.
+    // The home page's Shorts row has no search: an adult who allows discovery gets the newest Shorts.
+    if (!query && scope === "youtube-shorts" && !minor(person) && discoveryAllowed(person)) query = "shorts";
     if (!query || query === "none" || (filter === "short" && (noShorts(person) || minor(person)))) return [];
     if (scope === "youtube-search") {
       const pasted = pastedVideoId(query);
@@ -590,6 +612,7 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
       return scope === "youtube-comment-count" ? [] : notice(UNAVAILABLE);
     }
   }
+  if (scope === "youtube-popular" || scope === "youtube-trending") return discover(person, shared, scope === "youtube-popular" ? "popular" : "trending");
   if (scope === "youtube-suggest") return suggest(person, query);
   if (scope === "youtube-moments") return moments(person, shared, query);
   if (scope === "youtube-continue") return continueWatching(person);

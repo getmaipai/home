@@ -9,6 +9,8 @@ export const FollowBody = z.object({
   person_id: z.string().max(64).optional(),
   label: z.string().max(100).optional(),
   auto: z.record(z.string(), z.unknown()).optional(),
+  // The save page's one choice: a highest quality, or the sound only.
+  choice: z.enum(["1080", "720", "480", "360", "audio"]).optional(),
 });
 
 const SINCE_DAYS = { today: 0, week: 7, month: 30, year: 365 } as const;

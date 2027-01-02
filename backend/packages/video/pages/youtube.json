@@ -381,7 +381,7 @@
           "body": [
             {
               "type": "media_shelf",
-      "fallback_art": "icon",
+              "fallback_art": "icon",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -575,8 +575,7 @@
       "item_media_field": "thumbnail",
       "aspect": "square",
       "orientation": "vertical",
-      "layout": "grid",
-      "fallback_art": "icon"
+      "layout": "grid"
     },
     {
       "type": "action_bar",
@@ -693,13 +692,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         },

@@ -28,7 +28,7 @@ export async function keepYouTubePicture(id: string, source: string | null | und
 export type Picture = { bytes: Uint8Array; contentType: string };
 const asking = new Map<string, Promise<Picture | null>>();
 
-async function load(kind: "video" | "channel", id: string): Promise<Picture | null> {
+async function load(kind: "video" | "channel" | "banner", id: string): Promise<Picture | null> {
   if (kind === "video") {
     const kept = join(savedFolder(), `video-${id}`);
     try { return { bytes: await readFile(kept), contentType: await readFile(`${kept}.type`, "utf8") }; } catch { /* not a saved copy */ }
@@ -54,7 +54,7 @@ async function load(kind: "video" | "channel", id: string): Promise<Picture | nu
 }
 
 /** Callers pass the gate first: this only fetches and keeps. */
-export function youtubePictureBytes(kind: "video" | "channel", id: string): Promise<Picture | null> {
+export function youtubePictureBytes(kind: "video" | "channel" | "banner", id: string): Promise<Picture | null> {
   if (!ID.test(id)) return Promise.resolve(null);
   const key = `${kind}-${id}`;
   let pending = asking.get(key);

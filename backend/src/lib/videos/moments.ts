@@ -11,6 +11,10 @@ import { mediaItems, mediaSources } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newMediaItemId, newMediaSourceId } from "@/lib/id";
 import { bandOkAtIngest } from "@/lib/media/band";
+import { audienceBand, isAdultBand } from "@/lib/audience";
+import { webWatchEntry } from "@/lib/media/webWatch";
+import { webVideoLookup } from "@/lib/media/youtubeLookup";
+import { knownWebVideo } from "@/lib/media/youtubeBrowse";
 import type { WebVideo } from "@/lib/media/webWatch";
 
 export const MOMENT_PREFIX = "video-moment:";
@@ -44,7 +48,15 @@ function number(value: unknown): number | null {
 }
 
 /** The person's own record of a video Home has not saved: its facts only, never a copy, and visible to nobody else. */
-function keptVideo(person: PersonRow, video: WebVideo): ReturnType<typeof readableIn> {
+/** A card's `yt:<id>` is a video Home has not saved: judged as its watch page judges it, then kept as the person's own record. */
+export async function keptMediaId(person: PersonRow, deviceId: string | undefined, raw: unknown): Promise<unknown> {
+  if (typeof raw !== "string" || !raw.startsWith("yt:") || !isAdultBand(audienceBand(person))) return raw;
+  const video = await webWatchEntry(person, deviceId, raw.slice(3), (id) => webVideoLookup(id) ?? knownWebVideo(id));
+  if (!video?.title) return raw;
+  return queryItems(person, "video", { where: eq(mediaItems.externalId, video.videoId), all: true })[0]?.id ?? keptVideo(person, video)?.id ?? raw;
+}
+
+export function keptVideo(person: PersonRow, video: WebVideo): ReturnType<typeof readableIn> {
   const now = new Date().toISOString();
   const provenance = "youtube:moments";
   let sourceId = db.select({ id: mediaSources.id }).from(mediaSources).where(and(eq(mediaSources.provenance, provenance), eq(mediaSources.ownerPersonId, person.id), isNull(mediaSources.deletedAt))).get()?.id;

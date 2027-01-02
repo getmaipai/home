@@ -10,7 +10,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{value}",
       "row_action": {
-        "icon": "arrow-left-right",
+        "icon": "repeat",
         "label": "Change",
         "action": {
           "call": {

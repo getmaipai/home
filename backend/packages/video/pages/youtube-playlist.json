@@ -245,13 +245,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         },

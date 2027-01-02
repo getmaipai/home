@@ -14,6 +14,12 @@ import { mediaSources } from "@/db/schema";
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels") return null;
+  if (params.scope === "youtube-save-options") {
+    const url = (params as { value?: string }).value;
+    if (!url) return [];
+    const quality = (choice: string) => ({ id: choice, choice, url, title: `Video up to ${choice}p`, meta: choice === "1080" ? "Best picture" : "Smaller file" });
+    return [...["1080", "720", "480", "360"].map(quality), { id: "audio", choice: "audio", url, title: "Sound only", meta: "Smallest file, for listening" }];
+  }
   if (params.scope === "youtube-history") return youtubeHistory(person, params.query ?? "", false);
   if (params.scope?.startsWith("youtube-account-")) return accountRows(person, params.scope);
   if (params.scope === "youtube-hidden") return hiddenRows(person);
