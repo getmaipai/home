@@ -73,6 +73,7 @@ test("the watch page lists pass the gate and ask for no sponsor data with every 
 test("youtube disabled returns no web watch item and makes no Stack call", async () => {
   const adult = new TestClient();
   await adult.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+  setHouseholdSettingValue("youtube.enabled", false);
   let called = false;
   __setYouTubeFetchForTests((async () => { called = true; return Response.json({}); }) as unknown as typeof fetch);
   const response = await adult.post("/api/plugins/video/data/channels", { scope: "youtube-watch", id: "aaaaaaaaaaa" });
