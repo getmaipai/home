@@ -30,7 +30,7 @@ const MAX_KNOWN = 2000;
 const HOME_ROWS = 20;
 
 type StackRow = Record<string, unknown>;
-export type BrowseRow = { id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string; url?: string; media_id?: string };
+export type BrowseRow = { t?: string; id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string; url?: string; media_id?: string };
 
 /** What the server itself was told about a video. Never built from anything a client sent. */
 const knownVideos = new Map<string, WebVideo>();
@@ -282,6 +282,15 @@ function pastedVideoId(query: string): string | null {
   return id && VIDEO_ID.test(id) ? id : null;
 }
 
+/** The start time a pasted link names ("90", "90s", "1h2m3s") in whole seconds, or "" so the watch page keeps its own resume. */
+function pastedStart(query: string): string {
+  let raw = "";
+  try { const url = new URL(query); raw = url.searchParams.get("t") ?? url.searchParams.get("start") ?? ""; } catch { return ""; }
+  const match = /^(?:(\d{1,3})h)?(?:(\d{1,4})m)?(?:(\d{1,6})s?)?$/.exec(raw);
+  const total = match ? Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0) : 0;
+  return total > 0 ? String(total) : "";
+}
+
 const notice = (title: string): BrowseRow[] => [{ id: "notice", title, label: title, type: "notice", page: "youtube-home", author: "", duration: "", thumbnail: "" }];
 const UNAVAILABLE = "YouTube browsing is not available. Update the AI engine in Settings, then try again.";
 
@@ -508,16 +517,18 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
         const known = knownVideos.get(pasted);
         const video: WebVideo = { videoId: pasted, channelId: null, title: known?.title ?? "Open this video", channelTitle: known?.channelTitle ?? null };
         if (!filterWebVideos({ person, shared }, [video]).length || !personallyVisible(person, video)) return [];
-        return [{ ...videoRow(pasted, video.title, video.channelTitle ?? ""), url: `https://www.youtube.com/watch?v=${pasted}` }];
+        return [{ ...videoRow(pasted, video.title, video.channelTitle ?? ""), url: `https://www.youtube.com/watch?v=${pasted}`, t: pastedStart(query) }];
       }
     }
     const safe = webVideoSearchMode({ person, shared });
     const rows = await readPage((more) => sharedSearchCall(person, `search:${filter}:${safe}:${query}:${more.continuation ?? ""}`, () => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more })), `search:${filter}:${safe}:${query}`, params.after, person, shared);
     const group = ["video", "channel", "playlist"].includes(params.group ?? "") ? params.group : undefined;
     const answer = scope === "youtube-search" && !params.after ? orSaved(rows, person, shared, { query }) : rows;
+    // The card hands `t` to the watch page; empty means "where I left off".
+    const timed = (list: BrowseRow[]) => list.map((row) => ({ ...row, t: "" }));
     // Offline, the saved videos and the line over them stand in for the "Videos" group.
-    if (group === "video" && answer !== rows) return answer;
-    return group ? answer.filter((row) => row.type === group) : answer;
+    if (group === "video" && answer !== rows) return timed(answer);
+    return timed(group ? answer.filter((row) => row.type === group) : answer);
   }
   if (scope === "youtube-shorts-feed") {
     if (noShorts(person) || minor(person)) return [];
