@@ -15,6 +15,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{artist}",
       "item_media_field": "thumbnail",
+      "fallback_art": "generated",
       "item_meta_field": "duration",
       "aspect": "square",
       "variant": "plain",
