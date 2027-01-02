@@ -13,7 +13,9 @@ import { Stack } from "./layout";
 
 export function CommitList({ session }: { session: CodeSession }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const list = useQuery({ queryKey: ["code-commits", session.id, session.last_activity_at], queryFn: () => codeApi.commits(session.id), retry: false });
+  // A session on a paired computer has no workspace on this hub, so the hub refuses the commits route; do not ask it.
+  const onComputer = session.environment_id?.startsWith("cenv-pc") === true;
+  const list = useQuery({ queryKey: ["code-commits", session.id, session.last_activity_at], queryFn: () => codeApi.commits(session.id), retry: false, enabled: !onComputer });
   const failed = i18n._({ id: "Could not read the commits. Try again.", message: "Could not read the commits. Try again." });
   // A session with no repository has no commits to speak of, so nothing shows.
   if (list.isError) return <Stack data-slot="code-commits"><ErrorState title={codeErrorLine(list.error, failed)} retrying={list.isFetching} onRetry={() => void list.refetch()} layout="inline" /></Stack>;

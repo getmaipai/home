@@ -21,4 +21,12 @@ describe("the commit list", () => {
     fireEvent.click(await view.findByRole("button", { name: /Add the garden page/ }));
     expect(await view.findByText(/tomatoes/)).toBeTruthy();
   });
+  test("a session on another computer has no commits here, so nothing is asked and no error shows", async () => {
+    const asked = mock(() => Promise.resolve(Response.json({ error: "not available here" }, { status: 409 })));
+    globalThis.fetch = asked as unknown as typeof fetch;
+    const view = renderWithQueryClient(<CommitList session={{ ...session, environment_id: "cenv-pcdemo" } as CodeSession} />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(asked).not.toHaveBeenCalled();
+    expect(view.container.textContent).toBe("");
+  });
 });
