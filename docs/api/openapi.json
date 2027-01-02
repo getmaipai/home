@@ -100261,7 +100261,7 @@
         "tags": [
           "Code"
         ],
-        "summary": "The session's committed changes against its base branch (from a clean copy, hooks off)",
+        "summary": "The session's changes against its base branch (from a clean copy, hooks off), or since the person's last message",
         "parameters": [
           {
             "schema": {
@@ -100271,6 +100271,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "last_message"
+              ]
+            },
+            "required": false,
+            "name": "since",
+            "in": "query"
           }
         ],
         "responses": {
