@@ -10,6 +10,7 @@
 // calls as `Record<string, unknown>` - the Stack has not spec'd their
 // shape yet, so a hand-typed schema here would just be guessing.
 import { createRoute, z } from "@hono/zod-openapi";
+import { sharedRead } from "@/lib/sharedRead";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireRole } from "@/middleware/auth";
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
@@ -213,8 +214,13 @@ enginesRoutes.openapi(overviewRoute, async (c) => {
   // note has the full trace).
   if (!isStackConfigured()) return c.json({ configured: false, roles: await getHomeSupervisorRoles(), engines: [], budget: null }, 200);
   try {
-    const [{ roles }, { engines }, budget] = await Promise.all([getStackClient().roles(), getStackClient().engines(), getStackClient().budget()]);
-    return c.json({ configured: true, roles, engines, budget }, 200);
+    // UI-SPEED-02: three live Stack calls, 1.5 to 2.3 s together, and opening a chat asks for them. One answer is shared for 5 s; a
+    // little older one is served at once while a new one is read. Starting, stopping or changing an engine clears it (any API write does).
+    const overview = await sharedRead("engines-overview", 5_000, async () => {
+      const [{ roles }, { engines }, budget] = await Promise.all([getStackClient().roles(), getStackClient().engines(), getStackClient().budget()]);
+      return { configured: true as const, roles, engines, budget };
+    }, { serveStaleMs: 20_000 });
+    return c.json(overview, 200);
   } catch (err) {
     const failure = classifyStackError(err);
     return c.json(failure.body, failure.status);
