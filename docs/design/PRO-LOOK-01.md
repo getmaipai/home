@@ -522,8 +522,8 @@ the launcher looks (mockup `phone-apps.png`):
    radius, the app's accent art, label under, a small filled star), an **Edit** action, then **All apps** as a four-column grid, A to
    Z. Under section 14 item 2 the launcher is the bar's Apps item; under today's S1 it opens from the drawer.
 4. **Add and remove:** the star in the app's header row (built), the star on a launcher icon, long press on touch.
-5. **The cap stays as built:** at most six pinned, held with a reason while six are pinned (`docs/app-library.md`). Raising it is a
-   change Jesse may make (it would supersede that line); this note does not assume it.
+5. **No cap (2027-01-02, owner):** every pinned app stays in the rail, which scrolls. The six-pin cap dropped a seventh pin
+   without a word (`docs/app-library.md`).
 6. **Reorder:** the kit has no sortable list, and a part from outside the shadcn registry needs its `UI-DECISIONS.md` row first. The
    Edit mode uses move up and move down buttons until that row exists.
 7. **Recents:** only on the launcher, from the navigation history the shell already keeps; if none exists, omitted. A Recent list in

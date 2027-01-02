@@ -49,7 +49,9 @@ export function railItemsForCatalog(apps: readonly AppEntry[], pinned: readonly 
   const extraRoutes = new Set(extra.map((item) => item.href));
   // Fixed shell destinations stay in the grouped list. Every app appears
   // there only when selected; defaults are supplied by usePinnedApps.
-  const pinnedApps = apps.filter((app) => !coreRoutes.has(app.to) && !extraRoutes.has(app.to) && pinnedSet.has(app.to)).slice(0, 6);
+  // Every pin is drawn, in the order the person pinned it (the rail scrolls); a limit here once dropped a seventh pin
+  // without a word, and the app then showed as unpinned.
+  const pinnedApps = [...pinnedSet].flatMap((to) => apps.filter((app) => app.to === to && !coreRoutes.has(app.to) && !extraRoutes.has(app.to)));
   return [...extra, ...core, ...pinnedApps.map((app) => ({ id: app.to, label: app.label, icon: app.icon, href: app.to, group: "tools" }))];
 }
 

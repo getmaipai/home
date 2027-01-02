@@ -51,174 +51,6 @@
     },
     {
       "type": "media_shelf",
-      "heading": "Recently added",
-      "bind": {
-        "source": "package",
-        "path": "recent",
-        "params": {
-          "filter": "$state.vfilter",
-          "channel": "$state.channel"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{byline}",
-      "item_media_field": "thumbnail",
-      "item_progress_field": "progress",
-      "item_badge_field": "copy_label",
-      "item_meta_field": "duration_s",
-      "row_actions": [
-        {
-          "icon": "clock",
-          "label": "Watch later",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/watch-later",
-              "args": {
-                "media_id": "{id}"
-              }
-            }
-          }
-        },
-        {
-          "icon": "list-plus",
-          "label": "Save to playlist",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/playlists/save",
-              "args": {
-                "media_id": "{id}"
-              },
-              "success_label": "Saved to the playlist"
-            }
-          }
-        },
-        {
-          "icon": "share",
-          "label": "Share",
-          "action": {
-            "share": {
-              "to": "/apps/video/watch?id={id}",
-              "title": "{title}"
-            }
-          }
-        }
-      ],
-      "aspect": "wide",
-      "caption_lines": 2,
-      "variant": "plain",
-      "hide_when_empty": true,
-      "see_all": {
-        "label": "See all",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/library"
-          }
-        }
-      },
-      "on_select": {
-        "play": {
-          "media_id": "{id}"
-        }
-      },
-      "chips": {
-        "state": "vfilter",
-        "label": "Filter videos",
-        "options": [
-          {
-            "value": "all",
-            "label": "All"
-          },
-          {
-            "value": "made",
-            "label": "Made at home"
-          },
-          {
-            "value": "unwatched",
-            "label": "Unwatched"
-          },
-          {
-            "value": "long",
-            "label": "Long"
-          },
-          {
-            "value": "short",
-            "label": "Short"
-          }
-        ]
-      },
-      "card_radius": "tight",
-      "item_avatar_field": "channel_avatar",
-      "look": "backdrop",
-      "title_position": "below"
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Made at home",
-      "layout": "grid",
-      "bind": {
-        "source": "package",
-        "path": "made-at-home"
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel}",
-      "item_media_field": "thumbnail",
-      "item_meta_field": "duration_s",
-      "media_loop": true,
-      "item_loop_field": "loop",
-      "aspect": "wide",
-      "caption_lines": 2,
-      "variant": "plain",
-      "hide_when_empty": true,
-      "on_select": {
-        "play": {
-          "media_id": "{id}"
-        }
-      },
-      "card_radius": "tight",
-      "look": "backdrop",
-      "title_position": "below"
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Clips",
-      "layout": "grid",
-      "bind": {
-        "source": "package",
-        "path": "recipes",
-        "params": {
-          "scope": "short"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{subtitle}",
-      "item_media_field": "poster",
-      "item_meta_field": "duration_s",
-      "aspect": "wide",
-      "caption_lines": 2,
-      "variant": "plain",
-      "hide_when_empty": true,
-      "see_all": {
-        "label": "Open Clips",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/clips-feed"
-          }
-        }
-      },
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/clips-feed"
-        }
-      },
-      "card_radius": "tight",
-      "look": "backdrop",
-      "title_position": "below"
-    },
-    {
-      "type": "media_shelf",
       "heading": "Continue watching",
       "bind": {
         "source": "package",
@@ -373,10 +205,168 @@
     },
     {
       "type": "media_shelf",
-      "heading": "More from your most watched",
+      "fallback_art": "icon",
+      "heading": "Shorts",
       "bind": {
         "source": "package",
-        "path": "more-from",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-shorts",
+          "q": "$state.query"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "aspect": "poster",
+      "variant": "plain",
+      "layout": "rail",
+      "paging": {
+        "page_size": 20
+      },
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Fewer from this channel",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}",
+                "channel": true
+              },
+              "success_label": "Hidden for 30 days"
+            }
+          }
+        }
+      ],
+      "item_avatar_name_field": "author",
+      "eager_count": 8,
+      "see_all": {
+        "label": "Watch Shorts",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/youtube-shorts"
+          }
+        }
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Made at home",
+      "layout": "grid",
+      "bind": {
+        "source": "package",
+        "path": "made-at-home"
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{channel}",
+      "item_media_field": "thumbnail",
+      "item_meta_field": "duration_s",
+      "media_loop": true,
+      "item_loop_field": "loop",
+      "aspect": "wide",
+      "caption_lines": 2,
+      "variant": "plain",
+      "hide_when_empty": true,
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "card_radius": "tight",
+      "look": "backdrop",
+      "title_position": "below"
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Recently added",
+      "bind": {
+        "source": "package",
+        "path": "recent",
         "params": {
           "filter": "$state.vfilter",
           "channel": "$state.channel"
@@ -443,8 +433,71 @@
           "media_id": "{id}"
         }
       },
+      "chips": {
+        "state": "vfilter",
+        "label": "Filter videos",
+        "options": [
+          {
+            "value": "all",
+            "label": "All"
+          },
+          {
+            "value": "made",
+            "label": "Made at home"
+          },
+          {
+            "value": "unwatched",
+            "label": "Unwatched"
+          },
+          {
+            "value": "long",
+            "label": "Long"
+          },
+          {
+            "value": "short",
+            "label": "Short"
+          }
+        ]
+      },
       "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
+      "look": "backdrop",
+      "title_position": "below"
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Clips",
+      "layout": "grid",
+      "bind": {
+        "source": "package",
+        "path": "recipes",
+        "params": {
+          "scope": "short"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{subtitle}",
+      "item_media_field": "poster",
+      "item_meta_field": "duration_s",
+      "aspect": "wide",
+      "caption_lines": 2,
+      "variant": "plain",
+      "hide_when_empty": true,
+      "see_all": {
+        "label": "Open Clips",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/clips-feed"
+          }
+        }
+      },
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/clips-feed"
+        }
+      },
+      "card_radius": "tight",
       "look": "backdrop",
       "title_position": "below"
     },
@@ -513,6 +566,83 @@
         "action": {
           "navigate": {
             "to": "/apps/video/history"
+          }
+        }
+      },
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "card_radius": "tight",
+      "item_avatar_field": "channel_avatar",
+      "look": "backdrop",
+      "title_position": "below"
+    },
+    {
+      "type": "media_shelf",
+      "heading": "More from your most watched",
+      "bind": {
+        "source": "package",
+        "path": "more-from",
+        "params": {
+          "filter": "$state.vfilter",
+          "channel": "$state.channel"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{byline}",
+      "item_media_field": "thumbnail",
+      "item_progress_field": "progress",
+      "item_badge_field": "copy_label",
+      "item_meta_field": "duration_s",
+      "row_actions": [
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{id}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Save to playlist",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "share",
+          "label": "Share",
+          "action": {
+            "share": {
+              "to": "/apps/video/watch?id={id}",
+              "title": "{title}"
+            }
+          }
+        }
+      ],
+      "aspect": "wide",
+      "caption_lines": 2,
+      "variant": "plain",
+      "hide_when_empty": true,
+      "see_all": {
+        "label": "See all",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/library"
           }
         }
       },
@@ -599,18 +729,6 @@
       "title_position": "below"
     },
     {
-      "type": "picker",
-      "state": "channel",
-      "label": "Channel",
-      "placeholder": "All channels",
-      "bind": {
-        "source": "package",
-        "path": "channels"
-      },
-      "item_key_field": "id",
-      "item_label_field": "label"
-    },
-    {
       "type": "media_shelf",
       "heading": "Channels",
       "bind": {
@@ -638,6 +756,18 @@
       },
       "card_radius": "tight",
       "title_position": "below"
+    },
+    {
+      "type": "picker",
+      "state": "channel",
+      "label": "Channel",
+      "placeholder": "All channels",
+      "bind": {
+        "source": "package",
+        "path": "channels"
+      },
+      "item_key_field": "id",
+      "item_label_field": "label"
     }
   ]
 }
