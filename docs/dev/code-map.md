@@ -157,6 +157,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/youtube-offline.json` | video | Offline |
 | `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
 | `backend/packages/video/pages/youtube-playlists.json` | video | YouTube playlists |
+| `backend/packages/video/pages/youtube-public-playlist.json` | video | Playlist |
 | `backend/packages/video/pages/youtube-settings.json` | video | Personal YouTube settings |
 | `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
 | `backend/packages/video/pages/youtube-subscriptions.json` | video | Subscriptions |
