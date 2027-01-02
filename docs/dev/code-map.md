@@ -640,6 +640,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/reader/SearchResults.tsx` | SearchResults |
 | `frontend/src/shell/sessionLockContext.tsx` | useSessionLocked, SessionLockGate |
 | `frontend/src/shell/sheetCoordinator.tsx` | SheetCoordinator, useSheetCoordinator |
+| `frontend/src/shell/sidebar/SidebarComputers.tsx` | SidebarComputers |
 | `frontend/src/shell/sidebar/SidebarUsage.tsx` | SidebarUsage |
 | `frontend/src/shell/skip/AdDetailsSheet.tsx` | OPEN_AD_DETAILS, openAdDetails, adRangesOf, AdDetailsHost, adMarkOf, AdMark |
 | `frontend/src/shell/skip/ScanBadge.tsx` | scanWord, ScanBadge |
