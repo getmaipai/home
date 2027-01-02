@@ -73,7 +73,7 @@ const MID_ABOUT_PREV = new Set(["ask", "asked", "asking", "tell", "told", "telli
 const DISMISSALS = new Set(["never mind", "nevermind", "thanks", "thank you", "ok thanks", "okay thanks", "ok thank you", "okay thank you", "no thanks", "no thank you", "thats all", "that's all", "thats it", "that's it", "forget it", "im good", "i'm good", "all good", "thanks thats all", "thanks that's all", "thank you thats all", "thank you that's all", "got it thanks", "got it thank you"]); // rule: closed vocabulary, talk-timing step 1
 const PUNCTUATION = new Set([",", ".", "?", "!", ";", ":"]); // rule: closed vocabulary, talk-timing step 1
 
-interface Token { word: string; punctBefore: boolean; punctAfter: boolean }
+interface Token { word: string; punctBefore: boolean; punctAfter: boolean; /** Where the word starts, counted in characters of the text. */ start: number }
 
 const WORD_CHAR = /[a-z0-9']/u; // rule: closed vocabulary, talk-timing step 1
 
@@ -98,7 +98,7 @@ function tokenize(text: string): Token[] {
     while (k < chars.length && chars[k] === " ") k += 1;
     const after = k < chars.length ? chars[k] : undefined;
     const punctAfter = after !== undefined && PUNCTUATION.has(after);
-    tokens.push({ word, punctBefore, punctAfter });
+    tokens.push({ word, punctBefore, punctAfter, start });
   }
   return tokens;
 }
@@ -171,13 +171,22 @@ function invertedQuestion(aux: string, rest: string[]): boolean {
   return false;
 }
 
-/** The wake phrase itself: a greeting word, then the robot's name (in any spelling the name check accepts), at the start of the line.
- * "Hey Reachy, turn off the light" is one; "Reachy, come here" and "Richie, get over here" are a bare name and are not. */
+/** The wake phrase itself: a greeting word, then the robot's name (in any spelling the name check accepts), anywhere in the line.
+ * "Hey Reachy, turn off the light" holds one; so does a line that starts with a television's words and goes on "... hey reachy turn off
+ * the light", because with a television on the sound never dips before the person speaks. A bare name ("Reachy, come here") is not one. */
 const WAKE_GREETINGS = new Set(["hey", "hi", "hello", "ok", "okay"]); // rule: closed vocabulary, the wake phrase's greeting words (same set as robotAddressedGate.ts)
-export function opensWithWakePhrase(text: string, names: string[]): boolean {
+/** Where the LAST wake phrase starts in the text (a character count), or -1. */
+function wakePhraseStart(text: string, names: string[]): number {
   const variants = new Set(nameVariants(names, text));
-  const words = tokenize(text).map((token) => token.word);
-  return words.length >= 2 && WAKE_GREETINGS.has(words[0]!) && variants.has(words[1]!);
+  const tokens = tokenize(text);
+  for (let i = tokens.length - 2; i >= 0; i -= 1) if (WAKE_GREETINGS.has(tokens[i]!.word) && variants.has(tokens[i + 1]!.word)) return tokens[i]!.start;
+  return -1;
+}
+export function hasWakePhrase(text: string, names: string[]): boolean { return wakePhraseStart(text, names) >= 0; }
+/** The request: the line from its last wake phrase on. A line with none is returned whole. */
+export function fromWakePhrase(text: string, names: string[]): string {
+  const start = wakePhraseStart(text, names);
+  return start <= 0 ? text : Array.from(text).slice(start).join("").trim();
 }
 
 export function nameUse(text: string, names: string[]): "address" | "about" | "unsure" | "none" {
@@ -312,13 +321,15 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
   if (inWindow && fromSameSource && isDismissal(input.text, input.names)) {
     return { verdict: "ignore", reason: "dismissal", closeWindow: true };
   }
+  // The wake phrase is answered wherever it comes from and whatever the robot saw, as a smart speaker answers its wake word: no source
+  // label, place map, loudspeaker suspicion or face state sets it aside. Owner, 2027-01-01: "I can't have the robot not hear me, especially
+  // when I say wake word"; 2027-01-02, after a line with his name was read and still set aside: fix it permanently. A television that
+  // says the wake phrase is answered too; he accepts that.
+  if (hasWakePhrase(input.text, input.names)) return { verdict: "answer", reason: "name_address" };
   const use = nameUse(input.text, input.names);
   if (use === "address") {
-    // A bare name from a place marked as a loudspeaker earns an offer. The wake phrase itself ("Hey Reachy, ...") is answered wherever it
-    // comes from, as a smart speaker answers its wake word (owner, 2027-01-01: "I can't have the robot not hear me, especially when I say
-    // wake word"). A person who sits near the television is labeled a screen by direction alone.
-    // The one case that stays an offer even for the wake phrase: the robot looked at that place and saw nobody there.
-    if (input.loudspeakerSuspected === true && (input.noFaceAtVoice === true || !opensWithWakePhrase(input.text, input.names))) return { verdict: "offer", reason: "name_no_face" };
+    // A bare name from a place marked as a loudspeaker earns an offer (the wake phrase was answered above).
+    if (input.loudspeakerSuspected === true) return { verdict: "offer", reason: "name_no_face" };
     return { verdict: "answer", reason: "name_address" };
   }
   if (use === "about") return { verdict: "notice", reason: "name_about" };

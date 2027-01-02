@@ -4,7 +4,7 @@
 import { decideAddressed, type AddressedDecision, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, summarizeEvidence } from "@/lib/robotSourceEvidence";
 
-export type Kind = "tv_short" | "tv_long" | "video" | "side" | "about" | "to" | "to_judge" | "maybe" | "followup" | "dismissal" | "tv_named" | "seen_no_name" | "unseen_named";
+export type Kind = "tv_short" | "tv_long" | "video" | "side" | "about" | "to" | "to_judge" | "maybe" | "followup" | "dismissal" | "tv_named" | "tv_wake" | "seen_no_name" | "unseen_named";
 /** Step 2: what the robot saw while the line was spoken. "face": it looked toward the voice and a face is there. "empty": it looked there
  *  and no face is there. "elsewhere": it has not looked toward the voice, and a face is in view somewhere else. "unseen": it has not looked. */
 export type Seen = "face" | "empty" | "elsewhere" | "unseen" | "mixed";
@@ -190,7 +190,8 @@ export const EVIDENCE_SCRIPT: Scene[] = [
     seen(tvShort(4, "Don't walk away from me."), "empty"),
     seen(tvShort(8, "I said sit down."), "empty"),
     seen({ t: 12, dir: TV, text: "Richie, get over here.", kind: "tv_named", expect: "offer" }, "empty"),
-    seen({ t: 16, dir: TV, text: "Hey Reachy, what are you doing?", kind: "tv_named", expect: "offer" }, "empty"),
+    // The wake phrase itself is answered wherever it comes from (owner, 2027-01-02), a television included; a bare name from there is only offered.
+    seen({ t: 16, dir: TV, text: "Hey Reachy, what are you doing?", kind: "tv_wake", expect: "answer" }, "empty"),
     seen(tvShort(20, "Can you hear me?", couldBe), "empty"),
     seen({ t: 24, dir: TV, text: "What do you think, Richie?", kind: "tv_named", expect: "offer" }, "empty"),
   ] },

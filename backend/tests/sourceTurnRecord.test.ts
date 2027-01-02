@@ -57,3 +57,13 @@ test("the wake phrase from the screen's direction is answered; a bare name from 
   expect(reasons).toContain("name:address");
   expect(reasons).not.toContain("source_screen");
 }, 60_000);
+
+// The owner's failing turn, 2027-01-02 (tr-476b42938d): name:address, src:screen, cue:map_screen, no face, set aside as name_no_face.
+test("the wake phrase is answered from a screen's direction even after television words, and only the request after it is answered", async () => {
+  const said = "and now the weather for tonight hey rivet what is the weather today";
+  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [[said, TV]] });
+  expect(turns).toEqual(["hey rivet what is the weather today"]);
+  const answered = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "addressed").map((s) => s.reason));
+  expect(answered).toContain("name_address");
+  expect(answered).toContain("src:screen");
+}, 60_000);

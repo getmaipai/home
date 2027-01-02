@@ -44,7 +44,8 @@ describe("talk timing step 2: the labeled script with what the robot saw", () =>
 
   test("with a judge that says yes to everything: nothing from a place with no face, or with a person only elsewhere, is answered", async () => {
     const rows = await runScript(yesJudge, EVIDENCE_SCRIPT);
-    const wrong = rows.filter((r) => (r.line.ev === "empty" || r.line.ev === "elsewhere") && r.got.verdict === "answer");
+    // The wake phrase itself is the one line answered from such a place (owner, 2027-01-02).
+    const wrong = rows.filter((r) => (r.line.ev === "empty" || r.line.ev === "elsewhere") && r.got.verdict === "answer" && r.line.kind !== "tv_wake");
     if (wrong.length) console.info(`false replies:\n${show(wrong)}`);
     expect(wrong).toEqual([]);
   });

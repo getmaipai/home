@@ -34,7 +34,7 @@ describe("a line that names the robot is not set aside as a screen", () => {
   });
   test("the robot's two-way gate tells the screen check when a live line names the robot", () => {
     const source = readFileSync(join(import.meta.dir, "../src/lib/duplexDeps.ts"), "utf8");
-    expect(source).toContain("addressedByName: !input.overheard && nameUse(input.text, robotNames()) === \"address\"");
+    expect(source).toContain("addressedByName: hasWakePhrase(input.text, robotNames()) || (!input.overheard && nameUse(input.text, robotNames()) === \"address\")");
   });
   test("the turn record says how the name was read in a line the robot did not answer, as one token", () => {
     const source = readFileSync(join(import.meta.dir, "../src/lib/duplexDeps.ts"), "utf8");

@@ -5,7 +5,7 @@
 // Step 3 runs each decision through the offer state and returns the body cues.
 import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
-import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine, fromWakePhrase, hasWakePhrase } from "@/lib/robotAddressed";
 import type { EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { decideSoftWord, softWordLevel, softWordOn } from "@/lib/robotSoftWord";
@@ -148,6 +148,8 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   const decideWoke = (input: AddressedInput): AddressedDecision | null => {
     if (!wokePending() || isDismissal(input.text, input.names)) return null;
     const source = sources.get(input);
+    // The wake phrase goes to the rules, which answer it, whatever the line came from (the robot's own voice aside).
+    if (source?.source !== "own_voice" && hasWakePhrase(input.text, input.names)) return null;
     // A name said from a place marked as a loudspeaker keeps the usual rules (an offer, not silence).
     if (source?.source === "screen") return nameUse(input.text, input.names) === "none" ? { verdict: "ignore", reason: "source_screen" } : null;
     if (source?.source === "own_voice") return { verdict: "ignore", reason: "source_own_voice" };
@@ -254,6 +256,8 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (typeof input.directionRad === "number") line.directionRad = input.directionRad;
     const outcome = offers.onLine(line);
     const final: GateDecision = { ...decision, offer: outcome.reason };
+    // The request is what follows the wake phrase: words a television said before it in the same line are left out of what is answered.
+    if (decision.verdict === "answer" && hasWakePhrase(input.text, addressedInput.names)) { const request = fromWakePhrase(input.text, addressedInput.names); if (request !== input.text) final.answerText = request; }
     const source = sources.get(addressedInput);
     if (source) final.source = source;
     if (outcome.action === "answer" && outcome.accepted) {

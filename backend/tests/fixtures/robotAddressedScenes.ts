@@ -29,7 +29,7 @@ export const SCENES: Scene[] = [
     line(15, P, "Yes, it's in the car.", "side", "ignore", { judge: sideTalk, ev: "face" }),            // nothing: the near side answering the call
     line(20, TV, "Is anybody else there with you?", "tv_short", "ignore", { judge: sideTalk, ev: "empty" }),               // nothing
     line(25, TV, "Put Reachy on, I want to say hi.", "about", "notice", { judge: about, ev: "empty" }),       // notice: talked about, the rules cannot settle the word "on", the judge says about
-    line(30, TV, "Hi Reachy! How are you doing?", "tv_named", "offer", { ev: "empty" }),                      // offer: the name, but the speaker has been found empty again and again
+    line(30, TV, "Hi Reachy! How are you doing?", "tv_wake", "answer", { ev: "empty" }),                      // answer: the wake phrase itself is answered wherever it comes from (owner, 2027-01-02)
   ] },
 
   // (b) TV dialogue with questions and a character who says the name. The robot has looked at the TV and found no face, so a name

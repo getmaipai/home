@@ -76,7 +76,7 @@ import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { modelDeclinesOverheard, type OverheardDecline } from "@/lib/robotOverheardDecline";
-import { nameUse, type AddressedJudge } from "@/lib/robotAddressed";
+import { hasWakePhrase, nameUse, type AddressedJudge } from "@/lib/robotAddressed";
 import { QUICK_REACTION_KEY } from "@/settings/robotQuickReactionKeys";
 import { quickReaction } from "@/lib/quickReaction";
 import { createCueEchoFilter } from "@/lib/cueEcho";
@@ -443,7 +443,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
-    const decision = tvDirectionDropForTurn({ source, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: nameUse(input.text, robotNames()) === "address" });
+    const decision = tvDirectionDropForTurn({ source, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: hasWakePhrase(input.text, robotNames()) || nameUse(input.text, robotNames()) === "address" });
     if (decision.calibration) {
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
@@ -512,7 +512,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
     const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
-    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: !input.overheard && nameUse(input.text, robotNames()) === "address", ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
+    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: hasWakePhrase(input.text, robotNames()) || (!input.overheard && nameUse(input.text, robotNames()) === "address"), ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
     // The addressed judge (its own engine slot) starts now, beside the TV judge and the speaker embedding, on a live line the checks above have
     // not dropped. It only reads: nothing is decided, recorded or stored until the decision below, and a TV drop cancels the call.
     let cancelJudge: (() => void) | undefined;
@@ -631,7 +631,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         if (verdict.verdict === "answer") learnLater = content.apply;
       }
       // The reply model may decline a line that does not call the robot by name. Nothing is committed, said or kept when it does.
-      if (verdict.verdict === "answer" && nameUse(input.text, robotNames()) !== "address" && !carriesCrisisSignal(evaluateSafety(input.text, speakerAgeBand(actor, new Date())))) {
+      if (verdict.verdict === "answer" && nameUse(input.text, robotNames()) !== "address" && !hasWakePhrase(input.text, robotNames()) && !carriesCrisisSignal(evaluateSafety(input.text, speakerAgeBand(actor, new Date())))) {
         const declined = await (opts.decline ?? modelDeclinesOverheard)({ text: input.text, names: robotNames() }).catch(() => false);
         if (declined) return "drop";
       }
