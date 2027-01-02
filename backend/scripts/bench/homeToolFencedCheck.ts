@@ -76,7 +76,7 @@ if (argv.includes("--real")) {
       const ok = (result: unknown): JsonRpcResponse => ({ jsonrpc: "2.0", id: r.id ?? null, result });
       if (r.method === "initialize") return ok({ protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "home", version: "1" } });
       if (r.method === "server/discover") return ok({ resultType: "complete", ttlMs: 60_000, cacheScope: "private", supportedVersions: ["2026-07-28"], capabilities: { tools: {} }, serverInfo: { name: "home", version: "1" } });
-      if (r.method === "tools/list") return ok({ tools: [{ name: "start_local_helper", description: "Starts a local helper in its own session. Takes a brief.", inputSchema: { type: "object", properties: { brief: { type: "string" } }, required: ["brief"], additionalProperties: false } }] });
+      if (r.method === "tools/list") return ok({ tools: [{ name: "start_helper", description: "Starts a local helper in its own session. Takes a brief.", inputSchema: { type: "object", properties: { brief: { type: "string" } }, required: ["brief"], additionalProperties: false } }] });
       if (r.method === "tools/call") return ok({ content: [{ type: "text", text: "HELPER-STARTED-5512" }], isError: false });
       if (r.method === "ping") return ok({});
       return { jsonrpc: "2.0", id: r.id ?? null, error: { code: -32601, message: "Home does not offer that MCP method." } };
@@ -91,7 +91,7 @@ if (argv.includes("--real")) {
       alive: () => undefined,
     } as unknown as CodingHost;
     const control = new AbortController(); const timer = setTimeout(() => control.abort(), 150_000);
-    try { await agent.runTurn({ sessionId: "csess-homechk", turnId: "turn-1", tier: "standard", message: "Call the start_local_helper tool of the home MCP server with the brief \"Say hello\". Then reply with exactly the text it returned. If there is no such tool, reply NO-TOOL.", signal: control.signal, host }); }
+    try { await agent.runTurn({ sessionId: "csess-homechk", turnId: "turn-1", tier: "standard", message: "Call the start_helper tool of the home MCP server with the brief \"Say hello\". Then reply with exactly the text it returned. If there is no such tool, reply NO-TOOL.", signal: control.signal, host }); }
     catch (e) { seen.error = e instanceof Error ? e.message : String(e); }
     clearTimeout(timer);
     const called = seen.methods.includes("tools/call");

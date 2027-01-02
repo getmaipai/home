@@ -7,7 +7,7 @@ import { callHomeTool, homeToolsFor } from "@/lib/codingChildren";
 import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
 
-/** The server name the agent sees; its tools show up as `home: start_local_helper`. */
+/** The server name the agent sees; its tools show up as `home: start_helper`. */
 export const HOME_MCP_SERVER = "home";
 export interface JsonRpcRequest { jsonrpc?: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> }
 export interface JsonRpcResponse { jsonrpc: "2.0"; id: string | number | null; result?: unknown; error?: { code: number; message: string } }
@@ -35,7 +35,7 @@ export async function handleHomeMcpRequest(person: PersonRow, sessionId: string,
       const name = typeof request.params?.name === "string" ? request.params.name : "";
       try {
         const made = await callHomeTool(person, sessionId, name, request.params?.arguments ?? {});
-        return ok({ content: [{ type: "text", text: `Started a local helper in its own session (${made.child_session_id}). It works on its own and its result shows in that session.` }], isError: false });
+        return ok({ content: [{ type: "text", text: `Started a local helper in its own session (${made.child_session_id}). It works on its own; its answer comes back to you as a note in a later turn.` }], isError: false });
       } catch (e) {
         // A refusal is a tool result the agent can read and adapt to, not a protocol failure.
         if (e instanceof CodingSessionError) return ok({ content: [{ type: "text", text: e.message }], isError: true });

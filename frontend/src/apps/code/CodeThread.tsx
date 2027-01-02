@@ -142,7 +142,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
   return messages.flatMap((m): WaitingCard[] => m.role === "system" ? [] : m.parts.flatMap((p, i): WaitingCard[] => {
     if (!isPendingCard(p)) return [];
     const id = `${m.id}:${i}`;
-    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.change ? { change: p.change } : {}), ...(p.where ? { where: p.where } : {}), ...(p.plan_approval ? { plan: true } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
+    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.change ? { change: p.change } : {}), ...(p.where ? { where: p.where } : {}), ...(p.start_helper ? { start_helper: p.start_helper } : {}), ...(p.plan_approval ? { plan: true } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
     if (p.type === "question") return [{ id, name: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: null } }];
     if (p.type === "review") return [{ id, name: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: false } }];
     return [];
@@ -190,7 +190,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
       else if (p.type === "compaction") content.push({ type: "tool-call", toolCallId: id, toolName: "compaction", args: { label: p.label, text: p.text }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
-      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { answer: (p as { answer?: string }).answer ?? "", ...(p.instead ? { instead: p.instead } : {}), request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
+      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { answer: (p as { answer?: string }).answer ?? "", ...(p.instead ? { instead: p.instead } : {}), request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), ...(p.start_helper ? { start_helper: p.start_helper } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
       else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: p.answered ?? null } });
       else if (p.type === "review") content.push({ type: "tool-call", toolCallId: id, toolName: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: p.done === true } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
@@ -313,7 +313,8 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
         const onPlan = s.onPlanChoice;
         return <PlanChoices key={requestId} id={requestId} onPick={async (choice: PlanChoice) => (choice === "keep" ? (await s.onAnswer(requestId, "deny")) !== "lost" : onPlan(choice, requestId))} />;
       }
-      const words = approvalWords(String(args.effect ?? ""));
+      const helperKind = typeof args.start_helper === "string" ? args.start_helper : undefined;
+      const words = approvalWords(String(args.effect ?? ""), helperKind);
       const status = String(result?.status ?? "pending");
       const detail = typeof args.detail === "string" && args.detail.length > 0 ? args.detail : undefined;
       // W2-G: the hub says when "for this session" would actually hold (a command or file write, nothing from outside the house); otherwise it is not offered.
@@ -321,7 +322,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const where = args.where as { computer: string; level: string; folder: string } | undefined;
       const hidden = hiddenAsk({ detail, ...(args.change ? { change: args.change as ApprovalChange } : {}) });
       const card = <ApprovalCard key={String(args.request_id)} {...(args.change ? { change: args.change as ApprovalChange } : {})} width="fill" state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} {...(status === "pending" ? { tone: "attention" as const } : {})} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
-        {...(detail ? { detail } : {})} numbered markLookalikes
+        {...(detail ? { detail } : {})} {...(helperKind ? { detailOpen: true } : {})} numbered markLookalikes
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: typeof args.instead === "string" ? i18n._({ id: "You asked for something else: {words}", message: "You asked for something else: {words}", values: { words: args.instead } }) : status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, armMs: APPROVAL_ARM_MS, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope), onInstead: (words: string) => s.onAnswer(String(args.request_id), "deny", "once", words), ...(where ? { reason: words.subtitle } : {}), ...(s.onShowScreen ? { onShowScreen: s.onShowScreen } : {}) } : {})}
         {...hidden}

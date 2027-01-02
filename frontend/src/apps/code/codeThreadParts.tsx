@@ -16,6 +16,7 @@ import { starterGreeting } from "@/apps/chat/starterGreeting";
 import { useCompanionAvatar } from "@/apps/chat/useCompanionAvatar";
 import { getIcon } from "@maipai/ui/src/icons";
 import { workerIconOfKind } from "@/shell/composer/workerIcons";
+import { showHiddenChars } from "@maipai/home-backend/src/lib/hiddenChars";
 
 /** "agent" or "companion:<id>". The author rides on each assistant message the thread draws. */
 export function authorOf(message: { metadata?: unknown; role?: string; content?: unknown }): string {
@@ -190,7 +191,7 @@ export function ProjectAttached({ project, where, agent, handoff = false, childr
   </div>;
 }
 
-export interface HelperFacts { id: string; title: string; state: string; worker?: string | null | undefined; model?: string | null | undefined; effort?: string | null | undefined; branch?: string | null | undefined }
+export interface HelperFacts { id: string; title: string; state: string; worker?: string | null | undefined; model?: string | null | undefined; effort?: string | null | undefined; branch?: string | null | undefined; /** What its first turn answered, shown on the card. */ result?: string | null | undefined }
 const helperState = (state: HelperFacts["state"]): TaskCardState => (state === "failed" ? "failed" : state === "needs_you" || state === "paused" || state === "queued" ? "waiting" : state === "working" || state === "starting" ? "working" : "done");
 const STATE_WORD: Record<string, string> = { queued: "waiting to start", starting: "starting", working: "working", needs_you: "needs you", paused: "paused", idle: "idle", done: "done", failed: "failed" };
 
@@ -200,7 +201,7 @@ export function subSessionCard(helper: HelperFacts, onOpen: () => void, request?
   const meta = STATE_WORD[helper.state] ?? helper.state;
   const facts = [helper.worker, helper.model, helper.effort, helper.branch].filter((x): x is string => typeof x === "string" && x !== "").join(" \u00b7 ");
   // The card is always open: its facts line and any request it holds show without a click.
-  return <TaskCard open width="fill" key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<div className="flex gap-2">{onStop ? <Button variant="outline" size="sm" aria-label={i18n._({ id: "Stop {title}", message: "Stop {title}", values: { title: helper.title } })} onClick={onStop}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button></div>}>{facts ? <p data-slot="helper-facts" className="text-supporting text-muted-foreground">{facts}</p> : null}{request}</TaskCard>;
+  return <TaskCard open width="fill" key={helper.id} label={helper.title} state={helperState(helper.state)} meta={meta} actions={<div className="flex gap-2">{onStop ? <Button variant="outline" size="sm" aria-label={i18n._({ id: "Stop {title}", message: "Stop {title}", values: { title: helper.title } })} onClick={onStop}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}<Button variant="ghost" size="sm" onClick={onOpen}>{i18n._({ id: "Open", message: "Open" })}</Button></div>}>{facts ? <p data-slot="helper-facts" className="text-supporting text-muted-foreground">{facts}</p> : null}{helper.result ? <p data-slot="helper-result" className="line-clamp-6 whitespace-pre-wrap break-words text-supporting">{showHiddenChars(helper.result)}</p> : null}{request}</TaskCard>;
 }
 
 /** The worker's name as a person says it. Absent on a session from before workers were recorded. */

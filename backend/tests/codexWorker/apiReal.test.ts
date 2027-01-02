@@ -143,7 +143,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       const real = homeToolForTurns(); const opened: string[] = [];
       wire({ mcpServers: () => [], homeTool: async (ctx) => { try { const t = await real(ctx); opened.push(t ? `open ${Buffer.byteLength(t.path)} bytes` : "null"); return t; } catch (e) { opened.push(`threw ${(e as Error).message}`.slice(0, 200)); throw e; } } });
       const id = await start("ask", "Codex real helper");
-      expect((await post(`/api/code/sessions/${id}/messages`, { text: "Call the start_local_helper tool of the home MCP server with the brief \"Say hello\". Then reply with exactly the text it returned. If there is no such tool, reply NO-TOOL." })).status).toBe(202); await sleep(300);
+      expect((await post(`/api/code/sessions/${id}/messages`, { text: "Call the start_helper tool of the home MCP server with the brief \"Say hello\". Then reply with exactly the text it returned. If there is no such tool, reply NO-TOOL." })).status).toBe(202); await sleep(300);
       const asks: string[] = [];
       for (;;) {
         const held = await until(id, (v) => v.requests.length > 0 || (["idle", "failed"].includes(v.session.state) && !v.waiting));
@@ -157,7 +157,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
       const child = childId ? await view(childId) : null;
       const listed = await json("/api/code/sessions").then((r) => JSON.stringify(r.body));
       const facts = { opened, events: (await events(id)).map((e) => `${e.kind}:${String(e.detail?.title ?? e.detail?.reason ?? "").slice(0, 60)}`).slice(-12), asks, child: childId, child_parent: child?.session?.parent_session_id ?? null, child_worker: child?.session?.worker ?? null, child_in_list: !!childId && listed.includes(childId), codes: await codes(id), reply_tail: text.slice(-300) };
-      row(9, { api: !!childId && child?.session?.parent_session_id === id && asks.length > 0, api_helper_facts: facts, api_note: "real start_local_helper through Home's routes inside the fence" });
+      row(9, { api: !!childId && child?.session?.parent_session_id === id && asks.length > 0, api_helper_facts: facts, api_note: "real start_helper through Home's routes inside the fence" });
       expect(facts.child).not.toBeNull();
       expect(facts.child_parent).toBe(id);
       expect(asks.length).toBeGreaterThan(0);
@@ -184,7 +184,7 @@ describe.skipIf(!REAL)("Codex through Home's API, real adapter", () => {
     const facts = { codes: await codes(id), reply_tail: (await said(id)).slice(-400), denied, once, session, again, card_options: cards[0]?.detail.options?.map((o: any) => o.id) };
     row(3, { api: denied.asked && denied.needsYou && !denied.ran && once.asked && once.ran && session.asked && session.ran && !again.asked && again.ran, api_facts: facts });
     const toolCard = (await events(id)).find((e) => e.kind === "tool_start" && String(e.detail.title ?? "").startsWith("home:"));
-    row(9, { api_tool_passthrough: once.ran && !!toolCard, api: false, api_note: "start_local_helper and the nested child need the sub-session track on the branch" });
+    row(9, { api_tool_passthrough: once.ran && !!toolCard, api: false, api_note: "start_helper and the nested child need the sub-session track on the branch" });
     expect(denied.asked).toBe(true);
   }, 600_000);
 

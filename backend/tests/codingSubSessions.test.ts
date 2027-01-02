@@ -184,12 +184,12 @@ describe("P2-T8-2 spawn over the route, its own lane and worktree", () => {
 
 describe("P2-T8-3 the Home tool for outside agents only", () => {
   test("the_tool_is_offered_to_codex_and_claude_code_and_never_to_pi", () => {
-    for (const worker of ["codex", "claude-code"] as const) expect(homeToolsFor(worker).map((t) => t.name)).toEqual(["start_local_helper"]);
+    for (const worker of ["codex", "claude-code"] as const) expect(homeToolsFor(worker).map((t) => t.name)).toEqual(["start_helper"]);
     for (const worker of ["local", "claude-api"] as const) expect(homeToolsFor(worker)).toEqual([]); // both run on Pi, which has no MCP
   });
   test("an_outside_agent_starts_a_local_helper_through_the_tool", async () => {
     const a = makePerson(); const parent = createCodingSession(a, input({ worker: "codex" }));
-    const made = await callHomeTool(a, parent.id, "start_local_helper", { brief: "Grep for TODOs" }) as { child_session_id: string };
+    const made = await callHomeTool(a, parent.id, "start_helper", { brief: "Grep for TODOs" }) as { child_session_id: string };
     const child = getCodingSession(a, made.child_session_id)!;
     expect(child.parent).toEqual({ session_id: parent.id, kind: "delegate" }); expect(child.worker ?? "local").toBe("local");
     await settled(); expect(rig.agent.calls.length).toBe(1);
@@ -197,19 +197,19 @@ describe("P2-T8-3 the Home tool for outside agents only", () => {
   });
   test("outside_agent_cannot_spawn_outside_agent", async () => {
     const a = makePerson(); const parent = createCodingSession(a, input({ worker: "codex" }));
-    await expect(callHomeTool(a, parent.id, "start_local_helper", { brief: "x", worker: "claude-code" })).rejects.toThrow(/local helper/i);
-    await expect(spawnChild(a, parent.id, { worker: "claude-code", brief: "x" }, { via: "agent" })).rejects.toThrow(/outside agent cannot start/i);
-    await expect(spawnChild(a, parent.id, { worker: "codex", brief: "x" })).rejects.toThrow(/outside agent cannot start/i);
+    await expect(callHomeTool(a, parent.id, "start_helper", { brief: "x", worker: "claude-code" })).rejects.toThrow(/start a new session/i);
+    await expect(spawnChild(a, parent.id, { worker: "claude-code", brief: "x" }, { via: "agent" })).rejects.toThrow(/outside agent start another outside agent/i);
+    await expect(spawnChild(a, parent.id, { worker: "codex", brief: "x" })).rejects.toThrow(/outside agent start another outside agent/i);
     expect(listCodingSessions(a).length).toBe(1);
   });
   test("mcp_tool_absent_for_a_pi_worker", async () => {
     const a = makePerson(); const local = createCodingSession(a, input());
-    await expect(callHomeTool(a, local.id, "start_local_helper", { brief: "x" })).rejects.toThrow(/not offered/i);
+    await expect(callHomeTool(a, local.id, "start_helper", { brief: "x" })).rejects.toThrow(/not offered/i);
   });
   test("an_unknown_tool_and_a_foreign_session_are_refused", async () => {
     const a = makePerson(); const b = makePerson(); const parent = createCodingSession(a, input({ worker: "codex" }));
     await expect(callHomeTool(a, parent.id, "home_delete_everything", {})).rejects.toThrow(/not offered/i);
-    await expect(callHomeTool(b, parent.id, "start_local_helper", { brief: "x" })).rejects.toThrow(/not found/i);
+    await expect(callHomeTool(b, parent.id, "start_helper", { brief: "x" })).rejects.toThrow(/not found/i);
   });
 });
 
@@ -281,7 +281,7 @@ describe("P2-T8-6 caps", () => {
     const made = await spawnChild(a, parent.id, { worker: "local", brief: "one" });
     await expect(spawnChild(a, made.child.id, { worker: "local", brief: "grandchild" })).rejects.toThrow(/cannot start helpers/i);
     const outside = await spawnChild(a, parent.id, { worker: "codex", brief: "two" });
-    await expect(callHomeTool(a, outside.child.id, "start_local_helper", { brief: "grandchild" })).rejects.toThrow(/cannot start helpers/i);
+    await expect(callHomeTool(a, outside.child.id, "start_helper", { brief: "grandchild" })).rejects.toThrow(/cannot start helpers/i);
     rig.agent.autoFinish(); codex.autoFinish();
   });
   test("a_minor_never_spawns_an_outside_child", async () => {
@@ -348,13 +348,13 @@ describe("P2-T8-3 the MCP routing hook", () => {
     expect((await handleHomeMcpRequest(a, outside.id, { id: 0, method: "initialize" }) as { result: { serverInfo: { name: string } } }).result.serverInfo.name).toBe("home");
     expect(await handleHomeMcpRequest(a, outside.id, { method: "notifications/initialized" })).toBeNull();
     expect(await handleHomeMcpRequest(a, outside.id, { id: 9, method: "ping" })).toEqual({ jsonrpc: "2.0", id: 9, result: {} });
-    expect(listed.result.tools.map((t) => t.name)).toEqual(["start_local_helper"]);
+    expect(listed.result.tools.map((t) => t.name)).toEqual(["start_helper"]);
     expect(((await handleHomeMcpRequest(a, local.id, { id: 2, method: "tools/list" })) as { result: { tools: unknown[] } }).result.tools).toEqual([]);
-    const called = await handleHomeMcpRequest(a, outside.id, { id: 3, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "Grep the TODOs" } } }) as { result: { isError: boolean; content: { text: string }[] } };
+    const called = await handleHomeMcpRequest(a, outside.id, { id: 3, method: "tools/call", params: { name: "start_helper", arguments: { brief: "Grep the TODOs" } } }) as { result: { isError: boolean; content: { text: string }[] } };
     expect(called.result.isError).toBe(false); expect(called.result.content[0]!.text).toMatch(/csess-/);
-    const refused = await handleHomeMcpRequest(a, outside.id, { id: 4, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "x", worker: "claude-code" } } }) as { result: { isError: boolean } };
+    const refused = await handleHomeMcpRequest(a, outside.id, { id: 4, method: "tools/call", params: { name: "start_helper", arguments: { brief: "x", worker: "claude-code" } } }) as { result: { isError: boolean } };
     expect(refused.result.isError).toBe(true);
-    const wrong = await handleHomeMcpRequest(a, local.id, { id: 5, method: "tools/call", params: { name: "start_local_helper", arguments: { brief: "x" } } }) as { result: { isError: boolean } };
+    const wrong = await handleHomeMcpRequest(a, local.id, { id: 5, method: "tools/call", params: { name: "start_helper", arguments: { brief: "x" } } }) as { result: { isError: boolean } };
     expect(wrong.result.isError).toBe(true);
     expect((await handleHomeMcpRequest(a, outside.id, { id: 6, method: "resources/list" }))!.error?.code).toBe(-32601);
     expect((await handleHomeMcpRequest(makePerson(), outside.id, { id: 7, method: "tools/list" }))!.error?.code).toBe(-32001);

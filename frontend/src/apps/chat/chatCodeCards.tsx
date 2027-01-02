@@ -75,8 +75,8 @@ export const CodeRequestRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   const held = useHeld(data.session_id);
   if (!held) return null;
   const { approval } = held;
-  const words = approvalWords(held.effect);
-  return <ApprovalCard key={held.requestId} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={approval.where ? computerWords(approval.where) : words.subtitle} {...(approval.detail ? { detail: approval.detail } : {})} {...(approval.change ? { change: approval.change } : {})} numbered
+  const words = approvalWords(held.effect, approval.start_helper);
+  return <ApprovalCard key={held.requestId} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={approval.where ? computerWords(approval.where) : words.subtitle} {...(approval.detail ? { detail: approval.detail } : {})} {...(approval.start_helper ? { detailOpen: true } : {})} {...(approval.change ? { change: approval.change } : {})} numbered
     scopes={approval.session_scope === true && !approval.where ? ["once", "session"] : ["once"]}
     {...approvalAnswer(data.session_id, held.requestId, refresh, failed, approval)} />;
 };
@@ -145,6 +145,9 @@ export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   const client = useQueryClient();
   const list = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 30_000 });
   const helpers = (Array.isArray(list.data) ? list.data : []).filter((s) => s.parent_session_id === data.session_id);
+  // What each helper's first turn answered: the parent's own summary rows, read again when a helper's state changes.
+  const results = useQuery({ queryKey: ["code-helper-results", data.session_id, helpers.map((h) => `${h.id}:${h.state}`).join()], queryFn: () => codeApi.view(data.session_id), retry: false, enabled: helpers.length > 0 });
+  const resultOf = (id: string): string | null => results.data?.helpers?.find((r) => r.child_session_id === id)?.summary ?? null;
   const waiting = helpers.filter((h) => h.state === "needs_you");
   const texts = useQueries({ queries: waiting.map((h) => ({ queryKey: ["code-chat-messages", h.id, h.state], queryFn: () => codeApi.messages(h.id), retry: false })) });
   const requestOf = (id: string): ReactNode => {
@@ -152,12 +155,12 @@ export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ d
     // The request the session is waiting on: the transcript's own pending approval, so the card never depends on a second lookup.
     const part = parts(texts[at]?.data).find((p) => p.type === "approval" && p.status === "pending");
     if (part?.type !== "approval") return undefined;
-    const words = approvalWords(part.effect);
-    return <ApprovalCard key={part.request_id} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={part.where ? computerWords(part.where) : words.subtitle} {...(part.detail ? { detail: part.detail } : {})} {...(part.change ? { change: part.change } : {})} numbered scopes={["once"]}
+    const words = approvalWords(part.effect, part.start_helper);
+    return <ApprovalCard key={part.request_id} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={part.where ? computerWords(part.where) : words.subtitle} {...(part.detail ? { detail: part.detail } : {})} {...(part.start_helper ? { detailOpen: true } : {})} {...(part.change ? { change: part.change } : {})} numbered scopes={["once"]}
       {...approvalAnswer(id, part.request_id, () => Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-sessions-list"] })]), failed, part)} />;
   };
   return <HelpersList cards={helpers.map((h) => ({
-    helper: { id: h.id, title: h.title, state: h.state, worker: workerWords(h.agent_kind), model: h.model, effort: h.effort, branch: h.repo.work_branch },
+    helper: { id: h.id, title: h.title, state: h.state, worker: workerWords(h.agent_kind), model: h.model, effort: h.effort, branch: h.repo.work_branch, result: resultOf(h.id) },
     onOpen: () => openSession(h.id),
     // The same condition as the session's own Stop: only a helper that is still running can be stopped, and only that one is.
     ...(isBusy(h.state) ? { onStop: () => { void codeApi.stop(h.id).then(() => client.invalidateQueries({ queryKey: ["code-sessions-list"] }), failed); } } : {}),

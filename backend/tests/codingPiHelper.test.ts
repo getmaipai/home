@@ -14,7 +14,7 @@ describe("Pi local helper request bridge", () => {
     const calls: ExecInput[] = [];
     let round = 0;
     const sandbox: ExecSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined, snapshot: async () => ({ id: "s", files: 0 }), restoreCheckpoint: async () => undefined,
-      exec: (input) => { calls.push(input); const n = round++; return (async function* () { if (n === 0) yield { stream: "stdout", text: line({ type: "tool_execution_end", toolName: "start_local_helper", result: { content: [{ type: "text", text: JSON.stringify({ type: "helper_request", marker: "MAIPAI_START_HELPER", brief: "Inspect parser", title: "Parser review" }) }] } }) }; yield { exit: 0 }; })(); } };
+      exec: (input) => { calls.push(input); const n = round++; return (async function* () { if (n === 0) yield { stream: "stdout", text: line({ type: "tool_execution_end", toolName: "start_helper", result: { content: [{ type: "text", text: JSON.stringify({ type: "helper_request", marker: "MAIPAI_START_HELPER", brief: "Inspect parser", title: "Parser review" }) }] } }) }; yield { exit: 0 }; })(); } };
     const agent = createPiAgent({ exec: (round) => sandbox.exec({ sessionId: round.sessionId, argv: round.argv, cwd: round.cwd, env: round.env, signal: round.signal }), gatewayUrl: () => "http://127.0.0.1/v1", canMintKeys: () => true, sessionKey: async () => "key" });
     const person = owner(); const parent = createCodingSession(person, input({ mode: "ask", worker: "local" }));
     const seen: unknown[] = [];

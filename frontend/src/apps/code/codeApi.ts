@@ -51,6 +51,8 @@ export interface CodeView {
   context_meter?: { used: number; size: number } | null;
   waiting: { turn_id: string; line: string | null; offers_standard: boolean } | null;
   requests: { request_id: string; effect: string }[];
+  /** Summary rows: a worker's own helpers and the first answer of each helper session. */
+  helpers?: { helper_id: string; child_session_id: string | null; state: "running" | "done" | "failed" | "cancelled"; summary: string | null }[];
   queued_messages: string[];
   /** W3-F: whether this person may open the live terminal. */
   terminal_allowed?: boolean;
@@ -64,6 +66,7 @@ export interface CodeView {
 
 /** Decision 22: who made a part, when it was not the coding agent (the companion's side answer or picture). No author means the agent. */
 export type CodePartAuthor = { kind: "companion"; id: string };
+export type OutsideHelper = "claude-code" | "codex" | "claude-api";
 export type CodePart =
   | { type: "text"; text: string; author?: CodePartAuthor }
   /** Decision 22: a picture the companion made in this thread. Nothing enters the project until the person presses "Add to project". */
@@ -75,7 +78,7 @@ export type CodePart =
   | { type: "search"; pattern: string; matches: number }
   | { type: "subagent"; task: string; ok: boolean; steps: number }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; change?: ApprovalChange; instead?: string; plan_approval?: boolean; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string } }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; change?: ApprovalChange; instead?: string; plan_approval?: boolean; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string }; start_helper?: OutsideHelper }
   /** W2-A: one numbered question from the agent; `answered` holds the person's words once they answer. AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string; suggested?: number }
   /** W2-I: a look the agent asked for while it kept working; `done` is set once the owner marks it reviewed. */

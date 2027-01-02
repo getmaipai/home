@@ -71,7 +71,12 @@ export function computerWords(where: { computer: string; level: string; folder: 
   return [where.computer, level, where.folder].filter(Boolean).join(" · ");
 }
 
-export function approvalWords(effect: string): { title: string; subtitle: string } {
+export function approvalWords(effect: string, startHelper?: string): { title: string; subtitle: string } {
+  // Starting an outside helper is not running a command: its card says who would be started and that the brief leaves the home.
+  if (startHelper) return {
+    title: i18n._({ id: "Start a {name} helper?", message: "Start a {name} helper?", values: { name: startHelper === "codex" ? "Codex" : startHelper === "claude-code" ? "Claude Code" : "Claude API" } }),
+    subtitle: i18n._({ id: "Read the whole brief. It is sent to your own account outside this home.", message: "Read the whole brief. It is sent to your own account outside this home." }),
+  };
   switch (effect) {
     case "push": return { title: i18n._({ id: "Push this branch?", message: "Push this branch?" }), subtitle: i18n._({ id: "The agent wants to send its work to your git host.", message: "The agent wants to send its work to your git host." }) };
     case "pull_request": return { title: i18n._({ id: "Open a pull request?", message: "Open a pull request?" }), subtitle: i18n._({ id: "The agent wants to open a pull request for its branch.", message: "The agent wants to open a pull request for its branch." }) };

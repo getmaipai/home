@@ -94,7 +94,7 @@ export function useChatActivity() {
   // PC-CHATCODE-01: a waiting coding row reads its held request from the Code routes (owner only) and answers it there.
   const sessionId = picked?.kind === "waiting" && picked.row.id.startsWith("code:") ? picked.row.id.slice("code:".length) : "";
   const held = useHeld(sessionId);
-  const words = held ? [approvalWords(held.effect).title, held.approval.where ? computerWords(held.approval.where) : "", held.approval.detail ?? ""].filter(Boolean).join(" · ") : "";
+  const words = held ? [approvalWords(held.effect, held.approval.start_helper).title, held.approval.where ? computerWords(held.approval.where) : "", held.approval.detail ?? ""].filter(Boolean).join(" · ") : "";
   // A change (an edit, a delete) is only allowed from a card that shows it, so the row offers no answer for one; nor for an ask with hidden characters.
   const pick = picked && held && !held.approval.change && !hiddenAsk(held.approval) ? { ...picked, row: withHeldRequest(picked.row, { requestId: held.requestId, words }) } : picked;
   const backgroundRuns: BackgroundRun[] = view?.running

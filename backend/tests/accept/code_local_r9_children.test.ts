@@ -1,6 +1,6 @@
 // Local coder, row R9 (sub-sessions): helpers of a local session are real `local` sessions nested under it through /api/code/sessions/{id}/children, capped by
 // coding.max_children_per_session, one level deep, owner-only, ended with the parent, and their tokens roll up to it. An outside agent (Codex, Claude Code) that calls the Home tool
-// start_local_helper gets a `local` child that runs on the local coder and takes a local queue slot. The Pi driver and the turn queue are the real ones over a scripted sandbox.
+// start_helper gets a `local` child that runs on the local coder and takes a local queue slot. The Pi driver and the turn queue are the real ones over a scripted sandbox.
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -163,17 +163,17 @@ describe("R9 helpers of a local session", () => {
 
   test("the_local_coders_own_agent_is_offered_no_mcp_home_tool", async () => {
     const parent = await rig.create();
-    await expect(callHomeTool(rig.owner, parent, "start_local_helper", { brief: "x" })).rejects.toThrow(/not offered/i); // Pi has no MCP: it uses the code agent's own tool, below
+    await expect(callHomeTool(rig.owner, parent, "start_helper", { brief: "x" })).rejects.toThrow(/not offered/i); // Pi has no MCP: it uses the code agent's own tool, below
   });
 });
 
-/** What real Pi emits when its start_local_helper tool runs (tests/codingPi.test.ts proves the shape against the pinned Pi). */
-const askedForHelper = (brief: string, tool = "start_local_helper") => line({ type: "tool_execution_end", toolName: tool, result: { content: [{ type: "text", text: JSON.stringify({ type: "helper_request", marker: "MAIPAI_START_HELPER", brief, title: "Todo sweep" }) }] } });
+/** What real Pi emits when its start_helper tool runs (tests/codingPi.test.ts proves the shape against the pinned Pi). */
+const askedForHelper = (brief: string, tool = "start_helper") => line({ type: "tool_execution_end", toolName: tool, result: { content: [{ type: "text", text: JSON.stringify({ type: "helper_request", marker: "MAIPAI_START_HELPER", brief, title: "Todo sweep" }) }] } });
 
 describe("R9 the local coder's agent starts a helper by itself", () => {
-  let asking = "start_local_helper";
+  let asking = "start_helper";
   async function startAsking() {
-    asking = "start_local_helper";
+    asking = "start_helper";
     rig = await localRig((round) => [round.message.startsWith("Delegate") ? askedForHelper("Grep for TODOs", asking) : said("Done.")]);
     __setSessionCapForTests(10);
   }
@@ -191,13 +191,13 @@ describe("R9 the local coder's agent starts a helper by itself", () => {
     expect(part.session_scope).toBeUndefined(); // this once only
     expect(JSON.stringify(part.detail)).toContain("Todo sweep"); // the card names the title too
     expect(childrenOf(rig.owner, parent)).toEqual([]); // nothing starts before the answer
-    expect(offered(0)).toContain("start_local_helper");
+    expect(offered(0)).toContain("start_helper");
     expect((await rig.answer(parent, request.request_id, { answer: "allow" })).status).toBeLessThan(300);
     await until(() => childrenOf(rig.owner, parent).length === 1 && rig.rounds.length >= 3, "the helper and the parent's next round");
     const [child] = childrenOf(rig.owner, parent);
     expect((await rig.view(child!.session_id)).session.mode).toBe("ask");
     expect(rig.rounds.some((r) => r.message.includes(child!.session_id))).toBe(true); // the parent is told the id
-    expect(rig.rounds.find((r) => r.message.includes("Grep for TODOs") && !r.message.startsWith("Delegate"))!.env.PI_TOOLS).not.toContain("start_local_helper"); // a helper is offered none
+    expect(rig.rounds.find((r) => r.message.includes("Grep for TODOs") && !r.message.startsWith("Delegate"))!.env.PI_TOOLS).not.toContain("start_helper"); // a helper is offered none
   });
 
   test("a_full_session_shows_no_card_and_says_why", async () => {
@@ -221,7 +221,7 @@ describe("R9 the local coder's agent starts a helper by itself", () => {
   test("plan_mode_offers_no_helper_and_starts_none", async () => {
     const parent = await delegate("plan");
     await until(async () => (await rig.view(parent)).session.state === "idle" && rig.rounds.length >= 1, "the turn to end");
-    expect(offered(0)).not.toContain("start_local_helper");
+    expect(offered(0)).not.toContain("start_helper");
     expect(childrenOf(rig.owner, parent)).toEqual([]);
   });
 
@@ -233,7 +233,7 @@ describe("R9 the local coder's agent starts a helper by itself", () => {
     invalidateSessionCacheForPerson(rig.owner.id);
     await rig.say(parent, "Delegate this");
     await until(() => rig.rounds.length >= 1, "a round"); await settled(); await settled();
-    expect(offered(0)).not.toContain("start_local_helper");
+    expect(offered(0)).not.toContain("start_helper");
     expect(childrenOf(rig.owner, parent)).toEqual([]);
   });
 
@@ -264,7 +264,7 @@ describe("R9 an outside agent asks for a local helper", () => {
     const parent = createCodingSession(rig.owner, input({ worker: "codex" }));
     submitTurn(rig.owner, parent.id, "main work"); await settled();
     expect(codex.calls.length).toBe(1); // the outside agent holds the only outside slot
-    const made = await callHomeTool(rig.owner, parent.id, "start_local_helper", { brief: "Grep for TODOs" });
+    const made = await callHomeTool(rig.owner, parent.id, "start_helper", { brief: "Grep for TODOs" });
     const child = getCodingSession(rig.owner, made.child_session_id)!;
     expect(child.parent).toEqual({ session_id: parent.id, kind: "delegate" }); expect(child.agent_kind).toBe("local"); expect(child.worker ?? "local").toBe("local");
     await until(() => roundOf(made.child_session_id), "the fake Pi receives the helper's round");
@@ -273,7 +273,7 @@ describe("R9 an outside agent asks for a local helper", () => {
     expect(getCodingSession(rig.owner, made.child_session_id)!.state).toBe("working"); // not queued behind the full outside lane
     // With one local slot, the next helper waits for the local lane, while the outside agent keeps its own slot.
     __setSessionCapForTests(1);
-    const second = await callHomeTool(rig.owner, parent.id, "start_local_helper", { brief: "Second task" }); await settled();
+    const second = await callHomeTool(rig.owner, parent.id, "start_helper", { brief: "Second task" }); await settled();
     expect(getCodingSession(rig.owner, second.child_session_id)!.state).toBe("queued");
     expect(roundOf(second.child_session_id)).toBeUndefined();
     expect(getCodingSession(rig.owner, parent.id)!.state).toBe("working");

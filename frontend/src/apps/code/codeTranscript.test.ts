@@ -135,3 +135,9 @@ describe("stop words for the local coder's own codes", () => {
     expect(stopWords("error", "folder_full")).not.toContain("too old");
   });
 });
+
+test("an outside helper's card names who would be started, not a command", () => {
+  expect(approvalWords("command", "codex").title).toBe("Start a Codex helper?");
+  expect(approvalWords("command", "claude-code").title).toBe("Start a Claude Code helper?");
+  expect(approvalWords("command").title).toBe("The agent wants to run a command");
+});
