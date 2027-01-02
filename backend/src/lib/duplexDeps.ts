@@ -84,7 +84,7 @@ import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { modelDeclinesOverheard, type OverheardDecline } from "@/lib/robotOverheardDecline";
-import { calledByName, isDismissal, nameUse, onlyWakePhrase, type AddressedJudge } from "@/lib/robotAddressed";
+import { calledByName, isDismissal, nameUse, onlyWakePhrase, softWordName, type AddressedJudge } from "@/lib/robotAddressed";
 import { floorFor } from "@/lib/robotFloor";
 import { QUICK_REACTION_KEY } from "@/settings/robotQuickReactionKeys";
 import { quickReaction } from "@/lib/quickReaction";
@@ -545,7 +545,17 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   let wakeUnused = false;
   const whoByLine = new Map<string, { who: Who; memory: HeardMemoryDecision; at: number; /** The line's audio and voice print, for the waker sample, used only once the line is answered. */ waker?: { clip: Float32Array; voice: Promise<number[] | null> } }>();
   const UNKNOWN_WHO: Who = { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
-  async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
+  async function safetyFirstGate(heard: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
+    // SOFT-WORD-NAME: the robot's own detector heard its name in this clip; a near hearing of the name where a call puts it is the name.
+    const renamed = heard.overheard?.woke === "soft_word" ? softWordName(heard.text, robotNames()) : heard.text;
+    const input = renamed === heard.text ? heard : { ...heard, text: renamed };
+    const out = await safetyFirstGateAsHeard(input);
+    if (input === heard) return out;
+    // The line goes on with the name written as the name, so every later step reads it the same way.
+    if (out === "allow") return { action: "allow", text: renamed };
+    return typeof out === "object" && out.action === "allow" && out.text === undefined ? { ...out, text: renamed } : out;
+  }
+  async function safetyFirstGateAsHeard(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
     const key = input.text.trim();
     const mine: { who: Who | null; memory: HeardMemoryDecision; source?: string; voice?: Awaited<ReturnType<typeof computeVoiceVerdict>>; inFloor?: boolean; sleep?: boolean } = { who: null, memory: NO_EVIDENCE };
     // A kept clip touches this table only when it is answered: a dropped clip leaves a live line's entry (even one with the same words) alone.

@@ -161,6 +161,31 @@ function wakeSpellings(names: string[], heard: string): string[] {
   return found;
 }
 
+/**
+ * SOFT-WORD-NAME: a clip the robot kept because its own detector heard its name. Speech-to-text often writes that name another way
+ * ("Riyashi, what are we watching?", spoken replay 2027-01-02), and the clip was then dropped as a line with no name in it. Two things now
+ * agree, the robot's detector and a word with the name's looser sound where a call puts the name: the first word, the word after a greeting
+ * ("say" is how "hey" is sometimes written), or the last word. That word is written as the name. Any other line is returned as it is.
+ */
+export function softWordName(text: string, names: string[]): string {
+  const bases = firstNames(names).filter((base) => base.length >= NEAR_NAME_MIN && soundKey(base).length >= NEAR_NAME_MIN);
+  if (bases.length === 0 || calledByName(text, names)) return text;
+  const tokens = tokenize(text);
+  if (tokens.length === 0) return text;
+  const after = WAKE_GREETINGS.has(tokens[0]!.word) || tokens[0]!.word === "say" ? 1 : 0; // rule: closed vocabulary, SOFT-WORD-NAME
+  const spots = [...new Set([after, tokens.length - 1])].filter((at) => at < tokens.length);
+  for (const at of spots) {
+    const token = tokens[at]!;
+    const word = token.word.endsWith("'s") ? token.word.slice(0, -2) : token.word; // rule: closed vocabulary, talk-timing step 1
+    const base = word.length >= NEAR_NAME_MIN ? bases.find((one) => wakeKey(one) === wakeKey(word)) : undefined;
+    if (!base) continue;
+    const chars = Array.from(text);
+    const written = names.map((raw) => raw.trim().split(/\s+/)[0] ?? "").find((first) => first.toLowerCase() === base) ?? base;
+    return [...chars.slice(0, token.start), written, ...chars.slice(token.start + Array.from(word).length)].join("");
+  }
+  return text;
+}
+
 /** A looser hearing ("rishi"): ch and sh taken as one sound. The rules never count it; only the judge reading it as said to the robot does. */
 export function looseNameHeard(text: string, names: string[]): string[] {
   return wordsSoundingAlike(names, text, (word) => soundKey(word).replaceAll("S", "C"));

@@ -22,6 +22,7 @@ import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
 import { TURN_TRACE_KEY } from "@/settings/diagnosticKeys";
 import type { PersonRow } from "@/types";
 
+import { softWordName } from "@/lib/robotAddressed";
 const DEVICE = "device-overheard-stores";
 const owner = { id: "person-marlow-os", role: "owner", displayName: "Marlow" } as PersonRow;
 const now = new Date().toISOString();
@@ -78,6 +79,25 @@ describe("a kept clip stores nothing unless it was addressed to the robot", () =
     }
     silence.mockReturnValue("in_call");
     expect((await clip("Rivet, what are we watching", judge("yes", "to"), "soft_word")).result).not.toBe("allow");
+  });
+
+  // Spoken replay, 2027-01-02: "Reachy, what are we watching?" over a television reached the hub as "Riyashi, what ..." and was dropped.
+  test("a clip the robot's name detector woke for: a near hearing of the name where a call puts it is the name", async () => {
+    db.update(devices).set({ name: "Reachy" }).run();
+    try {
+      for (const line of ["Riyashi, what are we watching", "Say Riachi what are we watching", "what are we watching, Rishi"]) {
+        const { result } = await clip(line, judge("yes", "to"), "soft_word");
+        expect(typeof result === "object" ? result.action : result).toBe("allow");
+        expect(typeof result === "object" ? result.text : "").toContain("Reachy"); // the line goes on with the name written as the name
+        __resetFloorsForTests();
+      }
+      const look = (await clip("Riyashi, what are we watching", judge("yes", "to"))).result; // a look wake: the detector did not hear the name
+      expect(typeof look === "object" ? look.text : undefined).toBeUndefined();
+    } finally { db.update(devices).set({ name: "Rivet" }).run(); }
+// a look wake: the detector did not hear the name
+    expect(softWordName("we saw Rivett and what a day", ["Rivet"])).toBe("we saw Rivett and what a day");
+    expect(softWordName("Riyashi, what are we watching?", ["Reachy"])).toBe("Reachy, what are we watching?");
+    expect(softWordName("Say Riachi what is two plus two", ["Reachy"])).toBe("Say Reachy what is two plus two"); // not where a call puts the name
   });
 
   test("every kept clip leaves one outcome line, with no words in it", async () => {
