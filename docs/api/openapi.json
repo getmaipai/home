@@ -173029,6 +173029,11 @@
                         "type": "string",
                         "minLength": 1
                       },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "The owner's own words about the list, mostly a playlist. Absent: none."
+                      },
                       "items": {
                         "type": "array",
                         "items": {
@@ -173351,6 +173356,11 @@
                       "type": "string",
                       "minLength": 1
                     },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "description": "The owner's own words about the list, mostly a playlist. Absent: none."
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -173646,6 +173656,11 @@
                       "title": {
                         "type": "string",
                         "minLength": 1
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "The owner's own words about the list, mostly a playlist. Absent: none."
                       },
                       "items": {
                         "type": "array",
@@ -173953,6 +173968,11 @@
                     "title": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "description": "The owner's own words about the list, mostly a playlist. Absent: none."
                     },
                     "items": {
                       "type": "array",
@@ -174308,6 +174328,11 @@
                     "title": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "description": "The owner's own words about the list, mostly a playlist. Absent: none."
                     },
                     "items": {
                       "type": "array",
@@ -174727,6 +174752,11 @@
                       "type": "string",
                       "minLength": 1
                     },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "description": "The owner's own words about the list, mostly a playlist. Absent: none."
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -175062,6 +175092,11 @@
                       "type": "string",
                       "minLength": 1
                     },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "description": "The owner's own words about the list, mostly a playlist. Absent: none."
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -175385,6 +175420,11 @@
                     "title": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "description": "The owner's own words about the list, mostly a playlist. Absent: none."
                     },
                     "items": {
                       "type": "array",
