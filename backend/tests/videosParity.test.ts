@@ -213,7 +213,7 @@ describe("apps parity: chips, sort and search filters", () => {
     expect(lib.bind.params.sort).toBe("$state.sort");
     const search = pageOf("search").body as Array<Record<string, any>>;
     expect(search[0]!.type_chips.options.map((option: { label: string }) => option.label)).toEqual(["All", "Made at home", "Saved"]);
-    const results = search.find((node) => node.heading === "Results")!;
+    const results = search.find((node) => node.heading === "On this hub")!;
     expect(results.chips.options.map((option: { label: string }) => option.label)).toEqual(["Any time", "Today", "This week", "This month", "Short", "Long"]);
     expect(results.bind.params).toMatchObject({ filter: "$state.when", type: "$state.kind" });
   });
