@@ -12,7 +12,7 @@ import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccount
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { askAboutVideo, transcriptFor } from "@/lib/media/youtubeExtras";
-import { clipsRows, studyRows, worthRows } from "@/lib/media/insights/index";
+import { clipsRows, studyRows, worthWithPromotion, applyPromotionChoice } from "@/lib/media/insights/index";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -232,7 +232,10 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
     if (body.scope === "youtube-next") {
       const { upNextRows } = await import("@/lib/media/youtubeUpNext");
-      return c.json(await upNextRows(c.get("person"), c.get("deviceId") as string | undefined, typeof body.id === "string" ? body.id : "") as never, 200);
+      const person = c.get("person");
+      const videoId = typeof body.id === "string" ? body.id : "";
+      const rows = await upNextRows(person, c.get("deviceId") as string | undefined, videoId);
+      return c.json(applyPromotionChoice(person, rows, (row) => `youtube:${row.id}`) as never, 200);
     }
     return next();
   });
@@ -261,6 +264,9 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "YouTube titles", value: `Current: ${titleMode}. Change switches original and cleaned.`, next: titleMode === "original" ? "cleaned" : "original" });
       const autoplay = youtubeChoice(person.id, "youtube.shorts_autoplay", true);
       rows.push({ id: "youtube.shorts_autoplay", key: "youtube.shorts_autoplay", title: "Shorts autoplay", value: `Current: ${autoplay ? "on" : "off"}. Change switches it.`, next: String(!autoplay) });
+      const promotionMode = youtubeChoice<string>(person.id, "media.promotion.mode", "label");
+      const promotionOrder = ["label", "lower", "hide"] as const;
+      rows.push({ id: "media.promotion.mode", key: "media.promotion.mode", title: "Videos that sell one product", value: `Current: ${promotionMode}. Change cycles Label, Lower and Hide.`, next: promotionOrder[(promotionOrder.indexOf(promotionMode as (typeof promotionOrder)[number]) + 1) % promotionOrder.length] });
       return c.json(rows as never, 200);
     }
     if (body.scope === "youtube-qualities") {
@@ -356,7 +362,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
       if (!video) return c.json([] as never, 200);
       const fetched = await transcriptFor(person, video);
-      return c.json(fetched ? await worthRows(person, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
+      return c.json(fetched ? await worthWithPromotion(person, `youtube:${id}`, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
     }
     if (body.scope === "youtube-study") {
       const person = c.get("person");
@@ -390,11 +396,12 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const body = await jsonBody(c);
     const key = typeof body.key === "string" ? body.key : "";
     const value = body.value;
-    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay"]);
+    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode"]);
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
     if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose off or skip. Show and Ask are unavailable in this player." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
     if (key === "youtube.shorts_autoplay" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
+    if (key === "media.promotion.mode" && value !== "label" && value !== "lower" && value !== "hide") return c.json({ error: "Choose label, lower or hide." }, 400);
     setYouTubeChoice(person.id, key, key === "youtube.shorts_autoplay" ? value === "true" || value === true : value);
     return c.json({ ok: true }, 200);
   });

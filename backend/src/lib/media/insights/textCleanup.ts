@@ -6,7 +6,7 @@ import { audienceBand } from "@/lib/audience";
 import { generated, parseJson, safe } from "./generate";
 
 const CACHE_LIMIT = 500;
-type CleanedText = { title: string; description: string; original: { title: string; description: string }; rewritten: boolean };
+type CleanedText = { title: string; description: string; original: { title: string; description: string }; rewritten: boolean; hashtags: string[]; mentions: string[] };
 const cache = new Map<string, CleanedText>();
 
 export function __resetTextCleanupForTests(): void { cache.clear(); }
@@ -14,6 +14,25 @@ export function __resetTextCleanupForTests(): void { cache.clear(); }
 /** Strips links and blank lines, then keeps the description inside a readable size. */
 export function cleanDescription(description: string): string {
   return description.split(/\r?\n/).map((line) => line.replace(/https?:\/\/\S+/gi, "").replace(/\b(?:www\.)?\S+\.(?:com|org|net|io|gg|co)\/\S*/gi, "").trim()).filter(Boolean).join("\n").slice(0, 12_000);
+}
+
+/** Splits a caption into plain text plus its hashtags and mentions: links removed, tags lowercased and deduplicated. */
+export function splitCaption(caption: string): { text: string; hashtags: string[]; mentions: string[] } {
+  const stripped = caption.replace(/https?:\/\/\S+/gi, "").replace(/\b(?:www\.)?\S+\.(?:com|org|net|io|gg|co)\/\S*/gi, "");
+  const hashtags: string[] = [];
+  const mentions: string[] = [];
+  const seenTags = new Set<string>();
+  const seenMentions = new Set<string>();
+  const text = stripped.replace(/#\w+/g, (tag) => {
+    const tagWord = tag.slice(1).toLowerCase();
+    if (!seenTags.has(tagWord)) { seenTags.add(tagWord); hashtags.push(tagWord); }
+    return "";
+  }).replace(/@\w+/g, (mention) => {
+    const name = mention.slice(1);
+    if (!seenMentions.has(name)) { seenMentions.add(name); mentions.push(name); }
+    return "";
+  }).replace(/[ \t]{2,}/g, " ").trim();
+  return { text, hashtags, mentions };
 }
 
 function hash(text: string): string {
@@ -31,11 +50,44 @@ const trimmedString = (person: PersonRow, value: unknown, field: "title" | "tran
   return text && safe(person, text, field) ? text : null;
 };
 
-export async function cleanItemText(person: PersonRow, item: { source: string; id: string; title: string; description?: string }): Promise<CleanedText> {
-  const key = `${person.id}|${item.source}|${item.id}|${audienceBand(person)}|${hash(`${item.title}\n${item.description ?? ""}`)}`;
+export async function cleanItemText(person: PersonRow, item: { source: string; id: string; title?: string; description?: string; caption?: string }): Promise<CleanedText> {
+  const key = `${person.id}|${item.source}|${item.id}|${audienceBand(person)}|${hash(`${item.title ?? ""}\n${item.description ?? ""}\n${item.caption ?? ""}`)}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const original = { title: item.title, description: item.description ?? "" };
+  // A caption-only item carries no title or description: split it into words, tags and mentions first.
+  if (item.caption !== undefined && !item.title && !item.description) {
+    const split = splitCaption(item.caption);
+    const original = { title: "", description: item.caption };
+    let title = "";
+    let rewritten = false;
+    if (/[\p{L}\p{N}]{2,}/u.test(split.text)) {
+      const text = await generated(person, "Give this caption a short title, under 70 characters, in clear plain language. Return JSON {title}.", split.text, 200);
+      if (text) {
+        let nextTitle: string | null = null;
+        try {
+          const parsed = parseJson(text) as { title?: unknown };
+          nextTitle = trimmedString(person, parsed.title, "title");
+        } catch {
+          const line = (text.split(/\r?\n/)[0] ?? "").trim();
+          if (line && safe(person, line, "title")) nextTitle = line;
+        }
+        if (nextTitle) { title = nextTitle; rewritten = true; }
+      }
+      if (!rewritten) {
+        const sentence = split.text.match(/[^.!?]+[.!?]/)?.[0].trim() ?? "";
+        title = sentence || (split.text.length > 80 ? `${split.text.slice(0, 80)}…` : split.text);
+      }
+    } else if (split.text) {
+      title = split.hashtags.length ? `#${split.hashtags[0]}` : split.text;
+    }
+    const out: CleanedText = { title, description: split.text, original, rewritten, hashtags: split.hashtags, mentions: split.mentions };
+    if (rewritten) {
+      if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+      cache.set(key, out);
+    }
+    return out;
+  }
+  const original = { title: item.title ?? "", description: item.description ?? "" };
   let title = original.title;
   let description = cleanDescription(original.description);
   let rewritten = false;
@@ -58,7 +110,7 @@ export async function cleanItemText(person: PersonRow, item: { source: string; i
       rewritten = true;
     }
   }
-  const out: CleanedText = { title, description, original, rewritten };
+  const out: CleanedText = { title, description, original, rewritten, hashtags: [], mentions: [] };
   // A read that changed nothing is asked again next time, so a failed or empty answer never sticks.
   if (rewritten) {
     if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
