@@ -20,6 +20,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "@maipai/ui/src/dashboard/c
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { settingsArea } from "@/shell/pages/settings/settingsAreas";
 import { Fragment, useEffect, useState } from "react";
+import { RouteFallback } from "@/shell/RouteFallback";
 import { Skeleton } from "@maipai/ui/src/ui/skeleton";
 import { readSettingsLayout, rememberSettingsLayout } from "@/shell/pages/settings/settingsLayoutMemory";
 import { formatDate } from "@/lib/format";
@@ -31,6 +32,9 @@ import { isAttentionSnoozed, SNOOZABLE_ATTENTION_IDS, snoozeAttention } from "@/
 const ATTENTION_ROWS: Record<string, readonly string[]> = { system: ["advanced", "backups"], "ai-media": ["ai", "search"], devices: ["apps"] };
 
 const emptyArea: SettingsAreaDef = { id: "settings", title: "Settings", audience: { min_role: "child" }, groups: [], sections: [] };
+
+/** How long a phone waits for the warnings before it draws the menu without them. */
+const PHONE_HOLD_MS = 400;
 
 export function SettingsHomePage({ person }: { person: Roster }) {
   useHeaderExtra(PageHeaderTitle);
@@ -74,6 +78,11 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const hiddenAttentionCount = attentionItems.length - visibleAttentionItems.length;
   const attentionPending = attention.isLoading;
   // A first visit has nothing to go by: the overview waits for the warnings (one short read), then draws once, in its final place.
+  // On a phone the warnings sit above the menu in the same column. A menu drawn before they are known was pushed down when they came
+  // (layout shift 0.33), so the column waits for them, for at most PHONE_HOLD_MS; a slow answer never keeps the menu away.
+  const [phoneHoldExpired, setPhoneHoldExpired] = useState(false);
+  useEffect(() => { const timer = window.setTimeout(() => setPhoneHoldExpired(true), PHONE_HOLD_MS); return () => window.clearTimeout(timer); }, []);
+  const holdPhone = belowLg && !searching && attention.isLoading && !phoneHoldExpired;
   const holdOverview = !searching && !remembered?.attention && (attentionPending || codingPending);
   const placeholderRows = attentionPending ? Math.max(1, Math.min(3, remembered?.attention?.count ?? 1)) : 0;
   const describedBefore = new Set(attentionPending ? remembered?.attention?.described ?? [] : []);
@@ -113,6 +122,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
         : i18n._({ id: "Show {n} more", message: "Show {n} more", values: { n: hiddenAttentionCount } })}</Button> : null}
     </section>
   );
+  if (holdPhone) return <div data-slot="settings-phone-hold"><RouteFallback variant="settings" /></div>;
   return <SettingsShell
     phoneLead={belowLg && !searching ? attentionList : undefined}
     layout={phone ? "default" : "docked"}
