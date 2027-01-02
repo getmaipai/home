@@ -130,12 +130,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/shows/pages/watchlist.json` | shows | Watchlist |
 | `backend/packages/video/pages/captions.json` | video | Captions |
 | `backend/packages/video/pages/channel.json` | video | Channel |
-| `backend/packages/video/pages/clips-feed.json` | video | Clips |
+| `backend/packages/video/pages/clips-feed.json` | video | Shorts |
 | `backend/packages/video/pages/clips.json` | video | My clips |
 | `backend/packages/video/pages/create.json` | video | Create |
 | `backend/packages/video/pages/drafts.json` | video | Unfinished |
 | `backend/packages/video/pages/edit.json` | video | Edit |
-| `backend/packages/video/pages/family-picks.json` | video | Family Picks |
+| `backend/packages/video/pages/family-picks.json` | video | Family |
 | `backend/packages/video/pages/film-maker.json` | video | Film maker |
 | `backend/packages/video/pages/film-render.json` | video | Making your film |
 | `backend/packages/video/pages/history.json` | video | History |
@@ -168,7 +168,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/youtube-save.json` | video | Save offline |
 | `backend/packages/video/pages/youtube-settings.json` | video | Personal YouTube settings |
 | `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
-| `backend/packages/video/pages/youtube-subscriptions.json` | video | Subscriptions |
+| `backend/packages/video/pages/youtube-subscriptions.json` | video | Following |
 | `backend/packages/video/pages/youtube-video.json` | video | Video |
 | `backend/packages/video/pages/youtube-watch.json` | video | Watch YouTube |
 | `backend/packages/video/pages/youtube.json` | video | From YouTube |
