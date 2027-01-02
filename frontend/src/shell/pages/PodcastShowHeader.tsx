@@ -7,12 +7,13 @@ import { PodcastArt, useArtTint } from "@/shell/pages/PodcastArt";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, request } from "@/lib/api";
 import { adTime } from "@/shell/pages/PodcastTimeSaved";
+import { PodcastShowPlayback, type ShowPlayback } from "@/shell/pages/PodcastShowPlayback";
 
 const CheckIcon = getIcon("check");
 const PlusIcon = getIcon("plus");
 const SkipIcon = getIcon("skip-forward");
 
-type Show = { rating?: number | string; id: string; title: string; author?: string; genre?: string; description?: string; thumbnail?: string | null; followed?: boolean; can_follow?: boolean; feed_url?: string };
+type Show = { rating?: number | string; id: string; title: string; author?: string; genre?: string; description?: string; thumbnail?: string | null; followed?: boolean; can_follow?: boolean; feed_url?: string; playback?: ShowPlayback };
 
 const post = (path: string, body: Record<string, unknown>) => request<unknown>(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
@@ -55,6 +56,7 @@ export function PodcastShowHeader({ showId }: { showId: string }) {
             : <Button type="button" variant="secondary" onClick={() => setConfirming(true)}><CheckIcon aria-hidden="true" className="size-4" />{i18n._({ id: "Following", message: "Following" })}</Button>
           : row.can_follow ? <Button type="button" onClick={follow}><PlusIcon aria-hidden="true" className="size-4" />{i18n._({ id: "Follow", message: "Follow" })}</Button> : null}
         {row.followed ? <Button type="button" variant="secondary" onClick={() => navigate("/apps/podcasts/skip", { state: { pageState: { show: row.id } } })}><SkipIcon aria-hidden="true" className="size-4" />{i18n._({ id: "Skip settings", message: "Skip settings" })}</Button> : null}
+        {row.followed && row.playback ? <PodcastShowPlayback sourceId={row.id} playback={row.playback} onSaved={refresh} /> : null}
       </div>
     </div>
   </header>;
