@@ -58,6 +58,33 @@
       "play_label": "Play {title}",
       "row_actions": [
         {
+          "icon": "pencil",
+          "label": "Edit station",
+          "action": {
+            "navigate": {
+              "to": "/apps/audio/youtube-station",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "copy",
+          "label": "Copy station",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "aiManage": true,
+                "action": "copy",
+                "id": "{id}"
+              },
+              "success_label": "Station copied"
+            }
+          }
+        },
+        {
           "icon": "download",
           "label": "Save offline",
           "action": {
