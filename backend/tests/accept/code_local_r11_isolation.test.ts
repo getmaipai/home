@@ -58,6 +58,7 @@ const SESSION_ROUTES: R[] = [
   { method: "DELETE", suffix: "/queue/:message", item: "message" }, { method: "POST", suffix: "/queue/:message/now", item: "message" },
   { method: "POST", suffix: "/push", body: { confirm: true } }, { method: "POST", suffix: "/undo", body: { checkpoint_id: "ckpt-1" } },
   { method: "GET", suffix: "/undo/preview", query: "?checkpoint_id=ckpt-1" }, { method: "GET", suffix: "/spoken-line" },
+  { method: "GET", suffix: "/background" }, { method: "POST", suffix: "/background/:task/stop" },
   { method: "GET", suffix: "/apply" }, { method: "POST", suffix: "/apply" }, { method: "POST", suffix: "/apply/undo" },
   { method: "GET", suffix: "/note" }, { method: "POST", suffix: "/note/undo" }, { method: "DELETE", suffix: "/note" },
   { method: "POST", suffix: "/pull-request", body: { confirm: true } },

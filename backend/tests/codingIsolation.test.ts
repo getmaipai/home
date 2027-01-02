@@ -1,5 +1,6 @@
 // One person never reaches another person's Code session or paired computer. Every route under /api/code/ is enumerated from the app's router and must be
 // classified in ROUTES below: a new route fails the first test until someone says whose data it reads and how another person is refused.
+import { openBackground } from "@/lib/codingBackground";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -99,6 +100,8 @@ const ROUTES: Record<string, Route> = {
   [`GET ${S}/spoken-line`]: session(),
   [`POST ${S}/warm`]: session(),
   [`GET ${S}/events`]: session(),
+  [`GET ${S}/background`]: session(),
+  [`POST ${S}/background/:task/stop`]: session(),
   [`GET ${S}/changes`]: session(),
   [`GET ${S}/handoff`]: session(),
   [`GET ${S}/files`]: session(),
@@ -303,6 +306,28 @@ describe("every Code route is classified", () => {
 });
 
 describe("another person's session", () => {
+  // The sweep above asks for a task that does not exist, which would 404 with no owner check at all: here the task is real.
+  test("another adult and the admin can neither read nor stop a running background command", async () => {
+    const { ids, turn_id } = await busySession();
+    const stopped: string[] = [];
+    const running = openBackground(ids.id, async (task) => { stopped.push(task); return true; });
+    running.note({ sessionUpdate: "async_task_spawned", asyncTaskId: "task-1", name: `serve ${MARKER}`, canStop: true });
+    for (const intruder of [bruno, admin]) {
+      for (const [method, path] of [["GET", "background"], ["POST", "background/task-1/stop"]] as const) {
+        const res = await call(intruder, method, `/api/code/sessions/${ids.id}/${path}`);
+        expect(res.status).toBe(404);
+        expect(res.text).not.toContain(MARKER);
+      }
+    }
+    expect(stopped).toEqual([]);
+    expect((await call(willow, "GET", `/api/code/sessions/${ids.id}/background`)).text).toContain(MARKER);
+    expect((await call(willow, "POST", `/api/code/sessions/${ids.id}/background/task-1/stop`)).status).toBe(200);
+    expect(stopped).toEqual(["task-1"]);
+    running.close();
+    await call(willow, "POST", `/api/code/sessions/${ids.id}/stop`);
+    await turnFinished(turn_id);
+  });
+
   for (const who of ["another adult", "the admin"] as const) {
     test(`${who} gets a 404 on every session route and changes nothing`, async () => {
       const intruder = who === "the admin" ? admin : bruno;
