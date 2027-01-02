@@ -227,3 +227,31 @@ describe("the helper count", () => {
     expect(buildSidebarRows({ threads, sessions: [session("p"), session("a", { parent_session_id: "p" })], codingOn: false, now }).t1?.helpers).toBeUndefined();
   });
 });
+
+describe("which computer a coding session runs on", () => {
+  const computers = [
+    { environmentId: "cenv-default", name: "This computer", state: "online" as const },
+    { environmentId: "cenv-pcaaaaaa", name: "Study desktop", state: "offline" as const },
+  ];
+  const sessions = [session("s1", { environment_id: "cenv-default" }), session("s2", { environment_id: "cenv-pcaaaaaa" })];
+  const threads = [thread("t1", { codingSessionId: "s1" }), thread("t2", { codingSessionId: "s2" }), thread("t3")];
+  test("each coding row says its computer; a plain chat says nothing", () => {
+    const rows = buildSidebarRows({ threads, sessions, codingOn: true, computers, now });
+    expect(rows.t1?.line).toBe("This computer");
+    expect(rows.t2?.line).toBe("Study desktop");
+    expect(rows.t3?.line).toBeUndefined();
+  });
+  test("the filter offers the computers in use and keeps only the chosen one's rows", () => {
+    const facets = rowFacets({ threads, sessions, codingOn: true, computers });
+    const group = filterGroups(facets, {}).find((g) => g.id === "computer")!;
+    expect(group.options).toEqual([{ value: "cenv-pcaaaaaa", label: "Study desktop" }, { value: "cenv-default", label: "This computer" }]);
+    expect([...visibleThreadIds(facets, { computer: "cenv-pcaaaaaa" })]).toEqual(["t2"]);
+  });
+  test("the computer group sits right under the kind, so it shows without scrolling", () => {
+    expect(filterGroups(rowFacets({ threads, sessions, codingOn: true, computers }), {}).map((g) => g.id)).toEqual(["kind", "computer", "project", "state"]);
+  });
+  test("with one computer there is no computer group", () => {
+    const facets = rowFacets({ threads, sessions: sessions.slice(0, 1), codingOn: true, computers: computers.slice(0, 1) });
+    expect(filterGroups(facets, {}).find((g) => g.id === "computer")?.options).toEqual([]);
+  });
+});

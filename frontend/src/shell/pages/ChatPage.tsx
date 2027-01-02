@@ -64,6 +64,7 @@ import { TooltipIconButton } from "@maipai/ui/src/elements/tooltip-icon-button";
 import { FilterMenu } from "@maipai/ui/src/elements/filter-menu";
 import { useSidebarRows } from "@/shell/sidebar/useSidebarRows";
 import { SidebarUsage } from "@/shell/sidebar/SidebarUsage";
+import { SidebarComputers } from "@/shell/sidebar/SidebarComputers";
 import { changeFilter, filterGroups, visibleThreadIds, type RowFilter } from "@/shell/sidebar/sidebarRows";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
@@ -1683,7 +1684,7 @@ export function ChatPage({ person }: { person: Roster }) {
   usePrefetchCodingChats(codingOn ? threadListState.threadIds.flatMap((id) => (threadListState.threadItems[id]?.custom as { coding_session_id?: string | null } | undefined)?.coding_session_id ?? []) : []);
   const { rows: sidebarRows, facets: sidebarFacets } = useSidebarRows({ state: threadListState, codingOn, folders: projects?.folders ?? [] });
   const switcher = useMemo<SwitcherData>(() => ({ items: recentSwitcherItems(threadListState, sidebarRows), onSelect: (id) => { void runtime.threads.switchToThread(id); } }), [threadListState, sidebarRows, runtime]);
-  const visibleIds = useMemo(() => (codingOn && (rowFilter.kind || rowFilter.project || rowFilter.state) ? visibleThreadIds(sidebarFacets, rowFilter) : null), [codingOn, rowFilter, sidebarFacets]);
+  const visibleIds = useMemo(() => (codingOn && (rowFilter.kind || rowFilter.project || rowFilter.state || rowFilter.computer) ? visibleThreadIds(sidebarFacets, rowFilter) : null), [codingOn, rowFilter, sidebarFacets]);
   // CHAT-18: the list shows 30 chats and loads the next 30 near the bottom; a typed search reads them all.
   const reloadThreadList = useCallback(() => runtime.threads.reload(), [runtime]);
   useChatListPaging(threadListAdapter, reloadThreadList, column.search.trim() !== "");
@@ -1777,7 +1778,7 @@ export function ChatPage({ person }: { person: Roster }) {
       searchActions={codingOn ? <>{showCodeFilter && canStartSession ? <TooltipIconButton tooltip={i18n._({ id: "New session", message: "New session" })} data-slot="new-session" onClick={() => setNewSessionOpen(true)}><CodeIcon aria-hidden className="size-4.5" /></TooltipIconButton> : null}{codingOn ? <FilterMenu label={i18n._({ id: "Filter conversations", message: "Filter conversations" })} groups={filterGroups(sidebarFacets, rowFilter)} onChange={(group, value) => setRowFilter((current) => changeFilter(current, group, value))} /> : null}</> : undefined}
       search={hasThreads ? { value: column.search, onChange: column.setSearch, onSubmit: openFirstSearchResult, label: i18n._({ id: "Search chats", message: "Search chats" }) } : undefined}
       primaryAction={newChatAction}
-      footerSlot={codingOn ? <SidebarUsage codingOn /> : undefined}
+      footerSlot={codingOn ? <><SidebarComputers codingOn compact={mobile} /><SidebarUsage codingOn /></> : undefined}
       collapseShortcut={{ label: chatColumnShortcutLabel(), keys: "Meta+B Control+B" }}
       sidebarProps={{ id, "data-slot": "chat-rail", "aria-label": i18n._({ id: "Conversations", message: "Conversations" }), role: "region", "data-touch-target-exempt": "", ...(mobile ? { "data-chat-column-mobile": "", className: "w-full pe-10" } : {}) }}
       body={threadSidebarBody}

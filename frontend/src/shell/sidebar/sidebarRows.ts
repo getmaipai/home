@@ -5,6 +5,7 @@ import type { ThreadListRowInfo } from "@maipai/ui/src/elements/thread-list.aui"
 import type { CodeSession } from "@/apps/code/codeApi";
 import { waitsOnOwner } from "@/apps/code/codeList";
 import { whereWords } from "@/apps/code/SessionRow";
+import { computerOf, type CodeComputer } from "@/apps/code/codeComputers";
 import { workerIconOfKind } from "@/shell/composer/workerIcons";
 
 export type RowKind = "chat" | "code" | "picture" | "video" | "song" | "voice";
@@ -43,7 +44,7 @@ export function compactWaited(since: string, now: Date = new Date()): string {
 const running = (s: CodeSession) => s.state === "working" || s.state === "starting" || s.state === "queued";
 const failed = (s: CodeSession) => s.state === "failed" || s.state === "blocked";
 
-export function buildSidebarRows({ threads, sessions, codingOn, now = new Date() }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; now?: Date }): Record<string, ThreadListRowInfo> {
+export function buildSidebarRows({ threads, sessions, codingOn, computers, now = new Date() }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; computers?: readonly CodeComputer[] | undefined; now?: Date }): Record<string, ThreadListRowInfo> {
   const out: Record<string, ThreadListRowInfo> = {};
   const byId = new Map(sessions.map((s) => [s.id, s] as const));
   const threadOf = new Map<string, string>();
@@ -70,8 +71,10 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
     const nested = parentThread !== undefined && kids.get(s.parent_session_id!)?.some((k) => k.id === s.id) === true;
     // The time waited is the one short fact beside a needs-you row: the longest wait among the session and its waiting helpers.
     const since = [s, ...waitingKids].filter(waitsOnOwner).map((x) => x.last_activity_at).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+    const computer = computerOf(s.environment_id, computers);
     out[t.id] = {
       icon: workerIconOfKind(s.agent_kind),
+      ...(computer ? { line: computer.name } : {}),
       ...(working.length ? { helpers: { count: working.length, running: working.some(running) } } : {}),
       ...(running(s) ? { running: true } : {}),
       ...(lifted ? { badge: "needs_you" as const } : failed(s) ? { badge: "failed" as const } : s.state === "done" ? { badge: "done" as const } : {}),
@@ -91,12 +94,12 @@ export function buildSidebarRows({ threads, sessions, codingOn, now = new Date()
 }
 
 export type RowState = "needs_you" | "working" | "failed" | "done" | "idle";
-export interface RowFacet { kind: RowKind; project: string | null; state: RowState; parentId: string | null }
-export interface RowFilter { kind?: RowKind; project?: string; state?: RowState }
+export interface RowFacet { kind: RowKind; project: string | null; state: RowState; parentId: string | null; computer?: { environmentId: string; name: string } }
+export interface RowFilter { kind?: RowKind; project?: string; state?: RowState; computer?: string }
 
-/** What the filter menu narrows on, per thread: kind, project, state. A child's facets are its own; it also shows when its parent does. */
-export function rowFacets({ threads, sessions, codingOn }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean }): Record<string, RowFacet> {
-  const rows = buildSidebarRows({ threads, sessions, codingOn });
+/** What the filter menu narrows on, per thread: kind, project, state, computer. A child's facets are its own; it also shows when its parent does. */
+export function rowFacets({ threads, sessions, codingOn, computers }: { threads: readonly SidebarThread[]; sessions: readonly CodeSession[]; codingOn: boolean; computers?: readonly CodeComputer[] | undefined }): Record<string, RowFacet> {
+  const rows = buildSidebarRows({ threads, sessions, codingOn, computers });
   const byId = new Map(sessions.map((s) => [s.id, s] as const));
   const out: Record<string, RowFacet> = {};
   for (const t of threads) {
@@ -104,14 +107,15 @@ export function rowFacets({ threads, sessions, codingOn }: { threads: readonly S
     const info = rows[t.id];
     if (!s) { out[t.id] = { kind: t.lastKind ?? "chat", project: codingOn ? t.projectName ?? null : null, state: "idle", parentId: null }; continue; }
     const state: RowState = info?.badge === "needs_you" ? "needs_you" : failed(s) ? "failed" : running(s) ? "working" : s.state === "done" ? "done" : "idle";
-    out[t.id] = { kind: "code", project: whereWords(s.repo) || null, state, parentId: info?.parentId ?? null };
+    const computer = computerOf(s.environment_id, computers);
+    out[t.id] = { kind: "code", project: whereWords(s.repo) || null, state, parentId: info?.parentId ?? null, ...(computer ? { computer } : {}) };
   }
   return out;
 }
 
 /** The thread ids a filter keeps. A nested child follows its parent: shown when either one matches. */
 export function visibleThreadIds(facets: Record<string, RowFacet>, filter: RowFilter): Set<string> {
-  const match = (f: RowFacet) => (!filter.kind || f.kind === filter.kind) && (!filter.project || f.project === filter.project) && (!filter.state || f.state === filter.state);
+  const match = (f: RowFacet) => (!filter.kind || f.kind === filter.kind) && (!filter.project || f.project === filter.project) && (!filter.state || f.state === filter.state) && (!filter.computer || f.computer?.environmentId === filter.computer);
   const keep = new Set<string>();
   for (const [id, f] of Object.entries(facets)) if (match(f)) { keep.add(id); if (f.parentId) keep.add(f.parentId); }
   for (const [id, f] of Object.entries(facets)) if (f.parentId && keep.has(f.parentId)) keep.add(id);
@@ -127,14 +131,16 @@ const stateWords = (): Record<Exclude<RowState, "idle">, string> => ({
   failed: i18n._({ id: "Failed", message: "Failed" }), done: i18n._({ id: "Done", message: "Done" }),
 });
 
-/** The filter menu's groups (kind, project, state), listing only what the conversations actually have. */
+/** The filter menu's groups (kind, computer, project, state), listing only what the conversations actually have. */
 export function filterGroups(facets: Record<string, RowFacet>, filter: RowFilter): { id: string; label: string; value: string | undefined; options: { value: string; label: string }[] }[] {
   const all = Object.values(facets);
   const kinds = (Object.keys(kindWords()) as RowKind[]).filter((k) => all.some((f) => f.kind === k));
   const projects = [...new Set(all.flatMap((f) => (f.project ? [f.project] : [])))].sort();
   const states = (Object.keys(stateWords()) as Exclude<RowState, "idle">[]).filter((s) => all.some((f) => f.state === s));
+  const computers = [...new Map(all.flatMap((f) => (f.computer ? [[f.computer.environmentId, f.computer.name] as const] : []))).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   return [
     { id: "kind", label: i18n._({ id: "Kind", message: "Kind" }), value: filter.kind, options: kinds.map((k) => ({ value: k, label: kindWords()[k] })) },
+    { id: "computer", label: i18n._({ id: "Computer", message: "Computer" }), value: filter.computer, options: computers.map(([value, label]) => ({ value, label })) },
     { id: "project", label: i18n._({ id: "Project", message: "Project" }), value: filter.project, options: projects.map((p) => ({ value: p, label: p })) },
     { id: "state", label: i18n._({ id: "State", message: "State" }), value: filter.state, options: states.map((s) => ({ value: s, label: stateWords()[s] })) },
   ];
