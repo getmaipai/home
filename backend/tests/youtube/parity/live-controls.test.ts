@@ -26,3 +26,9 @@ test("a video that is not live offers no recording", async () => {
   await watch(adult);
   expect(await controls(adult)).toEqual([]);
 });
+
+test("Record is offered even when the controls load before the player's own request", async () => {
+  const adult = await adultWithSavedVideo();
+  __setYouTubeFetchForTests((async () => Response.json({ session: "fixture-live", live: true, expires_at: new Date(Date.now() + 600_000).toISOString(), duration: 0, tracks: [] })) as unknown as typeof fetch);
+  expect(await rows(adult, "youtube-live-record")).toMatchObject([{ id: "record" }]);
+});

@@ -277,7 +277,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const { youtubeRecordingOf } = await import("@/routes/youtubeLive");
       const recording = youtubeRecordingOf(id, person.id);
       if (body.scope === "youtube-live-stop") return c.json((recording ? [{ id: "stop", video: id, recording, title: "Stop recording", text: "Recording now" }] : []) as never, 200);
-      return c.json((!recording && youtubeIsLive(person, id) ? [{ id: "record", video: id, title: "Record this live video", text: "Live now" }] : []) as never, 200);
+      return c.json((!recording && await youtubeIsLive(person, c.get("deviceId"), id) ? [{ id: "record", video: id, title: "Record this live video", text: "Live now" }] : []) as never, 200);
     }
     if (body.scope === "youtube-transcript") {
       const person = c.get("person");

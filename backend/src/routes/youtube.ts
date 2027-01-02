@@ -376,10 +376,10 @@ function channelCard(person: PersonRow, videoId: string, channelId: string | nul
   };
 }
 
-/** True once this person's watch page for the video said it is live. */
-export function youtubeIsLive(person: PersonRow, videoId: string): boolean {
-  for (const [key, entry] of watchDataCache) if (key.startsWith(`${person.id}|`) && key.split("|")[2] === videoId && (entry.value as { live?: boolean }).live === true) return true;
-  return false;
+/** Whether this video is live for this person. The controls can load before the player, so this shares the watch read. */
+export async function youtubeIsLive(person: PersonRow, device: string | undefined, videoId: string): Promise<boolean> {
+  const data = await youtubeWatchData(person, device, videoId).catch(() => null);
+  return (data as { live?: boolean } | null)?.live === true;
 }
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number, audio?: string) {
   const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
