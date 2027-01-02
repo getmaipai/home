@@ -58,6 +58,8 @@ export interface SourceLabeler {
   screenToLookAt(nowMs?: number): ScreenLook | null;
   /** Whether a screen this bot knows of stands at a bearing (degrees from its front, left positive). */
   hasScreenAt(bearingDeg: number, nowMs?: number): boolean;
+  /** Where the room map's television stands, in degrees from the bot's front (left positive), or null. */
+  televisionBearing(nowMs?: number): number | null;
   /** A bearing (degrees) that kept talking with no map screen behind it and is due one look, or null. Asking marks it as looked at. */
   freshLookDue(nowMs?: number): number | null;
   /** A look just showed a screen at this yaw (degrees from the bot's front, left positive). Kept in memory, so a bot with no room map
@@ -233,6 +235,7 @@ function makeSourceLabeler(deviceId: string): SourceLabeler {
       if (others.length < MIN_OTHER_READINGS) return null;
       return { yawDeg: yawDegOf(others[Math.floor(others.length / 2)]!), why: "other_voice" };
     },
+    televisionBearing: (nowMs = Date.now()) => mapScreens(nowMs)?.find((one) => one.thing === "tv")?.bearingDeg ?? null,
     freshLookDue(nowMs = Date.now()) {
       const recent = spoke.filter((one) => nowMs - one.at <= FRESH_LOOK_WINDOW_MS && !one.mapped && (one.source === "unknown" || one.source === "screen"));
       for (const one of recent) {

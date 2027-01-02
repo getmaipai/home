@@ -8,7 +8,7 @@ import { lookedAt } from "@/lib/placeSighting";
 import { geometryOf } from "@/lib/robotGeometry";
 import { sourceLabelerFor } from "@/lib/robotSourceLabel";
 import { noteDeviceTurnStage } from "@/lib/robotTurnTrace";
-import { dropMediaTitle, holdMediaTitle, mediaHeardRecently } from "@/lib/perception/mediaDialogue";
+import { dropMediaTitle, holdMediaTitle, mediaHeardRecently, noteScreenTurn } from "@/lib/perception/mediaDialogue";
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
 import type { AgeBand } from "@/lib/ageBand";
@@ -278,11 +278,12 @@ export function defaultDeps(actor: PersonRow, band: AgeBand): InvestigateDeps {
 
 /** One `investigate_screen` tool call: the newest picture of the chat, else the named or only camera. */
 export async function investigateInChat(
-  input: { actor: PersonRow; band: AgeBand; title: string; camera: string; deviceId: string | null; conversationId: string; temporary: boolean; robotWaitMs?: number },
+  input: { actor: PersonRow; band: AgeBand; title: string; camera: string; deviceId: string | null; conversationId: string; temporary: boolean; robotWaitMs?: number; turnId?: string },
   deps?: InvestigateDeps,
   lookAtSource?: (deviceId: string) => Promise<Uint8Array | null>,
 ): Promise<string> {
   if (!isAdultBand(input.band)) return "Only an adult can ask me to look into what is on a screen.";
+  if (input.turnId) noteScreenTurn(input.turnId, "used");
   let picture: Uint8Array | null = null;
   const id = latestPictureId(input.actor, input.conversationId, input.temporary);
   if (id && !input.camera) {
@@ -294,7 +295,8 @@ export async function investigateInChat(
     // The robot faces whoever asked. Where the screen is comes from the source label: the screen that last spoke, the room map's
     // television, or the other voice in the room. Only when nothing says where one is (or no picture came back) is what the robot
     // sees now used.
-    picture = await (lookAtSource ?? pictureOfScreen)(input.deviceId).catch(() => null) ?? await pictureOnce(input.deviceId, input.robotWaitMs);
+    const aimed = () => { if (input.turnId) noteScreenTurn(input.turnId, "aimed"); };
+    picture = await (lookAtSource ? lookAtSource(input.deviceId) : pictureOfScreen(input.deviceId, aimed)).catch(() => null) ?? await pictureOnce(input.deviceId, input.robotWaitMs);
     if (!picture) return "Send a picture of the screen, or tell me which camera can see it, then ask again.";
   } else {
     const camera = input.camera || (listCameras().length === 1 ? listCameras()[0]! : "");
@@ -342,7 +344,7 @@ const yawGap = (a: number, b: number): number => { const d = Math.abs(a - b) % 3
 /** One picture of the screen a "what is playing" question means. The head turns to where the source label says a screen is (the one
  * that just spoke, the room map's, or the other voice in the room). When nothing says where, or that look shows no screen, the head
  * looks around its range until a picture shows one; the room map and the label learn where it is. Null when no picture came. */
-export async function pictureOfScreen(deviceId: string): Promise<Uint8Array | null> {
+export async function pictureOfScreen(deviceId: string, onAim: () => void = () => {}): Promise<Uint8Array | null> {
   const labeler = sourceLabelerFor(deviceId);
   const started = Date.now();
   const taken: number[] = [];
@@ -353,6 +355,7 @@ export async function pictureOfScreen(deviceId: string): Promise<Uint8Array | nu
   const shows = async (yawDeg: number): Promise<{ jpeg: Uint8Array; screen: boolean | null } | null> => {
     const result = await aimedPicture(deviceId, yawDeg);
     if (!result) return null;
+    onAim();
     taken.push(yawDeg);
     first ??= result.jpeg;
     const things = readable ? await lookedAt(deviceId, result.jpeg, result.pose).catch(() => null) : null;

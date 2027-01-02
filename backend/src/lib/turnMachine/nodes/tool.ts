@@ -540,7 +540,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       let failed = false;
       try {
         if (!investigateScreenAllowed(state.actor, band, true)) text = "Only an adult can ask me to look into what is on. Have an adult ask instead.";
-        else text = await investigateInChat({ actor: state.actor, band, title: typeof args.title === "string" ? args.title.trim() : "", camera: typeof args.camera === "string" ? args.camera.trim() : "", deviceId: state.deviceId ?? null, conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
+        else text = await investigateInChat({ actor: state.actor, band, title: typeof args.title === "string" ? args.title.trim() : "", camera: typeof args.camera === "string" ? args.camera.trim() : "", deviceId: state.deviceId ?? null, conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true, turnId: state.turnId });
       } catch {
         text = "I could not look into that just now. Try again in a moment.";
         failed = true;

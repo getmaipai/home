@@ -35,6 +35,7 @@ export function deliver(deviceId: string, aimId: string, result: AimResult): voi
 export type AimCommand = { type: "command"; name: "aim"; command_id: "aim"; aim_id: string; yaw_deg?: number; max_deg_per_s: number; hold_s: number };
 const aimers = new Map<string, (message: AimCommand) => void>();
 const AIM_WAIT_MS = 12_000;
+const GLANCE_HOLD_S = 3;
 
 /** The voice connection of a bot registers how to send it a command; the returned function forgets it. */
 export function registerRobotAimer(deviceId: string, send: (message: AimCommand) => void): () => void {
@@ -53,6 +54,15 @@ export async function aimedPicture(deviceId: string, yawDeg: number, now = Date.
   // The look is over either way: let go of the head, as a finished search does.
   send({ type: "command", name: "aim", command_id: "aim", aim_id: `${aimId}-done`, max_deg_per_s: 30, hold_s: 0 });
   return "jpeg" in result ? result : null;
+}
+
+/** A short look at a bearing with no picture waited for: the bot holds for a few seconds and lets go by itself. A picture it sends back
+ * for this id is not awaited, so it is dropped. False when the bot is not connected. */
+export function glanceAim(deviceId: string, yawDeg: number, now = Date.now()): boolean {
+  const send = aimers.get(deviceId);
+  if (!send || !Number.isFinite(yawDeg)) return false;
+  send({ type: "command", name: "aim", command_id: "aim", aim_id: `aim-glance-${now.toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`, yaw_deg: yawDeg, max_deg_per_s: 60, hold_s: GLANCE_HOLD_S });
+  return true;
 }
 
 /** True while this bot is connected and can be asked for an aimed picture. */

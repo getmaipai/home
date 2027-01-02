@@ -149,6 +149,10 @@ Each entry is a stage from the spec's closed list with one machine token as its 
 
 The trace holds no bearing, yaw, confidence number or screen kind: a bearing is a sensor reading (rules A1, I2) and a screen kind is a place label (rule P2). Writing degrees would need a rule change, which is the owner's call. The architect ruled this on 2026-12-31.
 
+## Glancing at the television
+
+A bot that answers from what it knows is on the television looks at it, as a person asked about it would. When a spoken reply starts on a turn that was offered the identified title (`media-title`), or that ran `investigate_screen` without turning the head, Home sends one `aim` at the room map's television with a 3 second hold, which the bot lets go of itself. At most once per turn. Nothing is sent to a bot with no head (no geometry), no current room, no remembered television or its camera off, because every aim takes a picture; that picture is not awaited and is dropped. No words in the question are matched: the turn's own use of the screen decides. The turn record gains `aim:glance`.
+
 ## Naming a title
 
 `investigate` returns an evidence level with its synopsis, and the answer follows the level.

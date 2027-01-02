@@ -1,7 +1,7 @@
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import { bodyOfDevice } from "@/lib/robotClips";
 import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
-import { afterSourceLine } from "@/lib/robotSourceFollow";
+import { afterSourceLine, glanceAtTelevision } from "@/lib/robotSourceFollow";
 import { armHoldingLine, HOLDING_LINE_POOLS } from "@/lib/robotHoldingLine";
 import { resolvePersona } from "@/lib/persona";
 import { noteVoiceActivity } from "@/lib/familyActivity";
@@ -974,8 +974,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         }
         await seeking;
       }
+      // The turn's id is Home's to give, so what the turn did with the screen can be read back as its answer starts.
+      const heldTurnId = held?.turnId;
+      const freshTurnId = newConversationTurnId();
       const heldResult = await takeHeld(text, options?.offerId, visualSeek, who?.speakerEvidence.level === "confirmed" ? who : null, heardMemory);
-      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, heardMemory, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
+      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, heardMemory, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name, turnId: freshTurnId } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
+      const glance = (): void => { if (robotDeviceId) glanceAtTelevision(robotDeviceId, heldResult && heldTurnId ? heldTurnId : freshTurnId); };
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
         started = true;
@@ -988,6 +992,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         // An answer with no words is not an answer: say nothing here so the session logs it as empty and says its sorry line.
         if (spoken.trim() === "") return;
         started = true;
+        glance();
         yield spoken;
         return;
       }
@@ -1022,12 +1027,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           const step = yield* orFiller(iterator.next());
           if (step.done) {
             const rest = fillerGuard ? fillerGuard.feed(cueEcho.flush()) + fillerGuard.flush() : cueEcho.flush();
-            if (rest !== "") { fullText += rest; started = true; yield rest; }
+            if (rest !== "") { fullText += rest; started = true; glance(); yield rest; }
             const value = finalizeOnce(fullText.trim(), step.value);
             // A package or command answer (what time, a joke, a timer) never streams: the turn holds it as its finished reply. Say it.
             if (fullText.trim() === "") {
               const held = (value?.reply?.speech ?? value?.reply?.text ?? "").trim();
-              if (held !== "") { fullText = held; started = true; yield held; }
+              if (held !== "") { fullText = held; started = true; glance(); yield held; }
               else if (isClosingTurn(result.signal)) { const line = closingLineFor(robotDeviceId ?? actor.id, resolvePersona(robotDeviceId ? robotCompanionOf(robotDeviceId)?.id : undefined)?.speech_flavor); fullText = line; started = true; yield line; } // CLOSING-LINE-01
             }
             break;
@@ -1037,6 +1042,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           if (said === "") continue;
           fullText += said;
           started = true;
+          glance();
           yield said;
         }
       } catch (err) {

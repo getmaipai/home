@@ -7,13 +7,16 @@ import { people } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { audienceBand, isGuestRole } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
-import { aimedPicture } from "@/lib/findAim";
-import { noteMediaSound } from "@/lib/perception/mediaDialogue";
+import { aimedPicture, glanceAim } from "@/lib/findAim";
+import { noteMediaSound, takeScreenTurn } from "@/lib/perception/mediaDialogue";
 import { reactionFollowingOn } from "@/lib/perception/reactionListening";
 import { noteOrdinaryPicture } from "@/lib/placeSighting";
+import { currentPlace } from "@/lib/placeRoom";
+import { geometryOf } from "@/lib/robotGeometry";
 import { robotQuiet } from "@/lib/robotQuiet";
 import { lookAroundRoom, roomLookDue, stopRoomLook } from "@/lib/robotRoomLook";
 import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
+import { noteDeviceTurnStage } from "@/lib/robotTurnTrace";
 import { robotVisionMode } from "@/lib/robotVision";
 
 /** Rule I9's limits for a look nobody asked for: the camera is on all the time, the bot is an adult household member's, and it is not
@@ -39,4 +42,16 @@ export function afterSourceLine(deviceId: string, label: SourceLabel, answered: 
     if (yawDeg === null) return;
     void aimedPicture(deviceId, yawDeg, now).then((result) => (result ? noteOrdinaryPicture(deviceId, result.jpeg, result.pose, { deliberate: true }) : undefined)).catch(() => undefined);
   } catch { /* what follows a label never delays or fails the line */ }
+}
+
+/** Called as a robot's spoken answer starts. An answer that had the screen to hand (the identified title, or a lookup that did not turn
+ * the head) gets what a person asked about it does: one short look at the television the room map remembers. Nothing for a bot with no
+ * head, no current room or no television, or whose camera is off (every aim takes a picture). */
+export function glanceAtTelevision(deviceId: string, turnId: string): void {
+  try {
+    if (takeScreenTurn(turnId) !== "used") return;
+    if (!geometryOf(deviceId) || !currentPlace(deviceId) || robotVisionMode(deviceId) === "none") return;
+    const yawDeg = sourceLabelerFor(deviceId).televisionBearing();
+    if (yawDeg !== null && glanceAim(deviceId, yawDeg)) noteDeviceTurnStage(deviceId, "robot_action", { reason: "aim:glance" });
+  } catch { /* a look never delays or fails the answer */ }
 }
