@@ -1,10 +1,10 @@
 // SETTINGS-AUDIT-01: the household record of owner and admin changes to safety-relevant settings.
 // Rule 6a: the record carries the actor's role, never a person id or name; a person-scope change names no person.
 // This file records; it decides nothing. It is called after a write succeeded, never before.
-import { desc } from "drizzle-orm";
+import { desc, and, eq } from "drizzle-orm";
 import { SettingsChange } from "@maipai/spec/gen/ts/settings-change.js";
 import { db } from "@/db";
-import { settingsChanges } from "@/db/schema";
+import { settingsChanges, codingOutsideOffs, people } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { randomSuffix } from "@/lib/id";
 import { getRegistryKey } from "@/lib/settingsRegistry";
@@ -82,4 +82,32 @@ export function listSettingsChanges(limit = 100): SettingsChange[] {
     changed_at: row.changedAt,
     hlc: row.hlc,
   }));
+}
+
+// ---- Outside coding agents an admin switched off ----------------------------------------------------------------------------------------------
+// The setting alone cannot say whether a worker missing from a person's list was never turned on or was turned off, and only the first may be turned
+// on again by connecting an account.
+export const OUTSIDE_WORKERS_KEY = "coding.person.outside_workers";
+const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((w): w is string => typeof w === "string") : []);
+
+/** Called after an admin's write or reset of a person's list succeeded: what left the list is switched off, what is in it is not. */
+export function noteOutsideWorkers(personId: string, previous: unknown, next: unknown): void {
+  if (!db.select({ id: people.id }).from(people).where(eq(people.id, personId)).get()) return;
+  const now = list(next);
+  for (const worker of now) db.delete(codingOutsideOffs).where(and(eq(codingOutsideOffs.personId, personId), eq(codingOutsideOffs.worker, worker))).run();
+  for (const worker of list(previous).filter((w) => !now.includes(w))) {
+    const set = { changedAt: new Date().toISOString(), provenance: "Switched off by the person who manages Home", hlc: nextHlc() };
+    db.insert(codingOutsideOffs).values({ id: `coff-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`, personId, worker, ...set })
+      .onConflictDoUpdate({ target: [codingOutsideOffs.personId, codingOutsideOffs.worker], set }).run();
+  }
+}
+
+export const outsideSwitchedOff = (personId: string, worker: string): boolean =>
+  Boolean(db.select({ id: codingOutsideOffs.id }).from(codingOutsideOffs).where(and(eq(codingOutsideOffs.personId, personId), eq(codingOutsideOffs.worker, worker))).get());
+
+/** Switch-offs made before the table existed are only in the settings audit, which names no person: if any removed this worker, Home does not guess whose it was. */
+export function removedBeforeRecords(worker: string): boolean {
+  const parse = (text: string | null): string[] => { try { return list(JSON.parse(text ?? "null")); } catch { return []; } };
+  return db.select({ value: settingsChanges.value, previous: settingsChanges.previous }).from(settingsChanges).where(eq(settingsChanges.key, OUTSIDE_WORKERS_KEY)).all()
+    .some((c) => parse(c.previous).includes(worker) && !parse(c.value).includes(worker));
 }

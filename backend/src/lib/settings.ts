@@ -3,7 +3,6 @@
 // definitions from the registry (3.2) and from package manifests." This
 // is the store and its API; the generic renderer and the UI rules in
 // 6.5/6.6 are shell/kit work (chapter 6, not started).
-import { OUTSIDE_WORKERS_KEY, noteOutsideWorkers } from "@/lib/codingOutsideOffs";
 import { CODING_LEGACY_REDIRECT_KEY, normalizeCodeRedirect } from "@/settings/codingRedirectKeys";
 import { isChildRestKey } from "@/settings/childRestKeys";
 import { isAdultQuietKey, isQuietWindowKey, QUIET_WINDOW_CONTROL } from "@/settings/adultQuietKeys";
@@ -15,7 +14,7 @@ import { checkTierSlotOptions } from "@maipai/spec/records/ts/tierSlot.js";
 import { checkFeedAddressBox } from "@/lib/shelf/feedAddresses";
 import { eq, and, isNull, like } from "drizzle-orm";
 import { db } from "@/db";
-import { recordSettingsChange } from "@/lib/settingsAudit";
+import { recordSettingsChange, OUTSIDE_WORKERS_KEY, noteOutsideWorkers } from "@/lib/settingsAudit";
 import { settingsValues, people, entities, devices } from "@/db/schema";
 import { getRegistry, getRegistryKey, isRetiredKey, isUnlistedKey, registerStoredHouseholdReader } from "@/lib/settingsRegistry";
 import { calledAdminForOwnSettings } from "@/lib/relationships";

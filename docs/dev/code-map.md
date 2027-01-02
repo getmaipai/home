@@ -975,8 +975,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingOutsideAdmin.ts` | OUTSIDE_WORKERS, MODE_ORDER, DEFAULT_OUTSIDE_MAX_MODE, outsidePolicyFor, outsideWorkerAllowed, modeWithinCeiling |
 | `backend/src/lib/codingOutsideAudit.ts` | PROVIDER_OF, recordOutsideSend, listOutsideSends, outsideSendCounts |
 | `backend/src/lib/codingOutsideCredentials.ts` | accountsCredentialCheck, primeOutsideLogins, codexLimitsPayload, outsideSetupState, logOfferState |
+| `backend/src/lib/codingOutsideHeal.ts` | healSavedKeySwitch |
 | `backend/src/lib/codingOutsideLogin.ts` | __setLoginTimingForTests, __setLoginSpawnerForTests, startConnect, submitConnectCode, connectState, cancelConnect |
-| `backend/src/lib/codingOutsideOffs.ts` | OUTSIDE_WORKERS_KEY, noteOutsideWorkers, outsideSwitchedOff, removedBeforeRecords |
 | `backend/src/lib/codingPartsFirst.ts` | codingPartsFirstCounts, __resetPartsFirstCountsForTests, partsFirstOn, nextCodingSeq, appendPartsFirst, replacePartsFirst |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
 | `backend/src/lib/codingPersonHome.ts` | __setPersonHomeRootForTests, personHomeRoot, personAgentEnv, disconnectPersonLogin, personHomeFor |
@@ -2209,7 +2209,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/session.ts` | generateSessionToken, hashSessionToken, sessionExpiresAt, sessionSignInSource, pruneExpiredSessions, issueSession |
 | `backend/src/lib/settings.ts` | parseScope, assertCanAccessScope, assertCanSetTtsVoice, SHARE_FREE_BUSY_KEY, mayShareFreeBusy, sharesFreeBusy |
 | `backend/src/lib/settingsAreas.ts` | getSettingsAreas, settingsViewerFor, placeSetting, settingHref |
-| `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, recordComputerAccessChange, listSettingsChanges |
+| `backend/src/lib/settingsAudit.ts` | newSettingsChangeId, recordSettingsChange, recordComputerAccessChange, listSettingsChanges, OUTSIDE_WORKERS_KEY, noteOutsideWorkers |
 | `backend/src/lib/settingsLayers.ts` | SELF, FILTERS_KEY, userDefaultItems, globalDefaultItems, layeredListKeys, resolveUnion |
 | `backend/src/lib/settingsMediaMigration.ts` | OLD_PICTURE_ADULT_KEY, OLD_VIDEO_ADULT_KEY, NEW_ADULT_STYLES_KEY, OLD_PICTURE_QUALITY_KEY, OLD_VIDEO_QUALITY_KEY, mappedMediaSettings |
 | `backend/src/lib/settingsMinorSnapshot.ts` | EASE_SETTING_KEYS, ALARM_SETTING_KEYS, CHILD_VISIBLE_SETTING_KEYS, TEEN_VISIBLE_SETTING_KEYS, minorVisibleSettingKeys |

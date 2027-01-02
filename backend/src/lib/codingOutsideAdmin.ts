@@ -13,8 +13,7 @@ import { setValue, writeLayerRow } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import { getSettingValueForPerson } from "@/lib/settings";
 import type { CodingWorker } from "@/lib/codingTurns";
-import { credentialStatus, mayConnectAgents } from "@/lib/codingAccounts";
-import { outsideSwitchedOff, removedBeforeRecords } from "@/lib/codingOutsideOffs";
+import { outsideSwitchedOff } from "@/lib/settingsAudit";
 
 export type OutsideWorker = Exclude<CodingWorker, "local">;
 export const OUTSIDE_WORKERS: readonly OutsideWorker[] = ["claude-code", "codex", "claude-api"];
@@ -82,13 +81,4 @@ export function allowOwnOutsideWorker(personId: string, worker: OutsideWorker): 
   // An admin's own change goes through the setting gate and its audit trail; anyone else's is the hub recording what connecting did.
   if (isOwnerOrAdmin(me)) setValue(me, `person:${personId}`, "coding.person.outside_workers", next);
   else writeLayerRow(personId, "coding.person.outside_workers", JSON.stringify(next), "self");
-}
-
-/** A Claude API key saved while its switch was never set (saved before connecting turned it on) turns it on when Home is next asked. Never a
- *  switch an admin turned off, their own included, and only for someone who may connect an account (adult, coding on, allowed to code). */
-export function healSavedKeySwitch(person: PersonRow): void {
-  if (outsideWorkerAllowed(person.id, "claude-api") || !mayConnectAgents(person)) return;
-  if (!credentialStatus(person).agents.some((a) => a.id === "claude_api" && a.state === "ready")) return;
-  if (outsideSwitchedOff(person.id, "claude-api") || removedBeforeRecords("claude-api")) return;
-  allowOwnOutsideWorker(person.id, "claude-api");
 }

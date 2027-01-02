@@ -7,7 +7,7 @@ import { isOutsideAgentAudience } from "@/lib/audience";
 import { outsideCredentialReady, outsidePolicyRefusal, outsideSetupLine } from "@/lib/codingOutside";
 import { claudeOffer, type ClaudeModel } from "@/lib/codingClaudeApi";
 import { getSessionRow, setWorkerChoice, workerChoiceOf } from "@/lib/codingSessions";
-import { healSavedKeySwitch } from "@/lib/codingOutsideAdmin";
+import { healSavedKeySwitch } from "@/lib/codingOutsideHeal";
 import type { PersonRow } from "@/types";
 
 export const codingClaudeApiRoutes = apiRouter();
