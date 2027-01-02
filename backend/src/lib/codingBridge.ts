@@ -190,6 +190,14 @@ function settleRequest(p: Pending, answer: PermissionAnswer, scope: "once" | "se
 }
 
 /** The person answers a held request (their click). Only the owner of the session can. `scope` "session" keeps the allowance for commands and file writes in this session. */
+/** True when a waiting request does not fit on a card at a glance: a long or many-lined detail, or a change to read through. The card holds Allow until it was read to its end, so nothing that cannot know that (a spoken word) may allow it. */
+export function askNeedsReading(requestId: string): boolean {
+  const p = pending.get(requestId);
+  if (!p) return false;
+  const detail = detailOf(p.detail) ?? "";
+  return detail.length > 200 || detail.split("\n").length > 3 || p.change !== undefined;
+}
+
 export function answerHostRequest(person: PersonRow, sessionId: string, requestId: string, answer: PermissionAnswer, scope: "once" | "session" = "once", instead?: string): void {
   requireCodingAccess(person);
   const p = pending.get(requestId);

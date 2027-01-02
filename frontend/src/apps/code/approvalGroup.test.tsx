@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+import { stubScreen } from "../../../tests/stubScreen";
 import { CodeThread, type CodeThreadState } from "./CodeThread";
 import { type CodeMessage, type CodePart, type CodeSession, type CodeTier } from "./codeApi";
 
@@ -16,8 +17,9 @@ const msg = (parts: CodeMessage["parts"]): CodeMessage => ({ id: "m1", seq: 1, r
 
 const answers: [string, string][] = [];
 const originalWidth = window.innerWidth;
-beforeEach(() => { answers.length = 0; });
-afterEach(() => { cleanup(); Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: originalWidth }); });
+let restoreScreen = () => {};
+beforeEach(() => { answers.length = 0; restoreScreen = stubScreen(); });
+afterEach(() => { cleanup(); restoreScreen(); Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: originalWidth }); });
 
 function open(messages: readonly CodeMessage[]) {
   const state = {
@@ -53,6 +55,16 @@ describe("several requests waiting", () => {
     await armed(el);
     fireEvent.click(within(el).getByRole("button", { name: /^Allow all/ }));
     await waitFor(() => expect(answers).toEqual([["creq-a", "allow"], ["creq-d", "allow"]]));
+  });
+  test("a long command is not allowed until it was read to its end; Deny works", async () => {
+    restoreScreen(); restoreScreen = stubScreen(false);
+    const view = open([msg([ask("creq-a"), ask("creq-b", { detail: `echo ${"a".repeat(300)}` })])]);
+    const el = await group(view);
+    await new Promise((r) => setTimeout(r, 700));
+    expect((within(el).getByRole("button", { name: /^Allow all/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(row(el, "creq-b")).getByRole("button", { name: "Allow once" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(row(el, "creq-b")).getByRole("button", { name: "Deny" }));
+    await waitFor(() => expect(answers).toEqual([["creq-b", "deny"]]));
   });
   test("a number key answers none of them", async () => {
     const view = open([msg([ask("creq-a"), ask("creq-b")])]);
