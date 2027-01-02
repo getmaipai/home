@@ -5,6 +5,7 @@
   "tests/accept/offer_spoken.test.ts": 46,
   "tests/accept/pet_remark.test.ts": 67,
   "tests/accept/posture_care.test.ts": 14,
+  "tests/accept/watch_me.test.ts": 160,
   "tests/accept/voice_face_link.test.ts": 128,
   "tests/accept/whats_playing.test.ts": 141,
   "tests/access.test.ts": 0.17,
