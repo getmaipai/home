@@ -42,7 +42,10 @@ describe("directions to Settings", () => {
         if (OTHER_APP_FILES.test(file)) continue;
         // The disk plan is the Stack's verbatim table; Home reads its notes through homeDirections, so check what a person sees.
         const text = readFileSync(file, "utf8");
-        (file.endsWith("shared/diskPlan.json") ? homeDirections(text) : text).split("\n").forEach((line, index) => {
+        const disk = file.endsWith("shared/diskPlan.json");
+        // Most files never say Settings: skip their line by line scan, which ran past the time limit on a busy machine.
+        if (!disk && !text.includes("Settings")) continue;
+        (disk ? homeDirections(text) : text).split("\n").forEach((line, index) => {
           if (/^\s*(\/\/|\/?\*|\{\/\*)/.test(line) || OTHER_SETTINGS_APPS.test(line)) return;
           for (const match of line.matchAll(/\bSettings(?:, then|,| >| →) (?=[A-Z])/g)) {
             const rest = line.slice(match.index + match[0].length);
