@@ -5,6 +5,9 @@ import { requireAuth } from "@/middleware/auth";
 import { cloneVideoPlaylist, createVideoPlaylist, deleteVideoPlaylist, downloadVideoPlaylist, playVideoPlaylist, removeFromVideoPlaylist, renameVideoPlaylist, reorderVideoPlaylist, saveToVideoPlaylist } from "@/lib/videos/playlists";
 import { clearYoutubeHistory, removeFromHistory, youtubeHistory } from "@/lib/videos/history";
 import { addMoment, removeMoment } from "@/lib/videos/moments";
+import { webWatchEntry } from "@/lib/media/webWatch";
+import { webVideoLookup } from "@/lib/media/youtubeLookup";
+import { knownWebVideo } from "@/lib/media/youtubeBrowse";
 import { addPick, togglePickVote } from "@/lib/media/familyPicks";
 import { onSharedScreen } from "@/lib/media/webWatch";
 
@@ -28,7 +31,13 @@ export function videoPlaylistRoutes() {
   routes.post("/history/remove", requireAuth, async (c) => respond(c, removeFromHistory(c.get("person"), await jsonBody(c))));
   routes.post("/picks/add", requireAuth, async (c) => respond(c, addPick(c.get("person"), String((await jsonBody(c)).media_id ?? ""))));
   routes.post("/picks/vote", requireAuth, async (c) => respond(c, togglePickVote(c.get("person"), String((await jsonBody(c)).media_id ?? ""))));
-  routes.post("/moment", requireAuth, async (c) => respond(c, addMoment(c.get("person"), await jsonBody(c))));
+  routes.post("/moment", requireAuth, async (c) => {
+    const person = c.get("person");
+    const body = await jsonBody(c);
+    // A video Home has not saved is judged exactly as its watch page judges it; a title is needed to keep a record of it.
+    const video = typeof body.video_id === "string" ? await webWatchEntry(person, c.get("deviceId"), body.video_id, (id) => webVideoLookup(id) ?? knownWebVideo(id)) : null;
+    return respond(c, addMoment(person, body, video?.title ? video : null));
+  });
   routes.post("/moment/remove", requireAuth, async (c) => respond(c, removeMoment(c.get("person"), await jsonBody(c))));
   return routes;
 }

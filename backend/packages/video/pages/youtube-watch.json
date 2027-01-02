@@ -203,6 +203,7 @@
                   "target": "/api/plugins/video/moment",
                   "args": {
                     "media_id": "{media_id}",
+                    "video_id": "{id}",
                     "at_s": "{position_s}"
                   },
                   "success_label": "Moment saved"

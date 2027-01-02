@@ -4,7 +4,14 @@
 // Nothing here logs the person or the marks (RULES 6a), and nothing reads another person's row.
 import type { PersonRow } from "@/types";
 import { correctedStamp, getProgress, writeProgress, type Mark } from "@/lib/media/progress";
-import { readableIn, registerItemView, type ActionResult } from "@/lib/media/appHost";
+import { queryItems, readableIn, registerItemView, type ActionResult } from "@/lib/media/appHost";
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { mediaItems, mediaSources } from "@/db/schema";
+import { nextHlc } from "@/lib/hlc";
+import { newMediaItemId, newMediaSourceId } from "@/lib/id";
+import { bandOkAtIngest } from "@/lib/media/band";
+import type { WebVideo } from "@/lib/media/webWatch";
 
 export const MOMENT_PREFIX = "video-moment:";
 export const MOMENT_GONE_PREFIX = "video-moment:deleted:";
@@ -36,9 +43,30 @@ function number(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** The person's own record of a video Home has not saved: its facts only, never a copy, and visible to nobody else. */
+function keptVideo(person: PersonRow, video: WebVideo): ReturnType<typeof readableIn> {
+  const now = new Date().toISOString();
+  const provenance = "youtube:moments";
+  let sourceId = db.select({ id: mediaSources.id }).from(mediaSources).where(and(eq(mediaSources.provenance, provenance), eq(mediaSources.ownerPersonId, person.id), isNull(mediaSources.deletedAt))).get()?.id;
+  if (!sourceId) {
+    sourceId = newMediaSourceId();
+    db.insert(mediaSources).values({ id: sourceId, kind: "link", scope: "person", ownerPersonId: person.id, label: "YouTube moments", rootKinds: JSON.stringify(["video"]), visibleTo: JSON.stringify([person.id]), paused: true, createdAt: now, hlc: nextHlc(), provenance }).run();
+  }
+  const url = `https://www.youtube.com/watch?v=${video.videoId}`;
+  const band = bandOkAtIngest({ explicit: false, title: video.title, also: [video.channelTitle ?? ""] }).band;
+  const id = newMediaItemId();
+  db.insert(mediaItems).values({ id, kind: "video", title: video.title || "YouTube video", subtitle: video.channelTitle ?? null, sourceId, mediaType: "video/web", playable: "unknown", locUrl: url, locatorKind: "none", externalId: video.videoId, external: JSON.stringify({ extractor: "youtube", id: video.videoId, url, channel_id: video.channelId ?? null, channel_name: video.channelTitle ?? null, published_at: null }), durationS: video.durationS ?? null, bandOk: band, advisoryExplicit: false, advisorySource: "platform", addedAt: now, createdAt: now, hlc: nextHlc(), provenance }).run();
+  return readableIn(person, "video", id);
+}
+
 /** Saves the current time as the caller's own moment. The item must pass the same read gate as the watch page. */
-export function addMoment(person: PersonRow, body: Record<string, unknown>): MomentResult {
-  const item = typeof body.media_id === "string" ? readableIn(person, "video", body.media_id) : null;
+export function addMoment(person: PersonRow, body: Record<string, unknown>, video: WebVideo | null = null): MomentResult {
+  let item = typeof body.media_id === "string" ? readableIn(person, "video", body.media_id) : null;
+  if (!item && video) {
+    const at = number(body.at_s);
+    if (at === null || at < 0 || (video.durationS != null && video.durationS > 0 && at > video.durationS)) return BAD_TIME;
+    item = queryItems(person, "video", { where: eq(mediaItems.externalId, video.videoId), all: true })[0] ?? keptVideo(person, video);
+  }
   if (!item) return GONE;
   const at = number(body.at_s);
   const duration = item.duration_s && item.duration_s > 0 ? item.duration_s : null;
