@@ -7,6 +7,7 @@ import { createReadAloudQueue, type ReadAloudSnapshot, type SentencePlayback, ty
 import { readAloudQueue } from "@/lib/readAloudPlayer";
 import { createChatSpeechAdapter } from "./chatSpeechAdapter";
 import { ReadAloudBar } from "./ReadAloudBar";
+import { resetReadingSession } from "@/lib/readingSession";
 import { audioSession } from "@/shell/audioSession";
 
 type Queue = typeof readAloudQueue;
@@ -84,7 +85,7 @@ function makeSteppedPlayer() {
 }
 
 describe("ReadAloudBar player", () => {
-  afterEach(() => { cleanup(); audioSession._reset(); });
+  afterEach(() => { cleanup(); audioSession._reset(); resetReadingSession(); });
 
   test("steps to the next and previous reply", () => {
     const { player, spoken } = makeSteppedPlayer();
@@ -155,6 +156,53 @@ describe("ReadAloudBar player", () => {
     await end();
     fireEvent.click(view.getByRole("button", { name: "Stop" }));
     expect(view.queryByRole("button", { name: "Play" })).toBeNull();
+  });
+});
+
+describe("ReadAloudBar and a new message", () => {
+  afterEach(() => { cleanup(); audioSession._reset(); resetReadingSession(); });
+
+  test("a send while listening stops the old reply and reads the new one", async () => {
+    const { player, spoken } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    act(() => { thread.thread().append("q3"); });
+    await waitFor(() => expect(spoken).toEqual(["First reply.", "Fresh reply."]));
+  });
+
+  test("a send while paused leaves the reading where it is", async () => {
+    const { player, spoken } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    act(() => { queue.pause(); });
+    await act(async () => { thread.thread().append("q3"); await new Promise((r) => setTimeout(r, 30)); });
+    expect(spoken).toEqual(["First reply."]);
+  });
+
+  test("with replies already spoken as they arrive, a send only stops the old one", async () => {
+    const { player, spoken } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    renderBar(queue, <ReadAloudBar queue={queue} autoSpoken />);
+    speak("a1");
+    await act(async () => { thread.thread().append("q3"); await new Promise((r) => setTimeout(r, 30)); });
+    expect(spoken).toEqual(["First reply."]);
+    expect(queue.getSnapshot()).toBeNull();
+  });
+
+  test("keep reading stays on through the move and through leaving and coming back", async () => {
+    const { player, spoken } = makeSteppedPlayer();
+    const queue = createReadAloudQueue(player);
+    const first = renderBar(queue, <ReadAloudBar queue={queue} />);
+    speak("a1");
+    fireEvent.click(first.getByRole("button", { name: "Keep reading" }));
+    act(() => { thread.thread().append("q3"); });
+    await waitFor(() => expect(spoken.at(-1)).toBe("Fresh reply."));
+    expect(first.getByRole("button", { name: "Keep reading" }).getAttribute("aria-pressed")).toBe("true");
+    first.unmount();
+    const again = renderBar(queue, <ReadAloudBar queue={queue} />);
+    expect(again.getByRole("button", { name: "Keep reading" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
 
