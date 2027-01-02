@@ -20,6 +20,14 @@ async function ensureScreen(personId: string): Promise<string> {
   return made.id;
 }
 
+/** What another screen can be asked to play: a library item, or the YouTube video this player is showing. */
+export function castIdOf(item: Record<string, unknown>): string | null {
+  const id = String(item.id ?? "");
+  if (id.startsWith("media-")) return id;
+  return String(item.src ?? "").startsWith("/api/youtube/video/") && /^[A-Za-z0-9_-]{11}$/.test(id) ? `youtube:${id}` : null;
+}
+export const youtubeWatchRoute = (videoId: string, position: number) => `/apps/video/youtube-watch?id=${videoId}&t=${Math.floor(position)}`;
+
 export interface Playing { id: string; position_s: number; playing: boolean }
 type PlayCommand = { type: "device-command"; id: string; kind: string; payload: { media_id: string; position_s: number } };
 

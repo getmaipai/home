@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { openChannel, playCommandOf } from "@/shell/screenHandoff";
+import { openChannel, playCommandOf, castIdOf, youtubeWatchRoute } from "@/shell/screenHandoff";
 
 const command = JSON.stringify({ type: "device-command", id: "1:0:abc:x", kind: "play_media", payload: { media_id: "media-abc123", position_s: 61 } });
 
@@ -21,4 +21,11 @@ test("the screen plays what was sent and acks it", async () => {
   expect(url).toEndWith("/api/devices/me/events?screen=dev-abc123");
   expect(played).toEqual([["media-abc123", 61]]);
   expect(JSON.parse(sent[0]!)).toEqual({ type: "ack", id: "1:0:abc:x" });
+});
+
+test("a YouTube video is sent by its video id and opens on its watch page", () => {
+  expect(castIdOf({ id: "aaaaaaaaaaa", src: "/api/youtube/video/aaaaaaaaaaa/signed/x" })).toBe("youtube:aaaaaaaaaaa");
+  expect(castIdOf({ id: "media-abc123", src: "/api/media/stream/media-abc123" })).toBe("media-abc123");
+  expect(castIdOf({ id: "station-1", src: "/api/media/radio" })).toBeNull();
+  expect(youtubeWatchRoute("aaaaaaaaaaa", 12.7)).toBe("/apps/video/youtube-watch?id=aaaaaaaaaaa&t=12");
 });

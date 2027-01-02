@@ -15,7 +15,7 @@ export function playOnScreen(person: PersonRow, targetId: string, sent: { media_
   const target = ownScreens(person).find((row) => row.id === targetId);
   // Another person's screen and a missing one read the same: a refusal must not say a screen exists.
   if (!target || !mayCastTo(person, target)) return "not_yours";
-  if (!readableItem(person, sent.media_id) || mediaTimeUpRefusal(person)) return "cant_play";
+  if ((!sent.media_id.startsWith("youtube:") && !readableItem(person, sent.media_id)) || mediaTimeUpRefusal(person)) return "cant_play";
   if (!isDeviceConnected(target.id)) return "off";
   issueDeviceCommand(target.id, "play_media", sent, PLAY_COMMAND_MS);
   return "ok";

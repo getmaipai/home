@@ -1,5 +1,7 @@
 // HANDOFF-01: a signed-in browser joins as a screen, says what it is playing, lists the person's other screens and sends one
 // of them something to play. The rules are lib/handoff.ts; the command channel is the device one.
+import { webWatchEntry } from "@/lib/media/webWatch";
+import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { isGuestRole } from "@/lib/audience";
 import { createRoute, z } from "@hono/zod-openapi";
 import { createMiddleware } from "hono/factory";
@@ -42,6 +44,8 @@ function screenNameOf(userAgent: string): string {
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const answers = { 200: { description: "Done." }, 403: { description: "Not allowed." }, 404: { description: "No such screen." } };
 const mediaId = z.string().regex(/^media-/).max(200);
+/** A play command may also name a YouTube video, which passes the same gate as opening it. */
+const playableId = z.string().regex(/^(media-.*|youtube:[A-Za-z0-9_-]{11})$/).max(200);
 const position = z.number().min(0).max(1_000_000);
 
 export function registerHandoffRoutes(routes: ReturnType<typeof apiRouter>): void {
@@ -72,8 +76,10 @@ export function registerHandoffRoutes(routes: ReturnType<typeof apiRouter>): voi
     return c.json({ screens }, 200);
   });
 
-  routes.openapi(createRoute({ method: "post", path: "/{id}/play", tags: ["Devices"], summary: "Play something on another of your screens", middleware: [requireAuth] as const, request: { params: z.object({ id: z.string().max(80) }), body: json(z.object({ media_id: mediaId, position_s: position }).strict()) }, responses: answers }), (c) => {
+  routes.openapi(createRoute({ method: "post", path: "/{id}/play", tags: ["Devices"], summary: "Play something on another of your screens", middleware: [requireAuth] as const, request: { params: z.object({ id: z.string().max(80) }), body: json(z.object({ media_id: playableId, position_s: position }).strict()) }, responses: answers }), async (c) => {
     const person = c.get("person") as PersonRow;
+    const { media_id } = c.req.valid("json");
+    if (media_id.startsWith("youtube:") && !await webWatchEntry(person, c.req.valid("param").id, media_id.slice(8), webVideoLookup)) return c.json({ error: CANT_PLAY }, 403);
     const sent = playOnScreen(person, c.req.valid("param").id, c.req.valid("json"));
     if (sent === "not_yours") return c.json({ error: "That screen is not one of yours." }, 403);
     if (sent === "cant_play") return c.json({ error: CANT_PLAY }, 403);

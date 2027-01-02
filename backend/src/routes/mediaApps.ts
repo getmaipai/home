@@ -2,6 +2,7 @@
 // `POST /:id/data/:dataId` in routes/plugins.ts (app.ts mounts it first). It answers only an installed, visible media app: for any other
 // package, or an id it does not know, it passes on, so the generic route (and its 404) still decide. The rules live in
 // lib/media/appHost.ts; this file is the wire.
+import { channelSpeedKey } from "@/lib/media/youtubeStoryboard";
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
 import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccountStatus } from "@/lib/youtubeAccount";
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
@@ -312,6 +313,15 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
     if (key === "youtube.shorts_autoplay" && value !== "true" && value !== "false") return c.json({ error: "Choose on or off." }, 400);
     setYouTubeChoice(person.id, key, key === "youtube.shorts_autoplay" ? value === "true" : value);
+    return c.json({ ok: true }, 200);
+  });
+
+  if (appId === "video") routes.post("/actions/youtube-speed/:videoId", requireAuth, webVideoGuard(webVideoLookup) as never, async (c) => {
+    const rate = Number((await jsonBody(c)).rate);
+    if (!Number.isFinite(rate) || rate < 0.25 || rate > 4) return c.json({ error: "Choose a speed from 0.25 to 4, then try again." }, 400);
+    const video = (c as unknown as Context<WebVideoEnv>).var.webVideo;
+    const channel = video.channelId || video.channelTitle;
+    if (channel) setYouTubeChoice(c.get("person").id, channelSpeedKey(channel), rate);
     return c.json({ ok: true }, 200);
   });
 
