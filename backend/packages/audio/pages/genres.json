@@ -4,10 +4,15 @@
   "title": "Explore music",
   "body": [
     {
-      "type": "search",
-      "state": "station_prompt",
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
       "label": "Describe a station",
       "placeholder": "For example, warm jazz for a rainy evening",
+      "prompt_state": "station_prompt",
+      "max_length": 200,
+      "submit_label": "Make station",
       "submit": {
         "call": {
           "target": "/api/plugins/audio/youtube-music/search",
@@ -85,7 +90,7 @@
           "to": "/apps/audio/youtube-stations"
         }
       },
-      "action_label": "Open stations"
+      "action_label": "Your stations"
     }
   ]
 }
