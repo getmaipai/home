@@ -2,6 +2,7 @@
 // service itself: every request is a Stack job or a Stack read, and only a Stack that has the household service wall is used
 // (RULES.md V2). One follow is one `media_sources` row per follower, so each follower has their own save rules. Nothing is retried:
 // a quiet answer rests every follow until the Stack's own time. Serving stays with lib/media/access.ts (YT-GATE-01).
+import { keepYouTubePicture } from "./youtubePictures";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import serviceWall from "@maipai/spec/vocab/service-wall.json";
 import { MediaSource as MediaSourceSchema } from "@maipai/spec/gen/ts/media-source.js";
@@ -334,7 +335,7 @@ export async function mediaFetchResponse(input: Record<string, unknown>, makeRes
   return new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
-interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; duration_s?: number | null; path?: string; ext?: string }
+interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; duration_s?: number | null; path?: string; ext?: string; description?: string | null; thumbnail_path?: string | null }
 
 // ---- what Home already holds ----
 
@@ -370,13 +371,15 @@ async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntr
   if (!file.ok) throw new Error(file.error);
   const title = entry.title?.trim() || "Saved video";
   const item = MediaItem.parse({
-    id: newMediaItemId(), kind: "video", title, subtitle: entry.channel ?? null, source_id: source.id, location: { file_id: file.value.id },
+    id: newMediaItemId(), kind: "video", title, subtitle: entry.channel ?? null, description: entry.description?.slice(0, 5000) || null, source_id: source.id, location: { file_id: file.value.id },
     media_type: file.value.media_type, size: file.value.size, duration_s: entry.duration_s && entry.duration_s > 0 ? entry.duration_s : null, playable: "original", locator_kind: "none",
     external: { extractor: "youtube", id: entry.id, url: videoUrl(entry.id), channel_id: entry.channel_id ?? null, channel_name: entry.channel ?? null, published_at: isoDate(entry.upload_date) },
     advisory: { explicit: false, source: "platform" }, band_ok: bandOkAtIngest({ explicit: false, title, also: [entry.channel ?? ""] }).band,
     added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance,
   });
   db.insert(mediaItems).values(itemToRow(item)).run();
+  // Kept with the saved copy, not in the picture cache, so it survives the video being removed upstream.
+  await keepYouTubePicture(entry.id, entry.thumbnail_path);
   enqueue(() => autoTranscript(follower, item.id));
   nameFor(source, follower, source.kind === "channel" ? entry.channel : title);
 }
