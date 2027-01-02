@@ -69,6 +69,7 @@ import { CodeComposerContexts } from "./codeShared";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { CodeRewindItems, RewindHost, RewindMarker, markRewound, useIsRewound, pushRewindRow } from "./CodeRewind";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
+import { registerModeCycleShortcut } from "@/shell/pages/chatShortcuts";
 
 const ShieldIcon = getIcon("shield-check");
 const FolderIcon = getIcon("folder");
@@ -658,6 +659,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const fullAccess = hubModes.data?.modes?.some((entry) => entry.id === "full_access") === true;
   const composerModes = codeComposerModes({ fullAccess, ...(fitLine !== undefined ? { line: fitLine } : {}), mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
   const mentions = useMemo(() => mentionItems(tree), [tree]);
+  const modeKeys = useRef({ modes: composerModes.modes, mode: session.mode, onMode: state.onMode });
+  modeKeys.current = { modes: composerModes.modes, mode: session.mode, onMode: state.onMode };
+  useEffect(() => registerModeCycleShortcut({ modes: () => modeKeys.current.modes.map((m) => m.id), current: () => modeKeys.current.mode, pick: (mode) => modeKeys.current.onMode(mode as CodeSession["mode"]) }), []);
   // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over the transcript; Escape closes it and
   // leaves the turn running, since stopping takes its own double Escape here.
   const [findOpen, setFindOpen] = useState(false);

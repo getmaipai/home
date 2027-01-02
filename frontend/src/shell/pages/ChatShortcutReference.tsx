@@ -15,7 +15,7 @@ const tabs: ShortcutSheetTab[] = [
     { label: "Delete", keys: "Delete" }, { label: "Ripple delete", keys: ["Shift", "Delete"] }, { label: "Redo", keys: ["Shift", "Z"] }, { label: "New", keys: "N" }, { label: "Keyboard shortcuts", keys: "?" },
   ] }] },
   { id: "library", label: "Library", groups: [{ heading: "Playback", rows: [{ label: "Play or pause", keys: "Space" }, { label: "Delete", keys: "Del" }] }] },
-  { id: "chat", label: "Chat", groups: [{ heading: "Chat", rows: [...CHAT_SHORTCUTS.map(([label, keys]) => ({ label, keys })), { label: "Find in conversation", keys: ["Mod", "F"] }] }] },
+  { id: "chat", label: "Chat", groups: [{ heading: "Chat", rows: [...CHAT_SHORTCUTS.map(([label, keys]) => ({ label, keys })), { label: "Find in conversation", keys: ["Mod", "F"] }, { label: "Previous chat", keys: ["Alt", "↑"] }, { label: "Next chat", keys: ["Alt", "↓"] }, { label: "Change mode (in the message box)", keys: ["Shift", "Tab"] }] }] },
 ];
 
 export const OPEN_SHORTCUTS_EVENT = "maipai:open-shortcuts";
@@ -43,6 +43,7 @@ export function ChatShortcutReference({ newLabel, stopLabel, scope = "shell" }: 
   const shown = !newLabel && !stopLabel ? tabs : [
     ...tabs.filter((tab) => tab.id === "chat").map((tab) => ({ ...tab, groups: tab.groups.map((group) => ({ ...group, rows: group.rows.map((row) => {
       const next = newLabel && row.label === "New chat" ? { ...row, label: newLabel } : row;
+      if (newLabel && (row.label === "Previous chat" || row.label === "Next chat")) return { ...next, label: row.label.replace("chat", "session") };
       return stopLabel && row.label === "Stop reply" ? { ...next, keys: stopLabel } : next;
     }) })) })),
     ...tabs.filter((tab) => tab.id !== "chat"),

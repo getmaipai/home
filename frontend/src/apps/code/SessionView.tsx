@@ -193,7 +193,7 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const [screenBusy, setScreenBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", id] }), queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY })]); };
-  const applyMode = async (mode: CodeSession["mode"]): Promise<boolean> => { let done = false; await run(async () => { await codeApi.setMode(id, mode, mode === "auto_edit"); done = true; }, i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })); return done; };
+  const applyMode = async (mode: CodeSession["mode"]): Promise<boolean> => { let done = false; await run(async () => { await codeApi.setMode(id, mode, mode === "auto_edit" || mode === "full_access"); done = true; }, i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })); return done; };
   const confirmMode = useSelfEditConfirm(applyMode);
   const run = async (action: () => Promise<unknown>, fallback: string) => {
     setProblem(""); setScreenBusy(true);

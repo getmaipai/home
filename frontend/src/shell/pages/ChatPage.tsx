@@ -131,6 +131,7 @@ import { companionPaneLayout } from "@/shell/companionPaneLayout";
 import { useSheetCoordinator } from "@/shell/sheetCoordinator";
 import { AskHandoff } from "@/apps/chat/AskHandoff";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
+import { drawnChatOrder, registerStepShortcut, stepThrough } from "@/shell/pages/chatShortcuts";
 import { selectedSpeakerFromCache } from "@/apps/chat/selectedSpeaker";
 import { incognitoHeaderCompanion } from "@/apps/chat/incognitoCompanion";
 import { phoneSubline } from "@/apps/chat/chatPhoneHeader";
@@ -1752,6 +1753,15 @@ export function ChatPage({ person }: { person: Roster }) {
     column.setSearch("");
     setSheetOpen(false);
   };
+  // Option/Alt+Up and Down: the previous or next chat, in the order the column draws them.
+  const stepRef = useRef<(delta: -1 | 1) => void>(() => {});
+  stepRef.current = (delta) => {
+    const threads = searchableThreadsFor(threadListState, temporaryNext).map((thread) => ({ id: thread.id, pinned: thread.pinned, at: threadListState.threadItems[thread.id]?.lastMessageAt }));
+    const ids = drawnChatOrder(threads, sidebarRows, visibleIds);
+    const next = stepThrough(ids, threadListState.mainThreadId, delta);
+    if (next) void runtime.threads.switchToThread(next);
+  };
+  useEffect(() => registerStepShortcut((delta) => stepRef.current(delta)), []);
   const newChatAction = { label: i18n._({ id: "New chat", message: "New chat" }), disabled: chatAvailability === "unavailable", onClick: () => { void runtime.threads.switchToNewThread(); setPendingChatFolder(null); setSheetOpen(false); setNewChatTick((tick) => tick + 1); if (projectRoute) navigate("/chat"); } };
   // CHAT-PHONE-SHEET-01: the phone's menu drawer lists New chat and the recent chats, the same rows Code and Files hand it.
   const drawerGroups = useMemo(() => chatDrawerGroups(threadListState, {
