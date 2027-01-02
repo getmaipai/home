@@ -1,6 +1,7 @@
 // YT-SHORTS-01: the Shorts queue, and what the no-Shorts flag removes.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../reset-db";
+import { TestClient } from "../client";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { CHANNEL_ID, SHORT, enable, fakeStack, household, rows } from "./browseFixtures";
 import { __resetYouTubeRelayForTests, __setYouTubeFetchForTests } from "@/routes/youtube";
@@ -45,4 +46,15 @@ test("the feed uses the bounded Home relay and starts with the selected Short", 
   expect(sessions).toBe(1);
   expect((await child.client.get(`/api/plugins/video/video/${SHORT}/short`)).status).toBe(404);
   expect(await rows(child.client, { scope: "youtube-shorts-feed", id: SHORT })).toEqual([]);
+});
+
+test("a child and a teen cannot open a Short's stream by its address", async () => {
+  const { owner, child } = await household(); enable(); fakeStack();
+  const { id } = (await (await owner.post("/api/people", { displayName: "Nova", role: "teen", secret: "0000" })).json()) as { id: string };
+  const teen = new TestClient();
+  await teen.post("/api/auth/verify-secret", { personId: id, secret: "0000" });
+  let sessions = 0;
+  __setYouTubeFetchForTests((async () => { sessions++; return Response.json({}); }) as unknown as typeof fetch);
+  for (const band of [child.client, teen]) expect((await band.get(`/api/plugins/video/video/${SHORT}/short`)).status).toBe(404);
+  expect(sessions).toBe(0);
 });

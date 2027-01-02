@@ -169,10 +169,11 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return saved ? c.json({ id: saved }, 200) : c.json({ error: "That song could not be saved. Check that you can use Audio, then try again." }, 404);
   });
   // One Short's stream, opened when the player fetches it. The watch gate is the same as the watch page's; a shared screen gets nothing.
-  if (appId === "video") routes.get("/video/:videoId/short", requireAuth, async (c) => {
+  if (appId === "video") routes.get("/video/:videoId/short", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownWebVideo(id)), async (c) => {
     const { youtubeWatchData } = await import("@/routes/youtube");
     const id = c.req.param("videoId");
-    const watch = onSharedScreen(c.get("deviceId")) || !/^[A-Za-z0-9_-]{11}$/.test(id) ? null : await youtubeWatchData(c.get("person"), c.get("deviceId"), id);
+    // The feed is empty for a child or teen, so a Short's own address is closed to them too.
+    const watch = !isAdultBand(audienceBand(c.get("person"))) || onSharedScreen(c.get("deviceId")) || !/^[A-Za-z0-9_-]{11}$/.test(id) ? null : await youtubeWatchData(c.get("person"), c.get("deviceId"), id);
     return watch && "src" in watch && typeof watch.src === "string" ? c.redirect(watch.src, 302) : c.json({ error: "This Short cannot be played here." }, 404);
   });
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
