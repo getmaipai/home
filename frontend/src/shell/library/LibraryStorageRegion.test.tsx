@@ -28,6 +28,27 @@ function serveUsage(answers: unknown[]) {
 }
 
 describe("LibraryStorage", () => {
+  test("while storage is still loading the meter holds its space and shows no error (UI-SPEED-03)", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = mock(() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+    try {
+      renderWithQueryClient(<LibraryStorage me={person()} />);
+      await waitFor(() => expect(document.querySelector('[data-slot="library-storage-loading"]')).not.toBeNull());
+      expect(document.body.textContent).not.toContain("Storage did not load.");
+    } finally { globalThis.fetch = original; }
+  });
+
+  test("the Files count line keeps its height before the count arrives (UI-SPEED-03)", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = mock(() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+    stubMatchMedia({ "(max-width: 639.98px)": false, "(min-width: 1024px)": true, "(min-width: 960px)": true });
+    try {
+      renderWithQueryClient(<ToastProvider><MemoryRouter><FilesPage person={person()} /></MemoryRouter></ToastProvider>);
+      await waitFor(() => expect(document.querySelector('[data-testid="library-page"]')).not.toBeNull());
+      expect(document.querySelector('[data-slot="library-headline"]')?.textContent).toBe("\u00a0");
+    } finally { globalThis.fetch = original; }
+  });
+
   test("a missing people list shows the storage region error without throwing", async () => {
     const server = serveUsage([{ people: undefined }]);
     try {

@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { SettingsLoadingRows } from "@/shell/pages/settings/SettingsLoadingRows";
 import { isChildOrGuestRole } from "@/lib/audience";
 import { SettingsRenderer } from "@/shell/pages/settings/SettingsRenderer";
 import { Switch } from "@maipai/ui/src/dashboard/components/ui/switch";
@@ -152,14 +153,16 @@ function HomeUsersAdminSettings({ person }: SettingsViewProps) { return <PeopleA
 const isHouseholdAdmin = (person: Roster) => person.role === "owner" || person.role === "admin";
 /** Robots on and an owner or admin: the one gate of every robot page under Devices. */
 function RobotsGate({ person, children }: { person: Roster; children: ReactNode }) {
-  const { capabilities } = useSettingsCapabilities(person);
+  const { capabilities, ready } = useSettingsCapabilities(person);
+  if (!ready && isHouseholdAdmin(person)) return <SettingsLoadingRows />;
   return capabilities.includes("robots.enabled") && isHouseholdAdmin(person) ? <>{children}</> : null;
 }
 function HomeDevicesAdminSettings({ person, detailId, tab }: SettingsViewProps) {
-  const { capabilities } = useSettingsCapabilities(person);
+  const { capabilities, ready } = useSettingsCapabilities(person);
   const [params, setParams] = useSearchParams();
   const addOpen = params.get("addRobot") === "1";
   const setAddOpen = (open: boolean) => setParams((previous) => { const next = new URLSearchParams(previous); if (open) next.set("addRobot", "1"); else next.delete("addRobot"); return next; });
+  if (!ready) return <SettingsLoadingRows />;
   if (!capabilities.includes("robots.enabled")) return null;
   if (detailId) return <HouseholdRobotsSection detailId={detailId} tab={tab} role={person.role} />;
   return <><HouseholdRobotsSection role={person.role} /><Dialog open={addOpen} onOpenChange={setAddOpen}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{i18n._({ id: "Add a robot", message: "Add a robot" })}</DialogTitle><DialogDescription>{i18n._({ id: "Pair a robot with this home.", message: "Pair a robot with this home." })}</DialogDescription></DialogHeader><AddRobotSection onClose={() => setAddOpen(false)} /><StackChanInstallDialog /></DialogContent></Dialog></>;

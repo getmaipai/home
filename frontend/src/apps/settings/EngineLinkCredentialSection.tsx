@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { SettingsLoadingRows } from "@/shell/pages/settings/SettingsLoadingRows";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Section } from "@maipai/ui/src/primitives/Section";
@@ -209,7 +210,8 @@ export function EngineLinkCredentialSection() {
     await queryClient.invalidateQueries({ queryKey: ["settings-values", "household"] });
   }
 
-  if (status.isLoading || status.isError || !status.data) return null;
+  if (status.isLoading) return <SettingsLoadingRows rows={2} />;
+  if (status.isError || !status.data) return null;
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return (
     <Section heading={i18n._({ id: "Engine computer link", message: "Engine computer link" })}>

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T08:46:05.970Z",
-  "kitTag": "ui-v0.5.1091",
+  "generatedAt": "2027-01-02T09:17:17.610Z",
+  "kitTag": "ui-v0.5.1093",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -444,7 +444,7 @@
       "group": "approval",
       "verdict": "wire-now",
       "verdictReason": "Several waiting approvals in a Code session show as this one card.",
-      "implemented": true
+      "implemented": false
     },
     {
       "file": "artifact-card.tsx",

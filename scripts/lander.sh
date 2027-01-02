@@ -1041,6 +1041,18 @@ PY
       bounce "$request" "$branch" "$sha" "the API docs generator crashed (${first_err}): the app does not import cleanly (often a circular import reading a value at load time). Run it from the worktree (cd backend; MAIPAI_DATA_DIR=\$(mktemp -d) bun run scripts/gen-api-docs.ts), fix the first error, then land again; nothing was pushed" "$started" "$output"; rm -f "$output"; return 0
     fi
   fi
+  # RATCHET-WARN-01: these lanes run no ratchet check, so a count that rose showed up only when main went red. Say so on the landing;
+  # it never blocks and never changes a limit. MAIPAI_LAND_RATCHET_CMD replaces the command (tests).
+  if [[ "$direct_landing" == 1 || "$entry_express" == 1 ]] && [[ -f "$checkout/scripts/ratchets.sh" || -n "${MAIPAI_LAND_RATCHET_CMD:-}" ]]; then
+    phase "ratchet warning"
+    if ! bounded_step "${MAIPAI_LAND_RATCHET_SECONDS:-60}" "ratchet warning" "$output" bash -c 'cd "$1" && export LAND_DIFF_BASE="$2" && eval "$3"' _ "$checkout" "$base" "${MAIPAI_LAND_RATCHET_CMD:-bash scripts/ratchets.sh --no-write}"; then
+      local rose; rose="$(grep -m3 -oE 'ratchets: [a-z_]+ rose from [0-9]+ to [0-9]+' "$output" | sed 's/^ratchets: //' | paste -sd, - || true)"
+      if [[ -n "$rose" ]]; then
+        landing_note="${landing_note:+$landing_note; }WARNING ratchet: $rose; main will go red (docs/dev/ratchets.md)"
+        echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $branch: WARNING ratchet: $rose" >> "$data/lander.log"
+      fi
+    fi
+  fi
   if (( direct_landing )) && src_tests_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $branch: DIRECT landing touches backend/src: the co-located tests were not run; run them before relying on this" >> "$data/lander.log"
   elif [[ "$entry_express" == 1 || "${entry_checked:-0}" == 1 ]] && src_tests_gate_needed "$(git -C "$checkout" diff --name-only "$base"...HEAD 2>/dev/null || true)"; then

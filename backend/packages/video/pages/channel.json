@@ -58,7 +58,7 @@
           }
         }
       ],
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "variant": "plain",
       "layout": "grid",
       "size_control": true,

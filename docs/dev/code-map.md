@@ -228,6 +228,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
+| `frontend/src/apps/code/FilesTab.tsx` | FilesTab |
 | `frontend/src/apps/code/InThreadTop.tsx` | InThreadTop |
 | `frontend/src/apps/code/LineComment.tsx` | lineCommentText, useLineComment |
 | `frontend/src/apps/code/MeasureLedger.tsx` | MeasureLedger |
@@ -240,7 +241,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/ReviewComments.tsx` | useReviewComments, reviewLineNote, ReviewComments |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
-| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab |
+| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, NotesTab |
 | `frontend/src/apps/code/SessionView.tsx` | leadingMessages, stageStart, SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
 | `frontend/src/apps/code/UnattendedTab.tsx` | UnattendedTab |
@@ -409,7 +410,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/trackers/TrackersPage.tsx` | TrackersPage |
 | `frontend/src/lib/draft/DraftControls.tsx` | DraftControls |
 | `frontend/src/lib/media/micGate.tsx` | useMicGate, micDeviceSteps, micFixSteps, micHelp |
-| `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, activityMetersFromSummary, activityBlocked, useRunStatus, useActivityPopoverProps |
+| `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, activityMetersFromSummary, activityBlocked, computerSummaryPollMs, useRunStatus |
 | `frontend/src/shell/AdultLockHost.tsx` | unlockRequest, sendLock, AdultLockController, useAdultLockProps |
 | `frontend/src/shell/AlarmRinger.tsx` | AlarmRinger |
 | `frontend/src/shell/AmbientCompanionPane.tsx` | AMBIENT_QUICK_ACTIONS, ambientQuickActionsForApp, ambientQuickActionPrompt, companionActivityItems, readAmbientPaneState, isProtectedReply |
@@ -622,6 +623,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, RETIRED_ACCOUNT_SECTIONS, LegacySettingsRedirect, CustomizeRedirect |
 | `frontend/src/shell/pages/settings/SettingsHomePage.tsx` | SettingsHomePage |
 | `frontend/src/shell/pages/settings/SettingsLinks.tsx` | SettingsLinks |
+| `frontend/src/shell/pages/settings/SettingsLoadingRows.tsx` | SettingsLoadingRows |
 | `frontend/src/shell/pages/settings/SettingsRenderer.tsx` | SettingsRenderer |
 | `frontend/src/shell/pages/settings/SettingsSearchResults.tsx` | SettingsSearchResults |
 | `frontend/src/shell/pages/settings/SettingsSectionContent.tsx` | beforeSettingChange, SettingsSectionContent |
@@ -1021,7 +1023,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingWorkerOut.ts` | workerOutLine |
 | `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkers/claudeCodeOffer.ts` | claudeOfferOf, claudeInstalledVersion, __resetClaudeOffersForTests, readClaudeOffer |
-| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, isDemoSession, sessionChanges, workspaceBranch, sessionTree, sessionFile |
+| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, FILE_DOWNLOAD_CAP, isDemoSession, sessionChanges, workspaceBranch, sessionTree |
 | `backend/src/lib/comingUp.ts` | createTimer, extendTimer, doneComingUp, snoozeComingUp |
 | `backend/src/lib/comingUpList.ts` | JOB_KINDS, parseInputs, listComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |
@@ -1253,6 +1255,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/folderAccess.ts` | isAccessError, accessMessage |
 | `backend/src/lib/folderBrowse.ts` | refusedReason, resolveFolder, listFolder, validateFolderName, createFolder, validateProposedPath |
 | `backend/src/lib/followUpSuggestions.ts` | canGenerateFollowUpSuggestions, generateFollowUpSuggestions, generateNextCodeMessage |
+| `backend/src/lib/foregroundVoice.ts` | ForegroundVoice |
 | `backend/src/lib/forgetCommand.ts` | FORGET_COMMAND_ID, parseForgetCommand, forgetFromConversation |
 | `backend/src/lib/fpcalcPath.ts` | findFpcalc |
 | `backend/src/lib/fuzzyMatch.ts` | foldFuzzyText, damerauLevenshtein, typoAllowance, fuzzyWordMatch, fuzzyWords |
@@ -1517,6 +1520,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/brief/verify.ts` | verifyBrief, retryNote, isIdempotent |
 | `backend/src/lib/media/byteMeter.ts` | meterYoutubeBody |
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
+| `backend/src/lib/media/descriptionLinks.ts` | descriptionLinks |
 | `backend/src/lib/media/detailAuto.ts` | MAX_AUTO_DETAILS, inferScene, autoDetails |
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
 | `backend/src/lib/media/editToolTiles.ts` | EDIT_TOOL_ROWS |
@@ -1524,6 +1528,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/fetchedFiles.ts` | createFetchedFile, createFetchedFileFromResponse, createFetchedFileFromPath, removeFetchedFile |
 | `backend/src/lib/media/heal.ts` | healMadeSources |
 | `backend/src/lib/media/ingest.ts` | fingerprintOf, isSpokenGenre, bookPathHints, draftsForDirectory, folderFingerprint |
+| `backend/src/lib/media/insights/generate.ts` | safe, generated, parseJson |
+| `backend/src/lib/media/insights/mediaInsights.ts` | INSIGHT_KINDS, worthRows, studyRows, clipsRows, mediaInsight |
+| `backend/src/lib/media/insights/promotion.ts` | promotionChoice, setPromotionChoice, promotionCheck |
+| `backend/src/lib/media/insights/textCleanup.ts` | __resetTextCleanupForTests, cleanDescription, cleanItemText |
 | `backend/src/lib/media/items.ts` | KINDS, visibleSourceIds, listItems, linkedItems, itemDetail, listGroups |
 | `backend/src/lib/media/kinds.ts` | VIDEO_TYPES, AUDIO_TYPES, BOOK_TYPES, IMAGE_TYPES, classOfExtension, mediaTypeOfExtension |
 | `backend/src/lib/media/lyricsAction.ts` | lookupLyricsFor |
@@ -2180,6 +2188,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/setupJobsState.ts` | householdHasMinors, withFeatures, setupJobsFor |
 | `backend/src/lib/setupSearchAddress.ts` | SEARCH_ADDRESS_NOT_LOCAL, SEARCH_ADDRESS_NOT_AN_ADDRESS, parseSearchAddress |
 | `backend/src/lib/setupState.ts` | SETUP_STEP_IDS, PRE_OWNER_STEPS, setupCodingChoice, setSetupCodingChoice, codingClientLater, getMemoryAnswerGb |
+| `backend/src/lib/sharedRead.ts` | setSharedReadsEnabled, clearSharedReads, sharedRead |
 | `backend/src/lib/shares.ts` | createShare, deleteShare, pruneUnreachableShares, listSharesForFile, listFilesVisibleToActor, listPersonFilesVisibleToActor |
 | `backend/src/lib/shelf/canonicalUrl.ts` | canonicalUrl |
 | `backend/src/lib/shelf/feedAddresses.ts` | MAX_FEED_ADDRESSES_PER_BOX, splitFeedAddresses, checkFeedAddress, checkFeedAddressBox |
@@ -2263,7 +2272,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/statusApps.ts` | componentForNeed, deriveAppState, needStates, unionRequiredDowntime, buildAppHistory, currentNeedStates |
 | `backend/src/lib/statusBoard.ts` | StatusBoardError, postNote, clearNote, getActiveNote, createMaintenance, cancelMaintenance |
 | `backend/src/lib/statusChannel.ts` | StatusChannel |
-| `backend/src/lib/statusHistory.ts` | buildStatusHistory, componentStatesFrom, chatPauseSummary, __setStatusHistoryHealthForTests, __settleStatusSamplesForTests, recordStatusSample |
+| `backend/src/lib/statusHistory.ts` | buildStatusHistory, componentStatesFrom, chatPauseSummary, __setStatusHistoryHealthForTests, statusEventsForHistory, __settleStatusSamplesForTests |
 | `backend/src/lib/statusPhrases.ts` | pickStatusPhrase |
 | `backend/src/lib/storage.ts` | walkFiles, diskUsage, storageSummary, storageImpact, checkPersonQuota, levelOfDisk |
 | `backend/src/lib/storage/adapter.ts` | isStorageProblem |
@@ -2438,6 +2447,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/adultStyle.ts` | usesAdultOnlyStyle |
 | `backend/src/lib/videos/audioLength.ts` | wavSeconds, mp4Seconds, mp3Seconds, audioSeconds |
 | `backend/src/lib/videos/beatCut.ts` | planBeatCut |
+| `backend/src/lib/videos/billboard.ts` | videoBillboard |
 | `backend/src/lib/videos/captionsPage.ts` | MAX_CAPTION_LINES, MAX_CREDIT_LINES, NO_CLIP_LINE, NO_SPEECH_LINE, captionClip, captionLineRows |
 | `backend/src/lib/videos/chapters.ts` | chaptersForMadeClip |
 | `backend/src/lib/videos/clearerLevels.ts` | BEST_VIDEO_NOT_YET, STACK_HAS_VIDEO_RESTORE, videoClearerLevels |

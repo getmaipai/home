@@ -9,11 +9,13 @@ import { useCodeAttention } from "@/apps/code/useCodeAttention";
 import { useChatWorkspace } from "@/shell/chatWorkspacePane";
 
 const NONE: readonly CodeSession[] = [];
+/** UI-SPEED-04: the shell's own read of the session list (tab-title count, rail count). The Code pages poll faster while they are open. */
+export const SHELL_CODE_SESSIONS_POLL_MS = 30_000;
 
 export function useShellCodeAttention(personId: string, adult: boolean): void {
   const access = useQuery({ queryKey: ["coding-access", personId], queryFn: api.codingAccess, enabled: adult, retry: false });
   const admitted = access.data?.allowed === true;
-  const sessions = useQuery({ queryKey: CODE_SESSIONS_KEY, queryFn: codeApi.list, enabled: admitted, refetchInterval: 15_000, retry: false });
+  const sessions = useQuery({ queryKey: CODE_SESSIONS_KEY, queryFn: codeApi.list, enabled: admitted, refetchInterval: SHELL_CODE_SESSIONS_POLL_MS, retry: false });
   const open = useChatWorkspace().sessionId;
   useCodeAttention(admitted && Array.isArray(sessions.data) ? sessions.data : NONE, open ?? undefined, "shell");
 }

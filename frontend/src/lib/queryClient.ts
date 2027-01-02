@@ -1,6 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
 import { SHARED_STALE_MS } from "@/lib/sharedReads";
 import { wireRetryWhenBack } from "@/lib/retryWhenBack";
+import { onWrite } from "@/lib/writeSignal";
+
+/** UI-SPEED-01: how long an answer from Home is reused before a screen asks again (ms). Live reads set their own shorter window below or poll. */
+export const DEFAULT_STALE_MS = 30_000;
 
 /** One factory, not a bare `new QueryClient()` at every call site
  * (docs/plans/session-b-ui.md step 3): the hub is a local machine on the
@@ -16,6 +20,11 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         retry: false,
+        // UI-SPEED-01 (audit 2027-01-02): with no window every read was old at once, so each screen asked Home for everything again on
+        // every mount and every time the window came forward (62 calls on a Home reload, 77 to open a chat). An answer is now reused for
+        // 30 s; a change the person makes still shows at once (see `onWrite` below), and anything live polls or sets its own window.
+        staleTime: DEFAULT_STALE_MS,
+        refetchOnWindowFocus: false,
       },
     },
   });
@@ -40,6 +49,9 @@ export function createQueryClient(): QueryClient {
     staleTime: (query: { state: { data: unknown } }) => (summaryOnly(query.state.data) ? 0 : 60_000),
     refetchInterval: (query: { state: { data: unknown; dataUpdateCount: number } }) => (summaryOnly(query.state.data) && query.state.dataUpdateCount < 8 ? 1_500 : false),
   });
+  // UI-SPEED-01: the person changed something (any successful write). What is held is now old: screens on show keep what they have (as
+  // before), the write's own screen refreshes through its own `invalidateQueries`, and the next screen to open asks Home again.
+  onWrite(() => { void client.invalidateQueries({ refetchType: "none" }); });
   // CHAT-07: failed lists refill themselves when Home is back (browser online again, or the health read succeeding).
   wireRetryWhenBack(client);
   return client;

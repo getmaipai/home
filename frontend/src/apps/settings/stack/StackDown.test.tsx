@@ -24,6 +24,13 @@ describe("Stack tabs when the Stack is down", () => {
     expect(view.getByRole("button", { name: "Check now" })).toBeTruthy();
     expect(view.queryByText("the real page")).toBeNull();
   });
+  test("keeps the page's room while the Stack has not answered yet, so the page does not pop in (UI-SPEED-03)", async () => {
+    globalThis.fetch = (() => new Promise(() => {})) as never;
+    const Guarded = withStackDown(Page);
+    const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Guarded {...props} /></QueryClientProvider>);
+    expect(view.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(view.queryByText("the real page")).toBeNull();
+  });
   test("draws the page when the Stack answers", async () => {
     const view = mount({ where: "this_computer", reachable: true, version: "1", problems: 0, reason: null });
     await waitFor(() => expect(view.getByText("the real page")).toBeTruthy());

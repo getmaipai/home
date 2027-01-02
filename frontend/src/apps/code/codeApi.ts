@@ -188,7 +188,9 @@ export const codeApi = {
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
   changes: (id: string, since?: "last_message") => request<CodeChanges>(`${base}/${id}/changes${since ? `?since=${since}` : ""}`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
-  file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
+  file: (id: string, path: string) => request<{ path: string; resolved?: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
+  /** The same file as a download (credentials removed); an address for a link, not a call. */
+  downloadUrl: (id: string, path: string) => `${base}/${id}/file/download?path=${encodeURIComponent(path)}`,
   context: (id: string) => request<CodeContext>(`${base}/${id}/context`),
   nextSuggestion: (id: string) => request<{ suggestion: string | null }>(`${base}/${id}/next-suggestion`, { method: "POST" }),
   storage: () => request<CodeStorage>("/api/code/storage"),

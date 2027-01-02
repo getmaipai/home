@@ -19,7 +19,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{author}",
       "item_media_field": "thumbnail",
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "variant": "plain",
       "empty_state": {
         "type": "empty_state",

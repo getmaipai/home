@@ -1,6 +1,5 @@
-import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { api, type CompanionCard, type Roster } from "@/lib/api";
 import { COMPANION_AVATAR_QUERY_KEY, mapCompanionClips } from "@/apps/chat/useCompanionAvatar";
 import { useIncognitoContext } from "@/shell/incognitoContext";
@@ -15,7 +14,6 @@ const INCOGNITO_COMPANION: CompanionCard = {
  * when the person turns it off, or when no companion is available. */
 export function useAmbientCompanion(person: Roster) {
   const { on: incognito } = useIncognitoContext();
-  const { pathname } = useLocation();
   const navigate = useNavigate();
   const scope = `person:${person.id}`;
   const settings = useQuery({ queryKey: ["settings-values", scope], queryFn: () => api.settingsValues(scope) });
@@ -24,10 +22,10 @@ export function useAmbientCompanion(person: Roster) {
   const settingsResolved = settings.isSuccess || settings.isError;
   const wanted = settings.isSuccess && valueOf("companions.allowed") !== false && valueOf("companions.dock") !== false && !incognito;
   const companions = useQuery({ queryKey: ["companions"], queryFn: api.companions, enabled: wanted });
-  const robots = useQuery({ queryKey: ["devices", "robots"], queryFn: api.robotDevices, enabled: wanted });
-  const refetchRobots = robots.refetch;
-  useEffect(() => { if (wanted) void refetchRobots(); }, [pathname, wanted, refetchRobots]);
   const ambientBot = valueOf("companions.ambient_bot");
+  // UI-SPEED-01: this hook is mounted three times and used to ask for robots and activity again on every page change (six calls a click).
+  // A robot in the dock is refreshed on a timer instead; with no robot there the list is only read once per freshness window.
+  const robots = useQuery({ queryKey: ["devices", "robots"], queryFn: api.robotDevices, enabled: wanted, refetchInterval: typeof ambientBot === "string" ? 15_000 : false });
   const robotRows = Array.isArray(robots.data) ? robots.data : [];
   const robot = typeof ambientBot === "string" ? robotRows.find((item) => item.id === ambientBot && item.companion_id) : undefined;
   const activeId = valueOf("persona.active_id");
@@ -37,9 +35,7 @@ export function useAmbientCompanion(person: Roster) {
     : list.find(({ id }) => id === activeId) ?? list.find(({ id }) => id === companions.data?.default_id);
   const companionId = companion?.id;
   const avatar = useQuery({ queryKey: [...COMPANION_AVATAR_QUERY_KEY, person.id, companionId ?? null], queryFn: () => api.companionAvatar(companionId), enabled: wanted && !robot && companionId !== undefined, staleTime: 5 * 60_000 });
-  const activity = useQuery({ queryKey: ["companion-dock-activity", robot?.companion_id ?? companionId ?? null], queryFn: () => api.companionActivity((robot?.companion_id ?? companionId)!), enabled: wanted && (robot?.companion_id !== undefined || (!robot && companionId !== undefined)), staleTime: 0, refetchOnWindowFocus: true });
-  const refetchActivity = activity.refetch;
-  useEffect(() => { if (wanted && (robot?.companion_id || companionId) !== undefined) void refetchActivity(); }, [pathname, wanted, robot?.companion_id, companionId, refetchActivity]);
+  const activity = useQuery({ queryKey: ["companion-dock-activity", robot?.companion_id ?? companionId ?? null], queryFn: () => api.companionActivity((robot?.companion_id ?? companionId)!), enabled: wanted && (robot?.companion_id !== undefined || (!robot && companionId !== undefined)), staleTime: 10_000, refetchInterval: 60_000, refetchOnWindowFocus: true });
 
   // While settings load the generic companion shows; once loaded, respect the person turning the companion off.
   if (incognito) {

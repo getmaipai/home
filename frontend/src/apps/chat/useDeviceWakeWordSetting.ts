@@ -14,21 +14,28 @@ export function useDeviceWakeWordSetting(person: Roster) {
   const scopeValue = useMemo(() => getDeviceSettingsScope(), []);
   const queryClient = useQueryClient();
   const adult = meetsMinRole(person.role, "adult");
-  const registryQuery = useQuery({
-    queryKey: REGISTRY_QUERY_KEY,
-    queryFn: () => api.settingsRegistry(),
-  });
+  // UI-SPEED-04: the shell mounts this on every page. It used to read the whole settings registry (359 KB) on every load only to learn
+  // whether this one switch exists. The order is now: is a detector installed (a small read, adults only); if so, the device's own values,
+  // which list the switch; the registry is asked only when they do not.
   const assetQuery = useQuery({
     queryKey: ["wakeword-assets"],
     queryFn: () => api.wakewordStatus(),
+    enabled: adult,
   });
-  const available = assetQuery.data?.installed === true && Array.isArray(registryQuery.data) && registryQuery.data.some((entry) => entry.key === WAKEWORD_SETTING_KEY);
+  const installed = adult && assetQuery.data?.installed === true;
   const valuesQuery = useQuery({
     queryKey: ["settings-values", scopeValue],
     queryFn: () => api.settingsValues(scopeValue),
-    enabled: adult && available,
+    enabled: installed,
   });
-  const setting = valuesQuery.data?.find((entry) => entry.key === WAKEWORD_SETTING_KEY);
+  const listed = Array.isArray(valuesQuery.data) && valuesQuery.data.some((entry) => entry.key === WAKEWORD_SETTING_KEY);
+  const registryQuery = useQuery({
+    queryKey: REGISTRY_QUERY_KEY,
+    queryFn: () => api.settingsRegistry(),
+    enabled: installed && (valuesQuery.isSuccess || valuesQuery.isError) && !listed,
+  });
+  const available = installed && (listed || (Array.isArray(registryQuery.data) && registryQuery.data.some((entry) => entry.key === WAKEWORD_SETTING_KEY)));
+  const setting = Array.isArray(valuesQuery.data) ? valuesQuery.data.find((entry) => entry.key === WAKEWORD_SETTING_KEY) : undefined;
   const enabled = setting?.value === true;
 
   const setEnabled = useCallback(async (next: boolean): Promise<boolean> => {
@@ -53,7 +60,7 @@ export function useDeviceWakeWordSetting(person: Roster) {
     adult,
     available,
     enabled,
-    loading: registryQuery.isLoading || assetQuery.isLoading || (adult && available && valuesQuery.isLoading),
+    loading: assetQuery.isLoading || valuesQuery.isLoading || registryQuery.isLoading,
     scopeValue,
     setEnabled,
   };

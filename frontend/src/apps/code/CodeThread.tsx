@@ -14,6 +14,7 @@ import { createSttSocket } from "@/lib/voice/sttSocket";
 import { AssistantRuntimeProvider, ComposerPrimitive, useAui, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent, useAuiState } from "@assistant-ui/react";
 import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart, type ThreadSlashCommand } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
+import { ComposerMentionSink } from "./composerMention";
 import { openProgress } from "@/apps/progress/progressEvents";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WaitingLine } from "./WaitingLine";
@@ -695,6 +696,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <FitLineContext.Provider value={setFitLine}><MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
+        <ComposerMentionSink sessionId={sessionId} />
 
         <div className="flex min-h-0 flex-1 flex-col [&_[data-slot=aui_thread-viewport]]:scroll-pt-16" data-slot="code-thread-body" ref={bodyRef}>
         <OutHoldContext.Provider value={outHold}><Thread scrollToBottomOffset={jumpOffset} tourId="code.thread" composerTourId="code.composer" slashCommands={slashCommands} components={{ ...threadComponents(embedded, phone), sendHeld: Boolean(outHold), ComposerHoldLine: OutHoldLine, ...(!phone && state.context ? { composerContext: { used: state.context.used_tokens, window: state.context.window_tokens } } : {}), composerModes: embedded ? (phone ? phoneComposerModes(composerModes, session.mode) : pickerComposerModes(composerModes)) : composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlierOptions ? { earlier: earlierOptions } : {}) }} /></OutHoldContext.Provider>

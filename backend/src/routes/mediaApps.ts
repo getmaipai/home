@@ -11,7 +11,8 @@ import { mayHaveExternalCredential } from "@/lib/codingAccounts";
 import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccountStatus } from "@/lib/youtubeAccount";
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
-import { askAboutVideo } from "@/lib/media/youtubeExtras";
+import { askAboutVideo, transcriptFor } from "@/lib/media/youtubeExtras";
+import { clipsRows, studyRows, worthRows } from "@/lib/media/insights/index";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -31,6 +32,7 @@ import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFro
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
 import { BROWSE_SCOPES, markNotInterested, snoozeChannel, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows, playlistNext } from "@/lib/media/youtubeBrowse";
+import { videoBillboard } from "@/lib/videos/billboard";
 import { momentsOf, keptVideo, keptMediaId } from "@/lib/videos/moments";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
@@ -165,6 +167,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   if (appId === "video") routes.post("/youtube-music-save/:videoId", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownWebVideo(id) ?? knownYouTubeMusic(id)), (c) => {
     const saved = getHouseholdSettingValue("youtube.enabled") === true && !onSharedScreen(c.get("deviceId")) ? saveYouTubeMusic(c.get("person"), c.req.param("videoId")!, { video: c.get("webVideo") }) : null;
     return saved ? c.json({ id: saved }, 200) : c.json({ error: "That song could not be saved. Check that you can use Audio, then try again." }, 404);
+  });
+  // One Short's stream, opened when the player fetches it. The watch gate is the same as the watch page's; a shared screen gets nothing.
+  if (appId === "video") routes.get("/video/:videoId/short", requireAuth, async (c) => {
+    const { youtubeWatchData } = await import("@/routes/youtube");
+    const id = c.req.param("videoId");
+    const watch = onSharedScreen(c.get("deviceId")) || !/^[A-Za-z0-9_-]{11}$/.test(id) ? null : await youtubeWatchData(c.get("person"), c.get("deviceId"), id);
+    return watch && "src" in watch && typeof watch.src === "string" ? c.redirect(watch.src, 302) : c.json({ error: "This Short cannot be played here." }, 404);
   });
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
   if (appId === "video") {
@@ -340,6 +349,30 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const position = progress && "seconds" in progress.position ? progress.position.seconds : 0;
       const answer = await askAboutVideo({ person, video, ...(question ? { question } : {}), position_s: position });
       return c.json(answer.moments.map((moment, index) => ({ id: `moment-${index}`, title: `${Math.floor(moment.seconds / 60)}:${String(moment.seconds % 60).padStart(2, "0")} ${moment.text}`, seconds: moment.seconds })) as never, 200);
+    }
+    if (body.scope === "youtube-worth") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
+      if (!video) return c.json([] as never, 200);
+      const fetched = await transcriptFor(person, video);
+      return c.json(fetched ? await worthRows(person, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
+    }
+    if (body.scope === "youtube-study") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
+      if (!video) return c.json([] as never, 200);
+      const fetched = await transcriptFor(person, video);
+      return c.json(fetched ? await studyRows(person, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
+    }
+    if (body.scope === "youtube-clips") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
+      if (!video) return c.json([] as never, 200);
+      const fetched = await transcriptFor(person, video);
+      return c.json(fetched ? await clipsRows(person, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
     }
     if (body.scope === "youtube-saved-moments") {
       const person = c.get("person");
@@ -608,18 +641,20 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       await previewPodcastFeed(person, address);
     }
     // The YouTube browse scopes ask the Stack, so they are the one read here that waits.
-    let value = appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
+    let value = appId === "video" && c.req.param("dataId") === "channels" && dataParams.scope === "video-billboard"
+      ? await videoBillboard(person, c.get("deviceId"))
+      : appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
       ? await youtubeBrowseRows(person, dataParams, c.get("deviceId"))
       : mediaAppData(person, appId, c.req.param("dataId"), dataParams);
     if (value === null && appId === "video" && c.req.param("dataId") === "channels" && ["youtube-search-title", "youtube-channel-header"].includes(dataParams.scope ?? "")) return c.json(null as never, 200);
     if (appId === "video" && dataParams.scope === "youtube-shorts-feed" && Array.isArray(value)) {
-      const { youtubeWatchData } = await import("@/routes/youtube");
+      // No play session is opened here: the player asks for the one clip it is about to play (`/video/:videoId/short`).
+      const { youtubeLiked } = await import("@/routes/youtube");
       value = (await Promise.all(value.slice(0, 8).map(async (row): Promise<Record<string, unknown> | null> => {
         if (!row || typeof row !== "object" || typeof (row as { id?: unknown }).id !== "string") return null;
         const id = (row as { id: string }).id;
-        const watch = await youtubeWatchData(person, c.get("deviceId"), id);
-        if (!watch || !("src" in watch) || typeof watch.src !== "string") return null;
-        return { ...(row as Record<string, unknown>), src: watch.src, poster: `/api/media/youtube/thumb/${id}`, duration_s: String("duration_s" in watch ? watch.duration_s : 0), liked: "liked" in watch ? watch.liked === true : false };
+        const length = (row as { duration_s?: unknown }).duration_s;
+        return { ...(row as Record<string, unknown>), src: `/api/plugins/video/video/${id}/short`, poster: `/api/media/youtube/thumb/${id}`, duration_s: String(length ?? 0), liked: await youtubeLiked(person, id) };
       }))).filter((row): row is Record<string, unknown> => row !== null);
     }
     if (value === null) return next();

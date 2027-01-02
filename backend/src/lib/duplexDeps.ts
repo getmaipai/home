@@ -479,12 +479,16 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       out = await safetyFirstGateInner(input, mine);
     } catch (error) {
       if (!input.overheard) whoByLine.delete(key); // a gate that throws leaves unknown evidence behind
+      // A kept clip whose gate throws is dropped with no other sign: say so, with the error and no words.
+      if (input.overheard) console.warn(`[robot-clip] result=error chars=${input.text.length} named=${calledByName(input.text, robotNames())} error=${error instanceof Error ? error.message.slice(0, 120) : "unknown"}`);
       throw error;
     } finally {
       // The clip's speaker embedding lives only as long as the clip does (rule A2a): released here on every path.
       if (input.overheard) embeddings.delete(input.clip);
     }
     const allowed = out === "allow" || (typeof out === "object" && out.action === "allow");
+    // Every kept clip leaves one line with its outcome (tokens only, no words): a clip dropped before the addressed decision left none.
+    if (input.overheard) console.info(`[robot-clip] result=${allowed ? "allow" : "drop"} reason=${typeof out === "object" && typeof out.reason === "string" ? out.reason : "none"} chars=${input.text.length} named=${calledByName(input.text, robotNames())} woke=${input.overheard.woke ?? "look"}`);
     const now = Date.now();
     if (robotDeviceId) {
       const floor = floorFor(robotDeviceId);

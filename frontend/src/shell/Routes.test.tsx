@@ -1,3 +1,6 @@
+// UI-SPEED-05: Home and Chat are their own chunks now; loaded here up front so a test never waits on a chunk.
+import "@/shell/pages/ChatPage";
+import "@/shell/pages/DashboardPage";
 import { isWorkspacePaneOpen, requestOpenWorkspacePane } from "@/shell/workspacePaneSignal";
 import { afterAll, afterEach, describe, expect, mock, test, beforeEach } from "bun:test";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";

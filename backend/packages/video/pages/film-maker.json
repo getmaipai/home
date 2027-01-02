@@ -704,7 +704,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{subtitle}",
       "item_media_field": "thumbnail",
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "layout": "rail",
       "variant": "plain",
       "on_select": {
@@ -732,7 +732,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{subtitle}",
       "item_media_field": "thumbnail",
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "layout": "rail",
       "variant": "plain",
       "hide_when_empty": true,

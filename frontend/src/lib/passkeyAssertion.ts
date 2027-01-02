@@ -8,8 +8,13 @@ const decode = (value: string): ArrayBuffer => {
 };
 const encode = (value: ArrayBuffer | null): string | null => value === null ? null : btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 
-export function passkeysAvailable(): Promise<boolean> {
+/** Whether this person can unlock with a passkey. UI-SPEED-04: the sign-in answer (`/api/auth/me`) already says so (`hasPasskeys`),
+ * so the shell passes the person and no request is made; the list is read only when that answer is not on hand. */
+export function passkeysAvailable(person?: { hasPasskeys?: boolean } | null): Promise<boolean> {
   if (typeof window === "undefined" || !window.PublicKeyCredential) return Promise.resolve(false);
+  // `null`: the caller knows there is a person but does not have them yet (a context still filling in). It asks again when it does.
+  if (person === null) return Promise.resolve(false);
+  if (typeof person?.hasPasskeys === "boolean") return Promise.resolve(person.hasPasskeys);
   available ??= requestJson<unknown>("/api/auth/passkeys").then((rows) => Array.isArray(rows) && rows.length > 0).catch(() => false);
   return available;
 }

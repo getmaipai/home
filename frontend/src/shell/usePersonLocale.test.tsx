@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { createQueryClient } from "@/lib/queryClient";
 import { api } from "@/lib/api";
 import { i18n, activateLocale } from "@/i18n";
-import { chooseLocale, usePersonLocale } from "./usePersonLocale";
+import { chooseLocale, LOCALE_MEMORY_KEY, usePersonLocale } from "./usePersonLocale";
 
 // The stubs on the shared `api` object are put back after each test: left in place, every later file in the process read these
 // two settings rows (PerformanceSettings.test.tsx then drew no numbers).
@@ -32,6 +32,25 @@ describe("usePersonLocale", () => {
   });
 
   const wrap = (client = createQueryClient()) => ({ client, wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+
+  test("the language used last time is active before sign-in answers, so boot is not a chain (UI-SPEED-05)", async () => {
+    localStorage.setItem(LOCALE_MEMORY_KEY, "es");
+    const { wrapper } = wrap();
+    // `undefined`: the sign-in read has not answered yet, and no settings read has been made.
+    const view = renderHook(() => usePersonLocale(undefined), { wrapper });
+    await waitFor(() => expect(view.result.current).toBe(true));
+    expect(i18n.locale).toBe("es");
+    expect(api.settingsValues).not.toHaveBeenCalled();
+    localStorage.removeItem(LOCALE_MEMORY_KEY);
+  });
+
+  test("the chosen language is remembered for the next load", async () => {
+    localStorage.removeItem(LOCALE_MEMORY_KEY);
+    const { wrapper } = wrap();
+    renderHook(() => usePersonLocale({ id: "p1" }), { wrapper });
+    await waitFor(() => expect(localStorage.getItem(LOCALE_MEMORY_KEY)).toBe("es"));
+    localStorage.removeItem(LOCALE_MEMORY_KEY);
+  });
 
   test("signed out shows the household language", async () => {
     const { wrapper } = wrap();

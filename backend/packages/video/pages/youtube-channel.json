@@ -62,7 +62,7 @@
               "item_meta_field": "duration",
               "item_badge_field": "badge",
               "item_progress_field": "progress",
-              "aspect": "wide",
+              "aspect": "wide", "caption_lines": 2,
               "variant": "plain",
               "layout": "grid",
               "search": {
@@ -174,7 +174,7 @@
               "item_meta_field": "duration",
               "item_badge_field": "badge",
               "item_progress_field": "progress",
-              "aspect": "wide",
+              "aspect": "wide", "caption_lines": 2,
               "variant": "plain",
               "layout": "grid",
               "search": {
@@ -286,7 +286,7 @@
               "item_meta_field": "duration",
               "item_badge_field": "badge",
               "item_progress_field": "progress",
-              "aspect": "wide",
+              "aspect": "wide", "caption_lines": 2,
               "variant": "plain",
               "layout": "grid",
               "search": {
@@ -398,7 +398,7 @@
               "item_meta_field": "duration",
               "item_badge_field": "badge",
               "item_progress_field": "progress",
-              "aspect": "wide",
+              "aspect": "wide", "caption_lines": 2,
               "variant": "plain",
               "layout": "grid",
               "search": {
@@ -510,7 +510,7 @@
               "item_meta_field": "duration",
               "item_badge_field": "badge",
               "item_progress_field": "progress",
-              "aspect": "wide",
+              "aspect": "wide", "caption_lines": 2,
               "variant": "plain",
               "layout": "grid",
               "search": {

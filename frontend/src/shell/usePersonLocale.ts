@@ -24,6 +24,17 @@ function activateNewest(locale: string): Promise<void> {
 }
 const FIRST_ACTIVATION_WAIT_MS = 4000;
 
+/** UI-SPEED-05: the language this browser used last. Boot used to be a chain: sign-in read, then two settings reads, then the language
+ * file, then the router. With a remembered choice the language file loads beside the sign-in read and the page draws as soon as both are
+ * in; the settings reads still run and switch the language if it was changed elsewhere. */
+export const LOCALE_MEMORY_KEY = "maipai:locale";
+function rememberedLocale(): string | null {
+  try { return typeof localStorage === "undefined" ? null : localStorage.getItem(LOCALE_MEMORY_KEY); } catch { return null; }
+}
+function rememberLocale(locale: string): void {
+  try { localStorage.setItem(LOCALE_MEMORY_KEY, locale); } catch { /* storage blocked: the next load takes the chain */ }
+}
+
 /** Signed out (`null`): the household language from the public GET /api/auth/locale. Signed in: the person's `person.locale`, else
  * `household.locale`; activated again, without a reload, whenever either setting's cached values change. `undefined` means "not known
  * yet" and waits. Returns true once the first language is active (or after a short wait, or at once when `enabled` is false), so the
@@ -36,6 +47,14 @@ export function usePersonLocale(person: Pick<SignedInPerson, "id"> | null | unde
   // The kit draws registry text as sent; this keeps the shared settings caches in the active language.
   useEffect(() => installSettingCopyCache(queryClient), [queryClient]);
   useEffect(() => {
+    if (!enabled) return;
+    const remembered = rememberedLocale();
+    if (!remembered) return;
+    let current = true;
+    void activateNewest(remembered).then(() => { if (current) setReady(true); });
+    return () => { current = false; };
+  }, [enabled]);
+  useEffect(() => {
     if (!enabled || unknown) return;
     let current = true;
     let first = true;
@@ -45,7 +64,7 @@ export function usePersonLocale(person: Pick<SignedInPerson, "id"> | null | unde
       if (first) { first = false; void done.then(() => { if (current) setReady(true); }); }
     };
     if (!personId) {
-      void api.locale().then(({ locale }) => { if (current) activate(locale); }).catch(() => { if (current) activate("en-US"); });
+      void api.locale().then(({ locale }) => { if (current) { rememberLocale(locale); activate(locale); } }).catch(() => { if (current) activate("en-US"); });
       return () => { current = false; clearTimeout(timer); };
     }
     const personScope = `person:${personId}`;
@@ -58,6 +77,8 @@ export function usePersonLocale(person: Pick<SignedInPerson, "id"> | null | unde
       const chosen = chooseLocale(personValue, householdValue);
       if (chosen === lastChosen) return;
       lastChosen = chosen;
+      // Only a choice Home actually answered is remembered, never the English fallback of a failed read.
+      rememberLocale(chosen);
       activate(chosen);
     };
     void Promise.all([api.settingsValues(personScope, "person.locale"), api.settingsValues("household", "household.locale")])

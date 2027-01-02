@@ -13,7 +13,7 @@ const CHAT = "conv-long123";
 function turn(n: number): ConversationTurnWithMemoryIds {
   return {
     id: `turn-${String(n).padStart(4, "0")}`, personId: "person-abc123", surface: "chat", userText: `question ${n}`, replyText: `answer ${n}`, source: "model", pluginId: null, commandId: null,
-    safetyFlagged: false, safetyAction: "allow", minorSpeaker: false, createdAt: new Date(1_700_000_000_000 + n * 1000).toISOString(), supersedes: null, judgeStatus: null, memory_ids: [],
+    safetyFlagged: false, safetyAction: "allow", minorSpeaker: false, createdAt: new Date(1_700_000_000_000 + n * 1000).toISOString(), supersedes: null, judgeStatus: null, memory_ids: [], my_feedback: n === 100 ? "down" : null,
   } as unknown as ConversationTurnWithMemoryIds;
 }
 
@@ -133,18 +133,17 @@ describe("CHAT-18: a long chat's history", () => {
     expect(second.messages.find(({ message }) => message.id === "turn-0001-user")!.parentId).toBeNull();
   });
 
-  test("ratings of older turns are read once, and a rating given since is not read back from the hub", async () => {
+  test("ratings come with the page of turns: no request per turn, and a rating given since is kept (UI-SPEED-02)", async () => {
     const { feedbackReads } = hub(() => 120);
     const adapter = createChatHistoryAdapter("Nova", () => CHAT);
-    await adapter.load();
-    expect(feedbackReads()).toBe(50);
+    const first = await adapter.load();
+    expect(feedbackReads()).toBe(0);
+    expect(first.messages.find(({ message }) => message.id === "turn-0100-reply")!.message.metadata?.submittedFeedback).toEqual({ type: "negative" });
+    expect(first.messages.find(({ message }) => message.id === "turn-0101-reply")!.message.metadata?.submittedFeedback).toBeUndefined();
     await loadOlderTurns(CHAT, async () => { await adapter.load(); });
-    expect(feedbackReads()).toBe(50 + 50 + 50); // the first 50, then the older page's 50 and the newest page's 50 read again
-    const afterOlder = feedbackReads();
-    await adapter.load();
-    expect(feedbackReads()).toBe(afterOlder + 50);
     rememberFeedback("turn-0030", "positive");
     const repo = await adapter.load();
+    expect(feedbackReads()).toBe(0);
     expect(repo.messages.find(({ message }) => message.id === "turn-0030-reply")!.message.metadata?.submittedFeedback).toEqual({ type: "positive" });
   });
 });

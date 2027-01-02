@@ -14,6 +14,7 @@
 // growing buffer at a fixed interval.
 // A complete WAV with a long silent pre-roll can decode to an empty string,
 // so finalize() retries once from the voiced onset before giving up.
+import { ForegroundVoice } from "@/lib/foregroundVoice";
 import { transcribeUtterance } from "@/lib/stt";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
@@ -50,6 +51,9 @@ export interface SttSessionConfig {
   transcribe?: typeof transcribeUtterance;
   /** Disable model VAD when replaying deterministic synthetic PCM. */
   disableSilero?: boolean;
+  /** A voice in front of speech that never stops (lib/foregroundVoice.ts): once a voice clearly above the speech that has been going on is
+   * heard in a line, sound back at that level counts as silence, and the line's transcript is that voice's own audio. The robot call asks for it. */
+  foreground?: boolean;
 }
 
 /** STT-SMARTTURN-01 (2026-11-12, seen in a real browser on the dev hub): the recognizer's voice detector goes silent between words and phrases,
@@ -119,6 +123,11 @@ const REPLY_PAUSE_WINDOW_MS = 10_000;
 const PLAYBACK_FRESH_MS = 700;
 // HUM-31: below this much voiced audio a pause is too short to read as "still thinking".
 export const HOLD_MIN_SPEECH_S = 1.5;
+/** The foreground voice's own audio: this much before where it was found, this much after its last voiced frame, and only when at least
+ * FOREGROUND_MIN_CUT_S of other speech came before it in the line. */
+const FOREGROUND_PREROLL_S = 0.3;
+const FOREGROUND_TAIL_S = 0.15;
+const FOREGROUND_MIN_CUT_S = 0.6;
 
 // The Stack recognizer sometimes transcribes non-speech
 // sounds as bracketed/parenthetical annotations - "[BLANK_AUDIO]",
@@ -164,6 +173,7 @@ export class SttSession {
   private prerollIncludedLen = 0;
   private speaking = false;
   private silenceSamples = 0;
+  private foreground: ForegroundVoice | null = null;
   private samplesSincePartial = 0;
   private partialsEmitted = 0;
   private partialInFlight = false;
@@ -213,6 +223,7 @@ export class SttSession {
     this.send = send;
     this.now = now;
     this.timers = cfg.timers ?? { setTimeout, clearTimeout };
+    if (cfg.foreground) this.foreground = new ForegroundVoice(cfg.sampleRate);
     if (cfg.sampleRate === 16_000 && !cfg.disableSilero) {
       void sileroLoader().then((s) => {
         if (!this.closed) this.silero = s;
@@ -247,6 +258,7 @@ export class SttSession {
     if (this.closed || this.finalizing) return;
     const rms = computeRms(samples);
     let voiced: boolean;
+    const wasSpeaking = this.speaking;
     const silero = this.silero && !this.silero.failed ? this.silero : null;
 
     if (silero) {
@@ -263,6 +275,9 @@ export class SttSession {
       const threshold = this.speaking ? VAD_OFFSET_RMS : VAD_ONSET_RMS;
       voiced = rms >= threshold;
     }
+
+    // A person's voice over a television: when it stops, the television's talk is the silence that ends the line.
+    if (this.foreground?.frame(rms, samples.length, voiced, wasSpeaking ? this.speechLen : 0) === true && wasSpeaking) voiced = false;
 
     if (voiced) {
       this.samplesSinceVoiced = 0;
@@ -478,7 +493,7 @@ export class SttSession {
     const run = async () => {
       const capturedVoicedLen = this.lastVoicedLen;
       try {
-        const text = await transcribeUtterance(this.flatten(), this.cfg.sampleRate);
+        const text = await (this.cfg.transcribe ?? transcribeUtterance)(this.flatten(), this.cfg.sampleRate);
         if (text && isLikelySpeech(text)) {
           this.reusablePartial = { text, voicedLen: capturedVoicedLen };
           if (!this.closed && !this.finalizing) {
@@ -548,8 +563,19 @@ export class SttSession {
     }
 
     let text = "";
+    // The line had a voice in front of the speech around it: its words are decoded from where that voice began to where it stopped, so the
+    // television's sentence before it and after it is not in the transcript. Empty (nothing was understood there): the whole line, as before.
+    const voiceStart = this.foreground?.startInLine() ?? null;
+    const cutFrom = voiceStart === null ? 0 : Math.max(0, Math.floor(voiceStart - FOREGROUND_PREROLL_S * this.cfg.sampleRate));
+    if (cutFrom >= FOREGROUND_MIN_CUT_S * this.cfg.sampleRate) {
+      const cutTo = Math.min(this.speechLen, this.lastVoicedLen + Math.floor(FOREGROUND_TAIL_S * this.cfg.sampleRate));
+      try { text = await (this.cfg.transcribe ?? transcribeUtterance)(this.flatten().subarray(cutFrom, cutTo), this.cfg.sampleRate); } catch { text = ""; }
+      if (this.closed) { this.reset(); return; }
+    }
     const rp = this.reusablePartial;
-    if (rp && rp.voicedLen > 0 && rp.voicedLen === this.lastVoicedLen) {
+    if (text) {
+      // decoded above
+    } else if (rp && rp.voicedLen > 0 && rp.voicedLen === this.lastVoicedLen) {
       // No voiced audio arrived after this partial's snapshot: everything
       // since was trailing silence, which the model ignores. The partial
       // already transcribes the whole utterance, so skip a redundant
@@ -615,6 +641,7 @@ export class SttSession {
 
   private reset(): void {
     this.finishReplyPause();
+    this.foreground?.lineEnded();
     this.speech = [];
     this.speechLen = 0;
     this.prerollIncludedLen = 0;

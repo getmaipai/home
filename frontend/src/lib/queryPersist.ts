@@ -48,6 +48,8 @@ export function restoreQueryCache(client: QueryClient, personId: string, now = D
     const saved = JSON.parse(raw) as Saved;
     if (saved.personId !== personId || saved.build !== BUILD || now - saved.t > QUERY_PERSIST_MAX_AGE_MS) { clearQueryCache(storage); return false; }
     hydrate(client, saved.state);
+    // A reload is the person asking for what is true now: what was put back paints first, then every screen refreshes it in place.
+    void client.invalidateQueries({ refetchType: "none" });
     return true;
   } catch { clearQueryCache(storage); return false; }
 }

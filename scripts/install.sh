@@ -2839,7 +2839,11 @@ commons_archive_sha256() {
     spec-v0.1.661) printf '%s\n' "68a964885c426cf7e1f1e7b8d3382c36ac9fc738116038cf7f82dd52fadab8ed" ;;
     spec-v0.1.665) printf '%s\n' "b87fc1a89b2f2414076f940ebe0e30fba66412a5b339389b65c567649ed16e5c" ;;
     ui-v0.5.1088) printf '%s\n' "c53471a21c2575ba18cfa7927d857db5561aa917afd2bdc468fd0dfaafa3917e" ;;
-    ui-v0.5.1091) printf '%s\n' "ef63be8a93513bc760dab86f6b5bd465f45046dd5ad91d45d8c94e29caf64ca3" ;;
+    spec-v0.1.666) printf '%s\n' "5dfa142eb60743a0efc717f556ed8c81f8c4cadb26400c3f942d1c91c2b6dda3" ;;
+    ui-v0.5.1089) printf '%s\n' "23bb01f158c22353b6769d2180b984457e20a75be0c1ea4d194c97d62ff31758" ;;
+    ui-v0.5.1092) printf '%s\n' "8bbc7e95bb020733ca04a022adb5fe2ca7b0b23339b1fc80f3af8e75f8353160" ;;
+    spec-v0.1.667) printf '%s\n' "fdc9ef6a4efaf30e6cd35a9bfb2b38285c830e2f23e251566d988c0c5787be9f" ;;
+    ui-v0.5.1093) printf '%s\n' "c5c46381936ce8c7bf0e4cfa7545225b95af62ef4d23cf7257c8ca6f5fa6fdcb" ;;
     *) return 1 ;;
   esac
 }

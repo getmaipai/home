@@ -100654,12 +100654,17 @@
                     "path": {
                       "type": "string"
                     },
+                    "resolved": {
+                      "type": "string",
+                      "description": "Where the file really is inside the folder; differs from `path` when a folder link points elsewhere."
+                    },
                     "content": {
                       "type": "string"
                     }
                   },
                   "required": [
                     "path",
+                    "resolved",
                     "content"
                   ]
                 }
@@ -176235,11 +176240,19 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 2000
+                  },
+                  "insight": {
+                    "type": "string",
+                    "enum": [
+                      "worth_it",
+                      "study_notes",
+                      "clips",
+                      "facts",
+                      "related_topics",
+                      "filler"
+                    ]
                   }
                 },
-                "required": [
-                  "question"
-                ],
                 "additionalProperties": false
               }
             }
@@ -176281,6 +176294,9 @@
                     },
                     "recap": {
                       "type": "string",
+                      "nullable": true
+                    },
+                    "insight": {
                       "nullable": true
                     }
                   },
@@ -176373,13 +176389,32 @@
                     },
                     "rewritten": {
                       "type": "boolean"
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "url"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "title",
                     "original",
                     "description",
-                    "rewritten"
+                    "rewritten",
+                    "links"
                   ]
                 }
               }

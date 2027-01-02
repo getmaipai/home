@@ -1,5 +1,8 @@
 // NEWS-SIDEBAR-01: an app that declares a sidebar gets the kit's section column from wide screens up: its entries, its rows from the
 // package's own data route, its search, and no section tabs beside it. A phone keeps the tabs and the shell's drawer.
+// UI-SPEED-05: Home and Chat are their own chunks now; loaded here up front so a test never waits on a chunk.
+import "@/shell/pages/ChatPage";
+import "@/shell/pages/DashboardPage";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
