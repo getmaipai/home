@@ -20,3 +20,12 @@ test("the served Video index uses tight shelf corners and grids for short shelve
     expect(shelves.find((shelf) => shelf.heading === heading)?.layout).toBe("grid");
   }
 });
+
+test("the source chip row is above the billboard", async () => {
+  const { client } = await owner();
+  const page = (await (await client.get("/api/plugins/video/pages/index")).json()) as { body: Array<Record<string, unknown>> };
+  const chips = page.body.findIndex((node) => node.type === "picker" && node.state === "vsource");
+  const billboard = page.body.findIndex((node) => node.type === "billboard");
+  expect(chips).toBeGreaterThanOrEqual(0);
+  expect(chips).toBeLessThan(billboard);
+});

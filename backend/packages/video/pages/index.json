@@ -43,6 +43,29 @@
       "hide_when_empty": true
     },
     {
+      "type": "picker",
+      "variant": "pill",
+      "state": "vsource",
+      "label": "Source",
+      "placeholder": "All sources",
+      "hide_when_empty": true,
+      "leading": [
+        {
+          "value": "all",
+          "label": "All"
+        }
+      ],
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "source-chips"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "label"
+    },
+    {
       "type": "billboard",
       "bind": {
         "source": "package",
@@ -87,29 +110,6 @@
         }
       ],
       "hide_when_empty": true
-    },
-    {
-      "type": "picker",
-      "variant": "pill",
-      "state": "vsource",
-      "label": "Source",
-      "placeholder": "All sources",
-      "hide_when_empty": true,
-      "leading": [
-        {
-          "value": "all",
-          "label": "All"
-        }
-      ],
-      "bind": {
-        "source": "package",
-        "path": "channels",
-        "params": {
-          "scope": "source-chips"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "label"
     },
     {
       "type": "media_shelf",
