@@ -2,7 +2,7 @@ import type { SurveyThing } from "@/lib/placeMemory";
 /** Stable vocabulary for matching room landmarks and naming newly found places. */
 const SYNONYMS: Record<string, string> = {
   "macbook": "laptop", "notebook computer": "laptop",
-  "sofa": "couch", "monitor": "tv", "television": "tv", "ceiling light": "ceiling light", "light fixture": "ceiling light",
+  "sofa": "couch", "monitor": "computer monitor", "television": "tv", "ceiling light": "ceiling light", "light fixture": "ceiling light",
   "ceiling fan": "ceiling fan", "fan": "ceiling fan", "refrigerator": "fridge", "couch": "couch",
 };
 

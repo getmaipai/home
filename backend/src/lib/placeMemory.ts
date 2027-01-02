@@ -246,7 +246,7 @@ export function lastPlaceSeenFrom(sourceId: string): { placeId: string; lastSeen
   return null;
 }
 
-/** The kinds of screen the room map keeps a bearing for. A monitor the place vocabulary folds into "tv" is a tv here too. */
+/** The kinds of screen the room map keeps a bearing for. A monitor keeps its own kind: a person sits at it, so it is not a television. */
 export type ScreenKind = "tv" | "monitor" | "laptop" | "phone";
 const SCREEN_KINDS: Record<string, ScreenKind> = { tv: "tv", "computer monitor": "monitor", laptop: "laptop", "cell phone": "phone", phone: "phone" };
 export function screenKind(label: string): ScreenKind | null { return SCREEN_KINDS[canonicalPlaceLabel(label)] ?? null; }
@@ -266,6 +266,8 @@ export function rememberedScreens(placeId: string): RememberedScreen[] {
     const thing = detail && (row.class === "screen" || row.class === "object") ? screenKind(detail.label) : null;
     if (!thing) continue;
     if (found.some((one) => one.thing === thing && bearingGap(one.bearingDeg, row.bearingDeg) <= SAME_SCREEN_DEG)) continue;
+    // A monitor was once stored as "tv". A later look that saw a monitor there and no television retires that record (rows are newest first).
+    if (thing === "tv" && found.some((one) => one.thing === "monitor" && one.lastSeenAt > row.lastSeenAt && bearingGap(one.bearingDeg, row.bearingDeg) <= SAME_SCREEN_DEG)) continue;
     found.push({ thing, bearingDeg: row.bearingDeg, lastSeenAt: row.lastSeenAt, timesSeen: row.timesSeen });
   }
   const order: ScreenKind[] = ["tv", "monitor", "laptop", "phone"];

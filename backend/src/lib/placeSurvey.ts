@@ -26,7 +26,7 @@ const SURVEY_TTL_MS = 10 * 60_000;
 const MAX_OPEN_SURVEYS = 8;
 /** The camera's horizontal field of view, used to turn where a thing sits in the picture into a bearing. */
 const SAME_THING_DEG = 25;
-const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "cell phone"]);
+const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "computer monitor", "cell phone"]);
 /** PLACE-06a: the classes a read may name. Each one gets its own box masked before the fingerprint. */
 const READ_MASK_CLASSES: ReadonlySet<ThingClass> = new Set(["screen", "framed_picture", "mirror", "window"]);
 const PET_LABELS = new Set(["cat", "dog", "bird"]);

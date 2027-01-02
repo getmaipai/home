@@ -84,7 +84,7 @@ The rules run in this order and the first that fits wins.
 | The aimed look of "what are we watching" | The picture taken at the screen is also passed to `noteOrdinaryPicture` with the aim's pose, so a look that finds the screen corrects its bearing. |
 | A fresh look | When three lines in 60 seconds are `unknown` or `screen` without `map_screen` from one bearing, and the bot is idle, Home asks for one aimed picture there (rule I9). The picture goes through `noteOrdinaryPicture`. Once per bearing per 10 minutes. Only with `robot.vision` at `continual`, never on a bot assigned to a minor or a guest, never in quiet hours, and never while the bot is held or lying down. |
 
-One reader, `rememberedScreens(placeId)`, returns every landmark whose canonical label is a screen kind, whatever class stored it. A television and a monitor are trusted while the place is current. A laptop or phone is trusted for two hours after its last sighting. Nothing shown on a screen is kept (rule P1). An admin sees and forgets screen landmarks on the Places page like any other thing (rule P6).
+One reader, `rememberedScreens(placeId)`, returns every landmark whose canonical label is a screen kind, whatever class stored it. A monitor keeps its own kind (`computer monitor`); it was folded into `tv` before 2027-01-02. Records stored that way stay as they are: a later look that sees a monitor within 25 degrees and no television there stops the old `tv` record counting. A television and a monitor are trusted while the place is current. A laptop or phone is trusted for two hours after its last sighting. Nothing shown on a screen is kept (rule P1). An admin sees and forgets screen landmarks on the Places page like any other thing (rule P6).
 
 ## Who owns the label and who reads it
 

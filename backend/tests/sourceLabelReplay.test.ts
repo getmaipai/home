@@ -54,13 +54,13 @@ describe("a person straight ahead and a television to the right", () => {
   });
 
   // The live case of 2027-01-02: a person sits at a laptop the room map remembers, and the only thing on their bearing is that laptop.
-  test("a person at a remembered laptop is not the screen: their unnamed line reaches the judge, and the television's does not reach it", async () => {
-    const atLaptop = (bot: { deviceId: string }) => {
-      recordSighting(currentPlace(bot.deviceId)!.placeId, { views: [], things: [{ label: "laptop", class: "screen", bearing_deg: 0, source_id: robotSourceId(bot.deviceId) }] }, new Date().toISOString(), { offsetDeg: 0 });
+  test.each(["laptop", "monitor"])("a person at a remembered %s is not the screen: their unnamed line reaches the judge, and the television's does not reach it", async (thing) => {
+    const atDesk = (bot: { deviceId: string }) => {
+      recordSighting(currentPlace(bot.deviceId)!.placeId, { views: [], things: [{ label: thing, class: "screen", bearing_deg: 0, source_id: robotSourceId(bot.deviceId) }] }, new Date().toISOString(), { offsetDeg: 0 });
     };
     const judged: string[] = [];
     const judge = async (ctx: { lines: Array<{ text: string }> }) => { judged.push(JSON.stringify(ctx)); return { style: "conversation" as const, could_be_for_me: "yes" as const, name_use: "to" as const }; };
-    await room({ hello: {}, surveyed: true, floorClosed: true, setup: atLaptop, judge, lines: [[NEWS, TV], [ASK, PERSON]] });
+    await room({ hello: {}, surveyed: true, floorClosed: true, setup: atDesk, judge, lines: [[NEWS, TV], [ASK, PERSON]] });
     // Before, both lines were set aside as the screen and the judge never ran. Now the judge hears the person's line, and only theirs.
     expect(judged.length).toBe(1);
     expect(judged[0]).toContain(ASK);

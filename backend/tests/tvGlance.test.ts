@@ -129,5 +129,6 @@ test("a screen lookup that turned the head itself is not followed by a glance; o
   await look("turn-elsewhere", "no-such-camera");
   glanceAtTelevision(given.deviceId, "turn-elsewhere");
   glanceAtTelevision(given.deviceId, "turn-elsewhere");
-  expect(given.sent.slice(aims).map((one) => one.yaw_deg)).toEqual([-90]);
+  // One glance only; its bearing is pinned above (what the aimed look saw may have corrected the map since).
+  expect(given.sent.slice(aims).map((one) => one.hold_s)).toEqual([3]);
 });

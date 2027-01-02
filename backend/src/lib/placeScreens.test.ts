@@ -29,3 +29,13 @@ test("a place with no screen has none, and a couch is not one", () => {
   const id = createPlace({ name: "Hall", views: [view([0, 1, 0])], things: [{ label: "couch", class: "object", bearing_deg: 5 }], now });
   expect(rememberedScreens(id)).toEqual([]);
 });
+
+// Before a monitor kept its own name it was stored as "tv", and the raw word is gone. No migration: the next look that sees the monitor
+// there, and no television, stops the old record counting.
+test("an old television record is set aside by a later sighting of a monitor at the same place, and kept when both are seen together", () => {
+  const id = createPlace({ name: "Den", views: [view([1, 0, 0])], things: [{ label: "tv", class: "screen", bearing_deg: 0 }], now });
+  recordSighting(id, { views: [], things: [{ label: "monitor", class: "screen", bearing_deg: 6 }] }, later, { offsetDeg: 0 });
+  expect(rememberedScreens(id).map((one) => one.thing)).toEqual(["monitor"]);
+  recordSighting(id, { views: [], things: [{ label: "monitor", class: "screen", bearing_deg: 6 }, { label: "tv", class: "screen", bearing_deg: 0 }] }, "2026-12-31T14:00:00.000Z", { offsetDeg: 0 });
+  expect(rememberedScreens(id).map((one) => one.thing)).toEqual(["tv", "monitor"]);
+});

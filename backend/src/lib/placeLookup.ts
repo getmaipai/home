@@ -23,7 +23,7 @@ export const BRAND_READ_ROLE = "vision";
 export const MAX_LOOKUPS_PER_SURVEY = 3;
 const READ_TIMEOUT_MS = 20_000;
 const READ_OPTIONS = { max_tokens: 400, temperature: 0.1, thinking: false, dropReasoning: true } as const;
-const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "cell phone"]);
+const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "computer monitor", "cell phone"]);
 
 /** The classes the vision role may name for one thing. Everything else falls back to object. */
 const READ_CLASSES: ReadonlySet<ThingClass> = new Set(["object", "framed_picture", "mirror", "window", "screen"]);

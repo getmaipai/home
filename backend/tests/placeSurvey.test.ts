@@ -4,7 +4,7 @@ import { resetDb } from "./reset-db";
 import { db } from "@/db";
 import { entities, placeLandmarks, placeViews } from "@/db/schema";
 import { acceptSurveyFrame, finishSurvey, nameFor, __resetSurveysForTests, type SurveyDeps } from "@/lib/placeSurvey";
-import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { AUTOMATIC_PLACE_AND_THING_RECORD_MERGING_ENABLED, createPlace, listPlaces, rememberedScreens, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 import { robotBearingOffset, setRobotBearingOffset } from "@/lib/findAim";
 
 beforeEach(() => {
@@ -37,6 +37,16 @@ const sweep = async (id: string, deps: SurveyDeps, yaws = [0, 0, 0]) => {
 };
 
 describe("a survey of a new room", () => {
+  test("a monitor a person sits at is kept as a monitor, not a television, and is masked like any screen", async () => {
+    const log = { masks: [] as number[][][] };
+    const deps = fakeStack({ vector: [1, 0, 0], objects: [{ label: "monitor", x: 0.5 }, { label: "tv", x: 0.9 }, { label: "couch", x: 0.2 }] }, log);
+    await sweep("m1", deps);
+    expect(log.masks[0]!.length).toBe(2);
+    await finishSurvey({ deviceId: "dev-1", surveyId: "m1", now: "2026-12-16T01:00:00.000Z" });
+    await sweep("m2", deps);
+    await finishSurvey({ deviceId: "dev-1", surveyId: "m2", now: "2026-12-16T02:00:00.000Z" });
+    expect(rememberedScreens(listPlaces()[0]!.id).map((one) => one.thing)).toEqual(["tv", "monitor"]);
+  });
   test("room names start with fixed features before furniture and movable things", () => {
     expect(nameFor([{ label: "laptop", class: "object", bearing_deg: 0 }, { label: "chair", class: "object", bearing_deg: 0 }, { label: "door", class: "object", bearing_deg: 0 }])).toBe("The room with the door and the chair");
   });
