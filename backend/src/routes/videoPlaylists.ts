@@ -4,7 +4,7 @@ import { apiRouter, respond } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { cloneVideoPlaylist, createVideoPlaylist, deleteVideoPlaylist, downloadVideoPlaylist, playVideoPlaylist, removeFromVideoPlaylist, renameVideoPlaylist, reorderVideoPlaylist, saveToVideoPlaylist } from "@/lib/videos/playlists";
 import { clearYoutubeHistory, removeFromHistory, youtubeHistory } from "@/lib/videos/history";
-import { addMoment, removeMoment } from "@/lib/videos/moments";
+import { addMoment, noteLastMoment, removeMoment } from "@/lib/videos/moments";
 import { webWatchEntry } from "@/lib/media/webWatch";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo } from "@/lib/media/youtubeBrowse";
@@ -38,6 +38,7 @@ export function videoPlaylistRoutes() {
     const video = typeof body.video_id === "string" ? await webWatchEntry(person, c.get("deviceId"), body.video_id, (id) => webVideoLookup(id) ?? knownWebVideo(id)) : null;
     return respond(c, addMoment(person, body, video?.title ? video : null));
   });
+  routes.post("/moment/note", requireAuth, async (c) => respond(c, noteLastMoment(c.get("person"), await jsonBody(c))));
   routes.post("/moment/remove", requireAuth, async (c) => respond(c, removeMoment(c.get("person"), await jsonBody(c))));
   return routes;
 }

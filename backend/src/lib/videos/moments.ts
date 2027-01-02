@@ -79,7 +79,24 @@ export function addMoment(person: PersonRow, body: Record<string, unknown>, vide
   }
   const label = clock(whole);
   const outcome = writeProgress(person, item, { position: current?.position ?? { seconds: at }, marks: [{ at_s: whole, label: `${MOMENT_PREFIX}${label}` }], stamp: correctedStamp({ serverNow: new Date() }) }, { immediate: true });
+  if (outcome.ok) lastSaved.set(person.id, { mediaId: item.id, at: whole });
   return outcome.ok ? { ok: true, value: { at_s: whole, label } } : { ok: false, status: 422, error: "That moment could not be saved. Try again in a moment." };
+}
+
+/** Where each person's last Save moment landed, so the note typed next belongs to it. A restart forgets it. */
+const lastSaved = new Map<string, { mediaId: string; at: number }>();
+const NOTE_MAX = 120;
+
+export function noteLastMoment(person: PersonRow, body: Record<string, unknown>): MomentResult {
+  const note = typeof body.note === "string" ? body.note.replace(/\s+/g, " ").trim().slice(0, NOTE_MAX) : "";
+  if (!note) return { ok: false, status: 400, error: "Type a short note first, then add it." };
+  const last = lastSaved.get(person.id);
+  const item = last ? readableIn(person, "video", last.mediaId) : null;
+  const current = item ? getProgress(person.id, item.id) : null;
+  if (!last || !item || !current?.marks.some((mark) => mark.at_s === last.at && isLive(mark))) return { ok: false, status: 404, error: "Tap Save moment first, then add your note." };
+  const label = `${clock(last.at)} ${note}`;
+  const outcome = writeProgress(person, item, { position: current.position, marks: [{ at_s: last.at, label: `${MOMENT_PREFIX}${label}` }], stamp: correctedStamp({ serverNow: new Date() }) }, { immediate: true });
+  return outcome.ok ? { ok: true, value: { at_s: last.at, label } } : { ok: false, status: 422, error: "That note could not be saved. Try again in a moment." };
 }
 
 /** Removes one of the caller's own moments (a tombstone mark; the merge rule lets it replace the moment at that time). */

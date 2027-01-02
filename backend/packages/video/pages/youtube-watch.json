@@ -420,6 +420,23 @@
               "label": "Moments",
               "body": [
                 {
+                  "type": "prompt_bar",
+                  "label": "Note for your last saved moment",
+                  "placeholder": "Add a note",
+                  "prompt_state": "note",
+                  "max_length": 120,
+                  "submit_label": "Add note",
+                  "submit": {
+                    "call": {
+                      "target": "/api/plugins/video/moment/note",
+                      "args": {
+                        "note": "{note}"
+                      },
+                      "success_label": "Note added"
+                    }
+                  }
+                },
+                {
                   "type": "media_shelf",
       "fallback_art": "icon",
                   "bind": {
