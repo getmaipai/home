@@ -112,7 +112,69 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
-              }
+              },
+              "item_avatar_name_field": "author",
+              "eager_count": 8,
+              "row_actions": [
+                {
+                  "icon": "clock",
+                  "label": "Watch later",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/watch-later",
+                      "args": {
+                        "media_id": "{media_id}",
+                        "on": true
+                      },
+                      "success_label": "Saved for later"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-plus",
+                  "label": "Add to playlist",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "users",
+                  "label": "Add to Family Picks",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/picks/add",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Added to Family Picks"
+                    }
+                  }
+                },
+                {
+                  "icon": "download",
+                  "label": "Save offline",
+                  "show_when_field": "url",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/follows",
+                      "args": {
+                        "url": "{url}",
+                        "kind": "link"
+                      },
+                      "success_label": "Saving it now"
+                    }
+                  }
+                }
+              ]
             }
           ]
         },
@@ -163,7 +225,69 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
-              }
+              },
+              "item_avatar_name_field": "author",
+              "eager_count": 8,
+              "row_actions": [
+                {
+                  "icon": "clock",
+                  "label": "Watch later",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/watch-later",
+                      "args": {
+                        "media_id": "{media_id}",
+                        "on": true
+                      },
+                      "success_label": "Saved for later"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-plus",
+                  "label": "Add to playlist",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "users",
+                  "label": "Add to Family Picks",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/picks/add",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Added to Family Picks"
+                    }
+                  }
+                },
+                {
+                  "icon": "download",
+                  "label": "Save offline",
+                  "show_when_field": "url",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/follows",
+                      "args": {
+                        "url": "{url}",
+                        "kind": "link"
+                      },
+                      "success_label": "Saving it now"
+                    }
+                  }
+                }
+              ]
             }
           ]
         },
@@ -214,7 +338,69 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
-              }
+              },
+              "item_avatar_name_field": "author",
+              "eager_count": 8,
+              "row_actions": [
+                {
+                  "icon": "clock",
+                  "label": "Watch later",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/watch-later",
+                      "args": {
+                        "media_id": "{media_id}",
+                        "on": true
+                      },
+                      "success_label": "Saved for later"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-plus",
+                  "label": "Add to playlist",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "users",
+                  "label": "Add to Family Picks",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/picks/add",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Added to Family Picks"
+                    }
+                  }
+                },
+                {
+                  "icon": "download",
+                  "label": "Save offline",
+                  "show_when_field": "url",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/follows",
+                      "args": {
+                        "url": "{url}",
+                        "kind": "link"
+                      },
+                      "success_label": "Saving it now"
+                    }
+                  }
+                }
+              ]
             }
           ]
         },
@@ -265,7 +451,69 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
-              }
+              },
+              "item_avatar_name_field": "author",
+              "eager_count": 8,
+              "row_actions": [
+                {
+                  "icon": "clock",
+                  "label": "Watch later",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/watch-later",
+                      "args": {
+                        "media_id": "{media_id}",
+                        "on": true
+                      },
+                      "success_label": "Saved for later"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-plus",
+                  "label": "Add to playlist",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "users",
+                  "label": "Add to Family Picks",
+                  "show_when_field": "media_id",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/picks/add",
+                      "args": {
+                        "media_id": "{media_id}"
+                      },
+                      "success_label": "Added to Family Picks"
+                    }
+                  }
+                },
+                {
+                  "icon": "download",
+                  "label": "Save offline",
+                  "show_when_field": "url",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/follows",
+                      "args": {
+                        "url": "{url}",
+                        "kind": "link"
+                      },
+                      "success_label": "Saving it now"
+                    }
+                  }
+                }
+              ]
             }
           ]
         },

@@ -44,8 +44,42 @@
               "prompt_state": "link",
               "max_length": 300,
               "chips": [
-                { "state": "quality", "label": "Maximum quality", "options": [{ "value": "1080", "label": "1080p" }, { "value": "720", "label": "720p" }, { "value": "480", "label": "480p" }, { "value": "360", "label": "360p" }] },
-                { "state": "save", "label": "Save as", "options": [{ "value": "video", "label": "Video" }, { "value": "audio", "label": "Audio only" }] }
+                {
+                  "state": "quality",
+                  "label": "Maximum quality",
+                  "options": [
+                    {
+                      "value": "1080",
+                      "label": "1080p"
+                    },
+                    {
+                      "value": "720",
+                      "label": "720p"
+                    },
+                    {
+                      "value": "480",
+                      "label": "480p"
+                    },
+                    {
+                      "value": "360",
+                      "label": "360p"
+                    }
+                  ]
+                },
+                {
+                  "state": "save",
+                  "label": "Save as",
+                  "options": [
+                    {
+                      "value": "video",
+                      "label": "Video"
+                    },
+                    {
+                      "value": "audio",
+                      "label": "Audio only"
+                    }
+                  ]
+                }
               ],
               "submit_label": "Next",
               "submit": {
@@ -86,7 +120,10 @@
                           "url": "{url}",
                           "kind": "link",
                           "person_id": "{id}",
-                          "auto": { "quality_max_height": "$state.quality", "save": "$state.save" }
+                          "auto": {
+                            "quality_max_height": "$state.quality",
+                            "save": "$state.save"
+                          }
                         },
                         "success_label": "Saving it now"
                       }
@@ -468,7 +505,7 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "{day} \u00b7 {channel}",
+              "item_subtitle_field": "{day} · {channel}",
               "on_select": {
                 "navigate": {
                   "to": "/apps/video/youtube-watch",
@@ -503,7 +540,13 @@
       "state": "follow_id",
       "label": "Channel to edit",
       "placeholder": "Choose a followed channel",
-      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-channels" } },
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-channels"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "label",
       "hide_when_empty": true
@@ -516,16 +559,77 @@
       "placeholder": "Choose how many to keep",
       "allow_empty": true,
       "chips": [
-        { "state": "keep_count", "label": "Keep", "options": [{ "value": 1, "label": "1" }, { "value": 3, "label": "3" }, { "value": 5, "label": "5" }, { "value": 10, "label": "10" }] },
-        { "state": "quality", "label": "Maximum quality", "options": [{ "value": "1080", "label": "1080p" }, { "value": "720", "label": "720p" }, { "value": "480", "label": "480p" }, { "value": "360", "label": "360p" }] },
-        { "state": "save", "label": "Save as", "options": [{ "value": "video", "label": "Video" }, { "value": "audio", "label": "Audio only" }] }
+        {
+          "state": "keep_count",
+          "label": "Keep",
+          "options": [
+            {
+              "value": 1,
+              "label": "1"
+            },
+            {
+              "value": 3,
+              "label": "3"
+            },
+            {
+              "value": 5,
+              "label": "5"
+            },
+            {
+              "value": 10,
+              "label": "10"
+            }
+          ]
+        },
+        {
+          "state": "quality",
+          "label": "Maximum quality",
+          "options": [
+            {
+              "value": "1080",
+              "label": "1080p"
+            },
+            {
+              "value": "720",
+              "label": "720p"
+            },
+            {
+              "value": "480",
+              "label": "480p"
+            },
+            {
+              "value": "360",
+              "label": "360p"
+            }
+          ]
+        },
+        {
+          "state": "save",
+          "label": "Save as",
+          "options": [
+            {
+              "value": "video",
+              "label": "Video"
+            },
+            {
+              "value": "audio",
+              "label": "Audio only"
+            }
+          ]
+        }
       ],
       "submit_label": "Update rules",
       "submit": {
         "call": {
           "target": "/api/plugins/video/follows/{follow_id}",
           "method": "PATCH",
-          "args": { "auto": { "keep_latest": "{keep_count}", "quality_max_height": "{quality}", "save": "{save}" } },
+          "args": {
+            "auto": {
+              "keep_latest": "{keep_count}",
+              "quality_max_height": "{quality}",
+              "save": "{save}"
+            }
+          },
           "success_label": "Save rules updated"
         }
       }
@@ -653,6 +757,64 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        },
+        {
           "icon": "file-text",
           "label": "Transcribe saved video",
           "action": {
@@ -665,7 +827,10 @@
             }
           }
         }
-      ]
+      ],
+      "item_avatar_field": "channel_avatar",
+      "item_avatar_name_field": "author",
+      "eager_count": 8
     },
     {
       "type": "action_bar",

@@ -8,37 +8,140 @@
       "bind": {
         "source": "package",
         "path": "channels",
-        "params": { "scope": "youtube-shorts-feed", "id": "$state.id", "query": "$state.query" }
+        "params": {
+          "scope": "youtube-shorts-feed",
+          "id": "$state.id",
+          "query": "$state.query"
+        }
       },
       "start_id": "$state.id",
-      "item_fields": { "src": "src", "poster": "poster", "title": "title", "subtitle": "subtitle", "duration_s": "duration_s", "id": "id", "liked": "liked" },
+      "item_fields": {
+        "src": "src",
+        "poster": "poster",
+        "title": "title",
+        "subtitle": "subtitle",
+        "duration_s": "duration_s",
+        "id": "id",
+        "liked": "liked"
+      },
       "actions": {
         "like": {
           "call": {
             "target": "/api/plugins/video/actions/youtube-push/{id}",
             "method": "POST",
-            "args": { "action": "like", "on": "{liked}" }
+            "args": {
+              "action": "like",
+              "on": "{liked}"
+            }
           }
         }
       },
-      "empty_state": { "type": "empty_state", "icon": "film", "text": "No Shorts are available." },
-      "on_close": { "navigate": { "to": "/apps/video/youtube" } },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "film",
+        "text": "No Shorts are available."
+      },
+      "on_close": {
+        "navigate": {
+          "to": "/apps/video/youtube"
+        }
+      },
       "autoplay": true,
       "autoplay_field": "autoplay"
     },
     {
       "type": "media_shelf",
       "heading": "Browse Shorts",
-      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-shorts", "q": "$state.query" } },
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-shorts",
+          "q": "$state.query"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "title",
       "item_subtitle_field": "{author}",
       "item_media_field": "thumbnail",
       "aspect": "poster",
       "variant": "plain",
-      "on_select": { "navigate": { "to": "/apps/video/youtube-shorts", "state": { "id": "{id}", "query": "$state.query" } } },
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/youtube-shorts",
+          "state": {
+            "id": "{id}",
+            "query": "$state.query"
+          }
+        }
+      },
       "layout": "grid",
-      "paging": { "page_size": 10 }
+      "paging": {
+        "page_size": 10
+      },
+      "item_avatar_field": "channel_avatar",
+      "item_avatar_name_field": "author",
+      "eager_count": 8,
+      "row_actions": [
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        }
+      ]
     }
   ]
 }

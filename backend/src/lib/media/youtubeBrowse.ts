@@ -29,7 +29,7 @@ const MAX_KNOWN = 2000;
 const HOME_ROWS = 20;
 
 type StackRow = Record<string, unknown>;
-export type BrowseRow = { id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string };
+export type BrowseRow = { id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string; url?: string; media_id?: string };
 
 /** What the server itself was told about a video. Never built from anything a client sent. */
 const knownVideos = new Map<string, WebVideo>();
@@ -42,6 +42,31 @@ export function markShownChannel(personId: string, channelId: string): void {
   const seen = shownChannels.get(personId) ?? new Set<string>();
   seen.add(channelId);
   shownChannels.set(personId, seen);
+}
+
+/** What a list already said about a video or channel, so the watch page asks for nothing more. */
+const videoFacts = new Map<string, string>();
+const channelSubscribers = new Map<string, string>();
+function keep<K, V>(map: Map<K, V>, key: K, value: V): void {
+  map.delete(key);
+  map.set(key, value);
+  while (map.size > MAX_KNOWN) map.delete(map.keys().next().value!);
+}
+export function rememberSubscribers(channelId: string, subscribers: unknown): void {
+  if (CHANNEL_ID.test(channelId) && typeof subscribers === "string" && subscribers) keep(channelSubscribers, channelId, subscribers);
+}
+export const knownSubscribers = (channelId: string): string => channelSubscribers.get(channelId) ?? "";
+/** "1.2M views · 3 days ago" for a video a list has shown, or nothing. */
+export const knownVideoFacts = (videoId: string): string => videoFacts.get(videoId) ?? "";
+
+const AUTOPLAY_OFF_KEY = "youtube.autoplay_off";
+/** The person's own switch. It can only turn autoplay off: the household and parental setting still decides first. */
+export const ownAutoplayOff = (personId: string): boolean => youtubeChoice(personId, AUTOPLAY_OFF_KEY, false);
+export function setOwnAutoplay(personId: string, on: boolean): void {
+  const value = JSON.stringify(!on);
+  const updatedAt = new Date().toISOString();
+  db.insert(settingsValues).values({ scope: `person:${personId}`, key: AUTOPLAY_OFF_KEY, value, hlc: "0", source: "home", updatedAt })
+    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt } }).run();
 }
 
 export const youtubeEnabled = (): boolean => getHouseholdSettingValue("youtube.enabled") === true;
@@ -114,7 +139,7 @@ function durationLabel(value: unknown): string {
 
 function ageLabel(value: unknown): string {
   const stamp = typeof value === "string" ? Date.parse(value) : NaN;
-  if (!Number.isFinite(stamp)) return "";
+  if (!Number.isFinite(stamp)) return text(value).slice(0, 40);
   const days = Math.max(0, Math.floor((Date.now() - stamp) / 86_400_000));
   return days === 0 ? "Today" : days === 1 ? "1 day ago" : `${days} days ago`;
 }
@@ -150,7 +175,10 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
       while (knownVideos.size > MAX_KNOWN) knownVideos.delete(knownVideos.keys().next().value!);
       const card = videoRow(id, title, author, durationLabel(row.duration_s ?? row.duration));
       card.channel_avatar = channelId && CHANNEL_ID.test(channelId) ? artOf(channelId) : "";
-      card.meta = [author, row.view_count ?? row.views, ageLabel(row.published_at ?? row.published ?? row.upload_date)].filter((part) => part !== "" && part != null).map((part) => typeof part === "number" ? `${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(part)} views` : String(part)).join(" · ");
+      const facts = [row.view_count ?? row.views, ageLabel(row.published_at ?? row.published ?? row.upload_date)].filter((part) => part !== "" && part != null).map((part) => typeof part === "number" ? `${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(part)} views` : String(part));
+      card.meta = [author, ...facts].filter(Boolean).join(" · ");
+      if (facts.length) keep(videoFacts, id, facts.join(" · "));
+      card.url = `https://www.youtube.com/watch?v=${id}`;
       card.badge = [text(row.quality), row.short === true ? "Short" : ""].filter(Boolean).join(" · ");
       card.progress = cardProgress(person, id);
       const views = row.view_count ?? row.views;
@@ -159,6 +187,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
     } else if (row.type === "channel" || row.type === "playlist") {
       if (!(row.type === "channel" ? CHANNEL_ID : PLAYLIST_ID).test(id) || !webCollectionAllowed(viewer, { channelId, title })) continue;
       const art = row.type === "channel" ? artOf(id) : "";
+      if (row.type === "channel") rememberSubscribers(id, row.subscribers);
       out.push({ id, title, label: title, type: row.type, page: `youtube-${row.type}`, author, duration: "", thumbnail: art, meta: row.type === "channel" ? "Channel" : "Playlist" });
     } else continue;
     if (channelId && CHANNEL_ID.test(channelId)) {
@@ -233,7 +262,7 @@ function savedVideo(person: PersonRow, mediaId: string): Saved | null {
   const item = readableItem(person, mediaId);
   const external = item?.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null; published_at?: string | null } | null | undefined;
   if (!item || external?.extractor !== "youtube") return null;
-  const row: BrowseRow = { id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: item.artwork?.thumbnail ?? "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
+  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: item.artwork?.thumbnail ?? "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
   return { row, sourceId: item.source_id, published: external.published_at ?? item.added_at };
 }
 

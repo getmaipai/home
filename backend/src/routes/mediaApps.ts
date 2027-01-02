@@ -85,6 +85,7 @@ import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREE
 import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVideoGuard, type WebVideoEnv, webWatchEntry } from "@/lib/media/webWatch";
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
+import { setOwnAutoplay } from "@/lib/media/youtubeBrowse";
 import { knownYouTubeMusic, searchYouTubeMusic, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
@@ -147,6 +148,12 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
   gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
+  if (appId === "video") routes.post("/watch-flags", requireAuth, async (c) => {
+    if (onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen to change autoplay." }, 403);
+    const body = await jsonBody(c);
+    setOwnAutoplay(c.get("person").id, !(body.on === false || body.on === "false"));
+    return c.json({ ok: true as const }, 200);
+  });
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
   if (appId === "video") {
     routes.get("/downloads", requireAuth, (c) => {
@@ -242,6 +249,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (body.scope === "youtube-watch-problem") return c.json(await youtubeWatchProblemData(person, device, id, height, t) as never, 200);
       const row = await youtubeWatchData(person, device, id, height, t);
       return c.json(row ?? [], 200);
+    }
+    if (body.scope === "youtube-summary") {
+      const person = c.get("person");
+      const video = await webWatchEntry(person, c.get("deviceId"), typeof body.id === "string" ? body.id : "", webVideoLookup);
+      if (!video) return c.json([] as never, 200);
+      const answer = await askAboutVideo({ person, video, question: "What is this video about?" });
+      return c.json([{ id: "summary", title: "AI summary", text: answer.summary ?? "A summary is not available for this video yet." }] as never, 200);
     }
     if (body.scope === "youtube-ask") {
       const person = c.get("person");

@@ -3,7 +3,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
 import { queryItems, type DataParams } from "./appHost";
-import { markShownChannel } from "./youtubeBrowse";
+import { markShownChannel, rememberSubscribers } from "./youtubeBrowse";
 import { filterWebVideos, onSharedScreen, webCollectionAllowed } from "./webWatch";
 import { listFollows } from "./youtubeSaved";
 
@@ -40,8 +40,11 @@ export function sharedSearchCall(person: PersonRow, key: string, load: () => Pro
 
 export function sharedChannelRead(person: PersonRow, id: string, tab: "videos" | "shorts" | "playlists" | "live", continuation?: string) {
   const who = audience(person);
-  return sharedRead(`channel:${person.id}:${id}:${tab}:${continuation ?? ""}:${who}`, async () =>
-    await getStackClient().youtubeChannel?.({ id, tab, audience: who, ...(continuation ? { continuation } : {}) }));
+  return sharedRead(`channel:${person.id}:${id}:${tab}:${continuation ?? ""}:${who}`, async () => {
+    const result = await getStackClient().youtubeChannel?.({ id, tab, audience: who, ...(continuation ? { continuation } : {}) });
+    rememberSubscribers(id, (result as { header?: { subscribers?: unknown } } | undefined)?.header?.subscribers);
+    return result;
+  });
 }
 
 function followed(person: PersonRow, id: string): boolean {
@@ -71,7 +74,7 @@ export async function youtubeSearchChannelData(person: PersonRow, params: DataPa
       const handle = addressHandle ?? plainHandle;
       // One line under the name: the handle, whether this person follows it, and the start of its description.
       const description = text(header.description).replace(/\s+/g, " ").trim();
-      const facts = [handle ? `@${handle}` : "", followed(person, id) ? "Subscribed" : "", description.length > 120 ? `${description.slice(0, 119)}…` : description].filter(Boolean).join(" · ");
+      const facts = [handle ? `@${handle}` : "", text(header.subscribers), followed(person, id) ? "Subscribed" : "", description.length > 120 ? `${description.slice(0, 119)}…` : description].filter(Boolean).join(" · ");
       return { title, ...(facts ? { facts } : {}), art: art(id), person_id: person.id, url: `https://www.youtube.com/channel/${id}` };
     } catch { return null; }
   }

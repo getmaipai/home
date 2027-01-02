@@ -38,7 +38,7 @@ import { rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist } from "@/lib/
 import { knownYouTubeMusic } from "@/lib/media/youtubeMusic";
 import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges } from "@/lib/media/youtubeExtras";
 import { getStackClient } from "@/lib/stackEngine";
-import { knownWebVideo, youtubeChoice } from "@/lib/media/youtubeBrowse";
+import { knownSubscribers, knownVideoFacts, knownWebVideo, markShownChannel, ownAutoplayOff, youtubeChoice } from "@/lib/media/youtubeBrowse";
 import { queryItems } from "@/lib/media/appHost";
 
 type Track = {
@@ -315,6 +315,19 @@ async function watchState(person: PersonRow, videoId: string, channelId: string 
     transcript,
   };
 }
+const autoplayFor = (person: PersonRow) => watchFlags({ person }).autoplay && !ownAutoplayOff(person.id);
+
+/** The channel line under the player: its picture, subscriber count when a list said it, and the views and age. */
+function channelCard(person: PersonRow, videoId: string, channelId: string | null) {
+  if (channelId) markShownChannel(person.id, channelId);
+  return {
+    channel_id: channelId ?? "",
+    channel_avatar: channelId ? `/api/media/channel-art/${channelId}` : "",
+    subscribers: channelId ? knownSubscribers(channelId) : "",
+    facts: knownVideoFacts(videoId),
+  };
+}
+
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
   const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
   if (!found) return null;
@@ -330,7 +343,7 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
       return filterWebVideos({ person }, [{ videoId: id, channelId: typeof row.channel_id === "string" ? row.channel_id : null, title, channelTitle: typeof row.author === "string" ? row.author : null }]).map((safe) => ({ id: safe.videoId, title: safe.title, subtitle: safe.channelTitle ?? "YouTube" }));
     }) : [];
     const saved = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string }> | null) ?? [];
-    return { ...cached.value, up_next: saved[0] ?? rows[0] ?? null, autoplay_next: watchFlags({ person }).autoplay, ...await watchState(person, videoId, found.channelId ?? null) };
+    return { ...cached.value, ...channelCard(person, videoId, found.channelId ?? null), up_next: saved[0] ?? rows[0] ?? null, autoplay_next: autoplayFor(person), ...await watchState(person, videoId, found.channelId ?? null) };
   }
   const failed = watchFailures.get(cacheKey);
   if (failed && failed.until > Date.now()) return null;
@@ -379,7 +392,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
   }) : [];
   const savedNext = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string; channel?: string }> | null) ?? [];
   const up_next = [...savedNext, ...relatedRows.filter((row) => !savedNext.some((saved) => saved.id === row.id))][0] ?? null;
-  return { ...value, ...await watchState(person, videoId, found.channelId ?? null), up_next: up_next ?? relatedRows[0] ?? null, autoplay_next: watchFlags({ person }).autoplay };
+  return { ...value, ...channelCard(person, videoId, found.channelId ?? null), ...await watchState(person, videoId, found.channelId ?? null), up_next: up_next ?? relatedRows[0] ?? null, autoplay_next: autoplayFor(person) };
   } catch (cause) {
     const error = cause as Error & { status?: number; code?: string };
     const failure = { status: error.status ?? 503, code: error.code ?? "unreachable", error: error.message || "The engine is not answering." };

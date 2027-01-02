@@ -39,6 +39,7 @@
           "details": true,
           "details_show": [
             "title",
+            "facts",
             "description",
             "chapters",
             "transcript"
@@ -46,7 +47,7 @@
           "fields": {
             "src": "src",
             "title": "title",
-            "subtitle": "subtitle",
+            "subtitle": "facts_line",
             "description": "description",
             "position": "position_s",
             "type": "media_type",
@@ -112,6 +113,16 @@
                     "action": "subscribe",
                     "on": "{on}"
                   }
+                }
+              }
+            },
+            "avatar_field": "channel_avatar",
+            "meta_field": "subscribers",
+            "open": {
+              "navigate": {
+                "to": "/apps/video/youtube-channel",
+                "state": {
+                  "id": "{channel_id}"
                 }
               }
             }
@@ -197,6 +208,20 @@
                   "success_label": "Moment saved"
                 }
               }
+            },
+            {
+              "label": "Autoplay",
+              "on_label": "Autoplay on",
+              "icon": "play",
+              "field": "autoplay_next",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/watch-flags",
+                  "args": {
+                    "on": "{on}"
+                  }
+                }
+              }
             }
           ]
         }
@@ -241,6 +266,33 @@
                     "type": "empty_state",
                     "icon": "film",
                     "text": "Nothing is up next."
+                  },
+                  "item_avatar_name_field": "channel",
+                  "eager_count": 8
+                }
+              ]
+            },
+            {
+              "id": "summary",
+              "label": "Summary",
+              "body": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-summary",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{text}",
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "sparkles",
+                    "text": "No summary for this video."
                   }
                 }
               ]
@@ -287,7 +339,33 @@
                     "text": "Summary and catch-up recap appear here when available. Ask a question for an answer and moments."
                   }
                 },
-                {"type": "media_shelf", "bind": {"source": "package", "path": "channels", "params": {"scope": "youtube-ask-moments", "id": "$state.id", "question": "$state.question"}}, "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "variant": "plain", "orientation": "vertical", "on_select": {"navigate": {"to": "/apps/video/youtube-watch", "state": {"id": "$state.id", "t": "{seconds}"}}}, "hide_when_empty": true}
+                {
+                  "type": "media_shelf",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-ask-moments",
+                      "id": "$state.id",
+                      "question": "$state.question"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_media_field": "thumbnail",
+                  "variant": "plain",
+                  "orientation": "vertical",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-watch",
+                      "state": {
+                        "id": "$state.id",
+                        "t": "{seconds}"
+                      }
+                    }
+                  },
+                  "hide_when_empty": true
+                }
               ]
             },
             {

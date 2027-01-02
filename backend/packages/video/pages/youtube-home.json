@@ -75,6 +75,64 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Not interested",
           "action": {
@@ -86,7 +144,9 @@
             }
           }
         }
-      ]
+      ],
+      "item_avatar_name_field": "author",
+      "eager_count": 8
     },
     {
       "type": "media_shelf",
@@ -117,7 +177,69 @@
       "item_meta_field": "duration",
       "item_badge_field": "badge",
       "item_progress_field": "progress",
-      "layout": "rail"
+      "layout": "rail",
+      "item_avatar_name_field": "author",
+      "eager_count": 8,
+      "row_actions": [
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        }
+      ]
     },
     {
       "type": "media_shelf",
@@ -154,6 +276,64 @@
       "item_progress_field": "progress",
       "row_actions": [
         {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Not interested",
           "action": {
@@ -165,7 +345,9 @@
             }
           }
         }
-      ]
+      ],
+      "item_avatar_name_field": "author",
+      "eager_count": 8
     },
     {
       "type": "media_shelf",
@@ -194,6 +376,64 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Not interested",
           "action": {
@@ -211,7 +451,9 @@
       "item_meta_field": "duration",
       "item_badge_field": "badge",
       "item_progress_field": "progress",
-      "layout": "rail"
+      "layout": "rail",
+      "item_avatar_name_field": "author",
+      "eager_count": 8
     },
     {
       "type": "media_shelf",
@@ -249,6 +491,64 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Add to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "show_when_field": "url",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/follows",
+              "args": {
+                "url": "{url}",
+                "kind": "link"
+              },
+              "success_label": "Saving it now"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Not interested",
           "action": {
@@ -260,7 +560,9 @@
             }
           }
         }
-      ]
+      ],
+      "item_avatar_name_field": "author",
+      "eager_count": 8
     },
     {
       "type": "media_shelf",
@@ -290,7 +592,7 @@
     },
     {
       "type": "media_shelf",
-      "heading": "Explore topics",
+      "heading": "Topics",
       "bind": {
         "source": "package",
         "path": "channels",
@@ -316,7 +618,7 @@
       "empty_state": {
         "type": "empty_state",
         "icon": "film",
-        "text": "Choose a topic."
+        "text": "Choose a topic, or search above."
       },
       "chips": {
         "state": "topic",
@@ -361,48 +663,7 @@
           {
             "value": "gaming",
             "label": "Gaming"
-          }
-        ]
-      },
-      "paging": {
-        "page_size": 10
-      },
-      "layout": "rail"
-    },
-    {
-      "type": "media_shelf",
-      "heading": "More topics",
-      "bind": {
-        "source": "package",
-        "path": "channels",
-        "params": {
-          "scope": "youtube-topics",
-          "q": "$state.topic_more"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{author}",
-      "item_media_field": "thumbnail",
-      "aspect": "wide",
-      "variant": "plain",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/{page}",
-          "state": {
-            "id": "{id}"
-          }
-        }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "film",
-        "text": "Choose a topic."
-      },
-      "chips": {
-        "state": "topic_more",
-        "label": "More topics",
-        "options": [
+          },
           {
             "value": "trailers",
             "label": "Trailers"
