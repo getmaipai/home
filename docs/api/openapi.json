@@ -176760,7 +176760,7 @@
             }
           },
           "403": {
-            "description": "Screen time limit reached",
+            "description": "Screen time limit reached, or adults only",
             "content": {
               "application/json": {
                 "schema": {
