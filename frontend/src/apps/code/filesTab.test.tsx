@@ -120,3 +120,43 @@ describe("a folder too big for the tree", () => {
     expect(await view.findByRole("treeitem", { name: /needle\.ts/ })).toBeTruthy();
   });
 });
+
+describe("previews", () => {
+  const answer = (paths: string[]) => {
+    const asked: string[] = [];
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://x");
+      asked.push(url.pathname.split("/").slice(4).join("/"));
+      if (url.pathname.endsWith("/files")) return Promise.resolve(Response.json({ entries: paths.map((path) => ({ path, name: path, depth: 0, kind: "file" })), truncated: false }));
+      if (url.pathname.endsWith("/file/preview")) return Promise.resolve(new Response(url.searchParams.get("path") === "a.html" ? "<p>still</p>" : "bytes"));
+      if (url.pathname.endsWith("/file")) return Promise.resolve(Response.json({ path: "a.html", resolved: "a.html", content: "<p>source</p>" }));
+      return Promise.resolve(Response.json({ available: false, files: [], diff: "", truncated: false }));
+    }) as unknown as typeof fetch;
+    return asked;
+  };
+
+  test("a picture is drawn from its bytes and no text is asked for", async () => {
+    const asked = answer(["a.png"]);
+    const view = open();
+    await pick(view, "a\\.png");
+    expect(((await view.findByRole("img", { name: "a.png" })) as HTMLImageElement).src).toMatch(/^blob:/);
+    expect(asked).not.toContain("file");
+  });
+
+  test("HTML opens as source only: no frame is drawn and no preview is asked for", async () => {
+    const asked = answer(["a.html"]);
+    const view = open();
+    await pick(view, "a\\.html");
+    await view.findByRole("button", { name: "Copy" });
+    expect(view.container.querySelector("iframe")).toBeNull();
+    expect(asked.filter((path) => path.endsWith("preview"))).toEqual([]);
+  });
+
+  test("the PDF reader, which covers the screen on a phone, has a way back", async () => {
+    answer(["a.pdf"]);
+    const view = open();
+    await pick(view, "a\\.pdf");
+    fireEvent.click(await view.findByRole("button", { name: "Close reader" }));
+    expect(view.queryByRole("region", { name: "a.pdf" })).toBeNull();
+  });
+});

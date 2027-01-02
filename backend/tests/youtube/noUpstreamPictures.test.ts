@@ -23,7 +23,7 @@ function assertNoUpstreamPictures(value: unknown, path = "response"): void {
       const url = new URL(value);
       const host = url.hostname.toLowerCase();
       const blocked = ["youtube.com", "youtu.be", "ytimg.com", "ggpht.com", "googleusercontent.com"].some((domain) => host === domain || host.endsWith(`.${domain}`));
-      if (blocked && !(path.endsWith(".url") && host.endsWith("youtube.com") && (/^\/watch(?:\?|$)/.test(url.pathname + url.search) || /^\/channel\//.test(url.pathname)))) throw new Error(`${path} contains upstream URL ${value}`);
+      if (blocked && !((path.endsWith(".url") || path.endsWith(".original_url")) && host.endsWith("youtube.com") && (/^\/watch(?:\?|$)/.test(url.pathname + url.search) || /^\/channel\//.test(url.pathname)))) throw new Error(`${path} contains upstream URL ${value}`);
     } catch (error) { if (error instanceof Error && error.message.includes("contains upstream URL")) throw error; }
   } else if (Array.isArray(value)) value.forEach((item, index) => assertNoUpstreamPictures(item, `${path}[${index}]`));
   else if (value && typeof value === "object") Object.entries(value).forEach(([key, item]) => assertNoUpstreamPictures(item, `${path}.${key}`));

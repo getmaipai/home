@@ -43,3 +43,9 @@ This replaces the earlier "card queue is open" note and the three action limit o
 
 - One Up next list per person and app (`lib/media/upNextQueue.ts`). Video cards offer Play next and Add to queue; the watch page plays the queue before anything else and drops an item once opened. Autoplay off still means nothing is offered. YouTube home cards that already hold six actions, the kit's limit, have none yet.
 - Publishing a clip made at home gives it a title and shares it with the household. It then appears on its maker's channel page and can be a Family Pick. Adult-only clips and children are refused by the share rules.
+
+## Settings page and offline list
+
+The personal YouTube settings page also holds: hidden channels and words a person adds themself (they only hide more, and never
+change an adult's limits), import and export of followed channels, the limits in force, and a switch that hides video pictures.
+A failed save or check shows Home's own sentence; what the service said stays in the log.

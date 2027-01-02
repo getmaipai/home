@@ -46,9 +46,11 @@ import { cachedMadePronunciation, cachedMadeTranslation, fillMadePronunciation, 
 import { commercialUseOf, COMMERCIAL_REFUSAL_LINE } from "@/lib/music/commercial";
 import { refusePrompt } from "@/lib/pictures/policy";
 import { consumeDjLine, deleteCachedDjLine, ensureDjLines, type DjPosition } from "@/lib/music/djLines";
+import { youtubeMusicStationHeader, youtubeMusicStationPreview } from "@/lib/media/youtubeMusic";
 import { getPersonSettingValue } from "@/lib/settings";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
 import { promoteMadeMusicFile, promoteMadeSoundFile, savedMadeSounds } from "@/lib/media/appHost";
+import { onSharedScreen } from "@/lib/media/webWatch";
 import { runMakeSound, makeSoundArgs } from "@/lib/music/soundMaker";
 import { startSpeechJob } from "@/lib/speechJobs";
 import { startScoreJob } from "@/lib/scoreJobs";
@@ -104,12 +106,17 @@ musicRoutes.openapi(nowPlayingRoute, (c) => {
 const refusals = errorResponses({ 401: "Not signed in", 403: "Not available", 404: "No such song", 409: "Commercial export not allowed" });
 
 const djPosition = z.enum(["intro", "transition", "outro"]);
-const djPrepareRoute = createRoute({ method: "post", path: "/dj/prepare", tags: ["Music"], summary: "Prepare short DJ lines for upcoming tracks", middleware: viewMiddleware, request: { body: { content: { "application/json": { schema: z.object({ after: z.string().min(1).max(80), next: z.array(z.string().min(1).max(80)).max(2), station: z.string().trim().max(120).optional() }) } } } }, responses: { 202: { description: "Preparation queued." }, 204: { description: "DJ is off." }, ...refusals } });
-musicRoutes.openapi(djPrepareRoute, (c) => {
-  const actor = c.get("person"), body = c.req.valid("json");
-  const mode = getPersonSettingValue(actor, "music.dj");
+const djPrepareRoute = createRoute({ method: "post", path: "/dj/prepare", tags: ["Music"], summary: "Prepare short DJ lines for upcoming tracks", middleware: viewMiddleware, request: { body: { content: { "application/json": { schema: z.object({ after: z.string().min(1).max(80), next: z.array(z.string().min(1).max(80)).max(2), station: z.string().trim().max(120).optional(), station_id: z.string().max(80).optional(), mode: z.enum(["off", "minimal", "full"]).optional() }) } } } }, responses: { 202: { description: "Preparation queued." }, 204: { description: "DJ is off." }, ...refusals } });
+musicRoutes.openapi(djPrepareRoute, async (c) => {
+  const actor = c.get("person"), body = c.req.valid("json"); if (onSharedScreen(c.get("deviceId"))) return c.body(null, 204);
+  const station = body.station_id ? youtubeMusicStationHeader(actor, c.get("deviceId"), body.station_id) : null; if (body.station_id && !station) return c.body(null, 404);
+  const first = station && Array.isArray(station.tuning) && station.tuning.length ? (await youtubeMusicStationPreview(actor, c.get("deviceId"), body.station_id!))[0] : undefined;
+  const mode = station ? station.dj : getPersonSettingValue(actor, "music.dj");
   if (mode !== "minimal" && mode !== "full") return c.body(null, 204);
-  void ensureDjLines(actor, body.after, body.next, { stationName: body.station ?? null }).catch((error) => console.warn(`[music] DJ lines failed for person ${actor.id}: ${error instanceof StackMusicError ? error.code : "failed"}`));
+  const prepared = ensureDjLines(actor, body.after, body.next, { stationName: station?.title ?? body.station ?? null, mode, ...(station?.tuning?.length ? { tuning: station.tuning, ...(first ? { tuningTrack: { title: first.title, artist: first.artist } } : {}) } : {}) })
+    .catch((error) => console.warn(`[music] DJ lines failed for person ${actor.id}: ${error instanceof StackMusicError ? error.code : "failed"}`));
+  // Only a station's opening waits, so its tuning line is ready before the first song.
+  if (station?.tuning?.length) await prepared;
   return c.body(null, 202);
 });
 const djLineRoute = createRoute({ method: "get", path: "/dj/line", tags: ["Music"], summary: "Fetch and consume a prepared DJ line", middleware: viewMiddleware, request: { query: z.object({ before: z.string().min(1).max(80), position: djPosition }) }, responses: { 200: { description: "One audio line." }, 204: { description: "No prepared line." }, ...refusals } });

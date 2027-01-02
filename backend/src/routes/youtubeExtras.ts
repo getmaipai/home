@@ -14,6 +14,7 @@ import { videoChapters, askAboutVideo, rewrittenVideoTitles, transcriptFor } fro
 import { mediaInsight, INSIGHT_KINDS, factCheck, tellMore, translateCues } from "@/lib/media/insights/index";
 import { descriptionLinks } from "@/lib/media/descriptionLinks";
 import { requireAuth, requireRole } from "@/middleware/auth";
+import { audienceBand, isAdultBand } from "@/lib/audience";
 import { webVideoGuard, type WebVideo, type WebVideoEnv } from "@/lib/media/webWatch";
 
 export const youtubeExtrasRoutes = apiRouter();
@@ -53,11 +54,13 @@ youtubeExtrasRoutes.openapi(chapterRoute, async (c) => {
 
 const askBody = z.object({ question: z.string().trim().min(1).max(2000).optional(), insight: z.enum(INSIGHT_KINDS).optional(), fact_check: z.literal(true).optional(), tell_more: z.string().trim().min(1).max(200).optional(), translate: z.string().regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/).max(35).optional() }).strict()
   .refine((body) => [body.question, body.insight, body.fact_check, body.tell_more, body.translate].filter(Boolean).length === 1, "Send exactly one of question, insight, fact_check, tell_more or translate.");
-const askRoute = createRoute({ method: "post", path: "/{videoId}/ask", tags: ["YouTube"], summary: "Ask about a saved video", ...common, request: { params, body: { content: { "application/json": { schema: askBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ summary: z.string().nullable(), answer: z.string().nullable(), moments: z.array(z.object({ seconds: z.number(), text: z.string() })), recap: z.string().nullable(), insight: z.unknown().nullable() }) } }, description: "Answer based on the video transcript." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached", 404: "Video unavailable", 422: "Invalid question" }) } });
+const askRoute = createRoute({ method: "post", path: "/{videoId}/ask", tags: ["YouTube"], summary: "Ask about a saved video", ...common, request: { params, body: { content: { "application/json": { schema: askBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ summary: z.string().nullable(), answer: z.string().nullable(), moments: z.array(z.object({ seconds: z.number(), text: z.string() })), recap: z.string().nullable(), insight: z.unknown().nullable() }) } }, description: "Answer based on the video transcript." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached, or adults only", 404: "Video unavailable", 422: "Invalid question" }) } });
 youtubeExtrasRoutes.openapi(askRoute, async (c) => {
   const person = c.get("person");
   const video = (c as unknown as Context<WebVideoEnv>).var.webVideo;
   const body = c.req.valid("json");
+  // Web-backed reads are for adults only: refused before any transcript, model or search call.
+  if ((body.fact_check || body.tell_more) && !isAdultBand(audienceBand(person))) return c.json({ error: "Only an adult can use this." }, 403);
   if (body.insight || body.fact_check) {
     const fetched = await transcriptFor(person, video);
     const insight = fetched ? (body.fact_check

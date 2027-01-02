@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1516,
+    "routes": 1519,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -302,6 +302,18 @@
       "from": 1515,
       "to": 1516,
       "reason": "one action that publishes or takes back a clip made at home"
+    },
+    {
+      "count": "routes",
+      "from": 1516,
+      "to": 1517,
+      "reason": "one read route for file previews and one for the folder name search"
+    },
+    {
+      "count": "routes",
+      "from": 1517,
+      "to": 1519,
+      "reason": "two read routes, the session's commit list and one commit's diff"
     }
   ]
 }

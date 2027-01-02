@@ -371,6 +371,26 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
           musicPlayer.toggle(queue[0]!, queue, null);
           return;
         }
+        if (mediaId.startsWith("ytm-station:")) {
+          const stationRef = mediaId.slice("ytm-station:".length);
+          const opened = stationRef.startsWith("builtin:") ? await request<{ items: Array<Record<string, unknown>>; station_id?: string | null }>("/api/plugins/audio/youtube-music/search", { method: "POST", body: JSON.stringify({ aiStation: true, open: true, id: stationRef }) }) : null;
+          const stationId = opened?.station_id ?? stationRef;
+          const rows = opened?.items ?? await api.appData<Array<Record<string, unknown>>>("audio", "songs", { scope: "youtube-music-station", id: stationId });
+          const header = await api.appData<Array<Record<string, unknown>>>("audio", "songs", { scope: "youtube-music-station-header", id: stationId });
+          const station = Array.isArray(header) ? header[0] : undefined;
+          const stationDj: "off" | "minimal" | "full" = station?.dj === "minimal" || station?.dj === "full" ? station.dj : "off";
+          let queue = youtubeMusicTracks(Array.isArray(rows) ? rows : []).map((track) => ({ ...track, stationId, stationName: typeof station?.title === "string" ? station.title : undefined, stationDj, tuning: Array.isArray(station?.tuning) ? station.tuning.filter((line): line is string => typeof line === "string") : [] }));
+          if (!queue.length) throw new Error(i18n._({ id: "This station has no songs right now. Choose another station and try again.", message: "This station has no songs right now. Choose another station and try again." }));
+          if (stationDj !== "off") {
+            const firstId = queue[0]!.mediaId ?? queue[0]!.key, next = queue.slice(1, 3).map((track) => track.mediaId ?? track.key);
+            await fetch("/api/music/dj/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ after: firstId, next, station_id: stationId }) });
+            const line = await fetch(`/api/music/dj/line?before=${encodeURIComponent(firstId)}&position=intro`);
+            if (line.status === 200) { const src = URL.createObjectURL(await line.blob()); queue = queue.map((track, index) => index === 0 ? { ...track, preparedVoiceover: { src, onDone: () => URL.revokeObjectURL(src) } } : track); }
+          }
+          youtubeRadio.active = null;
+          musicPlayer.toggle(queue[0]!, queue, { name: typeof station?.title === "string" ? station.title : "Station" });
+          return;
+        }
         if (mediaId.startsWith("ytm-collection:")) {
           const [, kind, id] = mediaId.split(":");
           if ((kind !== "artist" && kind !== "album") || !id) throw new Error(i18n._({ id: "This collection is not available. Go back and try again.", message: "This collection is not available. Go back and try again." }));

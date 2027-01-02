@@ -20,6 +20,7 @@ import { transcribeJob } from "@/lib/transcripts/stack";
 import { createTranscript } from "@/lib/transcripts/store";
 import type { PersonRow } from "@/types";
 import { bandOkAtIngest } from "./band";
+import { knownWebVideo } from "./youtubeBrowse";
 import { downloadFailure, forgetJob, insideDownloadWindow, interruptedSources, rememberJob, rememberViews, setDownloadFailure, sourceNotifies, storedJob } from "./downloads";
 import { createFetchedFileFromPath } from "./fetchedFiles";
 import { removeItem } from "./items";
@@ -293,7 +294,8 @@ export async function mediaFetch(input: Record<string, unknown>, use: (entries: 
   const resumed = before?.request === request ? await client.job(before.job).catch(() => null) : null;
   let job: StackJob = resumed && ["queued", "running", "paused", "stalled", "done"].includes(resumed.state) ? resumed : await client.submitJob({ kind: "media.fetch", input });
   if (sourceId) rememberJob("youtube", sourceId, { job: job.id, request });
-  const title = typeof input.url === "string" ? input.url : "YouTube download";
+  const asked = typeof input.url === "string" ? /(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/.exec(input.url)?.[1] : undefined;
+  const title = (asked ? knownWebVideo(asked)?.title : undefined) ?? "A YouTube video";
   try {
     if (sourceId) activeJobs.set(sourceId, { job: job.id, title, percent: null, bytes: null, total_bytes: null });
     const deadline = Date.now() + JOB_DEADLINE_MS;
@@ -664,7 +666,9 @@ async function runOne(sourceId: string, personInitiated: boolean, listings: Map<
       mark("quiet", quiet.until ?? new Date(Date.now() + DAY_MS).toISOString(), quiet.message);
       return false;
     }
-    mark("failed", null, error instanceof Error ? error.message : "Home could not save that video. Try again later.");
+    // What the service or the engine said is for the log, not the page: only Home's own sentences are shown.
+    const own = error instanceof Error && !(error instanceof StackError) && !(error instanceof FetchFailed);
+    mark("failed", null, own ? (error as Error).message : source.kind === "channel" ? "Home could not check this channel. Try again later." : "Home could not save this video. Try again later.");
     return true;
   } finally {
     running.delete(source.id);

@@ -1,6 +1,6 @@
 // CODE-APP-01: the Code app's calls to /api/code/sessions (backend/src/routes/codingSessions.ts). Thin: every rule lives on the hub.
 import type { ApprovalChange } from "@maipai/ui/src/elements/approval-card";
-import { request } from "@/lib/api";
+import { ApiError, request } from "@/lib/api";
 
 export type CodeTier = "standard" | "boost" | "max";
 export type CodeState = "queued" | "starting" | "working" | "needs_you" | "idle" | "paused" | "done" | "failed" | "blocked" | "archived";
@@ -89,6 +89,7 @@ export interface CodeMessage { id: string; seq: number; role: "user" | "agent" |
 
 /** Environments and git connections have no picker yet; a session starts in the household's default environment with no repository. */
 export interface ChangedFile { path: string; additions: number; deletions: number; binary: boolean }
+export interface CodeCommit { id: string; subject: string; author: string; at: string }
 export interface CodeChanges { available: boolean; files: ChangedFile[]; diff: string; truncated: boolean }
 export interface TreeEntry { path: string; name: string; depth: number; kind: "folder" | "file" }
 export interface GitConnection { id: string; kind: "github" | "gitea"; host: string; account: string; status: string }
@@ -187,10 +188,19 @@ export const codeApi = {
   setWorkerChoice: (route: string, id: string, choice: { model?: string; effort?: string }) => request<{ model: string | null; effort: string | null }>(`/api/code/workers/${route}/sessions/${id}/choice`, { method: "PUT", body: JSON.stringify(choice) }),
   handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[]; /** CODE-09: where the session stands, in plain words (also the top of the transcript). */ summary?: string }>(`${base}/${id}/handoff`),
   changes: (id: string, since?: "last_message") => request<CodeChanges>(`${base}/${id}/changes${since ? `?since=${since}` : ""}`),
+  commits: (id: string) => request<{ available: boolean; commits: CodeCommit[] }>(`${base}/${id}/commits`),
+  commit: (id: string, commit: string) => request<{ diff: string; truncated: boolean }>(`${base}/${id}/commits/${commit}`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   /** Files anywhere in the folder whose path holds the words (the tree stops at a cap; this does not). */
   search: (id: string, q: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files/search?q=${encodeURIComponent(q)}`),
   file: (id: string, path: string) => request<{ path: string; resolved?: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
+  /** A picture, PDF or HTML file's address, and its bytes (HTML arrives cleaned, as text). */
+  previewUrl: (id: string, path: string) => `${base}/${id}/file/preview?path=${encodeURIComponent(path)}`,
+  preview: async (id: string, path: string): Promise<Blob> => {
+    const res = await fetch(`${base}/${id}/file/preview?path=${encodeURIComponent(path)}`, { credentials: "same-origin" });
+    if (!res.ok) { const body = await res.json().catch(() => ({})) as { error?: string }; throw new ApiError(body.error ?? res.statusText, res.status); }
+    return res.blob();
+  },
   /** The same file as a download (credentials removed); an address for a link, not a call. */
   downloadUrl: (id: string, path: string) => `${base}/${id}/file/download?path=${encodeURIComponent(path)}`,
   context: (id: string) => request<CodeContext>(`${base}/${id}/context`),

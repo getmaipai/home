@@ -50,7 +50,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/audio/pages/youtube-collection.json` | audio | YouTube Music |
 | `backend/packages/audio/pages/youtube-genre.json` | audio | Genre |
 | `backend/packages/audio/pages/youtube-station.json` | audio | Station |
-| `backend/packages/audio/pages/youtube-stations.json` | audio | YouTube Music stations |
+| `backend/packages/audio/pages/youtube-stations.json` | audio | AI stations |
 | `backend/packages/books/pages/audiobooks.json` | books | Audiobooks |
 | `backend/packages/books/pages/books.json` | books | Books |
 | `backend/packages/books/pages/detail.json` | books | Book detail |
@@ -229,8 +229,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
 | `frontend/src/apps/code/CodeRewind.tsx` | pushRewindRow, RewindMarker, REWIND_EVENT, RewindHost, CodeRewindItems, useIsRewound |
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, noticeLine, RunsOnFacts, ModelWords |
+| `frontend/src/apps/code/CommitList.tsx` | CommitList |
 | `frontend/src/apps/code/ComputerNotice.tsx` | ComputerNotice |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
+| `frontend/src/apps/code/FilePreview.tsx` | FilePreview |
 | `frontend/src/apps/code/FilesTab.tsx` | FilesTab |
 | `frontend/src/apps/code/InThreadTop.tsx` | InThreadTop |
 | `frontend/src/apps/code/LineComment.tsx` | lineCommentText, useLineComment |
@@ -922,6 +924,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingChildren.ts` | DEFAULT_MAX_CHILDREN, __setMaxChildrenForTests, maxChildrenPerSession, helperCapRefusal, SpawnChildInput, spawnChild |
 | `backend/src/lib/codingClaudeApi.ts` | __setAnthropicBaseForTests, ANTHROPIC_VERSION, anthropicRequest, claudeOffer, claudeChoiceFor, noteClaudeApiCall |
 | `backend/src/lib/codingCodexReading.ts` | setCodexReading, setStoredLimits, lastCodexWindows, storedLimits |
+| `backend/src/lib/codingCommits.ts` | sessionCommits, sessionCommit |
 | `backend/src/lib/codingComputerAgent.ts` | endRunsWithoutAccess, PI_PROTOCOL, createComputerCodingAgent |
 | `backend/src/lib/codingComputerHistory.ts` | HISTORY_PROTOCOL, historyWait, historyAsksOpen, folderResult, beforeTurn, afterTurn |
 | `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
@@ -932,6 +935,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingFailedNotice.ts` | __setFailedNoticeTriggerForTests, noticeSessionFailed, noticeSessionLimitStop, noticeSessionBlocked |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingFence.ts` | FENCE_RUNTIME, CODEX_FENCED_ENV, PROVIDER_HOSTS, FENCE_UNAVAILABLE_LINE, assertModeAllowed, assertConfigAllowed |
+| `backend/src/lib/codingFilePreview.ts` | PREVIEW_BYTES_CAP, PREVIEW_HTML_CAP, stillHtml, sessionPreview |
 | `backend/src/lib/codingFullAccess.ts` | __setFullAccessPolicyForTests, FULL_ACCESS_WARNING, FULL_ACCESS_OFF_LINE, FULL_ACCESS_FENCE_LINE, FULL_ACCESS_WORKER_LINE, FULL_ACCESS_ADULT_LINE |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, secretCheckTrouble, secretScannerPath, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
@@ -1030,7 +1034,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingWorkerOut.ts` | workerOutLine |
 | `backend/src/lib/codingWorkers/claudeCode.ts` | CLAUDE_OPTION, CLAUDE_SEND_NOW, claudeModeFor, claudeChoicesOf, stripClaudeBanner, CLAUDE_LIMIT_LABEL |
 | `backend/src/lib/codingWorkers/claudeCodeOffer.ts` | claudeOfferOf, claudeInstalledVersion, __resetClaudeOffersForTests, readClaudeOffer |
-| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, FILE_DOWNLOAD_CAP, SEARCH_RESULT_CAP, isDemoSession, sessionChanges, workspaceBranch |
+| `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, FILE_DOWNLOAD_CAP, SEARCH_RESULT_CAP, ownedSession, isDemoSession, sessionChanges |
 | `backend/src/lib/comingUp.ts` | createTimer, extendTimer, doneComingUp, snoozeComingUp |
 | `backend/src/lib/comingUpList.ts` | JOB_KINDS, parseInputs, listComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |
@@ -1582,7 +1586,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/prober.ts` | probeResultFrom, createStackProber |
 | `backend/src/lib/media/progress.ts` | LATCH_PERCENT, BOOK_END_PERCENT, correctedStamp, percentOf, reachesLatch, mergeProgress |
 | `backend/src/lib/media/promptWriter.ts` | WRITER_NOT_READY_LINE, buildWriterMessages, cleanWritten, __setWriterRunnerForTests, writePrompt |
-| `backend/src/lib/media/publications.ts` | publicationOf, publishedFileIds, recordPublication, removePublication |
+| `backend/src/lib/media/publications.ts` | publicationOf, publicationFor, publishedFileIds, recordPublication, removePublication |
 | `backend/src/lib/media/publish.ts` | publishClip, unpublishClip |
 | `backend/src/lib/media/radio.ts` | adultTagged, stationVisibleAtBand, listSavedStations, savedStationFor, stationItemView, previewStationItemView |
 | `backend/src/lib/media/radioArt.ts` | __setRadioArtDepsForTests, __resetRadioArtForTests, radioArtAddressOk, fetchRadioArt, radioArtCard |
@@ -1620,12 +1624,13 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubeExtras.ts` | noSkipChannels, setNoSkipChannel, youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
-| `backend/src/lib/media/youtubeMusic.ts` | blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicRadioPage, youtubeMusicExplore, youtubeMusicGenre |
+| `backend/src/lib/media/youtubeMusic.ts` | AI_STATION_BUILTINS, aiStationHeader, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicRadioPage |
 | `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, keepYouTubePicture, youtubePictureBytes |
 | `backend/src/lib/media/youtubePlaylists.ts` | trackOfSegment, allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/media/youtubeSearchChannel.ts` | sharedSearchCall, sharedChannelRead, youtubeSearchChannelData |
+| `backend/src/lib/media/youtubeSettings.ts` | OWN_CHANNELS_KEY, OWN_WORDS_KEY, THUMBNAILS_KEY, ownHidden, thumbnailRow, plainThumbnails |
 | `backend/src/lib/media/youtubeStoryboard.ts` | storyboardOf, thumbnailLevel, storyboardVtt, channelSpeedKey |
 | `backend/src/lib/media/youtubeUpNext.ts` | upNextRows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |

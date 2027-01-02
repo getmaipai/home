@@ -30,6 +30,8 @@ export function saveQueryCache(client: QueryClient, personId: string, now = Date
       if (query.state.status !== "success") return false;
       const key = JSON.stringify(query.queryKey);
       if (/adult|unlock|secret|credential|token/i.test(key)) return false;
+      // A file's bytes have no JSON form: saved, they would come back as {} and break whatever reads them.
+      if (query.state.data instanceof Blob) return false;
       const size = JSON.stringify(query.state.data ?? null).length;
       if (size > MAX_QUERY_BYTES || total + size > MAX_TOTAL_BYTES) return false;
       total += size;

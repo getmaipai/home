@@ -26,7 +26,7 @@ const SEARCH_TIME_CAP_MS = 5_000;
 
 export interface TreeEntry { path: string; name: string; depth: number; kind: "folder" | "file" }
 
-function owned(person: PersonRow, sessionId: string) {
+export function ownedSession(person: PersonRow, sessionId: string) {
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   const row = getSessionRow(person.id, sessionId);
@@ -43,7 +43,7 @@ const plain = (e: unknown): never => {
 };
 
 export async function sessionChanges(person: PersonRow, sessionId: string, since?: "last_message"): Promise<BranchDiff & { available: boolean }> {
-  const row = owned(person, sessionId);
+  const row = ownedSession(person, sessionId);
   if (since) return changesSinceLastMessage(sessionId);
   // The dev workbench has no workspace to read: the replay agent that plays its turns also answers for what the demo sessions changed.
   if (replayAgentServing() && isDemoSession(row)) return replayChangesOf(sessionId);
@@ -66,7 +66,7 @@ export async function workspaceBranch(personId: string, sessionId: string): Prom
 }
 
 export async function sessionTree(person: PersonRow, sessionId: string): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
-  owned(person, sessionId);
+  ownedSession(person, sessionId);
   const root = codingWorkspace(person.id, sessionId);
   const entries: TreeEntry[] = []; let truncated = false;
   const walk = async (rel: string, depth: number): Promise<void> => {
@@ -89,7 +89,7 @@ export async function sessionTree(person: PersonRow, sessionId: string): Promise
 /** Files whose path holds `query`, from the whole folder (no tree caps): names only, breadth first so the shallow ones come first, node_modules last.
  * `truncated` when a cap stopped it. .git is left out in any case and a link is never followed or listed. */
 export async function sessionFileSearch(person: PersonRow, sessionId: string, query: string): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
-  owned(person, sessionId);
+  ownedSession(person, sessionId);
   const needle = query.trim().toLowerCase();
   const entries: TreeEntry[] = [];
   if (!needle) return { entries, truncated: false };
@@ -123,9 +123,16 @@ async function refuseGitRecords(root: string, relative: string): Promise<void> {
   if (real.split("/").some((part) => part.toLowerCase() === ".git")) throw new CodingSessionError("bad_input", "That file is part of git's own records, so Home does not open it here. Pick a file from the list.");
 }
 
+/** The bytes of one file of the session's folder, behind the same gate and folder guard as the text read (the preview reads through this). */
+export async function openSessionBytes(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<Buffer> {
+  ownedSession(person, sessionId);
+  const root = codingWorkspace(person.id, sessionId);
+  try { await refuseGitRecords(root, relative); return await readWorkspaceFile(root, relative, cap); } catch (e) { return plain(e); }
+}
+
 /** One text file of the session's folder, credentials removed: the one reader behind both the view and the download, so neither can do what the other refuses. */
 async function readSessionText(person: PersonRow, sessionId: string, relative: string, cap: number): Promise<{ text: string; root: string }> {
-  owned(person, sessionId);
+  ownedSession(person, sessionId);
   const root = codingWorkspace(person.id, sessionId);
   await refuseGitRecords(root, relative);
   const buffer = await readWorkspaceFile(root, relative, cap);

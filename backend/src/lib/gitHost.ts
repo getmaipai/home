@@ -341,3 +341,45 @@ export async function committedPatch(input: { workspace: string; branch: string;
     return { baseCommit, sections, skipped };
   } finally { await fs.rm(copy, { recursive: true, force: true }); }
 }
+
+export interface BranchCommit { id: string; subject: string; author: string; at: string }
+export const COMMIT_LIST_CAP = 50;
+
+/** The session's branch fetched into a repository the hub made, so nothing of the folder's own config or hooks applies. Null when there is no such branch. */
+async function withBranchCopy<T>(input: { workspace: string; branch: string }, read: (copy: string) => Promise<T>): Promise<T | null> {
+  const { branch } = input;
+  if (!BRANCH_PATTERN.test(branch) || branch.includes("..")) return null;
+  const git = path.join(input.workspace, ".git");
+  const info = await fs.lstat(git).catch(() => null);
+  if (!info || !info.isDirectory()) return null;
+  await inspectWorkspaceGit(git);
+  const copy = await fs.mkdtemp(path.join(os.tmpdir(), "maipai-log-"));
+  try {
+    if ((await runGit(["init", "--quiet", "--bare", "--template=", copy])).code !== 0) throw new GitHostError("Home could not read the commits. Try again.");
+    const fetched = await runGit(["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", git, `refs/heads/${branch}:refs/heads/work`], { cwd: copy, allowFile: true, extraConfig: [["safe.directory", "*"]] });
+    return fetched.code === 0 ? await read(copy) : null;
+  } finally { await fs.rm(copy, { recursive: true, force: true }); }
+}
+
+export async function branchLog(input: { workspace: string; branch: string }): Promise<BranchCommit[] | null> {
+  return withBranchCopy(input, async (copy) => {
+    const log = await runGit(["log", `--max-count=${COMMIT_LIST_CAP}`, "--format=%H%x00%an%x00%cI%x00%s%x00", "refs/heads/work"], { cwd: copy });
+    if (log.code !== 0) throw new GitHostError("Home could not read the commits. Try again.");
+    const fields = log.stdout.split("\0");
+    const commits: BranchCommit[] = [];
+    for (let i = 0; i + 3 < fields.length; i += 4) commits.push({ id: fields[i]!.trim(), author: fields[i + 1]!, at: fields[i + 2]!, subject: fields[i + 3]! });
+    return commits;
+  });
+}
+
+/** One commit's changes against its first parent; `clean` runs over the whole text before it is cut. Null when the branch does not hold that commit. */
+export async function branchCommit(input: { workspace: string; branch: string; commit: string; clean: (text: string) => string }): Promise<{ diff: string; truncated: boolean } | null> {
+  if (!/^[0-9a-f]{40}$/.test(input.commit)) return null;
+  return withBranchCopy(input, async (copy) => {
+    if ((await runGit(["merge-base", "--is-ancestor", input.commit, "refs/heads/work"], { cwd: copy })).code !== 0) return null;
+    const shown = await runGit(["show", "--format=", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--diff-merges=first-parent", "-U3", input.commit, "--"], { cwd: copy });
+    if (shown.code !== 0) throw new GitHostError("Home could not read that commit. Try again.");
+    const diff = input.clean(shown.stdout);
+    return { diff: diff.slice(0, DIFF_BODY_CAP), truncated: diff.length > DIFF_BODY_CAP };
+  });
+}

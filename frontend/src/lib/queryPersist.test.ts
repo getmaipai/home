@@ -35,4 +35,10 @@ describe("query cache restore", () => {
     expect(restoreQueryCache(new QueryClient(), "p1", 2000, s)).toBe(false);
     expect(s.getItem(QUERY_PERSIST_KEY)).toBeNull();
   });
+  test("a file's bytes are never saved: they would come back as an empty object", () => {
+    const s = memory(); const c = new QueryClient(); c.setQueryData(["preview"], new Blob(["x"]));
+    saveQueryCache(c, "p1", 1000, s);
+    const fresh = new QueryClient(); restoreQueryCache(fresh, "p1", 2000, s);
+    expect(fresh.getQueryData(["preview"])).toBeUndefined();
+  });
 });

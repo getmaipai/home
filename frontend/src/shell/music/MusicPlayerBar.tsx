@@ -41,6 +41,7 @@ import { useLyricsFollow } from "./useLyricsFollow";
 import { EQ_PRESETS, playerAudioAvailable } from "@/lib/media/audioGraph";
 import { applyEqSettings, boundedBandGains, EQ_FREQUENCIES, loadEqSettings, saveEqSettings, type EqSettings } from "./musicEq";
 import { skipAtTime, type SkipRange } from "./youtubeMusicSkips";
+import { useMusicDj } from "@/shell/musicDj";
 
 const icon = (name: string, className?: string) => { const One = getIcon(name); return <One aria-hidden="true" {...(className ? { className } : {})} />; };
 
@@ -223,6 +224,7 @@ export function MusicPlayerBar() {
   const navigate = useNavigate();
   const phone = useIsPhoneLayout();
   const snap = useMusicPlayer();
+  const dj = useMusicDj(snap.track && !snap.track.preparedVoiceover ? { id: snap.track.key, appId: "audio", stationId: snap.track.stationId, stationName: snap.track.stationName } : null);
   const preparedNext = useRef("");
   const musicRate = useMusicRate();
   const mode = usePlayMode();
@@ -351,6 +353,7 @@ export function MusicPlayerBar() {
   const lyrics = onlineLyrics?.timed?.length ? { lines: onlineLyrics.timed } : onlineLyrics?.text ? { text: onlineLyrics.text } : track.timed?.length ? { lines: track.timed } : track.lyrics?.trim() && track.lyrics.trim() !== "[Instrumental]" ? { text: track.lyrics } : undefined;
   const common = {
     media: musicPlayer.element(), src: track.url, kind: "audio" as const, title: track.title, mediaSession: false,
+    ...(track.preparedVoiceover ? { voiceover: track.preparedVoiceover } : dj?.id === track.key ? { voiceover: dj.voiceover } : {}),
     ...(track.subtitle ? { subtitle: track.subtitle } : {}), ...(poster ? { poster } : {}),
     onNext: askNext,
   };

@@ -283,8 +283,8 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:72
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/FilesTab.tsx:73
+#: src/apps/code/SessionTabs.tsx:55
 #: src/apps/projects/WorktreeRow.tsx:21
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr "{count, plural, one {# arquivo alterado} other {# arquivos alterados}}"
@@ -310,7 +310,7 @@ msgid "{count, plural, one {# file would change} other {# files would change}}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:73
+#: src/apps/code/FilesTab.tsx:74
 #: src/shell/pages/StoragePage.tsx:98
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr ""
@@ -722,7 +722,7 @@ msgid "{feature} level"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:55
 msgid "{files} files changed, +{additions} -{deletions}"
 msgstr ""
 
@@ -1550,7 +1550,7 @@ msgid "{ok} of {total} updated. {failed} did not work."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:100
+#: src/apps/code/FilesTab.tsx:105
 msgid "{path} is outside the session's folder, so Home does not open it."
 msgstr ""
 
@@ -1942,7 +1942,7 @@ msgid "+{additions} -{deletions}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:422
+#: src/apps/code/CodeThread.tsx:423
 #: src/shell/InstallDock.tsx:286
 #: src/shell/InstallDock.tsx:314
 #: src/shell/QueuedChips.tsx:46
@@ -2002,7 +2002,7 @@ msgid "1 file changed"
 msgstr "1 arquivo alterado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:55
 msgid "1 file changed, +{additions} -{deletions}"
 msgstr "1 arquivo alterado, +{additions} -{deletions}"
 
@@ -2693,7 +2693,7 @@ msgid "A session needs you"
 msgstr "Uma sessão precisa de você"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:111
+#: src/apps/code/SessionTabs.tsx:113
 msgid "A session on a folder or repository can keep notes for next time. This one has neither."
 msgstr ""
 
@@ -3043,7 +3043,7 @@ msgid "area.Account"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:172
+#: src/shell/music/MusicPlayerBar.tsx:173
 msgid "Acoustic"
 msgstr ""
 
@@ -3559,7 +3559,7 @@ msgid "Added to this home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:115
+#: src/apps/code/FilesTab.tsx:121
 msgid "Added to your message."
 msgstr ""
 
@@ -4139,7 +4139,7 @@ msgid "All archived. Show archived."
 msgstr "Tudo arquivado. Mostre os arquivados."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:51
+#: src/apps/code/SessionTabs.tsx:52
 msgid "All changes"
 msgstr ""
 
@@ -4154,7 +4154,7 @@ msgid "All day"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:65
+#: src/apps/code/FilesTab.tsx:66
 msgid "All files"
 msgstr ""
 
@@ -4637,7 +4637,7 @@ msgid "An encyclopedia written for children."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:495
+#: src/shell/mediaHost.tsx:515
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr ""
 
@@ -5306,7 +5306,8 @@ msgid "setting.synths.real_people.option_label.ask"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:110
+#: src/apps/code/FilesTab.tsx:108
+#: src/apps/code/FilesTab.tsx:116
 msgid "Ask about this file"
 msgstr ""
 
@@ -5817,8 +5818,8 @@ msgid "Back 10 seconds"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:392
-#: src/shell/music/MusicPlayerBar.tsx:392
+#: src/shell/music/MusicPlayerBar.tsx:395
+#: src/shell/music/MusicPlayerBar.tsx:395
 msgid "Back 15 seconds"
 msgstr ""
 
@@ -5828,7 +5829,7 @@ msgid "Back to Activity"
 msgstr "Voltar para Atividade"
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:424
+#: src/shell/music/MusicPlayerBar.tsx:427
 msgid "Back to current line"
 msgstr ""
 
@@ -6104,7 +6105,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:10
-#: src/shell/music/MusicPlayerBar.tsx:170
+#: src/shell/music/MusicPlayerBar.tsx:171
 #: src/shell/pages/MusicStudioView.tsx:40
 msgid "Bass boost"
 msgstr ""
@@ -6257,7 +6258,7 @@ msgid "Bills due"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:62
+#: src/apps/code/SessionTabs.tsx:63
 msgid "binary file"
 msgstr ""
 
@@ -6553,7 +6554,7 @@ msgid "Branch"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:442
+#: src/apps/code/CodeThread.tsx:443
 msgid "Branch {branch}"
 msgstr ""
 
@@ -6772,7 +6773,7 @@ msgid "Budgets are not turned on for you. They are for adults, after an admin tu
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:147
+#: src/shell/GlobalMiniPlayer.tsx:149
 msgid "Buffering"
 msgstr ""
 
@@ -7028,7 +7029,7 @@ msgstr ""
 #: src/apps/code/codingSessionDialogs.tsx:75
 #: src/apps/code/LineComment.tsx:76
 #: src/apps/code/ProjectFolder.tsx:33
-#: src/apps/code/SessionTabs.tsx:44
+#: src/apps/code/SessionTabs.tsx:45
 #: src/apps/code/UndoPreview.tsx:26
 #: src/apps/goals/GoalForm.tsx:33
 #: src/apps/memory/LearnedFacts.tsx:71
@@ -7420,7 +7421,7 @@ msgid "Change PIN"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:155
+#: src/shell/music/MusicPlayerBar.tsx:156
 msgid "Change repeat"
 msgstr ""
 
@@ -7456,7 +7457,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:73
-#: src/apps/code/FilesTab.tsx:66
+#: src/apps/code/FilesTab.tsx:67
 #: src/apps/code/MeasureLedger.tsx:12
 #: src/apps/settings/SafetyChangesSection.tsx:32
 msgid "Changed"
@@ -8290,7 +8291,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:742
+#: src/shell/mediaHost.tsx:762
 msgid "Choose a clip"
 msgstr ""
 
@@ -8574,7 +8575,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:743
+#: src/shell/mediaHost.tsx:763
 msgid "Choose one of your own pictures, or add a new one."
 msgstr ""
 
@@ -9280,7 +9281,7 @@ msgid "Close apps for big jobs"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:112
+#: src/apps/code/FilesTab.tsx:118
 msgid "Close file"
 msgstr ""
 
@@ -9679,6 +9680,11 @@ msgid "Commit this worktree"
 msgstr "Fazer commit desta cópia de trabalho"
 
 #. js-lingui-explicit-id
+#: src/apps/code/CommitList.tsx:22
+msgid "Commits"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/projects/WorktreeRow.tsx:86
 msgid "Committed {sha}."
 msgstr "Commit {sha} feito."
@@ -9709,7 +9715,7 @@ msgid "Compact conversation"
 msgstr "Compactar conversa"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:668
+#: src/apps/code/CodeThread.tsx:669
 msgid "Compacting this conversation."
 msgstr "Compactando esta conversa."
 
@@ -9862,7 +9868,7 @@ msgid "Computers: {online} of {total} online"
 msgstr "Computadores: {online} de {total} online"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:44
+#: src/apps/code/SessionTabs.tsx:45
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
@@ -9967,7 +9973,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:147
+#: src/shell/GlobalMiniPlayer.tsx:149
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr ""
@@ -10090,7 +10096,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:29
-#: src/apps/code/SessionTabs.tsx:83
+#: src/apps/code/SessionTabs.tsx:85
 msgid "Context"
 msgstr ""
 
@@ -10250,7 +10256,7 @@ msgid "Cooldown scope"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:108
+#: src/apps/code/FilesTab.tsx:114
 #: src/apps/settings/AddRobotSection.tsx:190
 #: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/settings/EngineLinkCredentialSection.tsx:76
@@ -10285,7 +10291,7 @@ msgid "setting.youtube.export.folder.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:108
+#: src/apps/code/FilesTab.tsx:114
 #: src/apps/settings/AddRobotSection.tsx:190
 #: src/apps/settings/CodingSettings.tsx:153
 #: src/apps/settings/CodingSettings.tsx:153
@@ -10534,7 +10540,7 @@ msgid "Could not change the morning brief. Try again."
 msgstr "Não foi possível mudar o resumo da manhã. Tente de novo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:107
+#: src/apps/code/SessionTabs.tsx:109
 msgid "Could not change the note. Try again."
 msgstr ""
 
@@ -11416,7 +11422,7 @@ msgid "Could not open that conversation. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:116
+#: src/apps/code/FilesTab.tsx:122
 msgid "Could not open that file. Pick it again, or open another file."
 msgstr ""
 
@@ -11520,13 +11526,23 @@ msgid "failure.tool.unavailable.verb"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/CommitList.tsx:40
+msgid "Could not read that commit. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:52
 msgid "Could not read that watch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:55
+#: src/apps/code/SessionTabs.tsx:56
 msgid "Could not read the changes. Check that the session is still running, then try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/CommitList.tsx:17
+msgid "Could not read the commits. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -11535,7 +11551,7 @@ msgid "Could not read the progress. Close this and open it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:109
+#: src/apps/code/SessionTabs.tsx:111
 msgid "Could not read the project note. Try again."
 msgstr ""
 
@@ -12016,6 +12032,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/ClosedPushSettings.tsx:64
 msgid "Could not set up push alerts. Check this browser's notification settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/FilePreview.tsx:26
+msgid "Could not show that file. Open it on the computer instead."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -12625,7 +12646,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:44
-#: src/shell/music/MusicPlayerBar.tsx:173
+#: src/shell/music/MusicPlayerBar.tsx:174
 msgid "Dance"
 msgstr ""
 
@@ -13826,7 +13847,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:114
-#: src/apps/code/FilesTab.tsx:109
+#: src/apps/code/FilesTab.tsx:115
 #: src/apps/settings/AddVoiceBox.tsx:21
 #: src/apps/settings/BackupsSection.tsx:98
 #: src/apps/setup/SetupWizard.tsx:496
@@ -13834,7 +13855,7 @@ msgstr ""
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/music/MusicPendingBar.tsx:39
-#: src/shell/music/MusicPlayerBar.tsx:125
+#: src/shell/music/MusicPlayerBar.tsx:126
 #: src/shell/pages/MusicLibrary.tsx:118
 #: src/shell/pages/MusicLibrary.tsx:118
 #: src/shell/pages/MusicSongDetails.tsx:186
@@ -14767,7 +14788,7 @@ msgstr ""
 #: src/apps/code/NewSession.tsx:64
 #: src/apps/code/NewSessionChoices.tsx:65
 #: src/apps/code/NewSessionChoices.tsx:66
-#: src/apps/code/SessionTabs.tsx:77
+#: src/apps/code/SessionTabs.tsx:79
 msgid "Environment"
 msgstr ""
 
@@ -14787,19 +14808,19 @@ msgid "EQ preset"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:329
-#: src/shell/music/MusicPlayerBar.tsx:329
-#: src/shell/music/MusicPlayerBar.tsx:340
+#: src/shell/music/MusicPlayerBar.tsx:331
+#: src/shell/music/MusicPlayerBar.tsx:331
+#: src/shell/music/MusicPlayerBar.tsx:342
 msgid "Equalizer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:342
+#: src/shell/music/MusicPlayerBar.tsx:344
 msgid "Equalizer preset"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:330
+#: src/shell/music/MusicPlayerBar.tsx:332
 msgid "Equalizer settings"
 msgstr ""
 
@@ -15461,7 +15482,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:498
+#: src/apps/code/CodeThread.tsx:499
 #: src/apps/code/useCodingPanel.tsx:56
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
@@ -15473,7 +15494,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:498
+#: src/apps/code/CodeThread.tsx:499
 msgid "Files in {folder}"
 msgstr ""
 
@@ -15559,8 +15580,8 @@ msgid "Filter conversations"
 msgstr "Filtrar conversas"
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:63
-#: src/apps/code/FilesTab.tsx:63
+#: src/apps/code/FilesTab.tsx:64
+#: src/apps/code/FilesTab.tsx:64
 msgid "Filter files"
 msgstr ""
 
@@ -15816,7 +15837,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:13
-#: src/shell/music/MusicPlayerBar.tsx:170
+#: src/shell/music/MusicPlayerBar.tsx:171
 msgid "Flat"
 msgstr ""
 
@@ -16260,8 +16281,8 @@ msgstr "Formalidade"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:198
-#: src/shell/music/MusicPlayerBar.tsx:393
-#: src/shell/music/MusicPlayerBar.tsx:393
+#: src/shell/music/MusicPlayerBar.tsx:396
+#: src/shell/music/MusicPlayerBar.tsx:396
 msgid "Forward 30 seconds"
 msgstr ""
 
@@ -16651,7 +16672,7 @@ msgid "Full screen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:167
+#: src/shell/GlobalMiniPlayer.tsx:169
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr ""
@@ -20770,7 +20791,7 @@ msgid "setting.tts.voice_id.option_label.javert"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:173
+#: src/shell/music/MusicPlayerBar.tsx:174
 msgid "Jazz"
 msgstr ""
 
@@ -21313,7 +21334,7 @@ msgid "Key: {value}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:311
+#: src/shell/music/MusicPlayerBar.tsx:313
 #: src/shell/pages/ChatShortcutReference.tsx:50
 #: src/shell/pages/settings/ChatShortcutsView.tsx:11
 msgid "Keyboard shortcuts"
@@ -22325,7 +22346,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:556
+#: src/apps/code/CodeThread.tsx:557
 #: src/apps/code/SessionView.tsx:254
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
@@ -22506,14 +22527,14 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
 #: src/shell/music/MusicPendingBar.tsx:24
-#: src/shell/music/MusicPlayerBar.tsx:275
+#: src/shell/music/MusicPlayerBar.tsx:277
 #: src/shell/pages/MusicLibrary.tsx:108
 #: src/shell/pages/MusicSongDetails.tsx:149
 msgid "Like"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:153
+#: src/shell/music/MusicPlayerBar.tsx:154
 msgid "Like or unlike"
 msgstr ""
 
@@ -23519,8 +23540,8 @@ msgid "setting.search.dictionary_fallback.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:391
-#: src/shell/music/MusicPlayerBar.tsx:391
+#: src/shell/music/MusicPlayerBar.tsx:394
+#: src/shell/music/MusicPlayerBar.tsx:394
 msgid "Look up lyrics"
 msgstr ""
 
@@ -23575,7 +23596,7 @@ msgid "Looking for the mouth and eyes..."
 msgstr "Procurando a boca e os olhos..."
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:69
+#: src/apps/code/FilesTab.tsx:70
 msgid "Looking through the folder..."
 msgstr ""
 
@@ -23647,7 +23668,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:133
-#: src/shell/music/MusicPlayerBar.tsx:172
+#: src/shell/music/MusicPlayerBar.tsx:173
 msgid "Loud"
 msgstr ""
 
@@ -23840,8 +23861,8 @@ msgstr ""
 #: src/apps/chat/MusicCardView.tsx:106
 #: src/shell/media/NowPlayingStage.tsx:148
 #: src/shell/media/NowPlayingStage.tsx:199
-#: src/shell/music/MusicPlayerBar.tsx:412
-#: src/shell/music/MusicPlayerBar.tsx:412
+#: src/shell/music/MusicPlayerBar.tsx:415
+#: src/shell/music/MusicPlayerBar.tsx:415
 #: src/shell/pages/MusicComposer.tsx:289
 #: src/shell/pages/MusicComposer.tsx:298
 #: src/shell/pages/MusicSongDetails.tsx:122
@@ -23857,12 +23878,12 @@ msgid "Lyrics (optional)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:379
+#: src/shell/music/MusicPlayerBar.tsx:382
 msgid "Lyrics could not be looked up. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:378
+#: src/shell/music/MusicPlayerBar.tsx:381
 msgid "Lyrics were not found for this song."
 msgstr ""
 
@@ -25155,7 +25176,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:106
-#: src/apps/code/CodeThread.tsx:470
+#: src/apps/code/CodeThread.tsx:471
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr ""
@@ -25191,8 +25212,8 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:490
-#: src/apps/code/CodeThread.tsx:543
+#: src/apps/code/CodeThread.tsx:491
+#: src/apps/code/CodeThread.tsx:544
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -25883,7 +25904,7 @@ msgid "setting.music.dj.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:310
+#: src/shell/music/MusicPlayerBar.tsx:312
 msgid "Music keyboard shortcuts"
 msgstr ""
 
@@ -25919,7 +25940,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:35
-#: src/shell/music/MusicPlayerBar.tsx:164
+#: src/shell/music/MusicPlayerBar.tsx:165
 #: src/shell/pages/ActivityPage.tsx:34
 msgid "Mute"
 msgstr ""
@@ -25932,7 +25953,7 @@ msgid "Mute microphone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:152
+#: src/shell/music/MusicPlayerBar.tsx:153
 msgid "Mute or unmute"
 msgstr ""
 
@@ -26560,7 +26581,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:438
 #: src/apps/chat/chatHeaderBar.tsx:518
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:708
+#: src/apps/code/CodeThread.tsx:709
 #: src/apps/code/NewSession.tsx:239
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:80
@@ -26829,7 +26850,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:500
+#: src/shell/mediaHost.tsx:520
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr ""
 
@@ -26966,8 +26987,8 @@ msgid "No change was made."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:69
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/FilesTab.tsx:70
+#: src/apps/code/SessionTabs.tsx:55
 msgid "No changes yet."
 msgstr ""
 
@@ -27115,7 +27136,7 @@ msgid "No family members yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:69
+#: src/apps/code/FilesTab.tsx:70
 msgid "No file matches."
 msgstr ""
 
@@ -27210,7 +27231,7 @@ msgid "No matching projects"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:115
+#: src/apps/code/FilesTab.tsx:121
 msgid "No message box is open for this session. Open the session, then try again."
 msgstr ""
 
@@ -27250,7 +27271,7 @@ msgid "No next run"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:122
+#: src/apps/code/SessionTabs.tsx:124
 msgid "No note yet. The agent saves one when it learns something worth keeping about this project."
 msgstr ""
 
@@ -27325,7 +27346,7 @@ msgid "No places yet. Set the robot down in a room and it looks around."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:48
+#: src/shell/music/MusicPlayerBar.tsx:49
 msgid "No playable songs are left. Check the song files and try again."
 msgstr ""
 
@@ -28474,7 +28495,7 @@ msgid "Now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:425
+#: src/shell/music/MusicPlayerBar.tsx:428
 msgid "Now playing"
 msgstr ""
 
@@ -29443,12 +29464,12 @@ msgid "Only shows with this turned on are checked."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:74
+#: src/apps/code/FilesTab.tsx:75
 msgid "Only the first files are listed. Type in the filter to search them all."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:74
+#: src/apps/code/FilesTab.tsx:75
 msgid "Only the first matches are listed. Type more of the name."
 msgstr ""
 
@@ -29671,12 +29692,12 @@ msgid "Open DNS settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:156
+#: src/shell/music/MusicPlayerBar.tsx:157
 msgid "Open equalizer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:77
+#: src/apps/code/FilesTab.tsx:78
 msgid "Open files"
 msgstr ""
 
@@ -29708,8 +29729,8 @@ msgid "Open in Stack admin"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:104
-#: src/shell/music/MusicPlayerBar.tsx:104
+#: src/shell/music/MusicPlayerBar.tsx:105
+#: src/shell/music/MusicPlayerBar.tsx:105
 #: src/shell/pages/MakeSongPage.tsx:100
 #: src/shell/pages/MusicLibrary.tsx:114
 #: src/shell/pages/MusicSongDetails.tsx:184
@@ -29747,7 +29768,7 @@ msgid "Open one to play it and see everything you can do."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:72
+#: src/apps/code/SessionTabs.tsx:73
 msgid "Open pull request"
 msgstr ""
 
@@ -30023,8 +30044,8 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:490
-#: src/apps/code/CodeThread.tsx:546
+#: src/apps/code/CodeThread.tsx:491
+#: src/apps/code/CodeThread.tsx:547
 msgid "Or type your own answer"
 msgstr ""
 
@@ -30920,7 +30941,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:743
+#: src/shell/mediaHost.tsx:763
 msgid "Pick one of your own clips to put after this one."
 msgstr ""
 
@@ -31122,7 +31143,7 @@ msgid "Picture"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:168
+#: src/shell/GlobalMiniPlayer.tsx:170
 msgid "Picture in picture"
 msgstr ""
 
@@ -31468,7 +31489,7 @@ msgid "Play in the player"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:148
+#: src/shell/music/MusicPlayerBar.tsx:149
 msgid "Play or pause"
 msgstr ""
 
@@ -31485,7 +31506,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:38
 #: src/shell/music/MusicPendingBar.tsx:38
-#: src/shell/music/MusicPlayerBar.tsx:111
+#: src/shell/music/MusicPlayerBar.tsx:112
 msgid "Playback speed"
 msgstr ""
 
@@ -31531,7 +31552,7 @@ msgid "setting.audio.speed.video.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:572
+#: src/apps/code/CodeThread.tsx:573
 msgid "Please look at the files I added."
 msgstr "Veja os arquivos que adicionei, por favor."
 
@@ -31891,6 +31912,11 @@ msgid "Preview not available in this browser."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/FilePreview.tsx:34
+msgid "Preview of {name}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:856
 msgid "setting.companions.preview_shells.label"
 msgstr ""
@@ -31921,7 +31947,7 @@ msgid "Previous"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:150
+#: src/shell/music/MusicPlayerBar.tsx:151
 msgid "Previous or next song"
 msgstr ""
 
@@ -32129,7 +32155,7 @@ msgid "Push alerts are not available from this Home server. Ask an admin to chec
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:71
+#: src/apps/code/SessionTabs.tsx:72
 #: src/apps/projects/WorktreeRow.tsx:93
 msgid "Push branch"
 msgstr ""
@@ -32234,7 +32260,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:80
 #: src/shell/music/MusicPendingBar.tsx:33
-#: src/shell/music/MusicPlayerBar.tsx:307
+#: src/shell/music/MusicPlayerBar.tsx:309
 msgid "Queue"
 msgstr ""
 
@@ -32451,7 +32477,7 @@ msgid "setting.content.own_ceiling.web.option_label.R"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:371
+#: src/shell/music/MusicPlayerBar.tsx:374
 msgid "Radio could not be started. Try again."
 msgstr ""
 
@@ -32461,7 +32487,7 @@ msgid "setting.tts.voice_id.option_label.rafael"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:151
+#: src/shell/music/MusicPlayerBar.tsx:152
 msgid "Raise or lower volume"
 msgstr ""
 
@@ -33094,7 +33120,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
 #: src/apps/code/LineComment.tsx:62
-#: src/apps/code/SessionTabs.tsx:120
+#: src/apps/code/SessionTabs.tsx:122
 #: src/apps/reminders/PriceWatchesView.tsx:66
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
@@ -33423,7 +33449,7 @@ msgid "Renamed."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:104
+#: src/apps/code/FilesTab.tsx:110
 msgid "Rendered"
 msgstr ""
 
@@ -33479,7 +33505,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:125
-#: src/shell/music/MusicPlayerBar.tsx:131
+#: src/shell/music/MusicPlayerBar.tsx:132
 msgid "Repeat all songs"
 msgstr ""
 
@@ -33501,7 +33527,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:125
 #: src/shell/music/MusicPendingBar.tsx:32
-#: src/shell/music/MusicPlayerBar.tsx:131
+#: src/shell/music/MusicPlayerBar.tsx:132
 msgid "Repeat off"
 msgstr ""
 
@@ -33512,7 +33538,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:125
-#: src/shell/music/MusicPlayerBar.tsx:131
+#: src/shell/music/MusicPlayerBar.tsx:132
 msgid "Repeat one song"
 msgstr ""
 
@@ -34528,7 +34554,7 @@ msgstr ""
 #: src/apps/clock/StopwatchTab.tsx:69
 #: src/apps/clock/TimersTab.tsx:126
 #: src/apps/clock/TimersTab.tsx:138
-#: src/shell/music/MusicPlayerBar.tsx:117
+#: src/shell/music/MusicPlayerBar.tsx:118
 msgid "Reset"
 msgstr ""
 
@@ -34768,7 +34794,7 @@ msgstr ""
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/code/CodeThread.tsx:335
-#: src/apps/code/CodeThread.tsx:427
+#: src/apps/code/CodeThread.tsx:428
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
@@ -34821,7 +34847,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:427
+#: src/apps/code/CodeThread.tsx:428
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
@@ -34833,7 +34859,7 @@ msgstr ""
 #: src/apps/trackers/TrackerList.tsx:91
 #: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/composer/composerPickerGroups.ts:43
-#: src/shell/GlobalMiniPlayer.tsx:152
+#: src/shell/GlobalMiniPlayer.tsx:154
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
@@ -35323,7 +35349,7 @@ msgid "Robots: {list}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:173
+#: src/shell/music/MusicPlayerBar.tsx:174
 msgid "Rock"
 msgstr ""
 
@@ -35559,13 +35585,13 @@ msgid "Runs in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:452
+#: src/apps/code/CodeThread.tsx:453
 #: src/apps/code/codeTranscript.ts:274
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:441
+#: src/apps/code/CodeThread.tsx:442
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -35927,12 +35953,12 @@ msgid "Saved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:117
+#: src/apps/code/SessionTabs.tsx:119
 msgid "Saved {ago}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:142
+#: src/shell/GlobalMiniPlayer.tsx:144
 msgid "Saved {time}"
 msgstr ""
 
@@ -36766,15 +36792,15 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:159
+#: src/shell/GlobalMiniPlayer.tsx:161
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPendingBar.tsx:28
-#: src/shell/music/MusicPlayerBar.tsx:180
+#: src/shell/music/MusicPlayerBar.tsx:181
 msgid "Seek"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:149
+#: src/shell/music/MusicPlayerBar.tsx:150
 msgid "Seek 5 seconds"
 msgstr ""
 
@@ -37784,7 +37810,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPendingBar.tsx:40
-#: src/shell/music/MusicPlayerBar.tsx:394
+#: src/shell/music/MusicPlayerBar.tsx:397
 msgid "Shortcuts"
 msgstr ""
 
@@ -37858,7 +37884,7 @@ msgid "Show archived ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:103
+#: src/apps/code/FilesTab.tsx:109
 msgid "Show as"
 msgstr ""
 
@@ -37930,7 +37956,7 @@ msgid "Show in the sidebar"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:157
+#: src/shell/music/MusicPlayerBar.tsx:158
 msgid "Show keyboard shortcuts"
 msgstr ""
 
@@ -38226,7 +38252,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:184
 #: src/shell/music/MusicPendingBar.tsx:31
-#: src/shell/music/MusicPlayerBar.tsx:133
+#: src/shell/music/MusicPlayerBar.tsx:134
 msgid "Shuffle"
 msgstr ""
 
@@ -38395,12 +38421,12 @@ msgid "Since {date}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:52
+#: src/apps/code/SessionTabs.tsx:53
 msgid "Since my last message"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:65
+#: src/apps/code/SessionTabs.tsx:66
 msgid "since your last message"
 msgstr ""
 
@@ -38648,7 +38674,7 @@ msgid "Skip ads"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:143
+#: src/shell/GlobalMiniPlayer.tsx:145
 msgid "Skip ads this time"
 msgstr ""
 
@@ -39311,7 +39337,7 @@ msgid "Sounds you have saved."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:105
+#: src/apps/code/FilesTab.tsx:111
 #: src/apps/settings/VoiceManagerSection.tsx:107
 #: src/shell/pages/StoragePage.tsx:55
 msgid "Source"
@@ -39872,8 +39898,8 @@ msgid "Start over with these words"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:390
-#: src/shell/music/MusicPlayerBar.tsx:390
+#: src/shell/music/MusicPlayerBar.tsx:393
+#: src/shell/music/MusicPlayerBar.tsx:393
 msgid "Start radio"
 msgstr ""
 
@@ -40468,7 +40494,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ContextRing.tsx:36
-#: src/apps/code/SessionTabs.tsx:87
+#: src/apps/code/SessionTabs.tsx:89
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:21
 #: src/shell/library/LibraryStorage.tsx:31
@@ -41514,12 +41540,12 @@ msgid "Testing…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:92
+#: src/apps/code/SessionTabs.tsx:94
 msgid "Tests failed"
 msgstr "Os testes falharam"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:92
+#: src/apps/code/SessionTabs.tsx:94
 msgid "Tests passed"
 msgstr "Os testes passaram"
 
@@ -41604,9 +41630,9 @@ msgid "That could not be made again. Try again in a minute."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:300
-#: src/shell/music/MusicPlayerBar.tsx:359
-#: src/shell/music/MusicPlayerBar.tsx:408
+#: src/shell/music/MusicPlayerBar.tsx:302
+#: src/shell/music/MusicPlayerBar.tsx:362
+#: src/shell/music/MusicPlayerBar.tsx:411
 #: src/shell/pages/MusicSongDetails.tsx:150
 msgid "That could not be saved. Try again."
 msgstr ""
@@ -42196,7 +42222,7 @@ msgid "The agent is asking first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:114
+#: src/apps/code/SessionTabs.tsx:116
 msgid "The agent keeps this note about the project and reads it when a new session starts here."
 msgstr ""
 
@@ -42582,7 +42608,8 @@ msgid "The details you want MaiPai to remember."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:69
+#: src/apps/code/CommitList.tsx:43
+#: src/apps/code/SessionTabs.tsx:70
 msgid "The diff is long, so only the first part is shown."
 msgstr ""
 
@@ -42682,7 +42709,7 @@ msgid "The face samples could not be saved."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:47
+#: src/apps/code/FilesTab.tsx:48
 msgid "The files in the folder show here."
 msgstr ""
 
@@ -43670,7 +43697,7 @@ msgid "The song goes under the video as a new version. Your first video is kept.
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:426
+#: src/shell/music/MusicPlayerBar.tsx:429
 msgid "The song, its words and the player controls."
 msgstr ""
 
@@ -44145,7 +44172,7 @@ msgid "this book"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:114
+#: src/apps/code/FilesTab.tsx:120
 msgid "This browser cannot copy here. Use Download instead."
 msgstr ""
 
@@ -44155,7 +44182,7 @@ msgid "This browser cannot receive push alerts. Try a browser with push notifica
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:327
+#: src/shell/music/MusicPlayerBar.tsx:329
 msgid "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support."
 msgstr ""
 
@@ -44232,13 +44259,18 @@ msgid "setting.generation.kid_enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:379
+#: src/shell/mediaHost.tsx:399
 msgid "This collection has no songs right now. Try again later."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:376
+#: src/shell/mediaHost.tsx:396
 msgid "This collection is not available. Go back and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/CommitList.tsx:42
+msgid "This commit has no text changes to show."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -44313,12 +44345,12 @@ msgid "This device's camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:504
+#: src/shell/mediaHost.tsx:524
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:497
+#: src/shell/mediaHost.tsx:517
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr ""
 
@@ -44368,7 +44400,7 @@ msgid "This is my own home network"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:101
+#: src/apps/code/FilesTab.tsx:106
 msgid "This is not the path you picked. You picked {path}; the file is at {resolved}."
 msgstr ""
 
@@ -44679,7 +44711,7 @@ msgid "This show is no longer available. Search for it again or choose another s
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:55
 msgid "This shows when the agent finishes. Switch to All changes to look now."
 msgstr ""
 
@@ -44699,7 +44731,7 @@ msgid "This song could not be made. Open it to try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:293
+#: src/shell/music/MusicPlayerBar.tsx:295
 msgid "This song could not be played. Check the file and try again."
 msgstr ""
 
@@ -44719,8 +44751,8 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:391
-#: src/shell/mediaHost.tsx:429
+#: src/shell/mediaHost.tsx:411
+#: src/shell/mediaHost.tsx:449
 msgid "This song is not available. Go back to Music and choose another."
 msgstr ""
 
@@ -44730,14 +44762,19 @@ msgid "This song's file is missing. Make it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:152
+#: src/shell/GlobalMiniPlayer.tsx:154
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/mediaHost.tsx:369
-#: src/shell/music/MusicPlayerBar.tsx:366
+#: src/shell/music/MusicPlayerBar.tsx:369
 msgid "This station has no songs right now. Choose another song and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:383
+msgid "This station has no songs right now. Choose another station and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -45027,7 +45064,7 @@ msgid "Today's items"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:154
+#: src/shell/music/MusicPlayerBar.tsx:155
 msgid "Toggle shuffle"
 msgstr ""
 
@@ -45353,7 +45390,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:11
-#: src/shell/music/MusicPlayerBar.tsx:171
+#: src/shell/music/MusicPlayerBar.tsx:172
 #: src/shell/pages/MusicStudioView.tsx:40
 msgid "Treble boost"
 msgstr ""
@@ -46044,7 +46081,7 @@ msgid "Undo the last apply"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:119
+#: src/apps/code/SessionTabs.tsx:121
 msgid "Undo the last save"
 msgstr ""
 
@@ -46116,7 +46153,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
-#: src/shell/music/MusicPlayerBar.tsx:275
+#: src/shell/music/MusicPlayerBar.tsx:277
 #: src/shell/pages/MusicLibrary.tsx:108
 #: src/shell/pages/MusicSongDetails.tsx:149
 msgid "Unlike"
@@ -46173,7 +46210,7 @@ msgid "unmute"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:164
+#: src/shell/music/MusicPlayerBar.tsx:165
 msgid "Unmute"
 msgstr ""
 
@@ -46797,7 +46834,7 @@ msgid "Use the starter list"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:311
+#: src/shell/music/MusicPlayerBar.tsx:313
 msgid "Use these keys while Music is active and focus is outside a text field."
 msgstr ""
 
@@ -47253,7 +47290,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/EqualizerMenu.tsx:12
-#: src/shell/music/MusicPlayerBar.tsx:171
+#: src/shell/music/MusicPlayerBar.tsx:172
 msgid "Vocal"
 msgstr ""
 
@@ -47467,13 +47504,13 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/media/MusicVisualizerSection.tsx:71
 #: src/shell/music/MusicPendingBar.tsx:36
-#: src/shell/music/MusicPlayerBar.tsx:165
+#: src/shell/music/MusicPlayerBar.tsx:166
 #: src/shell/pages/MusicStudioView.tsx:35
 msgid "Volume"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:65
+#: src/apps/code/SessionTabs.tsx:66
 msgid "vs {branch}"
 msgstr ""
 
@@ -47723,8 +47760,8 @@ msgid "Watch price"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/music/MusicPlayerBar.tsx:389
-#: src/shell/music/MusicPlayerBar.tsx:389
+#: src/shell/music/MusicPlayerBar.tsx:392
+#: src/shell/music/MusicPlayerBar.tsx:392
 msgid "Watch video"
 msgstr ""
 
@@ -48625,7 +48662,7 @@ msgid "setting.weather.unit.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:50
+#: src/apps/code/SessionTabs.tsx:51
 msgid "Which changes to show"
 msgstr ""
 
@@ -48650,7 +48687,7 @@ msgid "area.Which features are on, and which model does each one use?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:64
+#: src/apps/code/FilesTab.tsx:65
 msgid "Which files"
 msgstr ""
 
@@ -50164,7 +50201,7 @@ msgid "area.Your keys"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:55
 msgid "Your last message changed no files."
 msgstr ""
 

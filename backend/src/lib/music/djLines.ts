@@ -110,11 +110,25 @@ export function deleteCachedDjLine(person: Pick<PersonRow, "id">, mediaId: strin
   return row ? deleteDjLine(row.id) : false;
 }
 
-export async function ensureDjLines(person: PersonRow, afterId: string, nextIds: readonly string[], deps: { complete?: Complete; random?: () => number; synthesize?: typeof synthesizeSpeech; voice?: typeof voiceForSpeech; stationName?: string | null } = {}): Promise<void> {
-  const mode = getPersonSettingValue(person, "music.dj");
+export async function ensureDjLines(person: PersonRow, afterId: string, nextIds: readonly string[], deps: { complete?: Complete; random?: () => number; synthesize?: typeof synthesizeSpeech; voice?: typeof voiceForSpeech; stationName?: string | null; mode?: "off" | "minimal" | "full"; tuning?: string[]; tuningTrack?: { title: string; artist?: string } } = {}): Promise<void> {
+  const mode = deps.mode ?? getPersonSettingValue(person, "music.dj");
   if (mode !== "minimal" && mode !== "full") return;
   pruneDjLines();
   const queue = [afterId, ...nextIds.slice(0, 2)];
+  if (deps.tuning?.length) await scheduleBackground(`${person.id}:${afterId}`, person.id, async () => {
+    try {
+      const existing = db.select({ id: musicDjLines.id }).from(musicDjLines).where(and(eq(musicDjLines.personId, person.id), eq(musicDjLines.mediaId, afterId), eq(musicDjLines.position, "intro"), gt(musicDjLines.expiresAt, new Date().toISOString()))).get();
+      const held = readableItem(person, afterId), next = held?.kind === "track" ? held : deps.tuningTrack ? { kind: "track" as const, title: deps.tuningTrack.title, artist: deps.tuningTrack.artist ?? "" } : null; if (existing || !next) return;
+      const selected = resolvePersona(getPersonSettingValue(person, "persona.active_id"));
+      const text = deps.tuning?.find((line) => wordsAllowFor(person, `${next.title}. ${next.artist ?? ""}. ${line}`)); if (!text) return;
+      const manifest = getHouseholdCompanion(selected.id), savedVoice = getHouseholdSettingValue(companionVoiceKey(selected.id));
+      const companionVoice = typeof savedVoice === "string" && savedVoice !== "default" ? savedVoice : manifest?.companion?.voice_id;
+      const voice = (deps.voice ?? voiceForSpeech)({ actor: person, ...(companionVoice ? { companionVoice } : {}) });
+      const speech = await synthesizeDjLine(text, voice, deps.synthesize); if (!speech) return;
+      const id = newFileId(), stored = storeFile(person, { conversationId: null, turnId: null, mediaType: speech.contentType || "audio/wav", bytes: speech.bytes, retention: "kept", provenance: `music-dj:${id}`, deduplicate: false, name: "DJ line" });
+      if (stored.ok) saveDjLine(person, { mediaId: afterId, position: "intro", audioPath: stored.value.storage_path, wordsCount: wordCount(text) });
+    } catch { /* Playback continues without a tuning line. */ }
+  });
   const keys = new Set<string>();
   for (const mediaId of queue.slice(1)) {
     const key = `${person.id}:${mediaId}`;

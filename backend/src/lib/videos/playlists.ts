@@ -75,7 +75,7 @@ export function resolveEntries(person: PersonRow, ids: readonly string[]): Resol
     if (!file) continue;
     const adult = file.audience === "adult-only";
     if (adult && !isAdult(person)) continue;
-    out.push({ id: slot.id, row: madeVideoRow(file) as unknown as Resolved["row"], adult });
+    out.push({ id: slot.id, row: madeVideoRow(person, file) as unknown as Resolved["row"], adult });
   }
   return out;
 }

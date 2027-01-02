@@ -2,6 +2,7 @@
 // repeat. Shuffle and repeat are the one play mode the Audio app's Now playing already keeps (media/playMode.ts); this file only reads it.
 import type { TimedLyricLine } from "@maipai/ui/src/elements/lyrics-list";
 import type { PlayMode } from "@/shell/media/playMode";
+import type { PlayerVoiceover } from "@maipai/ui/src/primitives/Player";
 
 /** One playable thing in the queue: a version (take) of a song, or a saved sound. */
 export interface Track {
@@ -28,6 +29,11 @@ export interface Track {
   mediaType?: string;
   /** Optional measured integrated loudness in LUFS, when available from ingest metadata. */
   loudnessLufs?: number;
+  stationId?: string;
+  stationName?: string;
+  stationDj?: "off" | "minimal" | "full";
+  tuning?: string[];
+  preparedVoiceover?: PlayerVoiceover;
 }
 
 const MEDIA_TYPE_CANDIDATES: Record<string, readonly string[]> = {

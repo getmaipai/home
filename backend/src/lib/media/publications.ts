@@ -5,6 +5,9 @@ import { and, eq, like } from "drizzle-orm";
 import { db } from "@/db";
 import { settingsValues } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
+import { audienceBand } from "@/lib/audience";
+import { checkText } from "@/lib/filter/textGate";
+import type { PersonRow } from "@/types";
 
 export type Publication = { title: string; description: string; by: string; at: string };
 
@@ -22,6 +25,15 @@ function parse(value: string): Publication | null {
 export function publicationOf(fileId: string): Publication | null {
   const row = db.select().from(settingsValues).where(inHousehold(keyOf(fileId))).get();
   return row ? parse(row.value) : null;
+}
+
+/** The publish words as this viewer may read them: a held title or description comes back empty. */
+export function publicationFor(viewer: PersonRow, fileId: string): Publication | null {
+  const record = publicationOf(fileId);
+  if (!record) return null;
+  const band = audienceBand(viewer);
+  const ok = (text: string, field: "title" | "transcript") => !text || !checkText({ surface: "reply", actor: viewer, band, text, field, whole: true }).held;
+  return { ...record, title: ok(record.title, "title") ? record.title : "", description: ok(record.description, "transcript") ? record.description : "" };
 }
 
 export function publishedFileIds(): Map<string, Publication> {

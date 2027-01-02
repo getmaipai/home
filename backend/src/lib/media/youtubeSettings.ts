@@ -1,0 +1,71 @@
+// The rest of a person's YouTube settings page: their own hidden channels and words, moving the follow list in and out,
+// the limits they are held to, and whether video pictures are drawn. Own hidden entries only ever hide more: the limits
+// an adult set are stored elsewhere and nothing here writes them.
+import type { Hono, MiddlewareHandler } from "hono";
+import type { AppEnv, PersonRow } from "@/types";
+import { requireAuth } from "@/middleware/auth";
+import { registerMediaAppData } from "./appHost";
+import { layeredWebSetting, onSharedScreen } from "./webWatch";
+import { setYouTubeChoice, youtubeChoice } from "./youtubeBrowse";
+
+export const OWN_CHANNELS_KEY = "youtube.own_hidden_channels";
+export const OWN_WORDS_KEY = "youtube.own_hidden_words";
+export const THUMBNAILS_KEY = "youtube.thumbnails.mode";
+const keyOf = (kind: unknown) => (kind === "channel" ? OWN_CHANNELS_KEY : kind === "word" ? OWN_WORDS_KEY : null);
+
+export const ownHidden = (personId: string, key: string): string[] => {
+  const value = youtubeChoice<unknown>(personId, key, []);
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+};
+
+export function thumbnailRow(personId: string) {
+  const plain = youtubeChoice<string>(personId, THUMBNAILS_KEY, "uploader") === "plain";
+  return { id: THUMBNAILS_KEY, key: THUMBNAILS_KEY, title: "Video pictures", value: plain ? "Hidden. Change to show them." : "As the uploader chose. Change to hide them.", next: plain ? "uploader" : "plain" };
+}
+
+/** A person who hid video pictures gets rows without them. */
+export const plainThumbnails: MiddlewareHandler<AppEnv> = async (c, next) => {
+  await next();
+  const person = c.get("person");
+  if (!person || !c.res.ok || youtubeChoice<string>(person.id, THUMBNAILS_KEY, "uploader") !== "plain") return;
+  const text = await c.res.clone().text();
+  c.res = new Response(text.replace(/"\/api\/media\/youtube\/thumb\/[A-Za-z0-9_-]+"/g, '""'), { status: c.res.status, headers: { "content-type": "application/json" } });
+};
+
+const RESTRICTIONS: Record<string, string> = { strict: "Strict: videos rated for your age", unfiltered: "No family limit", approved: "Only channels an adult approved" };
+const EXPORTS = [
+  { id: "opml", title: "Followed channels as OPML", url: "/api/plugins/video/follows/export.opml", name: "youtube-follows.opml" },
+  { id: "feeds", title: "Followed channels as a feed list", url: "/api/plugins/video/follows/export.feeds", name: "youtube-follows.txt" },
+];
+
+registerMediaAppData("video", (person: PersonRow, dataId, params) => {
+  if (dataId !== "channels" || person.role === "child") return null;
+  if (params.scope === "youtube-own-hidden") return [
+    ...ownHidden(person.id, OWN_CHANNELS_KEY).map((value) => ({ id: `channel:${value}`, kind: "channel", value, title: value, meta: "Hidden channel" })),
+    ...ownHidden(person.id, OWN_WORDS_KEY).map((value) => ({ id: `word:${value}`, kind: "word", value, title: value, meta: "Hidden word" })),
+  ];
+  if (params.scope === "youtube-export") return person.role === "teen" ? [] : EXPORTS;
+  if (params.scope === "youtube-limits") {
+    const restriction = String(layeredWebSetting("youtube.restriction", person) ?? "approved");
+    return [
+      { id: "restriction", title: "Family limit", meta: RESTRICTIONS[restriction] ?? RESTRICTIONS.approved! },
+      { id: "shorts", title: "Shorts", meta: layeredWebSetting("youtube.no_shorts", person) === true ? "Turned off" : "Shown" },
+    ];
+  }
+  return null;
+});
+
+export function registerYouTubeSettingsRoutes(routes: Hono<AppEnv>): void {
+  routes.use("/data/*", plainThumbnails);
+  routes.post("/actions/personal-video-hide", requireAuth, async (c) => {
+    const person = c.get("person");
+    if (person.role === "child" || onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen, or ask an adult." }, 403);
+    const body = (await c.req.json().catch(() => ({}))) as { kind?: unknown; value?: unknown; undo?: unknown };
+    const key = keyOf(body.kind);
+    const value = typeof body.value === "string" ? body.value.trim().slice(0, 100) : "";
+    if (!key || !value) return c.json({ error: "Type the channel name or word to hide." }, 400);
+    const rest = ownHidden(person.id, key).filter((entry) => entry.toLowerCase() !== value.toLowerCase());
+    setYouTubeChoice(person.id, key, body.undo === true ? rest : [...rest, value].slice(-200));
+    return c.json({ ok: true as const }, 200);
+  });
+}

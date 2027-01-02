@@ -1,22 +1,28 @@
 {
   "type": "page",
   "id": "youtube-stations",
-  "title": "YouTube Music stations",
+  "title": "AI stations",
   "body": [
     {
-      "type": "search",
-      "state": "station_prompt",
+      "type": "prompt_bar",
       "label": "Describe a station",
       "placeholder": "For example, warm jazz for a rainy evening",
       "submit": {
         "call": {
           "target": "/api/plugins/audio/youtube-music/search",
           "args": {
+            "aiStation": true,
             "prompt": "{station_prompt}"
           },
           "success_label": "Station created"
         }
-      }
+      },
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "prompt_state": "station_prompt",
+      "max_length": 200,
+      "submit_label": "Make station"
     },
     {
       "type": "media_shelf",
@@ -70,7 +76,8 @@
             "call": {
               "target": "/api/plugins/audio/youtube-music/remove",
               "args": {
-                "station": true,
+                "aiManage": true,
+                "action": "delete",
                 "id": "{id}"
               }
             }
@@ -82,24 +89,128 @@
     {
       "type": "media_shelf",
       "heading": "Shared with you",
-      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-shared-stations" } },
-      "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "seed", "aspect": "square", "variant": "plain", "orientation": "horizontal",
-      "on_select": { "navigate": { "to": "/apps/audio/youtube-station", "state": { "id": "{id}" } } },
-      "on_play": { "play": { "media_id": "{play_id}" } },
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-shared-stations"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "seed",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "horizontal",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/audio/youtube-station",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
       "row_actions": [
-        { "icon": "copy", "label": "Copy station", "action": { "call": { "target": "/api/plugins/audio/youtube-music/save", "args": { "station": true, "id": "ytm:{seed}", "name": "{title}" } } } },
-        { "icon": "download", "label": "Save offline", "action": { "call": { "target": "/api/plugins/audio/youtube-music/offline/{seed}", "args": { "station": true } } } }
+        {
+          "icon": "copy",
+          "label": "Copy station",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "aiManage": true,
+                "action": "copy",
+                "id": "{id}"
+              }
+            }
+          }
+        }
       ],
       "hide_when_empty": true
     },
     {
       "type": "media_shelf",
-      "heading": "Made for you",
-      "bind": { "source": "package", "path": "songs", "params": { "scope": "youtube-music-made-for-you" } },
-      "item_key_field": "id", "item_label_field": "title", "item_subtitle_field": "{artist}", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id", "aspect": "square", "variant": "plain", "orientation": "horizontal",
-      "row_actions": [ { "icon": "radio", "label": "Play station", "action": { "play": { "media_id": "{play_id}" } } } ], "hide_when_empty": true
+      "heading": "Built-in stations",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-builtins"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "name",
+      "item_subtitle_field": "{prompt}",
+      "fallback_art": "generated",
+      "art_seed_field": "id",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "horizontal",
+      "on_select": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/search",
+          "args": {
+            "aiStation": true,
+            "open": true,
+            "id": "{id}"
+          },
+          "success_label": "Station ready"
+        }
+      },
+      "on_play": {
+        "play": {
+          "media_id": "{play_id}"
+        }
+      },
+      "play_label": "Play {name}",
+      "hide_when_empty": false,
+      "item_media_field": "thumbnail"
     },
-    { "type": "empty_state", "icon": "compass", "text": "Featured genres and charts", "action": { "navigate": { "to": "/apps/audio/genres" } }, "action_label": "Explore featured music" },
+    {
+      "type": "media_shelf",
+      "heading": "Made for you",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-made-for-you"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{artist}",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "id",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "horizontal",
+      "row_actions": [
+        {
+          "icon": "radio",
+          "label": "Play station",
+          "action": {
+            "play": {
+              "media_id": "{play_id}"
+            }
+          }
+        }
+      ],
+      "hide_when_empty": true
+    },
+    {
+      "type": "empty_state",
+      "icon": "compass",
+      "text": "Featured genres and charts",
+      "action": {
+        "navigate": {
+          "to": "/apps/audio/genres"
+        }
+      },
+      "action_label": "Explore featured music"
+    },
     {
       "type": "media_shelf",
       "heading": "Offline songs",

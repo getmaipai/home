@@ -1,6 +1,6 @@
 {
   "id": "audio",
-  "version": "0.3.19",
+  "version": "0.3.20",
   "kind": "plugin",
   "category": "Media",
   "display": "Audio",
@@ -77,8 +77,8 @@
     {
       "id": "youtube-music",
       "destination": "YouTube Music through the AI engine",
-      "when": "while YouTube is on, when a person searches in Audio, makes a station from words, or opens Explore, a genre, an artist, an album or a station",
-      "what": "the search words typed or the item opened, and the home’s internet address; no account, cookie, household name or listening history",
+      "when": "while YouTube is on, when a person searches in Audio, makes, opens or edits an AI station, or opens Explore, a genre, an artist, an album or a station",
+      "what": "the station prompt or search words, the song candidates used to build it, or the item opened, and the home’s internet address; no account, cookie, household name or listening history",
       "who": "Google",
       "opt_in": false,
       "retention": "controlled by Google; see its own privacy policy"

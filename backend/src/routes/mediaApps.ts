@@ -2,10 +2,7 @@ import { eq } from "drizzle-orm";
 import { queueVideo } from "@/lib/media/videoQueue";
 import { publishClip, unpublishClip } from "@/lib/media/publish";
 import { mediaItems } from "@/db/schema";
-// MEDIA-VIDEOS-01: the route factory every media app mounts under /api/plugins/<appId>, ahead of the generic
-// `POST /:id/data/:dataId` in routes/plugins.ts (app.ts mounts it first). It answers only an installed, visible media app: for any other
-// package, or an id it does not know, it passes on, so the generic route (and its 404) still decide. The rules live in
-// lib/media/appHost.ts; this file is the wire.
+// MEDIA-VIDEOS-01: route factory mounted ahead of the generic media route. Only installed, visible apps and known ids are answered here; lib/media/appHost.ts owns the rules.
 import { youtubeLiveRoutes } from "@/routes/youtubeLive";
 import { getStackClient } from "@/lib/stackEngine";
 import { channelSpeedKey } from "@/lib/media/youtubeStoryboard";
@@ -98,12 +95,13 @@ import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVi
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
-import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicStreamUrl, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData, youtubeMusicStationRequest, youtubeMusicStationManageRequest, saveAnyYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { quietHours } from "@/lib/notifications";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
 import { importFollows, exportFollows } from "@/lib/media/youtubePortability";
+import { registerYouTubeSettingsRoutes, thumbnailRow, THUMBNAILS_KEY } from "@/lib/media/youtubeSettings";
 import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
 import { transcribeJob } from "@/lib/transcripts/stack";
 import { createTranscript } from "@/lib/transcripts/store";
@@ -162,6 +160,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
   gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/publish/*", "/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/youtube-music-save/*", "/live/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
+  if (appId === "video") registerYouTubeSettingsRoutes(routes);
   if (appId === "video") routes.post("/watch-flags", requireAuth, async (c) => {
     if (onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen to change autoplay." }, 403);
     const body = await jsonBody(c);
@@ -269,6 +268,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "Video titles", value: titleMode === "original" ? "As the uploader wrote them. Change to tidy them up." : "Tidied up. Change to see the originals.", next: titleMode === "original" ? "cleaned" : "original" });
       const autoplay = youtubeChoice(person.id, "youtube.shorts_autoplay", true);
       rows.push({ id: "youtube.shorts_autoplay", key: "youtube.shorts_autoplay", title: "Shorts autoplay", value: autoplay ? "On. Change to turn it off." : "Off. Change to turn it on.", next: String(!autoplay) });
+      rows.push(thumbnailRow(person.id));
       const fillerAi = youtubeChoice(person.id, "media.filler.ai", false);
       rows.push({ id: "media.filler.ai", key: "media.filler.ai", title: "Skip filler the local model finds", value: fillerAi ? "On. Change to turn it off." : "Off. Change to turn it on.", next: String(!fillerAi) });
       const promotionMode = youtubeChoice<string>(person.id, "media.promotion.mode", "label");
@@ -300,7 +300,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       // The break card: when the stream is being held, when it starts and whether the soft pad plays (never in quiet hours).
       const { youtubeStartsAt } = await import("@/routes/youtube");
       const startsAt = row ? youtubeStartsAt(person, id) : undefined;
-      const held = startsAt === undefined ? {} : { starts_at: startsAt, wait_music: youtubeChoice(person.id, "youtube.wait_music", isAdultBand(audienceBand(person))) === true && !quietHours(person, new Date()).active };
+      const held = startsAt === undefined ? {} : { starts_at: startsAt, poster: `/api/media/youtube/thumb/${id}`, wait_music: youtubeChoice(person.id, "youtube.wait_music", isAdultBand(audienceBand(person))) === true && !quietHours(person, new Date()).active };
       return c.json(row ? { ...row, ...extra, ...held, ...(queued ? { up_next: queued } : {}) } : [], 200);
     }
     if (body.scope === "youtube-summary") {
@@ -381,10 +381,11 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const body = await jsonBody(c);
     const key = typeof body.key === "string" ? body.key : "";
     const value = body.value;
-    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode", "media.filler.ai", "youtube.wait_music"]);
+    const allowed = new Set([THUMBNAILS_KEY, "youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay", "media.promotion.mode", "media.filler.ai", "youtube.wait_music"]);
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
     if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose whether to skip this part or play it." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
+    if (key === THUMBNAILS_KEY && value !== "uploader" && value !== "plain") return c.json({ error: "Choose shown or hidden." }, 400);
     if (key === "youtube.shorts_autoplay" && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if ((key === "media.filler.ai" || key === "youtube.wait_music") && !["true", "false", true, false].includes(value as never)) return c.json({ error: "Choose on or off." }, 400);
     if (key === "media.promotion.mode" && value !== "label" && value !== "lower" && value !== "hide") return c.json({ error: "Choose label, lower or hide." }, 400);
@@ -482,21 +483,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     });
     routes.post("/youtube-music/search", requireAuth, async (c) => {
       const body = await jsonBody(c);
-      if (body.radio === true) {
-        try { return c.json(await youtubeMusicRadioPage(c.get("person"), c.get("deviceId"), typeof body.video_id === "string" ? body.video_id : "", typeof body.continuation === "string" ? body.continuation : undefined), 200); }
-        catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music radio is unavailable." }, 503); }
-      }
-      // A station made from a written prompt: one person-started search, and its best allowed song seeds the station.
-      if (typeof body.prompt === "string") {
-        const prompt = body.prompt.trim().slice(0, 120);
-        if (!prompt || onSharedScreen(c.get("deviceId"))) return c.json({ error: "That station is not available." }, 403);
-        try {
-          const seed = (await searchYouTubeMusic(c.get("person"), c.get("deviceId"), prompt))[0];
-          if (!seed) return c.json({ error: "No suitable song was found. Try another description." }, 404);
-          const id = saveYouTubeMusicStation(c.get("person"), prompt.slice(0, 80), seed.id.replace(/^ytm:/, ""), c.get("deviceId"));
-          return id ? c.json({ id, title: prompt.slice(0, 80), seed: seed.id }, 200) : c.json({ error: "That station could not be saved." }, 404);
-        } catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music search is unavailable." }, 503); }
-      }
+      const station = await youtubeMusicStationRequest(c.get("person"), c.get("deviceId"), body);
+      if (station.status !== 400) return c.json(station.body as never, station.status as never);
       if (body.match === true) {
         try { return c.json({ item: await matchYouTubeMusicSong(c.get("person"), c.get("deviceId"), { title: typeof body.title === "string" ? body.title : "", artist: typeof body.artist === "string" ? body.artist : "", duration: typeof body.duration === "number" ? body.duration : null }) }, 200); }
         catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music matching is unavailable." }, 503); }
@@ -519,6 +507,9 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     });
     routes.post("/youtube-music/save", requireAuth, async (c) => {
       const body = await jsonBody(c), id = typeof body.id === "string" ? body.id : "";
+      if (body.aiManage === true) {
+        const result = youtubeMusicStationManageRequest(c.get("person"), c.get("deviceId"), body); return c.json(result.body as never, result.status as never);
+      }
       if (body.share === true) {
         if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
         const ok = shareYouTubeMusicStation(c.get("person"), id, typeof body.person_id === "string" ? body.person_id : null, body.off === true);
@@ -536,7 +527,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.post("/youtube-music/offline/:videoId", requireAuth, webVideoGuard((id) => knownYouTubeMusic(id), "audio"), async (c) => {
       const body = await jsonBody(c), id = c.req.param("videoId")!;
       if (body.station === true) {
-        const result = await saveYouTubeMusicStationOffline(c.get("person"), id.replace(/^ytm:/, ""), c.get("deviceId"));
+        const result = await saveAnyYouTubeMusicStationOffline(c.get("person"), c.get("deviceId"), id);
         return c.json(result, result.error ? 503 : 200);
       }
       const result = await saveYouTubeMusicOffline(c.get("person"), id, c.get("deviceId"));
@@ -621,9 +612,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
         if (scope === "genres") return c.json({ as_of: new Date().toISOString(), rows: radioGenreRows() } as never, 200);
       }
     }
-    // VF-UI-02: the film shelves of the Library bind `recipes` on a page every role opens; their scopes return no rows below an adult, so they are served to every role like `short`.
-    // CLIPS-FEED-01: the Clips page is open to every role and binds `recipes`; a null from the hook would fall through to the package runner (a 502), so a person below
-    // the Create floor asking for any scope but `short` is answered 404 here.
+    // VF-UI-02 and CLIPS-FEED-01: recipe scopes are served to each role; below the Create floor, non-short requests return 404 instead of falling through to a package 502.
     if (appId === "video" && c.req.param("dataId") === "recipes" && !meetsMinRole(person.role, "adult") && !["short", "making-films", "unfinished-films"].includes(String((await jsonBody(c)).scope))) return c.json({ error: "no such data" }, 404);
     const rawDataParams = await jsonBody(c);
     const dataParams = { ...paramsOf(rawDataParams), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen"), ...(typeof rawDataParams.value === "string" ? { value: rawDataParams.value } : {}) };
@@ -778,8 +767,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return result.ok ? c.json({ ok: true as const, id: result.job.id, state: result.job.state }, 200) : c.json({ error: result.error, code: result.code, ...(result.locked ? { locked: true } : {}) }, result.status as never);
   });
 
-  // VIDEO-STUDIO-07: the Studio's Add a clip, Add a voice and Add music. What the person picked comes back as a piece (`{ ref, src, label, duration_s }`);
-  // a typed line is screened and spoken here, so no speech is made for a line the gate refuses. The rules are lib/videos/studio.ts.
+  // VIDEO-STUDIO-07: Studio adds clips, voice and music through lib/videos/studio.ts; typed speech is screened before it is made.
   routes.post("/actions/add", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (appId !== "video") return next();
@@ -866,8 +854,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return c.body(result.bytes as never, 200);
   });
 
-  // FILM-PAGE-01: the Film maker page's actions (lib/films/pageFilm.ts): plan, draft all, keep or skip, change or redo a shot, finish kept, cut to the beat.
-  // Each is the film backend the chat tool uses; the page floor (adults) is checked here, the age lane and the locks inside.
+  // FILM-PAGE-01: Film maker actions share the chat backend; this checks the page floor and the library checks age and locks.
   for (const name of FILM_PAGE_ACTIONS) {
     routes.post(`/actions/${name}`, requireAuth, async (c, next) => {
       const person = c.get("person");
@@ -878,8 +865,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     });
   }
 
-  // TEMPLATE-02 pages: the Templates page's Share with home, Stop sharing, Rename and Delete for a template the person saved. The same functions the /api/media-templates routes call
-  // (lib/media/savedTemplateActions.ts): owner only, a child cannot share, a locked template cannot be shared, a miss is the plain "isn't available any more" line.
+  // TEMPLATE-02 pages: Share, Stop sharing, Rename and Delete use the API's owner, child and lock checks in lib/media/savedTemplateActions.ts.
   for (const name of ["template-share", "template-unshare", "template-rename", "template-delete", "template-save"] as const) {
     routes.post(`/actions/${name}`, requireAuth, async (c, next) => {
       const person = c.get("person");
@@ -923,8 +909,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return c.json({ made_audience: result.made_audience, lock: result.lock }, 200);
   });
 
-  // VIDEO-UI-06: Make it Max on a finished Create clip. The checks and the body are the ones the chat tool's make_it_max uses (makeItMaxBody), and the make is
-  // makeVideoFor, so the Max grant, the ready Max model, the words-only rule, the age and surface gate and the one-clip-at-a-time rule are the same.
+  // VIDEO-UI-06: Make it Max uses the chat tool's body and make path, including its grant, model readiness, words, age, surface and concurrency checks.
   routes.post("/actions/max", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (appId !== "video") return next();
@@ -944,8 +929,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return made.ok ? c.json({ ok: true as const, id: made.job.id, state: made.job.state, notice: made.notice }, 200) : c.json({ error: made.error, code: made.code }, made.status);
   });
 
-  // DRAFT-FIRST-01: Make this one better on a finished Create take. Which way it went (a same-seed re-render at the next level, or the clearer step on that
-  // exact file) comes back as one plain line; the logic is in lib/videos/draftFirst.ts. The seed is never in the answer.
+  // DRAFT-FIRST-01: Make this one better returns one line from lib/videos/draftFirst.ts; the seed never reaches the answer.
   routes.post("/actions/better", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (appId !== "video") return next();
@@ -974,8 +958,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return made.ok ? c.json({ ok: true as const, id: made.id, state: made.state, notice: made.line }, 200) : c.json({ error: made.error, code: made.code }, made.status as never);
   });
 
-  // SPATIAL-REACH: Spatial sound on a finished Create clip. The same start as the chat card's menu route (startSpatialSound): the edit gate (adults only), the
-  // person's own open clip, the no-sound line and the finished-clip check are written once, there. The new clip is an edit row of the same feed.
+  // SPATIAL-REACH: Spatial sound shares the chat edit gate and checks in startSpatialSound; the result joins the same feed.
   routes.post("/actions/spatial-sound", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (appId !== "video") return next();
@@ -986,9 +969,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return c.json({ ok: true as const, id: started.job.id, state: started.job.state }, 200);
   });
 
-  // VOICEOVER-PAGE: the Voiceover page. A typed line, spoken in the chosen voice, laid over a finished clip of the person's own. The same start as the chat
-  // tool (`edit_video` change `mix`, sound `voice`): the edit gate (adults only), the screening of the line, the lock check and the speech normalizer are
-  // written once, in clipEditStart and the edit tool. The new clip is an edit row of the same feed; the original is kept.
+  // VOICEOVER-PAGE: typed speech over the person's finished clip shares the chat edit gate, screening, lock check and speech normalizer; the original stays in the feed.
   routes.post("/actions/voiceover", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (appId !== "video") return next();
@@ -1045,8 +1026,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     return c.json({ ok: true as const, id: started.job.id, state: started.job.state }, 200);
   });
 
-  // CAPTIONS-PAGE-01: the Captions page. Make captions (listen to the clip), save the fixed lines, and the three edits that start a new clip (captions burned in, a title card,
-  // rolling credits). The gate, the lock check and the edit are written once in lib/videos/captionsPage.ts and clipEditStart.ts; the page names the clip as `clip`.
+  // CAPTIONS-PAGE-01: the Captions page shares the gate, lock and edit logic in lib/videos/captionsPage.ts and clipEditStart.ts.
   const captionsAction = (name: string, run: (person: PersonRow, body: Record<string, unknown>) => Promise<unknown> | unknown) => routes.post(`/actions/${name}`, requireAuth, async (c, next) => {
     const person = c.get("person");
     if (appId !== "video") return next();
@@ -1309,7 +1289,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.post("/follows/import", requireAuth, async (c) => {
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
       const body = await jsonBody(c);
-      const format = body.format === "opml" ? "opml" : body.format === undefined || body.format === "csv" ? "csv" : null;
+      const format = body.format === "opml" || (body.format === undefined && typeof body.text === "string" && body.text.trimStart().startsWith("<")) ? "opml" : body.format === undefined || body.format === "csv" ? "csv" : null;
       if (!format || typeof body.text !== "string") return c.json({ error: "Choose CSV or OPML and provide the file text." }, 400);
       const result = importFollows(c.get("person"), format, body.text);
       return result.ok ? c.json(result, 200) : refuseWith(c, result);

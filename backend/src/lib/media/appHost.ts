@@ -40,7 +40,7 @@ import { itemFromRow, madeSourceId, sourcesFromRows, type MediaCollection, type 
 import { correctedStamp, getProgress, getProgressMany, percentOf, recentProgress, writeProgress } from "./progress";
 import { nextHlc } from "@/lib/hlc";
 import { createShare, deleteShare, listSharesForFile } from "@/lib/shares";
-import { publicationOf, publishedFileIds } from "./publications";
+import { publicationFor, publishedFileIds } from "./publications";
 import { playedFromUpNext, upNextIds } from "./upNextQueue";
 import { canReadFileAudience, fileAudience, getPersonRole, isOwnerOrAdmin, listActivePeople } from "@/lib/access";
 import { libraryProvenance } from "@/lib/libraryProvenance";
@@ -244,8 +244,9 @@ export function madeFiles(person: PersonRow, appId: "audio" | "video"): MadeLibr
 }
 
 /** One made clip as a shelf row (Made at home, and the Create page's creations). */
-export function madeVideoRow(file: MadeLibraryFile) {
-  return { id: file.id, title: publicationOf(file.id)?.title ?? file.name, channel: file.owner.display_name || "Made at home", summary: publicationOf(file.id)?.description ?? "", kind: "video" as const, thumbnail: file.thumb_url, backdrop: file.thumb_url, duration_s: file.duration_seconds, copy_label: "Saved", loop: `/api/files/${encodeURIComponent(file.id)}/content` };
+export function madeVideoRow(viewer: PersonRow, file: MadeLibraryFile) {
+  const words = publicationFor(viewer, file.id);
+  return { id: file.id, title: words?.title || file.name, channel: file.owner.display_name || "Made at home", summary: words?.description ?? "", kind: "video" as const, thumbnail: file.thumb_url, backdrop: file.thumb_url, duration_s: file.duration_seconds, copy_label: "Saved", loop: `/api/files/${encodeURIComponent(file.id)}/content` };
 }
 
 export function madeFileFor(person: PersonRow, appId: "audio" | "video", id: string): MadeLibraryFile | null {
@@ -254,7 +255,7 @@ export function madeFileFor(person: PersonRow, appId: "audio" | "video", id: str
 
 export function madeFileItemView(person: PersonRow, file: MadeLibraryFile, appId: "audio" | "video"): MediaItemView {
   const kind = appId === "audio" ? "track" : "video";
-  const title = publicationOf(file.id)?.title ?? file.name;
+  const title = publicationFor(person, file.id)?.title || file.name;
   const poster = file.thumb_url;
   return {
     id: file.id, title, channel: file.owner.display_name || "Made at home", summary: "", kind, thumbnail: poster, backdrop: poster,
@@ -397,7 +398,7 @@ function listedRows(person: PersonRow, appId: MediaAppId, ids: readonly string[]
     if (item) out.push(...rowsOf(person, [item]));
     else if (appId === "video") {
       const file = madeFileFor(person, "video", id);
-      if (file) out.push(madeVideoRow(file) as unknown as MediaRow);
+      if (file) out.push(madeVideoRow(person, file) as unknown as MediaRow);
     }
     if (out.length >= limit) break;
   }
@@ -715,13 +716,13 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
         ? (params.scope === "people" ? videoCreationPeople(person, params.id) : videoCreation(person, params.id)) as never
         : null;
     case "made-at-home":
-      return appId === "video" ? madeFiles(person, "video").slice(0, params.limit ? limit : 16).map(madeVideoRow) : null;
+      return appId === "video" ? madeFiles(person, "video").slice(0, params.limit ? limit : 16).map((file) => madeVideoRow(person, file)) : null;
     case "featured": {
       // A billboard wants pictures: the newest items that have one, else the newest.
       const items = queryItems(person, appId, { limit: 12 });
       const pictured = items.filter((item) => item.artwork);
       // Video: a home with no catalog items still has what it made; the billboard shows the newest made clips instead of vanishing.
-      if (items.length === 0 && appId === "video") return madeFiles(person, "video").slice(0, 3).map((file) => { const row = madeVideoRow(file) as Record<string, unknown>; return { ...row, backdrop: row.thumbnail, summary: row.subtitle ?? "", channel: "your home" }; }) as never;
+      if (items.length === 0 && appId === "video") return madeFiles(person, "video").slice(0, 3).map((file) => { const row = madeVideoRow(person, file) as Record<string, unknown>; return { ...row, backdrop: row.thumbnail, summary: row.subtitle ?? "", channel: "your home" }; }) as never;
       return rowsOf(person, (pictured.length > 0 ? pictured : items).slice(0, 5));
     }
     case "continue": {
