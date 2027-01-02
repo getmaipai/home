@@ -52,6 +52,8 @@ export function createDuplexSocket(
 ): { message(data: string | ArrayBuffer): void; tick(): void; close(): void } {
   let session: DuplexSession | null = null;
   let closed = false;
+  /** Stops the floor messages to this socket. */
+  let stopFloor: (() => void) | null = null;
 
   const sendJson = (payload: unknown): void => {
     ws.send(JSON.stringify(payload));
@@ -85,6 +87,8 @@ export function createDuplexSocket(
   const failSession = (error: unknown): void => {
     console.warn(`[duplex] session error: ${describeError(error)}`);
     closed = true;
+    stopFloor?.();
+    stopFloor = null;
     try {
       session?.close();
     } catch (closeError) {
@@ -118,6 +122,12 @@ export function createDuplexSocket(
         const record = parsed as Record<string, unknown>;
         if (record.type === "hello") {
           sendJson({ type: "session_start", accepts: ["source_evidence_v2"] });
+          // The floor: its state now (with how long Home may take to answer a quiet wake), then every change, so the robot's listening
+          // signs show exactly when a line will be answered. A robot that does not know the message ignores it.
+          if (deps.robotFloor && !stopFloor) {
+            sendJson(deps.robotFloor.message());
+            stopFloor = deps.robotFloor.subscribe((message) => { if (!closed) { try { sendJson(message); } catch { /* the socket is gone */ } } });
+          }
           const geometry = PerceptionSource.shape.geometry.safeParse(record.geometry);
           if (geometry.success && geometry.data) deps.setGeometry?.(geometry.data);
           // SOFT-WORD-01: a robot that woke for its name in a sentence says so; it is not a wake word, the overheard clip that follows is judged.
@@ -148,6 +158,11 @@ export function createDuplexSocket(
         if (record.type === "woke") {
           // Look to wake: the robot saw somebody hold a look at it during this conversation. The setting decides.
           if (record.woke === "stare") deps.stareWoke?.();
+          // The wake word or a tap in the middle of a conversation opens the floor again; the session is not restarted.
+          else if (record.woke === "wake_word" || record.woke === "antenna") {
+            const rad = typeof record.wake_rad === "number" && Number.isFinite(record.wake_rad) && record.wake_rad >= 0 && record.wake_rad <= 2 * Math.PI ? record.wake_rad : undefined;
+            deps.woke?.(record.woke === "wake_word" ? rad : undefined);
+          }
           return;
         }
         if (record.type === "overheard") {
@@ -199,6 +214,8 @@ export function createDuplexSocket(
     close() {
       if (closed) return;
       closed = true;
+      stopFloor?.();
+      stopFloor = null;
       session?.close();
       session = null;
     },

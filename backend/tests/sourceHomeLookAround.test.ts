@@ -73,7 +73,7 @@ test("a second look agrees with the first: the room exists, the bot stands in it
 });
 
 test("over the voice route: a television talking to nobody starts the look, and its talk does not stop it", async () => {
-  await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: false, lines: [["what is the weather today", PERSON], ...NEWS], setup: ({ deviceId }) => { aimer(deviceId); } });
+  await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: false, floorClosed: true, lines: [["what is the weather today", PERSON], ...NEWS], setup: ({ deviceId }) => { aimer(deviceId); } });
   expect(looks()).toEqual([0, -60, 60, -110, 110]);
 }, 30_000);
 

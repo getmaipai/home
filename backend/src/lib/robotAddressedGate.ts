@@ -7,6 +7,7 @@ import { sourceLabelerFor, type SourceLabel } from "@/lib/robotSourceLabel";
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke, overheardSilenceReason } from "@/lib/attentiveListening";
 import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, decideOverheard, isDismissal, judgeContextFor, nameUse, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeContext, type JudgeReading, type OverheardInfo, type RecentLine, calledByName, fromWakePhrase, hasWakePhrase, WAKE_GREETINGS } from "@/lib/robotAddressed";
 import type { EvidenceSummary } from "@/lib/robotSourceEvidence";
+import { floorFor } from "@/lib/robotFloor";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { decideSoftWord, softWordLevel, softWordOn } from "@/lib/robotSoftWord";
 import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
@@ -45,7 +46,7 @@ export interface AddressedGateOptions {
  * ("a voice heard before", or a learned media voice); it carries no name and never changes what a child may do, only whether the robot answers. */
 /** The robot's silence after a soft wake that ends its wait for Home (commons `presence/soft_word.py` DROP_AFTER_S). */
 export const CLIP_OFFER_HOLD_MS = 6000;
-export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the robot kept before the look. `speakerId` is the matched household person, when there is one. */ overheard?: OverheardInfo & { speakerId?: string | null }; text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[]; /** How long ago this line's speech began, in milliseconds, on the same clock as the gate's `now`. */ saidAgoMs?: number }
+export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the robot kept before the look. `speakerId` is the matched household person, when there is one. */ overheard?: OverheardInfo & { speakerId?: string | null }; text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[]; /** How long ago this line's speech began, in milliseconds, on the same clock as the gate's `now`. */ saidAgoMs?: number; /** The floor is open (lib/robotFloor.ts): the line is answered whoever seems to be speaking; only the robot's own voice is passed over. */ floorOpen?: boolean }
 
 /** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
 export type GateDecision = AddressedDecision & {
@@ -342,7 +343,13 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       }
       labelPrevious(input.text);
       const addressedInput = inputFor(input);
-      const settled = decideWoke(addressedInput) ?? decideByRules(addressedInput);
+      // The floor is checked first: while it is open no who-is-speaking rule runs. The robot's own voice is still not a person.
+      const inFloor: AddressedDecision | null = input.floorOpen === true
+        ? (sources.get(addressedInput)?.source === "own_voice" ? { verdict: "ignore", reason: "source_own_voice" } : { verdict: "answer", reason: "floor" })
+        : null;
+      if (inFloor?.verdict === "answer") wokeAt = null; // the wake's first line is this one
+      // The caller that keeps the floor says so either way; then the floor is the only wake window. The one-line window below is for a caller with no floor.
+      const settled = inFloor ?? (input.floorOpen === false ? null : decideWoke(addressedInput)) ?? decideByRules(addressedInput);
       if (settled) { dropPrefetch(); return finish(input, addressedInput, settled, startedMs); }
       let timer: ReturnType<typeof setTimeout> | undefined;
       const raced = await Promise.race([
@@ -379,7 +386,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       } catch { dropPrefetch(); return undefined; }
     },
     snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: labeler.snapshot().empty, wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
-    woke(directionRad?: number): void { wokeAt = now(); labeler.woke(directionRad, wokeAt); },
+    woke(directionRad?: number): void { wokeAt = now(); labeler.woke(directionRad, wokeAt); floorFor(options.deviceId).wake(); },
     wokePending,
     robotReplying(): void {
       if (!on()) return;
@@ -391,6 +398,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       const start = replyStartedAt ?? now();
       const at = Math.max(now(), start + text.length * SPEECH_MS_PER_CHAR);
       noteRobotSpoke(options.deviceId, options.personId ?? null, at);
+      floorFor(options.deviceId).answered(at); // the guessed end of the answer; the real end of playback moves it (robotPlayed)
       replyStartedAt = null;
       if (text.trim() !== "") pushRecent({ role: "robot", text, atMs: at });
     },

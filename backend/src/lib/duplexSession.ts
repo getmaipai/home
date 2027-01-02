@@ -1,5 +1,6 @@
 /** Duplex voice session: mic frames in, paced assistant audio out, graded talk-over policy applied. */
 
+import type { Floor } from "@/lib/robotFloor";
 import { listenMessage, replyExpected } from "@/lib/robotReplyExpected";
 import { reportTurn, type TurnOutcome, type TurnRecord, type TurnStamps, turnRecord } from "@/lib/duplexTurnLine";
 import { initialState, step } from "@/lib/duplexPolicy";
@@ -305,6 +306,8 @@ export type DuplexDeps = {
   woke?(directionRad?: number): void;
   /** Look to wake: the robot saw somebody hold a look at it. Counts as `woke` when the robot's settings allow it. */
   stareWoke?(): void;
+  /** The robot's floor (lib/robotFloor.ts): its state now and every change, as the wire message for the robot. */
+  robotFloor?: Pick<Floor, "message" | "subscribe" | "answered" | "lineEnded" | "mayExcuse">;
   /** FEEL-1: the line for sound with no words, or null when this listener should hear nothing. */
   unheardLine?(): string | null;
   /** REPLY-EXPECTED-01: the robot reported the reply's audio played to its end. */
@@ -726,6 +729,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let hearStamps: TurnStamps | null = null;
   let replyStamps: TurnStamps | null = null;
   let replyReason = "model";
+  /** About how long a spoken character takes, for the guessed end of a fixed line. */
+  const FIXED_LINE_MS_PER_CHAR = 70;
   const finishedStamps = new WeakSet<TurnStamps>();
   const finishTurn = (stamps: TurnStamps | null, outcome: TurnOutcome, reason: string): void => {
     if (!stamps || finishedStamps.has(stamps)) return;
@@ -733,6 +738,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const rec: TurnRecord = turnRecord(stamps, outcome, reason, deps.now());
     reportTurn(rec);
     try { deps.onTurn?.(rec); } catch { /* a counter never affects the call */ }
+    // A line that ends with nothing to play gives the floor back now; an answer gives it back when its sound has played (below).
+    if (outcome !== "answered") { try { deps.robotFloor?.lineEnded(); } catch { /* the floor never affects the call */ } }
   };
   const note = (id: string | null, stage: TraceStage, extra?: StageExtra): void => {
     if (id) deps.trace?.note(id, stage, extra);
@@ -788,6 +795,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     else setState("listening");
   }
   function sayUnheard() {
+    // Inside the floor this is said once, and it never renews the floor (lib/robotFloor.ts).
+    if (deps.robotFloor && !deps.robotFloor.mayExcuse()) return;
     const line = deps.unheardLine?.();
     if (line) startReply("", false, line, "unheard_line");
   }
@@ -809,6 +818,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     replyStamps.gated ??= deps.now();
     replyStamps.replyStart = deps.now();
     replyReason = reason ?? (modelTurn ? "model" : "fixed_line");
+    // Every answer renews the floor, fixed lines included (a command confirmation, "sorry", a line the robot handled). This is the guessed end
+    // of a fixed line; the real end of playback moves it. A model answer is noted by the gate when its words are known.
+    if (!modelTurn && replyReason !== "unheard_line") { try { deps.robotFloor?.answered(Date.now() + fixedLine.length * FIXED_LINE_MS_PER_CHAR); } catch { /* the floor never affects the call */ } }
     const answersPerson = modelTurn;
     const stampsOfReply = replyStamps;
     replyTrace = hearTrace;
@@ -1536,7 +1548,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (playedMs > 0) note(replyTrace, "robot_play_started");
     if (streamingDone && sentBytes >= stream.length && streamMs > 0 && playedMs >= streamMs - 1) {
       note(replyTrace, "robot_play_finished");
-      if (!playedOutTold) { playedOutTold = true; try { deps.replyPlayed?.(); } catch { /* the window keeps its guessed start */ } }
+      if (!playedOutTold) {
+        playedOutTold = true;
+        try { deps.replyPlayed?.(); } catch { /* the window keeps its guessed start */ }
+        if (replyReason !== "unheard_line") { try { deps.robotFloor?.answered(); } catch { /* the floor keeps its guessed end */ } }
+      }
     }
     if (sleepGeneration === generation && streamingDone && sentBytes >= stream.length && playedMs >= streamMs && streamMs > 0) {
       sleepGeneration = null;

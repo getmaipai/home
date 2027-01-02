@@ -2,6 +2,7 @@
 // addressed gate (the spoken-line rig), with the small judge model unavailable, so only the rule can let the answer through.
 import { describe, expect, test } from "bun:test";
 import { makeRig } from "@/lib/duplexSpokenRig";
+import { __resetFloorsForTests } from "@/lib/robotFloor";
 import { REPLY_WINDOW_S } from "@/lib/robotReplyExpected";
 
 const LONG_ANSWER = "well I think the blue one with the stripes would look much nicer on that shelf honestly";
@@ -21,6 +22,7 @@ describe("the robot asks a question", () => {
     const rig = makeRig({ reply: "I like both of them. The blue one is my favorite." });
     expect((await rig.say("Rivet, which vase should we keep?"))?.outcome).toBe("answered");
     expect(listens(rig.sent)).toEqual([]);
+    __resetFloorsForTests(); // the floor has closed: only a question the robot asked would keep the microphone for a long line
     expect((await rig.say(LONG_ANSWER))?.outcome).toBe("dropped-not-addressed");
     rig.close();
   }, 60_000);

@@ -2061,6 +2061,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotDemoMode.ts` | parseDemoCommand, demoModeOn, setDemoMode, noteRobotActivity, runDemoCommand, __resetDemoModeForTests |
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
 | `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, searchablePeople, locatePerson |
+| `backend/src/lib/robotFloor.ts` | FLOOR_AFTER_WAKE_MS, FLOOR_CAP_MS, FLOOR_SECONDS, QUIET_WAKE_WAIT_S, floorFor, anyFloorOpen |
 | `backend/src/lib/robotGeometry.ts` | DEFAULT_ROBOT_GEOMETRY, rememberGeometry, geometryOf, __resetRobotGeometryForTests |
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |

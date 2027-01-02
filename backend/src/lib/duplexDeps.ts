@@ -76,7 +76,8 @@ import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { softWordOn } from "@/lib/robotSoftWord";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 import { modelDeclinesOverheard, type OverheardDecline } from "@/lib/robotOverheardDecline";
-import { calledByName, nameUse, type AddressedJudge } from "@/lib/robotAddressed";
+import { calledByName, isDismissal, nameUse, type AddressedJudge } from "@/lib/robotAddressed";
+import { floorFor } from "@/lib/robotFloor";
 import { QUICK_REACTION_KEY } from "@/settings/robotQuickReactionKeys";
 import { quickReaction } from "@/lib/quickReaction";
 import { createCueEchoFilter } from "@/lib/cueEcho";
@@ -470,7 +471,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const UNKNOWN_WHO: Who = { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
   async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
     const key = input.text.trim();
-    const mine: { who: Who | null; memory: HeardMemoryDecision } = { who: null, memory: NO_EVIDENCE };
+    const mine: { who: Who | null; memory: HeardMemoryDecision; inFloor?: boolean; sleep?: boolean } = { who: null, memory: NO_EVIDENCE };
     // A kept clip touches this table only when it is answered: a dropped clip leaves a live line's entry (even one with the same words) alone.
     if (!input.overheard) whoByLine.delete(key); // nothing from an earlier line with the same words survives into this one, whatever happens next
     let out: GateResult;
@@ -485,13 +486,27 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     }
     const allowed = out === "allow" || (typeof out === "object" && out.action === "allow");
     const now = Date.now();
+    if (robotDeviceId) {
+      const floor = floorFor(robotDeviceId);
+      // A line that calls the robot opens the floor (a kept clip too, once it is answered); a line taken inside it keeps it open until its answer ends.
+      // A request to sleep closes it: the goodbye is the last thing said.
+      if (mine.sleep === true) floor.close("sleep");
+      else if (allowed && calledByName(input.text, robotNames())) floor.wake();
+      if (allowed) floor.lineTaken();
+      // Inside the floor nothing but the robot's own voice may be set aside. This counter must stay 0 (hub-diag shows it).
+      else if (mine.inFloor === true && out !== "calibrated" && !(typeof out === "object" && out.reason === "source_own_voice")) {
+        const why = typeof out === "object" && typeof out.reason === "string" ? out.reason : "drop";
+        floor.noteSetAside(why);
+        if (input.traceId) noteTurnStage(input.traceId, "not_addressed", { reason: `floor:set_aside:${why}` });
+      }
+    }
     if (!input.overheard) for (const [line, entry] of whoByLine) if (now - entry.at > WHO_HOLD_MS) whoByLine.delete(line);
     if (!allowed || !mine.who) { if (!input.overheard) whoByLine.delete(key); return out; }
     const overlap = whoByLine.has(key); // two lines with the same words: neither the speaker nor the memory verdict of one may pass to the other
     whoByLine.set(key, { who: overlap ? UNKNOWN_WHO : mine.who, memory: overlap ? NO_EVIDENCE : mine.memory, at: now });
     return out;
   }
-  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number }, out: { who: Who | null; memory: HeardMemoryDecision }): Promise<GateResult> {
+  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number }, out: { who: Who | null; memory: HeardMemoryDecision; inFloor?: boolean; sleep?: boolean }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     const spokenBefore = spoken;
@@ -499,6 +514,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const noteLanguage = (): void => { spoken = nextSpokenLanguage(languageFloor, { text: input.text, ...(heardIn ?? {}) }, String(getHouseholdSettingValue("household.locale") ?? "en")); };
     if (!input.overheard) noteLanguage();
     if (!robotDeviceId) return input.overheard ? "drop" : "allow";
+    // The floor (lib/robotFloor.ts), checked first: while it is open, a live line is answered whoever seems to be speaking. A dismissal
+    // ("never mind", "thanks") closes it and is then judged by the usual rules. A kept clip is speech from before the wake: never in the floor.
+    const floor = floorFor(robotDeviceId);
+    if (!input.overheard && floor.isOpen() && isDismissal(input.text, robotNames())) floor.close("dismissed");
+    const inFloor = !input.overheard && floor.isOpen();
+    out.inFloor = inFloor;
     if (!input.overheard) setDeviceTurnTrace(robotDeviceId, input.traceId);
     if (input.traceId && !input.overheard) await noteHeardWords(input.traceId, input.text, input.clip);
     // The verdict reads the same embedding as the turn record and the gate; whether it asks for one at all is still its own rule.
@@ -509,10 +530,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     out.who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(input.evidence, input.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
     // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
-    if (peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
+    if (!inFloor && peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
     const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
-    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: calledByName(input.text, robotNames()), ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
+    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: inFloor || calledByName(input.text, robotNames()), ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
     // The addressed judge (its own engine slot) starts now, beside the TV judge and the speaker embedding, on a live line the checks above have
     // not dropped. It only reads: nothing is decided, recorded or stored until the decision below, and a TV drop cancels the call.
     let cancelJudge: (() => void) | undefined;
@@ -571,7 +592,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           noteSpeaker(robotDeviceId, who);
           heardSpeakerId = who?.id ?? null;
           lastSpeakerId = heardSpeakerId ?? lastSpeakerId;
-          if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id, faceBearing, voicePlace));
+          // Rule I12: a voice from a television is never linked to a person. Inside the floor a line labeled as a screen is answered, and learns no link.
+          if (who && learning && !enrolled && source.source !== "screen") applyLink(noteVoice(robotDeviceId, who.id, faceBearing, voicePlace));
           if (memory.allow && who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
         } catch { noteSpeaker(robotDeviceId, null); }
       }
@@ -614,10 +636,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (input.overheard && (!decision.learn || !addressed)) return "drop"; // a kept clip is answered only after the addressed judgement
     if (!decision.learn || !addressed) return "allow";
     if (!input.overheard && demoLine(input.text)) return "allow";
-    if (sleepAsked(input, source)) return "allow";
+    if (sleepAsked(input, source)) { out.sleep = true; return "allow"; }
     // Rule A6: the turn's speaker embedding is a cue for the addressed gate only (a voice heard before), held in memory, never a name.
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
-    const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}), ...(input.saidAgoMs === undefined ? {} : { saidAgoMs: input.saidAgoMs }) });
+    const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}), ...(input.saidAgoMs === undefined ? {} : { saidAgoMs: input.saidAgoMs }), ...(input.overheard ? {} : { floorOpen: inFloor }) });
     if (input.overheard) {
       // Judging a kept clip changed nothing (round 4). No judgement at all is never an answer. An answer still faces the check on its words a live
       // line gets before its verdict; a television is dropped and nothing is committed. Only an outcome that stands applies what the clip would change.
@@ -936,6 +958,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     ...(openingOffer ? { openingOffer } : {}),
     ...(openingNotice ? { openingNotice } : {}),
     ...(addressed ? { replyPlayed: () => addressed.robotPlayed() } : {}),
+    ...(robotDeviceId ? { robotFloor: floorFor(robotDeviceId) } : {}),
     // The line is already said when the robot reports it, so the window after it starts now.
     ...(addressed ? { robotSaid: (text: string) => { addressed.robotReplying(); addressed.robotReplied(text); addressed.robotPlayed(); } } : {}),
     transcribe: speech,
