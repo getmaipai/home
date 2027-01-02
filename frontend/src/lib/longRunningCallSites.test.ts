@@ -10,6 +10,7 @@ const MAY_WAIT = /generat|install|backup|restor|upload|import|download|transcri|
 
 /** Read by hand: each of these only reads or flips a small record, or has its own short timeout. */
 const REVIEWED_FAST = new Set<string>([
+  "/api/plugins/video/actions/youtube-transcribe/x", // queues the job and answers 202 at once; the transcription runs after
   "/api/plugins/audio/youtube-music/search", // one catalog page from the AI engine, well inside 30 s
   "/api/runtime-skills/usable", // reads the person's saved skills from the hub's own database
   "/api/trackers/x/rows/x/restore", // un-deletes one small row

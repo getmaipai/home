@@ -116,6 +116,20 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -132,7 +146,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -145,22 +159,8 @@
           }
         },
         {
-          "icon": "users",
-          "label": "Add to Family Picks",
-          "show_when_field": "media_id",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/picks/add",
-              "args": {
-                "media_id": "{media_id}"
-              },
-              "success_label": "Added to Family Picks"
-            }
-          }
-        },
-        {
           "icon": "download",
-          "label": "Save offline",
+          "label": "Download",
           "show_when_field": "url",
           "action": {
             "navigate": {
@@ -184,6 +184,20 @@
           }
         },
         {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Fewer from this channel",
           "action": {
@@ -194,6 +208,20 @@
                 "channel": true
               },
               "success_label": "Hidden for 30 days"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
             }
           }
         }
@@ -237,6 +265,20 @@
       "eager_count": 8,
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -253,7 +295,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -262,6 +304,29 @@
                 "media_id": "{media_id}"
               },
               "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Download",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "share",
+          "label": "Share",
+          "action": {
+            "share": {
+              "to": "/apps/video/youtube-watch?id={id}",
+              "title": "{title}"
             }
           }
         },
@@ -280,18 +345,19 @@
           }
         },
         {
-          "icon": "download",
-          "label": "Save offline",
-          "show_when_field": "url",
+          "icon": "list-end",
+          "label": "Add to queue",
           "action": {
-            "navigate": {
-              "to": "/apps/video/youtube-save",
-              "state": {
-                "url": "{url}"
-              }
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        }
       ]
     },
     {
@@ -331,6 +397,20 @@
       "item_progress_field": "progress",
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -347,7 +427,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -360,22 +440,8 @@
           }
         },
         {
-          "icon": "users",
-          "label": "Add to Family Picks",
-          "show_when_field": "media_id",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/picks/add",
-              "args": {
-                "media_id": "{media_id}"
-              },
-              "success_label": "Added to Family Picks"
-            }
-          }
-        },
-        {
           "icon": "download",
-          "label": "Save offline",
+          "label": "Download",
           "show_when_field": "url",
           "action": {
             "navigate": {
@@ -399,6 +465,20 @@
           }
         },
         {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Fewer from this channel",
           "action": {
@@ -409,6 +489,20 @@
                 "channel": true
               },
               "success_label": "Hidden for 30 days"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
             }
           }
         }
@@ -445,6 +539,20 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -461,7 +569,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -470,6 +578,42 @@
                 "media_id": "{media_id}"
               },
               "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Download",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "share",
+          "label": "Share",
+          "action": {
+            "share": {
+              "to": "/apps/video/youtube-watch?id={id}",
+              "title": "{title}"
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "You will not see it in these lists again"
             }
           }
         },
@@ -488,31 +632,19 @@
           }
         },
         {
-          "icon": "download",
-          "label": "Save offline",
-          "show_when_field": "url",
-          "action": {
-            "navigate": {
-              "to": "/apps/video/youtube-save",
-              "state": {
-                "url": "{url}"
-              }
-            }
-          }
-        },
-        {
-          "icon": "eye-off",
-          "label": "Not interested",
+          "icon": "list-end",
+          "label": "Add to queue",
           "action": {
             "call": {
-              "target": "/api/plugins/video/not-interested",
+              "target": "/api/plugins/video/queue",
               "args": {
-                "id": "{id}"
+                "media_id": "{id}",
+                "op": "add"
               },
-              "success_label": "You will not see it in these lists again"
+              "success_label": "Added to the queue"
             }
           }
-        }, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        }
       ],
       "item_avatar_field": "channel_avatar",
       "item_meta_field": "duration",
@@ -551,6 +683,20 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -567,7 +713,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -576,6 +722,42 @@
                 "media_id": "{media_id}"
               },
               "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Download",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "share",
+          "label": "Share",
+          "action": {
+            "share": {
+              "to": "/apps/video/youtube-watch?id={id}",
+              "title": "{title}"
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "You will not see it in these lists again"
             }
           }
         },
@@ -594,31 +776,19 @@
           }
         },
         {
-          "icon": "download",
-          "label": "Save offline",
-          "show_when_field": "url",
-          "action": {
-            "navigate": {
-              "to": "/apps/video/youtube-save",
-              "state": {
-                "url": "{url}"
-              }
-            }
-          }
-        },
-        {
-          "icon": "eye-off",
-          "label": "Not interested",
+          "icon": "list-end",
+          "label": "Add to queue",
           "action": {
             "call": {
-              "target": "/api/plugins/video/not-interested",
+              "target": "/api/plugins/video/queue",
               "args": {
-                "id": "{id}"
+                "media_id": "{id}",
+                "op": "add"
               },
-              "success_label": "You will not see it in these lists again"
+              "success_label": "Added to the queue"
             }
           }
-        }, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        }
       ],
       "item_avatar_field": "channel_avatar",
       "item_meta_field": "duration",
@@ -660,6 +830,20 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -676,7 +860,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -685,6 +869,42 @@
                 "media_id": "{media_id}"
               },
               "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Download",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "share",
+          "label": "Share",
+          "action": {
+            "share": {
+              "to": "/apps/video/youtube-watch?id={id}",
+              "title": "{title}"
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              },
+              "success_label": "You will not see it in these lists again"
             }
           }
         },
@@ -703,31 +923,19 @@
           }
         },
         {
-          "icon": "download",
-          "label": "Save offline",
-          "show_when_field": "url",
-          "action": {
-            "navigate": {
-              "to": "/apps/video/youtube-save",
-              "state": {
-                "url": "{url}"
-              }
-            }
-          }
-        },
-        {
-          "icon": "eye-off",
-          "label": "Not interested",
+          "icon": "list-end",
+          "label": "Add to queue",
           "action": {
             "call": {
-              "target": "/api/plugins/video/not-interested",
+              "target": "/api/plugins/video/queue",
               "args": {
-                "id": "{id}"
+                "media_id": "{id}",
+                "op": "add"
               },
-              "success_label": "You will not see it in these lists again"
+              "success_label": "Added to the queue"
             }
           }
-        }, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        }
       ],
       "item_avatar_field": "channel_avatar",
       "item_meta_field": "duration",
@@ -777,6 +985,20 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -793,7 +1015,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -806,22 +1028,8 @@
           }
         },
         {
-          "icon": "users",
-          "label": "Add to Family Picks",
-          "show_when_field": "media_id",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/picks/add",
-              "args": {
-                "media_id": "{media_id}"
-              },
-              "success_label": "Added to Family Picks"
-            }
-          }
-        },
-        {
           "icon": "download",
-          "label": "Save offline",
+          "label": "Download",
           "show_when_field": "url",
           "action": {
             "navigate": {
@@ -845,6 +1053,20 @@
           }
         },
         {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Fewer from this channel",
           "action": {
@@ -855,6 +1077,20 @@
                 "channel": true
               },
               "success_label": "Hidden for 30 days"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
             }
           }
         }

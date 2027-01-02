@@ -41,7 +41,7 @@ import { knownAltered, rememberAltered } from "@/lib/media/webWatch";
 import { allowedTrack, rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist, trackOfSegment } from "@/lib/media/youtubePlaylists";
 import { knownYouTubeMusic } from "@/lib/media/youtubeMusic";
 import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges, noSkipChannels, transcriptFor } from "@/lib/media/youtubeExtras";
-import { fillerSegments, rememberSegments } from "@/lib/media/insights/index";
+import { fillerSegments, rememberPaidPromotion, rememberSegments } from "@/lib/media/insights/index";
 import { getStackClient } from "@/lib/stackEngine";
 import { knownSubscribers, knownVideoFacts, knownWebVideo, markShownChannel, ownAutoplayOff, setYouTubeChoice, youtubeChoice } from "@/lib/media/youtubeBrowse";
 import { queryItems } from "@/lib/media/appHost";
@@ -68,6 +68,7 @@ type Session = {
   session: string;
   expires_at: string;
   duration?: number;
+  paid_promotion?: boolean;
   tracks: Track[];
 };
 const stack = createStackHttp({
@@ -334,6 +335,7 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   const expiry = Math.min(Date.parse(data.expires_at), Date.now() + 3 * 3600000);
   if (!Number.isFinite(expiry) || expiry <= Date.now()) return null;
   const live = data.live === true;
+  rememberPaidPromotion(`youtube:${videoId}`, data.paid_promotion === true);
   const s = { live, seconds: new Map<string, number>(), music, video: videoId, stackSession: data.session, exp: expiry, person: person.id, device: device ?? null, tracks, height, duration: typeof data.duration === "number" ? data.duration : null, pulled: { video: 0, audio: 0, counted: 0 } };
   sessions.set(id, s);
   const address = (kind: string, track = "") => `/api/youtube/video/${s.video}/signed/${encodeURIComponent(signed(id, s.video, person.id, device ?? null, expiry, kind, track))}`;
@@ -418,7 +420,10 @@ function queuedNext(person: PersonRow, current: string): { id: string; title: st
 }
 
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number, audio?: string) {
-  const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
+  const judged = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
+  // A song opened as a video is known to the music side only: borrow its name and artist, after the same judgement.
+  const song = judged && !judged.title ? knownYouTubeMusic(videoId) : null;
+  const found = judged && song ? { ...judged, title: song.title, channelTitle: song.channelTitle } : judged;
   if (!found) return null;
   playedFromUpNext("video", person.id, `yt:${videoId}`);
   // Saved before the key is made, so the reads that follow share this play.

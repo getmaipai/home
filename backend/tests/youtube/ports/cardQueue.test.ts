@@ -39,3 +39,17 @@ test("the cards offer both", () => {
   expect(page).toContain("Play next");
   expect(page).toContain("Add to queue");
 });
+
+test("the YouTube home shelves offer both too", () => {
+  const page = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../packages/video/pages/youtube-home.json"), "utf8")) as unknown;
+  const shelves: string[][] = [];
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    const actions = (node as { row_actions?: Array<{ label: string }> }).row_actions;
+    if (actions) shelves.push(actions.map((a) => a.label));
+    Object.values(node).forEach(walk);
+  };
+  walk(page);
+  expect(shelves.length).toBeGreaterThan(0);
+  for (const labels of shelves) expect(labels).toEqual(expect.arrayContaining(["Play next", "Add to queue"]));
+});

@@ -14,6 +14,8 @@ import { registerCodingAgent, submitTurn, turnFinished, stopCodingSession } from
 import { callHomeTool, childrenOf, listHelperSummaries, spawnChild } from "@/lib/codingChildren";
 import { readCodingTranscriptForTurn } from "@/lib/codingTurnTranscript";
 import { appendCodingMessage } from "@/lib/codingTranscript";
+// The app hands the local readiness check in when its routes load; without it a local helper is refused unchecked.
+import "@/routes/codingChildren";
 import { input, person as makePerson, settled, startRig } from "./codingRig";
 import { fakeAgent } from "./codingFakes";
 

@@ -91,10 +91,15 @@ function rememberPromoted(personId: string, itemKey: string): void {
 /** Worth rows for the watch page, plus one promotion row when the check finds a signal. */
 export async function worthWithPromotion(person: PersonRow, itemKey: string, source: { title: string; description?: string | null; duration: number; cues: Cue[] }, extra?: { paidDisclosure?: boolean; segments?: Array<{ kind: string; start_s: number; end_s: number }> }): Promise<Array<{ id: string; title: string; text: string }>> {
   const rows = await worthRows(person, source);
+  return [...rows, ...await promotionRows(person, itemKey, source, extra)];
+}
+
+/** The promotion row on its own, for a video with no words to judge: a declared promotion shows without a transcript. */
+export async function promotionRows(person: PersonRow, itemKey: string, source: Parameters<typeof promotionCheck>[0]["source"], extra?: { paidDisclosure?: boolean; segments?: Array<{ kind: string; start_s: number; end_s: number }> }): Promise<Array<{ id: string; title: string; text: string }>> {
   const check = await promotionCheck({ person, source, ...(extra?.paidDisclosure !== undefined ? { paidDisclosure: extra.paidDisclosure } : {}), ...(extra?.segments ? { segments: extra.segments } : {}) });
-  if (!check) return rows;
+  if (!check) return [];
   rememberPromoted(person.id, itemKey);
-  return [...rows, { id: "promotion", title: check.label, text: check.reasons.join(" ") }];
+  return [{ id: "promotion", title: check.label, text: check.reasons.join(" ") }];
 }
 
 /** Applies the person's promotion choice to a list of rows: label keeps order, lower moves promoted rows last, hide drops them. */

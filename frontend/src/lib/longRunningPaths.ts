@@ -19,6 +19,8 @@ const LONG_RUNNING: RegExp[] = [
   // Transcription, captions and podcast processing.
   /^\/api\/(transcripts|transcript-translations|transcript-burn-ins|plugins\/podcasts\/processing)\b/,
   /^\/api\/plugins\/audio\/youtube-music\/(prepare\/|import\b)/,
+  // A song's skip ranges come from the engine, which may wait on the network for up to a minute.
+  /^\/api\/plugins\/audio\/youtube-music\/skips\//,
   // Imports and uploads.
   /^\/api\/(library\/uploads?|code\/import|conversations\/[^/]+\/workspace)\b/,
   // Searches that wait on the web.

@@ -32,3 +32,11 @@ test("the watch page offers both only when the row carries them, and moves to pi
   expect(button("Save to Music")).toMatchObject({ action: { call: { target: "/api/plugins/video/youtube-music-save/{id}" } } });
   expect(page.body[0].main.some((n: any) => n.type === "action_bar")).toBe(false);
 });
+
+test("the watch row is five buttons: Like, Save, Share, Moment and More, with Follow on the channel row", () => {
+  const page = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../packages/video/pages/youtube-watch.json"), "utf8"));
+  const player = page.body[0].main.find((n: any) => n.type === "player");
+  expect([...new Set(player.actions.map((a: any) => a.menu ?? a.label))]).toEqual(["Like", "Save", "Share", "Moment", "More"]);
+  expect(player.channel.action).toMatchObject({ label: "Follow", on_label: "Following" });
+  expect(player.details_show).not.toContain("transcript");
+});

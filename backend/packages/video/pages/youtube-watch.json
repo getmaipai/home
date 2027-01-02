@@ -81,7 +81,21 @@
           }
         },
         {
-          "type": "player", "waiting": { "until_field": "starts_at", "music_field": "wait_music", "on_music": { "call": { "target": "/api/plugins/video/actions/personal-video-setting", "args": { "key": "youtube.wait_music", "value": "{on}" } } } }, "auto_pip": true,
+          "type": "player",
+          "waiting": {
+            "until_field": "starts_at",
+            "music_field": "wait_music",
+            "on_music": {
+              "call": {
+                "target": "/api/plugins/video/actions/personal-video-setting",
+                "args": {
+                  "key": "youtube.wait_music",
+                  "value": "{on}"
+                }
+              }
+            }
+          },
+          "auto_pip": true,
           "bind": {
             "source": "package",
             "path": "channels",
@@ -100,8 +114,7 @@
             "title",
             "facts",
             "description",
-            "chapters",
-            "transcript"
+            "chapters"
           ],
           "fields": {
             "src": "src",
@@ -185,8 +198,8 @@
           "channel": {
             "name_field": "channel",
             "action": {
-              "label": "Subscribe",
-              "on_label": "Subscribed",
+              "label": "Follow",
+              "on_label": "Following",
               "field": "subscribed",
               "action": {
                 "call": {
@@ -223,7 +236,6 @@
               }
             }
           },
-          "actions_wrap": true,
           "actions": [
             {
               "label": "Like",
@@ -253,7 +265,9 @@
                     "on": "{on}"
                   }
                 }
-              }
+              },
+              "menu": "Save",
+              "menu_icon": "list-plus"
             },
             {
               "label": "Save to playlist",
@@ -266,7 +280,9 @@
                   },
                   "success_label": "Saved to the playlist"
                 }
-              }
+              },
+              "menu": "Save",
+              "menu_icon": "list-plus"
             },
             {
               "label": "Share",
@@ -278,11 +294,33 @@
                 }
               }
             },
-            { "label": "Save to Music", "icon": "music", "action": { "call": { "target": "/api/plugins/video/youtube-music-save/{id}", "success_label": "Saved to your Audio library" } } },
-            { "label": "Download", "icon": "download", "when_field": "download_url", "action": { "download": { "url_field": "download_url", "filename_field": "title" } } },
-            { "label": "Open original", "icon": "external-link", "when_field": "url", "action": { "open_url": { "url_field": "url" } } },
             {
-              "label": "Save moment",
+              "label": "Save to Music",
+              "icon": "music",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/youtube-music-save/{id}",
+                  "success_label": "Saved to your Audio library"
+                }
+              },
+              "menu": "Save",
+              "menu_icon": "list-plus"
+            },
+            {
+              "label": "Download",
+              "icon": "download",
+              "when_field": "download_url",
+              "action": {
+                "download": {
+                  "url_field": "download_url",
+                  "filename_field": "title"
+                }
+              },
+              "menu": "Save",
+              "menu_icon": "list-plus"
+            },
+            {
+              "label": "Moment",
               "icon": "bookmark",
               "action": {
                 "call": {
@@ -297,6 +335,18 @@
               }
             },
             {
+              "label": "Open original",
+              "icon": "external-link",
+              "when_field": "url",
+              "action": {
+                "open_url": {
+                  "url_field": "url"
+                }
+              },
+              "menu": "More",
+              "menu_icon": "ellipsis"
+            },
+            {
               "label": "Autoplay",
               "on_label": "Autoplay on",
               "icon": "play",
@@ -308,7 +358,9 @@
                     "on": "{on}"
                   }
                 }
-              }
+              },
+              "menu": "More",
+              "menu_icon": "ellipsis"
             }
           ]
         },

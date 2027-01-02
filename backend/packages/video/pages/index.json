@@ -101,7 +101,35 @@
               "title": "{title}"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        },
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
       ],
       "aspect": "wide",
       "caption_lines": 2,
@@ -177,7 +205,35 @@
               "title": "{title}"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        },
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
       ],
       "aspect": "wide",
       "caption_lines": 2,
@@ -238,6 +294,20 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
           "icon": "clock",
           "label": "Watch later",
           "show_when_field": "media_id",
@@ -254,7 +324,7 @@
         },
         {
           "icon": "list-plus",
-          "label": "Add to playlist",
+          "label": "Save to playlist",
           "show_when_field": "media_id",
           "action": {
             "call": {
@@ -267,22 +337,8 @@
           }
         },
         {
-          "icon": "users",
-          "label": "Add to Family Picks",
-          "show_when_field": "media_id",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/picks/add",
-              "args": {
-                "media_id": "{media_id}"
-              },
-              "success_label": "Added to Family Picks"
-            }
-          }
-        },
-        {
           "icon": "download",
-          "label": "Save offline",
+          "label": "Download",
           "show_when_field": "url",
           "action": {
             "navigate": {
@@ -306,6 +362,20 @@
           }
         },
         {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
           "icon": "eye-off",
           "label": "Fewer from this channel",
           "action": {
@@ -316,6 +386,20 @@
                 "channel": true
               },
               "success_label": "Hidden for 30 days"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
             }
           }
         }
@@ -412,7 +496,35 @@
               "title": "{title}"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        },
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
       ],
       "aspect": "wide",
       "caption_lines": 2,
@@ -552,7 +664,35 @@
               "title": "{title}"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        },
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
       ],
       "aspect": "wide",
       "caption_lines": 2,
@@ -628,7 +768,35 @@
               "title": "{title}"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        },
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
       ],
       "aspect": "wide",
       "caption_lines": 2,
@@ -700,7 +868,35 @@
               "title": "{title}"
             }
           }
-        }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+        },
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
       ],
       "aspect": "wide",
       "caption_lines": 2,

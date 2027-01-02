@@ -34,16 +34,22 @@
       "layout": "grid"
     },
     {
-      "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
-      "label": "New playlist name",
-      "placeholder": "Name this playlist.",
-      "prompt_state": "title",
-      "max_length": 100,
-      "submit_label": "Create playlist",
-      "submit": {
+      "type": "form",
+      "trigger_label": "New playlist",
+      "submit_label": "Create",
+      "fields": [
+        {
+          "name": "title",
+          "selector": "text",
+          "placeholder": "Name"
+        },
+        {
+          "name": "description",
+          "selector": "text",
+          "placeholder": "What is it for? (optional)"
+        }
+      ],
+      "on_submit": {
         "call": {
           "target": "/api/plugins/video/playlists/new",
           "args": {
@@ -53,23 +59,14 @@
           "success_label": "Created",
           "then": {
             "navigate": {
-              "to": "/apps/video/youtube-playlist",
+              "to": "/apps/video/playlist",
               "state": {
                 "id": "{id}"
               }
             }
           }
         }
-      },
-      "fields": [
-        {
-          "state": "description",
-          "kind": "text",
-          "label": "Description",
-          "placeholder": "What is this playlist for?",
-          "max_length": 300
-        }
-      ]
+      }
     }
   ]
 }
