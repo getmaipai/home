@@ -31,6 +31,7 @@ import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFro
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
 import { BROWSE_SCOPES, markNotInterested, snoozeChannel, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows, playlistNext } from "@/lib/media/youtubeBrowse";
+import { videoBillboard } from "@/lib/videos/billboard";
 import { momentsOf, keptVideo, keptMediaId } from "@/lib/videos/moments";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
@@ -608,7 +609,9 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       await previewPodcastFeed(person, address);
     }
     // The YouTube browse scopes ask the Stack, so they are the one read here that waits.
-    let value = appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
+    let value = appId === "video" && c.req.param("dataId") === "channels" && dataParams.scope === "video-billboard"
+      ? await videoBillboard(person, c.get("deviceId"))
+      : appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
       ? await youtubeBrowseRows(person, dataParams, c.get("deviceId"))
       : mediaAppData(person, appId, c.req.param("dataId"), dataParams);
     if (value === null && appId === "video" && c.req.param("dataId") === "channels" && ["youtube-search-title", "youtube-channel-header"].includes(dataParams.scope ?? "")) return c.json(null as never, 200);

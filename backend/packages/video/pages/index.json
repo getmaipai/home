@@ -7,21 +7,27 @@
       "type": "billboard",
       "bind": {
         "source": "package",
-        "path": "featured"
+        "path": "channels",
+        "params": {
+          "scope": "video-billboard"
+        }
       },
       "label": "Featured videos",
       "size": "banner",
       "item_key_field": "id",
       "item_title_field": "title",
-      "item_subtitle_field": "{summary}",
-      "item_eyebrow_field": "New from {channel}",
-      "item_art_field": "backdrop",
+      "item_subtitle_field": "{meta}",
+      "item_eyebrow_field": "{eyebrow}",
+      "item_art_field": "thumbnail",
       "primary": {
         "label": "Play",
         "icon": "play",
         "action": {
-          "play": {
-            "media_id": "{id}"
+          "navigate": {
+            "to": "/apps/video/{page}",
+            "state": {
+              "id": "{id}"
+            }
           }
         }
       },
@@ -33,14 +39,15 @@
             "call": {
               "target": "/api/plugins/video/watch-later",
               "args": {
-                "media_id": "{id}"
-              }
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
             }
           }
         }
       ],
-      "hide_when_empty": true,
-      "fit": "poster"
+      "hide_when_empty": true
     },
     {
       "type": "picker",
