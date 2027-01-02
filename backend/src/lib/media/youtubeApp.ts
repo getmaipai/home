@@ -5,6 +5,7 @@ import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
 import { hiddenRows, homeLevels, markShownChannel } from "./youtubeBrowse";
 import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
+import { noSkipChannels } from "./youtubeExtras";
 import { youtubeHistory } from "@/lib/videos/history";
 import { db } from "@/db";
 import { mediaSources } from "@/db/schema";
@@ -30,6 +31,7 @@ registerMediaAppData("video", (person, dataId, params) => {
       remove_watched: ["Remove videos once they are watched", auto.remove_watched === true],
       latest_only: ["Keep only the newest 5", auto.keep_latest != null],
       skip_shorts: ["Skip Shorts", auto.skip_shorts === true],
+      no_skip: ["Never skip segments for me", noSkipChannels(person.id).includes(found.row.url?.split("/channel/")[1] ?? "")],
       home_shown: ["Show on YouTube Home", !level?.hidden],
       home_newest: ["Only the newest video on YouTube Home", level?.newest === true],
     };

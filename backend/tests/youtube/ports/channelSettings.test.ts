@@ -21,7 +21,7 @@ const patch = (client: Awaited<ReturnType<typeof followed>>["owner"], id: string
 test("the settings rows are one list per channel, each with its own state", async () => {
   const { owner, id } = await followed();
   const switches = await rows(owner, { scope: "youtube-follow-switches", q: id });
-  expect(switches.map((row) => row.id)).toEqual(["checking", "remove_watched", "latest_only", "skip_shorts", "home_shown", "home_newest"]);
+  expect(switches.map((row) => row.id)).toEqual(["checking", "remove_watched", "latest_only", "skip_shorts", "no_skip", "home_shown", "home_newest"]);
   expect(typeof switches.find((row) => row.id === "skip_shorts")?.on).toBe("boolean");
 });
 

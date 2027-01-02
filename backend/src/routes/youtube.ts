@@ -39,7 +39,7 @@ import type { PersonRow } from "@/types";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { allowedTrack, rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist, trackOfSegment } from "@/lib/media/youtubePlaylists";
 import { knownYouTubeMusic } from "@/lib/media/youtubeMusic";
-import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges } from "@/lib/media/youtubeExtras";
+import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges, noSkipChannels } from "@/lib/media/youtubeExtras";
 import { getStackClient } from "@/lib/stackEngine";
 import { knownSubscribers, knownVideoFacts, knownWebVideo, markShownChannel, ownAutoplayOff, setYouTubeChoice, youtubeChoice } from "@/lib/media/youtubeBrowse";
 import { queryItems } from "@/lib/media/appHost";
@@ -167,7 +167,7 @@ export async function youtubeWatchProblemData(person: PersonRow, device: string 
 /** A play and its failure are kept per person settings, so a changed skip or title choice is read again. */
 function watchKey(person: PersonRow, device: string | undefined, videoId: string, height?: number, start?: number): string {
   const skips = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"].map((kind) => youtubeChoice(person.id, `youtube.skip.${kind}`, "skip")).join(",");
-  return `${person.id}|${device ?? ""}|${videoId}|${height ?? ""}|${start ?? ""}|${savedAudioChoice(person, videoId)}|${skips}|${youtubeChoice(person.id, "youtube.titles.mode", "original")}`;
+  return `${person.id}|${device ?? ""}|${videoId}|${height ?? ""}|${start ?? ""}|${savedAudioChoice(person, videoId)}|${skips}|${youtubeChoice(person.id, "youtube.titles.mode", "original")}|${noSkipChannels(person.id).join(",")}`;
 }
 const chapterJobs = new Map<string, Promise<void>>();
 /** Made chapters kept for the next time this person opens the video: the first answer never waits for them. */
@@ -428,7 +428,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
   if (!created) return null;
   const savedItem = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === videoId);
   const asked = await askSponsorData(videoId, person).catch(() => null);
-  const skip_ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}));
+  const skip_ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}), found.channelId);
   const ceiling = maxHeight();
   const branding = asked?.data.branding && typeof asked.data.branding === "object" ? asked.data.branding as { title?: unknown } : null;
   const dearrowTitle = asked?.flags.dearrow && typeof branding?.title === "string" ? branding.title : null;

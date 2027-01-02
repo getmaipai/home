@@ -16,13 +16,14 @@ const sinceDate = (since: "any" | keyof typeof SINCE_DAYS): string | null => sin
 
 /** A switch sends `{on}` under one of these names; the server turns each into the stored rule. */
 export const FollowPatch = z
-  .object({ setting: z.enum(["checking", "remove_watched", "latest_only", "skip_shorts", "home_shown", "home_newest"]).optional(), on: z.boolean().optional(), min_minutes: z.coerce.number().int().min(0).max(600).optional(), max_minutes: z.coerce.number().int().min(0).max(600).optional(), since: z.enum(["any", "today", "week", "month", "year"]).optional(), skip_shorts: z.boolean().optional(), home_shown: z.boolean().optional(), home_newest: z.boolean().optional(), checking: z.boolean().optional(), remove_watched: z.boolean().optional(), latest_only: z.boolean().optional(), auto: z.record(z.string(), z.unknown()).optional() })
+  .object({ setting: z.enum(["checking", "remove_watched", "latest_only", "skip_shorts", "home_shown", "home_newest", "no_skip"]).optional(), on: z.boolean().optional(), min_minutes: z.coerce.number().int().min(0).max(600).optional(), max_minutes: z.coerce.number().int().min(0).max(600).optional(), since: z.enum(["any", "today", "week", "month", "year"]).optional(), no_skip: z.boolean().optional(), skip_shorts: z.boolean().optional(), home_shown: z.boolean().optional(), home_newest: z.boolean().optional(), checking: z.boolean().optional(), remove_watched: z.boolean().optional(), latest_only: z.boolean().optional(), auto: z.record(z.string(), z.unknown()).optional() })
   .strict()
   .transform(({ setting, on, min_minutes, max_minutes, since, ...rest }) => {
     // The channel settings page sends one switch as a name and a value.
     const body = setting !== undefined && on !== undefined ? { ...rest, [setting]: on } as typeof rest & { skip_shorts?: boolean } : rest as typeof rest & { skip_shorts?: boolean };
     const skip = body.skip_shorts;
     return {
+    ...(body.no_skip === undefined ? {} : { no_skip: body.no_skip }),
     // How this follow shows on the person's own YouTube Home rows.
     home: { ...(body.home_shown === undefined ? {} : { hidden: !body.home_shown }), ...(body.home_newest === undefined ? {} : { newest: body.home_newest }) },
     ...(body.checking === undefined ? {} : { paused: !body.checking }),

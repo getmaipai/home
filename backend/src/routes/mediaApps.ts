@@ -85,6 +85,7 @@ import { musicPlaylistAction, startMusicQueue, coerceNumber, mediaAppData, saveP
 
 import { catchUp, createFollow, pausePersonFollows, removeFollow, saveNow, startSave, updateFollow, mediaFetchResponse } from "@/lib/media/youtubeSaved";
 import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREEN_LINE } from "@/lib/media/youtubeBody";
+import { setNoSkipChannel } from "@/lib/media/youtubeExtras";
 import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVideoGuard, type WebVideoEnv, webWatchEntry } from "@/lib/media/webWatch";
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
@@ -1168,6 +1169,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const result = updateFollow(c.get("person"), c.req.param("id"), body.data);
       if (!result.ok) return refuseWith(c, result);
       setHomeLevel(c.get("person").id, c.req.param("id"), body.data.home);
+      const channelId = result.source.url?.split("/channel/")[1];
+      if (body.data.no_skip !== undefined && channelId) setNoSkipChannel(c.get("person").id, channelId, body.data.no_skip);
       return c.json({ ok: true as const }, 200);
     });
     routes.post("/not-interested", requireAuth, async (c) => {
