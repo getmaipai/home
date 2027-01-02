@@ -2,6 +2,7 @@
 // service itself: every request is a Stack job or a Stack read, and only a Stack that has the household service wall is used
 // (RULES.md V2). One follow is one `media_sources` row per follower, so each follower has their own save rules. Nothing is retried:
 // a quiet answer rests every follow until the Stack's own time. Serving stays with lib/media/access.ts (YT-GATE-01).
+import { queryItems } from "@/lib/media/appHost";
 import { keepYouTubePicture } from "./youtubePictures";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import serviceWall from "@maipai/spec/vocab/service-wall.json";
@@ -104,7 +105,17 @@ function typedAddress(row: SourceRow): string | null {
 export function followName(row: SourceRow): string {
   if (row.label !== DEFAULT_LABEL[row.kind as "link" | "channel"]) return row.label;
   const typed = typedAddress(row) ?? row.url ?? "";
-  return typed.split(/[/=]/).pop() || row.label;
+  const tail = typed.split(/[/=]/).pop() || row.label;
+  // A channel id is not a name.
+  return CHANNEL_ID.test(tail) ? row.label : tail;
+}
+
+/** A followed channel in the downloads list: its name as the person's own saved videos carry it, else what followName knows. */
+function channelTitle(actor: PersonRow, row: SourceRow): string {
+  const id = /\/channel\/([^/?#]+)/.exec(row.url ?? "")?.[1];
+  const named = row.label === DEFAULT_LABEL.channel && id ? queryItems(actor, "video").find((item) => item.external?.channel_id === id)?.external?.channel_name : undefined;
+  const name = typeof named === "string" && named ? named : followName(row);
+  return name === DEFAULT_LABEL.channel ? "A followed channel" : name;
 }
 
 const running = new Set<string>();
@@ -148,7 +159,7 @@ export function activeYouTubeDownloads(actor: PersonRow) {
   if (!managesFollows(actor)) return [];
   const queued = liveFollowRows().filter((row) => waiting.has(row.id) && !activeJobs.has(row.id) && managedBy(actor, row)).map((row) => {
     const id = /(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/.exec(row.url ?? "")?.[1];
-    return { source_id: row.id, job: "", title: (id ? knownWebVideo(id)?.title : undefined) ?? (row.kind === "channel" ? followName(row) : "A YouTube video"), percent: null, bytes: null, total_bytes: null, waiting: true };
+    return { source_id: row.id, job: "", title: (id ? knownWebVideo(id)?.title : undefined) ?? (row.kind === "channel" ? channelTitle(actor, row) : "A YouTube video"), percent: null, bytes: null, total_bytes: null, waiting: true };
   });
   return [...queued, ...[...activeJobs.entries()].filter(([id]) => { const row = liveFollowRows().find((candidate) => candidate.id === id); return !!row && managedBy(actor, row); }).map(([source_id, job]) => ({ source_id, ...job })).map((job) => ({ ...job, waiting: false }))];
 }

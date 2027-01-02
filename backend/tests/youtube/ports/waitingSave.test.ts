@@ -42,3 +42,18 @@ test("the save page shows the line, and empty insight lists stay hidden", () => 
   walk(watch);
   expect(shown).toEqual([true, true]);
 });
+
+test("a waiting channel never shows its id as a name", async () => {
+  followStack(recent().slice(0, 1));
+  const home = await followChannel();
+  const running = { id: "j1", kind: "media.fetch", state: "running", reason: null, result: null, completedBytes: 0, totalBytes: 0 };
+  let release = false;
+  __setStackClientForTests({ privacy: async () => ({ rows: [{ id: "youtube-read" }] }), submitJob: async () => running, job: async () => release ? { ...running, state: "failed" } : running, cancelJob: async () => ({}), releaseMediaOutput: async () => ({}) } as never);
+  await home.owner.post("/api/plugins/video/follows", { url: "https://www.youtube.com/watch?v=ggggggggggg", kind: "link" });
+  await home.owner.post("/api/plugins/video/follows", { url: "https://www.youtube.com/channel/UCzzzzzzzzzzzzzzzzzzzzzz", kind: "channel" });
+  const rows = (await (await home.owner.post("/api/plugins/video/data/channels", { scope: "youtube-downloads" })).json()) as Array<{ title: string }>;
+  expect(rows.map((row) => row.title)).toContain("A followed channel");
+  expect(rows.some((row) => /^UC/.test(row.title))).toBe(false);
+  release = true;
+  await drain();
+});
