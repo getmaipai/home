@@ -11,7 +11,7 @@ beforeEach(() => resetDb());
 test("any library item with a transcript is a source; a child who may not see it gets none", async () => {
   const { adult, child } = await setupVideoPeople();
   const id = seedSavedVideo();
-  db.insert(transcripts).values({ id: "trn-fixture00001", libraryItemId: id, ownerId: adult.id, language: "en", currentRevision: 0, segments: JSON.stringify([{ id: "s1", start: 0, end: 4, text: "Plant the seeds." }]), speakers: "[]", vocabulary: "[]", provenance: JSON.stringify({ source_kind: "imported", engine: "test" }), hlc: "1:0:aaaaaa" }).run();
+  db.insert(transcripts).values({ id: "trn-fixture00001", libraryItemId: id, ownerId: adult.id, language: "en", currentRevision: 0, segments: JSON.stringify([{ id: "s1", start: 0, end: 4, text: "Plant the seeds." }]), speakers: "[]", vocabulary: "[]", provenance: JSON.stringify({ source_kind: "imported", engine: "test", model_id: "fixture" }), hlc: "1:0:aaaaaa" }).run();
   const source = librarySource(adult, id);
   expect(source?.title).toBe("Fixture video");
   expect(source?.cues).toEqual([{ start_s: 0, end_s: 4, text: "Plant the seeds." }]);
