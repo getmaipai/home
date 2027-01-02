@@ -42,11 +42,18 @@ test("a television line and a person's line each leave their source, cues and ve
   expect(written).not.toContain("council");
 }, 30_000);
 
-test("a line from the screen's direction that calls the robot by name is offered, not set aside unread", async () => {
-  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Hey Rivet, turn on the light", TV]] });
-  expect(turns).toEqual([]);
+test("the wake phrase from the screen's direction is answered; a bare name from there is only offered", async () => {
+  const woke = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Hey Rivet, what is the weather today", TV]] });
+  expect(woke.turns).toEqual(["Hey Rivet, what is the weather today"]);
+  const answered = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "addressed").map((s) => s.reason));
+  expect(answered).toContain("name_address");
+  expect(answered).toContain("src:screen");
+
+  __resetTurnTraceForTests();
+  const bare = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Rivet, get over here", TV]] });
+  expect(bare.turns).toEqual([]);
   const reasons = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "not_addressed").map((s) => s.reason));
   expect(reasons).toContain("name_no_face");
   expect(reasons).toContain("name:address");
   expect(reasons).not.toContain("source_screen");
-}, 30_000);
+}, 60_000);

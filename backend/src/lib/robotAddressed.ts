@@ -171,6 +171,15 @@ function invertedQuestion(aux: string, rest: string[]): boolean {
   return false;
 }
 
+/** The wake phrase itself: a greeting word, then the robot's name (in any spelling the name check accepts), at the start of the line.
+ * "Hey Reachy, turn off the light" is one; "Reachy, come here" and "Richie, get over here" are a bare name and are not. */
+const WAKE_GREETINGS = new Set(["hey", "hi", "hello", "ok", "okay"]); // rule: closed vocabulary, the wake phrase's greeting words (same set as robotAddressedGate.ts)
+export function opensWithWakePhrase(text: string, names: string[]): boolean {
+  const variants = new Set(nameVariants(names, text));
+  const words = tokenize(text).map((token) => token.word);
+  return words.length >= 2 && WAKE_GREETINGS.has(words[0]!) && variants.has(words[1]!);
+}
+
 export function nameUse(text: string, names: string[]): "address" | "about" | "unsure" | "none" {
   const variants = new Set(nameVariants(names, text));
   const tokens = tokenize(text);
@@ -305,7 +314,11 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
   }
   const use = nameUse(input.text, input.names);
   if (use === "address") {
-    if (input.loudspeakerSuspected === true) return { verdict: "offer", reason: "name_no_face" };
+    // A bare name from a place marked as a loudspeaker earns an offer. The wake phrase itself ("Hey Reachy, ...") is answered wherever it
+    // comes from, as a smart speaker answers its wake word (owner, 2027-01-01: "I can't have the robot not hear me, especially when I say
+    // wake word"). A person who sits near the television is labeled a screen by direction alone.
+    // The one case that stays an offer even for the wake phrase: the robot looked at that place and saw nobody there.
+    if (input.loudspeakerSuspected === true && (input.noFaceAtVoice === true || !opensWithWakePhrase(input.text, input.names))) return { verdict: "offer", reason: "name_no_face" };
     return { verdict: "answer", reason: "name_address" };
   }
   if (use === "about") return { verdict: "notice", reason: "name_about" };
