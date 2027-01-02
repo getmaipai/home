@@ -1,16 +1,19 @@
 // CODE-MODE-CONFIRM: switching a session to "edits by itself" is or to Full access lets the agent act on its own, so each takes a second yes. The other modes apply at once.
 import { i18n } from "@lingui/core";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { codeApi, type CodeSession } from "./codeApi";
 
 const DEFAULT_WARNING = "Edit files and run commands in this folder without asking each time. It cannot leave the folder, and the network stays off.";
 
 /** Picks a composer mode: "ask" and "plan" land right away, "auto_edit" and "full_access" wait for the person's yes in a confirm dialog. */
-export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => void): { pick: (mode: CodeSession["mode"]) => void; dialog: ReactNode } {
+/** `ask` is `pick` for a caller that has more to do: it resolves true once the level is set, false when the person kept asking or it failed. */
+export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => unknown): { pick: (mode: CodeSession["mode"]) => void; ask: (mode: CodeSession["mode"]) => Promise<boolean>; dialog: ReactNode } {
   const [asking, setAsking] = useState<"auto_edit" | "full_access" | null>(null);
   // CODE-03: the hub words the network line (off, or the sites an admin allowed once the engine enforces them). An empty or failed answer keeps the plain text.
   const [warning, setWarning] = useState<string | null>(null);
+  const waiting = useRef<((done: boolean) => void) | null>(null);
+  const answer = (done: boolean) => { waiting.current?.(done); waiting.current = null; };
   useEffect(() => {
     if (!asking) return;
     let live = true;
@@ -20,14 +23,22 @@ export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => void): 
   }, [asking]);
 
   function pick(mode: CodeSession["mode"]) {
+    answer(false);
     if (mode === "auto_edit" || mode === "full_access") setAsking(mode);
     else apply(mode);
   }
 
+  function ask(mode: CodeSession["mode"]): Promise<boolean> {
+    if (mode !== "auto_edit" && mode !== "full_access") return Promise.resolve(apply(mode)).then((done) => done !== false);
+    pick(mode);
+    return new Promise<boolean>((resolve) => { waiting.current = resolve; });
+  }
+
   return {
     pick,
+    ask,
     dialog: (
-      <AlertDialog open={asking !== null} onOpenChange={(open) => { if (!open) setAsking(null); }}>
+      <AlertDialog open={asking !== null} onOpenChange={(open) => { if (!open) { setAsking(null); answer(false); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{asking === "full_access" ? i18n._({ id: "Allow full access?", message: "Allow full access?" }) : i18n._({ id: "Allow edits by itself?", message: "Allow edits by itself?" })}</AlertDialogTitle>
@@ -39,7 +50,7 @@ export function useSelfEditConfirm(apply: (mode: CodeSession["mode"]) => void): 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{i18n._({ id: "Keep asking", message: "Keep asking" })}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { if (asking) apply(asking); setAsking(null); }}>{i18n._({ id: "Allow", message: "Allow" })}</AlertDialogAction>
+            <AlertDialogAction onClick={() => { const resolve = waiting.current; waiting.current = null; if (asking) void Promise.resolve(apply(asking)).then((done) => resolve?.(done !== false)); setAsking(null); }}>{i18n._({ id: "Allow", message: "Allow" })}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

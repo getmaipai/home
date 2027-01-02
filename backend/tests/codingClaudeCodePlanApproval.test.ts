@@ -51,6 +51,8 @@ describe("Claude Code: the program asks to leave its plan mode", () => {
     const view = await viewOf(api, id);
     expect(view.session.state).toBe("needs_you");
     expect(view.requests[0]!.effect).toBe("command"); expect(view.requests[0]!.session_scope).toBeUndefined();
+    // The card is marked as a plan approval, so the screen offers the plan choices.
+    expect(JSON.stringify(await (await api.client.get(`/api/code/sessions/${id}/messages`)).json())).toContain('"plan_approval":true');
     expect(JSON.stringify(await (await api.client.get(`/api/code/sessions/${id}/messages`)).json())).toContain("Approve the plan and leave plan mode");
     expect((await api.client.post(`/api/code/sessions/${id}/requests/${view.requests[0]!.request_id}`, { answer: "deny" })).status).toBe(200);
     await idle(api, id);

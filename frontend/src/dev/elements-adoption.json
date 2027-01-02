@@ -442,9 +442,9 @@
       "file": "approval-group.tsx",
       "name": "approval-group",
       "group": "approval",
-      "verdict": "later",
-      "verdictReason": "New in ui-v0.5.1092; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "verdict": "wire-now",
+      "verdictReason": "Several waiting approvals in a Code session show as this one card.",
+      "implemented": true
     },
     {
       "file": "artifact-card.tsx",

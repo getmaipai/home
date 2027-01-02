@@ -414,7 +414,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       const sessionScope = !computer && SESSION_SCOPED.includes(request.effect) && !!detail && !isSessionTainted(sessionId) && whole;
       if (request.onCard && !request.onCard()) return "deny";
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once && !request.plan_approval && !request.helper_start ? { session_scope: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(sessionScope && !request.once && !request.plan_approval && !request.helper_start ? { session_scope: true } : {}), ...(request.plan_approval ? { plan_approval: true } : {}), ...(change ? { change } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId, kind: "approval" }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       cueWaitingOnPerson(personId);

@@ -22,7 +22,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ApiError } from "@/lib/api";
 import { unsettled, withPending, type PendingMessage } from "./threadWindow";
-import { codeApi, type CodeMessage, type CodeTier } from "./codeApi";
+import { codeApi, type CodeMessage, type CodeSession, type CodeTier } from "./codeApi";
 import { getPick, pickChangeForSend } from "@/shell/composer/composerPick";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow, TRANSCRIPT_PAGE } from "./transcriptWindow";
@@ -39,6 +39,7 @@ import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { useCodingPanel } from "./useCodingPanel";
 import { Stack } from "./layout";
 import { codeErrorLine, pollDelay } from "./codeShared";
+import { PLAN_GO_AHEAD } from "./PlanChoices";
 import { CodeThread } from "./CodeThread";
 import { useCodeReadiness } from "./useCodeReadiness";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
@@ -192,7 +193,8 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
   const [screenBusy, setScreenBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", id] }), queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY })]); };
-  const confirmMode = useSelfEditConfirm((mode) => void run(() => codeApi.setMode(id, mode, mode === "auto_edit"), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })));
+  const applyMode = async (mode: CodeSession["mode"]): Promise<boolean> => { let done = false; await run(async () => { await codeApi.setMode(id, mode, mode === "auto_edit"); done = true; }, i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })); return done; };
+  const confirmMode = useSelfEditConfirm(applyMode);
   const run = async (action: () => Promise<unknown>, fallback: string) => {
     setProblem(""); setScreenBusy(true);
     try { await action(); await refresh(); } catch (error) { setProblem(codeErrorLine(error, fallback)); await refresh(); } finally { setScreenBusy(false); }
@@ -272,6 +274,13 @@ export function SessionView({ id, onOpenSessions, embedded = false, lead = [] }:
               failure: failed ? `${session.failure ?? stopWords("error", stoppedCode)}${ready.data && !ready.data.ready && ready.data.first_missing ? ` ${ready.data.first_missing.say} ${i18n._({ id: "Who can fix this: {who}.", message: "Who can fix this: {who}.", values: { who: ready.data.first_missing.who } })}` : ""}` : null,
               retryAllowed: session.state !== "blocked",
               onMode: confirmMode.pick,
+              // The level first (accepting edits takes its second yes), then the answer the program waits for, or the go-ahead as the next message.
+              onPlanChoice: async (choice, requestId) => {
+                if (choice === "auto_edit" ? !(await confirmMode.ask(choice)) : session.mode !== "ask" && !(await applyMode("ask"))) return false;
+                if (requestId) { let sent = false; await run(async () => { sent = (await sendApproval(id, requestId, "allow", "once")) === "sent"; }, i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })); return sent; }
+                await send(PLAN_GO_AHEAD);
+                return true;
+              },
               onAnswer: async (rid, answer, scope, instead) => {
                 let outcome: "sent" | "lost" = "sent";
                 await run(async () => { outcome = await sendApproval(id, rid, answer, scope ?? "once", instead); }, i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." }));
