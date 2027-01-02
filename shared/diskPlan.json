@@ -4,30 +4,30 @@
   "headroom_warn_bytes": 5368709120,
   "gib_bytes": 1073741824,
   "installer": {
-    "p16.required_free_bytes": 49212854796,
+    "p16.required_free_bytes": 49325831560,
     "p16.minimum_required_free_bytes": 12033272637,
-    "p16.everything_required_free_bytes": 73412760059,
-    "p16.needed_bytes": 41805018799,
+    "p16.everything_required_free_bytes": 75190160749,
+    "p16.needed_bytes": 41899166103,
     "p16.home_required_free_bytes": 3176323277,
-    "p16.ai_required_free_bytes": 46036531519,
-    "p32.required_free_bytes": 52209591103,
+    "p16.ai_required_free_bytes": 46149508284,
+    "p32.required_free_bytes": 52322567868,
     "p32.minimum_required_free_bytes": 15030008945,
-    "p32.everything_required_free_bytes": 88110179273,
-    "p32.needed_bytes": 44302299055,
+    "p32.everything_required_free_bytes": 89887579963,
+    "p32.needed_bytes": 44396446359,
     "p32.home_required_free_bytes": 3176323277,
-    "p32.ai_required_free_bytes": 49033267826,
-    "p64.required_free_bytes": 171001498367,
+    "p32.ai_required_free_bytes": 49146244591,
+    "p64.required_free_bytes": 171114475132,
     "p64.minimum_required_free_bytes": 37445360338,
-    "p64.everything_required_free_bytes": 288116228294,
-    "p64.needed_bytes": 143645471051,
+    "p64.everything_required_free_bytes": 289893628984,
+    "p64.needed_bytes": 143739618355,
     "p64.home_required_free_bytes": 3176323277,
-    "p64.ai_required_free_bytes": 167825175091,
-    "p128.required_free_bytes": 221620553158,
+    "p64.ai_required_free_bytes": 167938151855,
+    "p128.required_free_bytes": 221733529923,
     "p128.minimum_required_free_bytes": 89032981518,
-    "p128.everything_required_free_bytes": 669025019835,
-    "p128.needed_bytes": 185740224182,
+    "p128.everything_required_free_bytes": 670802420525,
+    "p128.needed_bytes": 185834371486,
     "p128.home_required_free_bytes": 3176323277,
-    "p128.ai_required_free_bytes": 218444229881
+    "p128.ai_required_free_bytes": 218557206646
   },
   "tiers": {
     "p16": {
@@ -401,6 +401,28 @@
           "minors_only": false
         },
         {
+          "id": "voice-separate",
+          "label": "MossFormer2 separation",
+          "note": "Splits two people talking at once into one stream each.",
+          "kind": "model",
+          "need": "optional",
+          "selectable": true,
+          "download_bytes": 670353271,
+          "installed_bytes": 670353271,
+          "peak_temp_bytes": 0,
+          "model_ids": [
+            "mossformer2-ss-16k"
+          ],
+          "engines": [
+            "engine:voice-separate",
+            "engine:python"
+          ],
+          "installed": false,
+          "basis": "pins",
+          "feature": "stt",
+          "minors_only": false
+        },
+        {
           "id": "recorded-speech",
           "label": "Fish Audio Drama 3",
           "note": "Makes a finished speech recording with optional voice references and dialogue.",
@@ -454,6 +476,40 @@
           "installed": false,
           "basis": "pins",
           "feature": "music",
+          "minors_only": false
+        },
+        {
+          "id": "yt-dlp",
+          "label": "yt-dlp",
+          "note": "Fetches videos and songs from a link, and reads YouTube when the first way fails.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 40000000,
+          "installed_bytes": 40000000,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
+          "minors_only": false
+        },
+        {
+          "id": "bgutil-pot",
+          "label": "YouTube token maker",
+          "note": "Makes the proof YouTube asks for before it will play a video.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 54147304,
+          "installed_bytes": 54147304,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
           "minors_only": false
         },
         {
@@ -678,14 +734,31 @@
           "basis": "estimate",
           "feature": null,
           "minors_only": false
+        },
+        {
+          "id": "engine:voice-separate",
+          "label": "Voice separation tools",
+          "note": "What telling two voices apart runs on.",
+          "kind": "engine",
+          "need": "required",
+          "selectable": false,
+          "download_bytes": 140000000,
+          "installed_bytes": 600000000,
+          "peak_temp_bytes": 140000000,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "estimate",
+          "feature": null,
+          "minors_only": false
         }
       ],
       "default": {
-        "download_bytes": 34101241319,
-        "installed_bytes": 37039179981,
+        "download_bytes": 34195388623,
+        "installed_bytes": 37133327285,
         "peak_temp_bytes": 4765838818,
-        "needed_bytes": 41805018799,
-        "required_free_bytes": 49212854796
+        "needed_bytes": 41899166103,
+        "required_free_bytes": 49325831560
       },
       "minimum": {
         "download_bytes": 6771787616,
@@ -695,11 +768,11 @@
         "required_free_bytes": 12033272637
       },
       "everything": {
-        "download_bytes": 45949046283,
-        "installed_bytes": 53158346886,
-        "peak_temp_bytes": 9622743795,
-        "needed_bytes": 62781090681,
-        "required_free_bytes": 73412760059
+        "download_bytes": 46853546858,
+        "installed_bytes": 54522847461,
+        "peak_temp_bytes": 9762743795,
+        "needed_bytes": 64285591256,
+        "required_free_bytes": 75190160749
       },
       "measured_on": "2026-10-17",
       "default_selected": [
@@ -712,6 +785,8 @@
         "stems",
         "recorded-speech",
         "ffmpeg",
+        "yt-dlp",
+        "bgutil-pot",
         "sponsorsieve",
         "search"
       ]
@@ -1158,6 +1233,28 @@
           "minors_only": false
         },
         {
+          "id": "voice-separate",
+          "label": "MossFormer2 separation",
+          "note": "Splits two people talking at once into one stream each.",
+          "kind": "model",
+          "need": "optional",
+          "selectable": true,
+          "download_bytes": 670353271,
+          "installed_bytes": 670353271,
+          "peak_temp_bytes": 0,
+          "model_ids": [
+            "mossformer2-ss-16k"
+          ],
+          "engines": [
+            "engine:voice-separate",
+            "engine:python"
+          ],
+          "installed": false,
+          "basis": "pins",
+          "feature": "stt",
+          "minors_only": false
+        },
+        {
           "id": "recorded-speech",
           "label": "Fish Audio Drama 3",
           "note": "Makes a finished speech recording with optional voice references and dialogue.",
@@ -1211,6 +1308,40 @@
           "installed": false,
           "basis": "pins",
           "feature": "music",
+          "minors_only": false
+        },
+        {
+          "id": "yt-dlp",
+          "label": "yt-dlp",
+          "note": "Fetches videos and songs from a link, and reads YouTube when the first way fails.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 40000000,
+          "installed_bytes": 40000000,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
+          "minors_only": false
+        },
+        {
+          "id": "bgutil-pot",
+          "label": "YouTube token maker",
+          "note": "Makes the proof YouTube asks for before it will play a video.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 54147304,
+          "installed_bytes": 54147304,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
           "minors_only": false
         },
         {
@@ -1469,14 +1600,31 @@
           "basis": "estimate",
           "feature": null,
           "minors_only": false
+        },
+        {
+          "id": "engine:voice-separate",
+          "label": "Voice separation tools",
+          "note": "What telling two voices apart runs on.",
+          "kind": "engine",
+          "need": "required",
+          "selectable": false,
+          "download_bytes": 140000000,
+          "installed_bytes": 600000000,
+          "peak_temp_bytes": 140000000,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "estimate",
+          "feature": null,
+          "minors_only": false
         }
       ],
       "default": {
-        "download_bytes": 36598521575,
-        "installed_bytes": 39536460237,
+        "download_bytes": 36692668879,
+        "installed_bytes": 39630607541,
         "peak_temp_bytes": 4765838818,
-        "needed_bytes": 44302299055,
-        "required_free_bytes": 52209591103
+        "needed_bytes": 44396446359,
+        "required_free_bytes": 52322567868
       },
       "minimum": {
         "download_bytes": 9269067872,
@@ -1486,11 +1634,11 @@
         "required_free_bytes": 15030008945
       },
       "everything": {
-        "download_bytes": 57206981705,
-        "installed_bytes": 64993026009,
-        "peak_temp_bytes": 10118548062,
-        "needed_bytes": 75111574071,
-        "required_free_bytes": 88110179273
+        "download_bytes": 58111482280,
+        "installed_bytes": 66357526584,
+        "peak_temp_bytes": 10258548062,
+        "needed_bytes": 76616074646,
+        "required_free_bytes": 89887579963
       },
       "measured_on": "2026-10-17",
       "default_selected": [
@@ -1504,6 +1652,8 @@
         "stems",
         "recorded-speech",
         "ffmpeg",
+        "yt-dlp",
+        "bgutil-pot",
         "sponsorsieve",
         "search"
       ]
@@ -2311,6 +2461,28 @@
           "minors_only": false
         },
         {
+          "id": "voice-separate",
+          "label": "MossFormer2 separation",
+          "note": "Splits two people talking at once into one stream each.",
+          "kind": "model",
+          "need": "optional",
+          "selectable": true,
+          "download_bytes": 670353271,
+          "installed_bytes": 670353271,
+          "peak_temp_bytes": 0,
+          "model_ids": [
+            "mossformer2-ss-16k"
+          ],
+          "engines": [
+            "engine:voice-separate",
+            "engine:python"
+          ],
+          "installed": false,
+          "basis": "pins",
+          "feature": "stt",
+          "minors_only": false
+        },
+        {
           "id": "recorded-speech",
           "label": "Fish Audio Drama 3",
           "note": "Makes a finished speech recording with optional voice references and dialogue.",
@@ -2364,6 +2536,40 @@
           "installed": false,
           "basis": "pins",
           "feature": "music",
+          "minors_only": false
+        },
+        {
+          "id": "yt-dlp",
+          "label": "yt-dlp",
+          "note": "Fetches videos and songs from a link, and reads YouTube when the first way fails.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 40000000,
+          "installed_bytes": 40000000,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
+          "minors_only": false
+        },
+        {
+          "id": "bgutil-pot",
+          "label": "YouTube token maker",
+          "note": "Makes the proof YouTube asks for before it will play a video.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 54147304,
+          "installed_bytes": 54147304,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
           "minors_only": false
         },
         {
@@ -2741,14 +2947,31 @@
           "basis": "estimate",
           "feature": null,
           "minors_only": false
+        },
+        {
+          "id": "engine:voice-separate",
+          "label": "Voice separation tools",
+          "note": "What telling two voices apart runs on.",
+          "kind": "engine",
+          "need": "required",
+          "selectable": false,
+          "download_bytes": 140000000,
+          "installed_bytes": 600000000,
+          "peak_temp_bytes": 140000000,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "estimate",
+          "feature": null,
+          "minors_only": false
         }
       ],
       "default": {
-        "download_bytes": 133098487442,
-        "installed_bytes": 136780136580,
+        "download_bytes": 133192634746,
+        "installed_bytes": 136874283884,
         "peak_temp_bytes": 6865334471,
-        "needed_bytes": 143645471051,
-        "required_free_bytes": 171001498367
+        "needed_bytes": 143739618355,
+        "required_free_bytes": 171114475132
       },
       "minimum": {
         "download_bytes": 26542381277,
@@ -2758,11 +2981,11 @@
         "required_free_bytes": 37445360338
       },
       "everything": {
-        "download_bytes": 218024565702,
-        "installed_bytes": 228469320482,
-        "peak_temp_bytes": 13953043715,
-        "needed_bytes": 242422364197,
-        "required_free_bytes": 288116228294
+        "download_bytes": 218929066277,
+        "installed_bytes": 229833821057,
+        "peak_temp_bytes": 14093043715,
+        "needed_bytes": 243926864772,
+        "required_free_bytes": 289893628984
       },
       "measured_on": "2026-10-17",
       "default_selected": [
@@ -2782,6 +3005,8 @@
         "stems",
         "recorded-speech",
         "ffmpeg",
+        "yt-dlp",
+        "bgutil-pot",
         "sponsorsieve",
         "search"
       ]
@@ -3761,6 +3986,28 @@
           "minors_only": false
         },
         {
+          "id": "voice-separate",
+          "label": "MossFormer2 separation",
+          "note": "Splits two people talking at once into one stream each.",
+          "kind": "model",
+          "need": "optional",
+          "selectable": true,
+          "download_bytes": 670353271,
+          "installed_bytes": 670353271,
+          "peak_temp_bytes": 0,
+          "model_ids": [
+            "mossformer2-ss-16k"
+          ],
+          "engines": [
+            "engine:voice-separate",
+            "engine:python"
+          ],
+          "installed": false,
+          "basis": "pins",
+          "feature": "stt",
+          "minors_only": false
+        },
+        {
           "id": "recorded-speech",
           "label": "Fish Audio Drama 3",
           "note": "Makes a finished speech recording with optional voice references and dialogue.",
@@ -3814,6 +4061,40 @@
           "installed": false,
           "basis": "pins",
           "feature": "music",
+          "minors_only": false
+        },
+        {
+          "id": "yt-dlp",
+          "label": "yt-dlp",
+          "note": "Fetches videos and songs from a link, and reads YouTube when the first way fails.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 40000000,
+          "installed_bytes": 40000000,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
+          "minors_only": false
+        },
+        {
+          "id": "bgutil-pot",
+          "label": "YouTube token maker",
+          "note": "Makes the proof YouTube asks for before it will play a video.",
+          "kind": "model",
+          "need": "recommended",
+          "selectable": true,
+          "download_bytes": 54147304,
+          "installed_bytes": 54147304,
+          "peak_temp_bytes": 0,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "pins",
+          "feature": null,
           "minors_only": false
         },
         {
@@ -4259,14 +4540,31 @@
           "basis": "estimate",
           "feature": null,
           "minors_only": false
+        },
+        {
+          "id": "engine:voice-separate",
+          "label": "Voice separation tools",
+          "note": "What telling two voices apart runs on.",
+          "kind": "engine",
+          "need": "required",
+          "selectable": false,
+          "download_bytes": 140000000,
+          "installed_bytes": 600000000,
+          "peak_temp_bytes": 140000000,
+          "model_ids": [],
+          "engines": [],
+          "installed": false,
+          "basis": "estimate",
+          "feature": null,
+          "minors_only": false
         }
       ],
       "default": {
-        "download_bytes": 175973022589,
-        "installed_bytes": 179401644877,
+        "download_bytes": 176067169893,
+        "installed_bytes": 179495792181,
         "peak_temp_bytes": 6338579305,
-        "needed_bytes": 185740224182,
-        "required_free_bytes": 221620553158
+        "needed_bytes": 185834371486,
+        "required_free_bytes": 221733529923
       },
       "minimum": {
         "download_bytes": 69790244318,
@@ -4276,11 +4574,11 @@
         "required_free_bytes": 89032981518
       },
       "everything": {
-        "download_bytes": 533144796340,
-        "installed_bytes": 545199419398,
-        "peak_temp_bytes": 14785716557,
-        "needed_bytes": 559985135955,
-        "required_free_bytes": 669025019835
+        "download_bytes": 534049296915,
+        "installed_bytes": 546563919973,
+        "peak_temp_bytes": 14925716557,
+        "needed_bytes": 561489636530,
+        "required_free_bytes": 670802420525
       },
       "measured_on": "2026-10-17",
       "default_selected": [
@@ -4300,6 +4598,8 @@
         "stems",
         "recorded-speech",
         "ffmpeg",
+        "yt-dlp",
+        "bgutil-pot",
         "sponsorsieve",
         "search"
       ]
