@@ -303,6 +303,83 @@
       ],
       "aside_label": "Up next",
       "aside_sheet": "phone"
+    },
+    {
+      "type": "tabs",
+      "state": "panel",
+      "tabs": [
+        {
+          "id": "insights",
+          "label": "Insights",
+          "body": [
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "up-next",
+                "params": {
+                  "scope": "item-insight",
+                  "kind": "worth",
+                  "id": "$state.id"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{text}",
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "sparkles",
+                "text": "Insights appear once this has a transcript."
+              }
+            },
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "up-next",
+                "params": {
+                  "scope": "item-insight",
+                  "kind": "study",
+                  "id": "$state.id"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{text}",
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "sparkles",
+                "text": "No study notes yet."
+              }
+            }
+          ]
+        },
+        {
+          "id": "timeline",
+          "label": "Timeline",
+          "body": [
+            {
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "up-next",
+                "params": {
+                  "scope": "item-insight",
+                  "kind": "clips",
+                  "id": "$state.id"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "clock",
+                "text": "Key moments appear once this has a transcript."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

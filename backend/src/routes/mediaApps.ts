@@ -13,6 +13,7 @@ import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { askAboutVideo } from "@/lib/media/youtubeExtras";
 import { applyPromotionChoice } from "@/lib/media/insights/index";
 import { insightPageRead } from "@/lib/media/insights/pageReads";
+import { registerLibraryInsights } from "@/lib/media/insights/libraryRoute";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -161,6 +162,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
   gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/publish/*", "/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/youtube-music-save/*", "/live/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
   if (appId === "video") registerYouTubeSettingsRoutes(routes);
+  registerLibraryInsights(routes, appId);
   if (appId === "video") routes.post("/watch-flags", requireAuth, async (c) => {
     if (onSharedScreen(c.get("deviceId"))) return c.json({ error: "Open this on your own screen to change autoplay." }, 403);
     const body = await jsonBody(c);

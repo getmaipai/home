@@ -21278,11 +21278,6 @@ msgid "setting.backups.emergency_kit_saved_at.does"
 msgstr "Mantiene un registro de si guardaste una copia para emergencias."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3096
-msgid "setting.youtube.hide_altered_for_minors.does"
-msgstr "Mantiene los videos marcados como alterados o sintéticos fuera del alcance de niños y adolescentes."
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:3093
 msgid "setting.youtube.hidden_keywords.does"
 msgstr ""
@@ -21844,6 +21839,11 @@ msgstr "¿Salir sin guardar?"
 #: src/lib/settingCopy.generated.ts:1629
 msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr "Excluye música y audiolibros de los minutos diarios de medios."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3096
+msgid "setting.youtube.hide_altered_for_minors.does"
+msgstr "Mantiene los videos marcados como alterados o sintéticos fuera del alcance de niños y adolescentes."
 
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPickerGroups.ts:40

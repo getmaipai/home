@@ -43,7 +43,9 @@ const EXPORTS = [
 ];
 
 registerMediaAppData("video", (person: PersonRow, dataId, params) => {
-  if (dataId !== "channels" || person.role === "child") return null;
+  if (dataId !== "channels") return null;
+  // A child's page is empty, never an error: nothing here is theirs to change.
+  if (person.role === "child") return ["youtube-own-hidden", "youtube-export", "youtube-limits"].includes(params.scope ?? "") ? [] : null;
   if (params.scope === "youtube-own-hidden") return [
     ...ownHidden(person.id, OWN_CHANNELS_KEY).map((value) => ({ id: `channel:${value}`, kind: "channel", value, title: value, meta: "Hidden channel" })),
     ...ownHidden(person.id, OWN_WORDS_KEY).map((value) => ({ id: `word:${value}`, kind: "word", value, title: value, meta: "Hidden word" })),

@@ -52,3 +52,7 @@ A failed save or check shows Home's own sentence; what the service said stays in
 
 Video pictures can also be a still from the video: rows then ask `/api/media/youtube/thumb/{id}?frame=1`, and the Stack's picture
 route answers a frame. An engine without that field answers the uploader's picture.
+
+The podcast episode and music player screens have Insights and Timeline tabs. They read the item's own transcript on this hub,
+answer only for an item that app opens for the person, and send nothing to the web. The timeline is a list to read: package
+pages have no "play from here" action.

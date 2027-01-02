@@ -21283,11 +21283,6 @@ msgid "setting.backups.emergency_kit_saved_at.does"
 msgstr "Keeps track of whether you saved a copy for emergencies."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:3096
-msgid "setting.youtube.hide_altered_for_minors.does"
-msgstr "Keeps videos marked as altered or synthetic away from children and teens."
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:3093
 msgid "setting.youtube.hidden_keywords.does"
 msgstr "Keeps videos with these words out of view."
@@ -21849,6 +21844,11 @@ msgstr "Leave without saving?"
 #: src/lib/settingCopy.generated.ts:1629
 msgid "setting.media.budget.exempt_bedtime_audio.does"
 msgstr "Leaves music and audiobooks out of the daily media minutes."
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:3096
+msgid "setting.youtube.hide_altered_for_minors.does"
+msgstr "Leaves synthetic media out of lists, and refuses playback when Home cannot tell."
 
 #. js-lingui-explicit-id
 #: src/shell/composer/composerPickerGroups.ts:40
