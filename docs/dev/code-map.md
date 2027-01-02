@@ -834,7 +834,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/cardEdit.ts` | mergeCardEdit |
 | `backend/src/lib/cardEditableFields.ts` | cardEditableFields |
 | `backend/src/lib/careCards.ts` | CareCardInput, listCareSubjects, saveCareCard, deleteCardsOfEntities, removeCareCard |
-| `backend/src/lib/careNotices.ts` | CARE_REFRESH_MS, CARE_TICK_MS, POSTURE_LOOK_MS, createPostureWatch, startCareNotices |
+| `backend/src/lib/careNotices.ts` | CARE_REFRESH_MS, CARE_TICK_MS, POSTURE_LOOK_MS, postureLookMs, createPostureWatch, startCareNotices |
 | `backend/src/lib/cast.ts` | MAX_CAST, REAL_REFUSED_LINE, listCast, TEMPORARY_CAST_LINE, resolveCast, castRefsOf |
 | `backend/src/lib/castLook.ts` | MAX_LOOK_SOURCES, LOOK_MINOR_LINE, LOOK_OWNER_LINE, LOOK_NO_PHOTOS_LINE, LOOK_FAILED_LINE, __setLookSheetMakerForTests |
 | `backend/src/lib/castLookKey.ts` | LOOK_KEY_VERSION, SHEET_PROVENANCE_PREFIX, sheetNote, plainReferences, synthLookParts, lookSourceKey |
@@ -1833,7 +1833,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/personAttributes.ts` | WINDOW_MS, GENDER_FLOOR, RACE_FLOOR, EXPRESSION_MIN, noteAttributes, attributesFor |
 | `backend/src/lib/perception/personMemory.ts` | MIN_SPEAKER_CONFIDENCE, rememberForSpeaker |
 | `backend/src/lib/perception/plateMemory.ts` | normalizePlate, recordPlateVisit, lookupPlate, listPlates, getPlate, labelPlate |
-| `backend/src/lib/perception/posture.ts` | STILL_MS, ANSWER_WAIT_MS, createPostureCare |
+| `backend/src/lib/perception/posture.ts` | STILL_MS, ANSWER_WAIT_MS, stillMs, answerWaitMs, createPostureCare |
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
 | `backend/src/lib/perception/reactionListening.ts` | MAX_REACTION_CLIP_BYTES, __setReactionClassifierForTests, __setReactionTranscriberForTests, reactionFollowingOn, takeReactionClip |
