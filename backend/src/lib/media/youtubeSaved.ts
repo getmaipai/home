@@ -304,9 +304,11 @@ export async function mediaFetch(input: Record<string, unknown>, use: (entries: 
       if (Date.now() > deadline) throw new Error("The save took too long. Try again later.");
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       job = await client.job(job.id);
-      const data = job as StackJob & { progress?: number | { percent?: number; bytes?: number; total_bytes?: number }; percent?: number; bytes?: number; total_bytes?: number };
-      const progress = typeof data.progress === "object" ? data.progress : {};
-      if (sourceId) activeJobs.set(sourceId, { job: job.id, title, percent: typeof data.percent === "number" ? data.percent : typeof data.progress === "number" ? data.progress : progress.percent ?? null, bytes: typeof data.bytes === "number" ? data.bytes : typeof progress.bytes === "number" ? progress.bytes : null, total_bytes: typeof data.total_bytes === "number" ? data.total_bytes : typeof progress.total_bytes === "number" ? progress.total_bytes : null });
+      if (sourceId) {
+        // The engine counts in completedBytes of totalBytes; a total of zero means it does not know yet.
+        const bytes = job.completedBytes || null, total = job.totalBytes || null;
+        activeJobs.set(sourceId, { job: job.id, title, percent: bytes !== null && total !== null ? Math.min(100, (bytes / total) * 100) : null, bytes, total_bytes: total });
+      }
     }
     const result = (job.result ?? {}) as { code?: string; quiet_until?: string; items?: FetchedEntry[] };
     if (job.state !== "done") {
