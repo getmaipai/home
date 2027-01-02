@@ -219,7 +219,11 @@ describe("start_helper from an outside parent", () => {
   const card = async (id: string) => { await until(() => pendingOn(pa.id, id).length === 1); return pendingOn(pa.id, id)[0]!.request_id; };
 
   for (const worker of ["codex", "claude-code"] as const) {
-    for (const mode of ["ask", "auto_edit", "unattended"] as const) {
+    test(`${worker} cannot work alone: that mode is for the local coder on this home`, () => {
+      expect(() => start(worker, { mode: "unattended", confirm: "allow" })).toThrow(/Works alone runs with the local coder/);
+    });
+
+    for (const mode of ["ask", "auto_edit"] as const) {
       test(`${worker} in ${mode}: a card every time, nothing starts before the press`, async () => {
         Object.assign(rig.sandbox.sandbox, { exec: async function* () { yield { exit: 0 }; } });
         const s = start(worker, { mode, ...(mode === "ask" ? {} : { confirm: "allow" }) });
