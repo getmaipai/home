@@ -99,7 +99,7 @@ import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
 import { transcribeJob } from "@/lib/transcripts/stack";
 import { createTranscript } from "@/lib/transcripts/store";
 import { meterYoutubeBody } from "@/lib/media/byteMeter";
-import { removeItem } from "@/lib/media/items";
+import { removeItem, restoreWebVideo } from "@/lib/media/items";
 
 type Body = Record<string, unknown>;
 
@@ -200,6 +200,12 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     routes.route("/", exportRoutes);
     // The recording routes again, at an address a page's action may name.
     routes.route("/live", youtubeLiveRoutes);
+    routes.post("/offline/:videoId/restore", requireAuth, webVideoGuard(webVideoLookup) as never, (c) => {
+      const actor = c.get("person");
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      if (isGuestRole(actor.role)) return c.json({ error: "An adult can bring back saved videos." }, 403);
+      return restoreWebVideo(actor, c.req.param("videoId") ?? "") ? c.json({ ok: true as const }, 200) : c.json({ error: "That video is no longer in the trash. Save it again from its page." }, 404);
+    });
     routes.delete("/offline/:videoId", requireAuth, webVideoGuard(webVideoLookup) as never, (c) => {
       const actor = c.get("person");
       if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);

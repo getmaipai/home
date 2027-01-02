@@ -8,6 +8,8 @@ import { activeYouTubeDownloads, followName, followStateText, followTargets, lis
 import { noSkipChannels } from "./youtubeExtras";
 import { youtubeHistory } from "@/lib/videos/history";
 import { db } from "@/db";
+import { trashedWebVideos } from "./items";
+import { isGuestRole } from "@/lib/audience";
 import { mediaSources } from "@/db/schema";
 
 registerMediaAppData("video", (person, dataId, params) => {
@@ -76,9 +78,15 @@ registerMediaAppData("video", (person, dataId, params) => {
   return filterWebVideos({ person }, videos).slice(0, 60).map((video) => ({ id: video.videoId, title: video.title, ...card(person, video) }));
 });
 
+registerMediaAppData("video", (person, dataId, params) => {
+  if (dataId !== "channels" || params.scope !== "youtube-offline-removed") return null;
+  if (isGuestRole(person.role)) return [];
+  return trashedWebVideos(person).map(({ item, videoId }) => ({ id: videoId, title: item.title, thumbnail: `/api/media/youtube/thumb/${videoId}`, meta: `${item.subtitle ?? "YouTube"} · kept until ${item.trash_until?.slice(0, 10)}` }));
+});
+
 // The offline shelf is a saved-copy list. Keep the origin and on-disk size beside each row so its controls can be decided in place.
 registerMediaAppData("video", (person, dataId, params) => {
-  if (dataId !== "channels" || !params.scope?.startsWith("youtube-offline")) return null;
+  if (dataId !== "channels" || !params.scope?.startsWith("youtube-offline") || params.scope === "youtube-offline-removed") return null;
   const saved = queryItems(person, "video").filter((item) => item.external?.extractor === "youtube" && item.location.file_id);
   const sourceRows = new Map(db.select().from(mediaSources).all().map((source) => [source.id, source]));
   return saved.map((item) => {

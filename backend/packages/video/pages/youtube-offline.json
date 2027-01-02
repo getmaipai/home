@@ -49,7 +49,7 @@
           "body": [
             {
               "type": "media_shelf",
-      "fallback_art": "icon",
+              "fallback_art": "icon",
               "heading": "Saved videos",
               "bind": {
                 "source": "package",
@@ -95,7 +95,7 @@
           "body": [
             {
               "type": "media_shelf",
-      "fallback_art": "icon",
+              "fallback_art": "icon",
               "heading": "Saved by hand",
               "bind": {
                 "source": "package",
@@ -123,7 +123,7 @@
           "body": [
             {
               "type": "media_shelf",
-      "fallback_art": "icon",
+              "fallback_art": "icon",
               "heading": "Channel auto-save",
               "bind": {
                 "source": "package",
@@ -146,6 +146,30 @@
           ]
         }
       ]
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-offline-removed"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "row_action": {
+        "icon": "undo-2",
+        "label": "Bring back",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/offline/{id}/restore",
+            "success_label": "Brought back"
+          }
+        }
+      }
     }
   ]
 }

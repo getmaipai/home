@@ -11,10 +11,11 @@ import type { PersonRow } from "@/types";
 import { allowedBandsFor, bandAllows } from "./band";
 import { readableItem, sourceVisibleTo } from "./access";
 import { webItemGate, webVideoOf } from "./webVideos";
+import { mediaItemLocked } from "@/lib/adultLock";
 import { webVideoJudge } from "./webWatch";
 import { itemFromRow, sourcesFromRows, type MediaItem, type MediaItemRow } from "./model";
 import { matchKey } from "./parsers/text";
-import { archivePath, TRASH_DAYS } from "./sources";
+import { archivePath, unarchivePath, TRASH_DAYS } from "./sources";
 
 export const KINDS: readonly MediaItem["kind"][] = ["video", "episode", "film", "track", "podcast_episode", "book", "audiobook", "chapter", "sound"];
 
@@ -187,6 +188,31 @@ export function removeItem(id: string): boolean {
   // A file on a root is remembered by path, a feed episode by its guid (MEDIA-PODCASTS-01): a re-scan or a re-poll never brings it back.
   const gone = row.locPath ?? row.externalId;
   if (gone) archivePath(row.sourceId, gone);
+  return true;
+}
+
+/** A saved web video still in the trash that this person may see, newest removal first. A scan-removed file is not listed. */
+export function trashedWebVideos(actor: PersonRow): Array<{ item: MediaItem; videoId: string }> {
+  const now = new Date().toISOString();
+  const sources = new Set(visibleSourceIds(actor));
+  const seen = new Set<string>();
+  const webAllows = webItemGate(actor);
+  return db.select().from(mediaItems).where(isNotNull(mediaItems.deletedAt)).orderBy(desc(mediaItems.deletedAt)).all().flatMap((row) => {
+    if (!row.locFileId || !row.trashUntil || row.trashUntil <= now || row.missingSince || !sources.has(row.sourceId)) return [];
+    const item = itemFromRow(row);
+    const videoId = item.external?.extractor === "youtube" && typeof item.external.id === "string" ? item.external.id : null;
+    if (!videoId || seen.has(videoId) || !bandAllows(actor, item) || mediaItemLocked(actor, item) || !webAllows(item)) return [];
+    seen.add(videoId);
+    return [{ item, videoId }];
+  });
+}
+
+/** Undo of removeItem for a saved web video: out of the trash and off the never-save-again list. */
+export function restoreWebVideo(actor: PersonRow, videoId: string): boolean {
+  const found = trashedWebVideos(actor).find((entry) => entry.videoId === videoId);
+  if (!found) return false;
+  db.update(mediaItems).set({ deletedAt: null, trashUntil: null, hlc: nextHlc() }).where(eq(mediaItems.id, found.item.id)).run();
+  unarchivePath(found.item.source_id, videoId);
   return true;
 }
 
