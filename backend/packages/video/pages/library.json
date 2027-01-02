@@ -150,17 +150,40 @@
                       "title": "{title}"
                     }
                   }
-                }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+                },
+                {
+                  "icon": "list-start",
+                  "label": "Play next",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "play_next"
+                      },
+                      "success_label": "Playing next"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-end",
+                  "label": "Add to queue",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "add"
+                      },
+                      "success_label": "Added to the queue"
+                    }
+                  }
+                }
               ],
               "aspect": "wide",
               "caption_lines": 2,
               "variant": "plain",
               "layout": "grid",
-              "group_by_field": "created_at",
-              "group_noun": {
-                "one": "video",
-                "other": "videos"
-              },
               "on_select": {
                 "play": {
                   "media_id": "{id}"
@@ -177,6 +200,9 @@
                 },
                 "action_label": "Browse channels"
               },
+              "card_radius": "soft",
+              "item_avatar_field": "channel_avatar",
+              "look": "backdrop",
               "sort": {
                 "state": "sort",
                 "label": "Sort by",
@@ -190,10 +216,7 @@
                     "label": "A to Z"
                   }
                 ]
-              },
-              "card_radius": "soft",
-              "item_avatar_field": "channel_avatar",
-              "look": "backdrop"
+              }
             }
           ]
         },
@@ -249,7 +272,35 @@
                       "title": "{title}"
                     }
                   }
-                }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+                },
+                {
+                  "icon": "list-start",
+                  "label": "Play next",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "play_next"
+                      },
+                      "success_label": "Playing next"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-end",
+                  "label": "Add to queue",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "add"
+                      },
+                      "success_label": "Added to the queue"
+                    }
+                  }
+                }
               ],
               "aspect": "wide",
               "variant": "plain",
@@ -329,7 +380,35 @@
                       "title": "{title}"
                     }
                   }
-                }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+                },
+                {
+                  "icon": "list-start",
+                  "label": "Play next",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "play_next"
+                      },
+                      "success_label": "Playing next"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-end",
+                  "label": "Add to queue",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "add"
+                      },
+                      "success_label": "Added to the queue"
+                    }
+                  }
+                }
               ],
               "aspect": "wide",
               "variant": "plain",
@@ -510,7 +589,35 @@
                       }
                     }
                   }
-                }, {"icon": "list-start", "label": "Play next", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "play_next"}, "success_label": "Playing next"}}}, {"icon": "list-end", "label": "Add to queue", "action": {"call": {"target": "/api/plugins/video/queue", "args": {"media_id": "{id}", "op": "add"}, "success_label": "Added to the queue"}}}
+                },
+                {
+                  "icon": "list-start",
+                  "label": "Play next",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "play_next"
+                      },
+                      "success_label": "Playing next"
+                    }
+                  }
+                },
+                {
+                  "icon": "list-end",
+                  "label": "Add to queue",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/queue",
+                      "args": {
+                        "media_id": "{id}",
+                        "op": "add"
+                      },
+                      "success_label": "Added to the queue"
+                    }
+                  }
+                }
               ],
               "aspect": "wide",
               "variant": "plain",
@@ -566,6 +673,36 @@
               "variant": "plain",
               "caption_lines": 2,
               "card_radius": "soft",
+              "hide_when_empty": true
+            },
+            {
+              "type": "media_shelf",
+              "card_radius": "soft",
+              "heading": "Saved moments",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-saved-moments"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{meta}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "caption_lines": 2,
+              "variant": "plain",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/youtube-watch",
+                  "state": {
+                    "id": "{video_id}",
+                    "t": "{t}"
+                  }
+                }
+              },
               "hide_when_empty": true
             }
           ]

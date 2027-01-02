@@ -368,8 +368,12 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (body.scope === "youtube-saved-moments") {
       const person = c.get("person");
       const id = typeof body.id === "string" ? body.id : "";
-      const saved = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === id);
-      if (!saved || onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+      const mine = queryItems(person, "video").filter((item) => item.external?.extractor === "youtube");
+      if (onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+      // No video named: every moment this person saved, each with its video (the Library's Moments tab).
+      if (!id) return c.json(mine.flatMap((item) => momentsOf(person, item.id).map((moment) => ({ id: `${item.id}-${moment.at_s}`, title: moment.label, seconds: moment.at_s, thumbnail: thumbOf(item.external!.id), video_id: item.external!.id, t: moment.at_s, meta: item.title }))) as never, 200);
+      const saved = mine.find((item) => item.external?.id === id);
+      if (!saved) return c.json([] as never, 200);
       return c.json(momentsOf(person, saved.id).map((moment) => ({ id: `${saved.id}-${moment.at_s}`, title: moment.label, seconds: moment.at_s, thumbnail: thumbOf(id) })) as never, 200);
     }
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
