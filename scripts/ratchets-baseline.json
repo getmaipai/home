@@ -1,7 +1,7 @@
 {
   "counts": {
     "routes": 1522,
-    "tables": 207,
+    "tables": 209,
     "settings": 424,
     "large_files_backend": 21,
     "large_files_frontend": 6,
@@ -326,6 +326,12 @@
       "from": 1520,
       "to": 1522,
       "reason": "the per-person and household source switches each need their own action"
+    },
+    {
+      "count": "tables",
+      "from": 207,
+      "to": 209,
+      "reason": "coding_limit_readings keeps usage limits across restarts and coding_outside_offs keeps an admin's switch-off apart from never set"
     }
   ]
 }
