@@ -333,6 +333,21 @@ function lastChanged(key: string, now: Date): string[] | null {
 }
 export function __resetLastChangedForTests(): void { lastChangedStore.clear(); }
 
+/** SHB-32: a whole request that is only "turn it off", "switch that back on" and the like, while a device was changed in the last ten
+ * minutes. Seen on a robot on 2027-01-02: the model answered "Turned off the ceiling light" to "turn it off" and made no house call, and a
+ * spoken reply cannot be taken back. For these few exact shapes the code makes the house call itself (turnMachine/nodes/model.ts) and the
+ * model only words the result. Anything longer or differently worded is left to the model as before. */
+export const POINT_BACK_TARGET = "it";
+const POINT_BACK_COMMAND = /^(?:hey\s+[\p{L}]+[\s,]+)?(?:(?:ok|okay|please|now|and|then|can you|could you|would you|will you)[\s,]+)*(?:(?:turn|switch|shut|flip|put)\s+(?:it|that|them|those|this|these)\s+(?:back\s+)?(on|off)|(?:turn|switch|shut|flip)\s+(on|off)\s+(?:it|that|them|those|this|these))(?:[\s,]+(?:again|now|please|too|back|for me))*$/iu; // rule: closed vocabulary, SHB-32 exact command shapes
+export function pointBackCommand(heard: string | undefined, now: Date = new Date()): { action: "turn_on" | "turn_off" } | null {
+  const said = (heard ?? "").trim().replace(/[.!?]+$/u, "").replace(/\s+/gu, " ");
+  const match = POINT_BACK_COMMAND.exec(said);
+  if (!match) return null;
+  const fresh = [...lastChangedStore.values()].some((row) => now.getTime() - row.at <= LAST_CHANGED_MS);
+  if (!fresh) return null;
+  return { action: (match[1] ?? match[2])!.toLowerCase() === "on" ? "turn_on" : "turn_off" };
+}
+
 /** SHB-26: the words a person says for each action a bot may run on their spoken word alone. An action not listed is never lifted. */
 const SPOKEN_ACTION_WORDS: Record<string, string[]> = {
   turn_on: ["on"], turn_off: ["off"], toggle: ["toggle", "switch", "flip"],
@@ -517,7 +532,9 @@ async function runHouseToolInner({ actor, band: bandIn, args, callId, tainted = 
   if (device) step(trace, `bot_outside_content=${tainted ? "yes" : "no"}_points_back=${heard !== undefined && POINTS_BACK.test(heard) ? "yes" : "no"}_targets=${Array.isArray(args.targets) ? args.targets.length : 0}`);
   // SHB-27: "turn it off" right after "turn on the hallway light". The words name no device, so the lookup finds none or several.
   // The devices this bot (or this person) changed in the last ten minutes are what "it" means.
-  if (plan.kind === "refuse" && (plan.reason === "ambiguous" || plan.reason === "missing") && LAST_CHANGED_ACTIONS.has(String(args.action)) && heard !== undefined && POINTS_BACK.test(heard)) {
+  // SHB-32: a call the code made for "turn it off" carries the one target "it": it always means the last changed devices, whatever a device is named.
+  const onlyIt = Array.isArray(args.targets) && args.targets.length === 1 && String((args.targets[0] as { name?: unknown } | null)?.name ?? "").toLowerCase() === POINT_BACK_TARGET && Object.keys(args.targets[0] as object).length === 1;
+  if ((onlyIt || (plan.kind === "refuse" && (plan.reason === "ambiguous" || plan.reason === "missing"))) && LAST_CHANGED_ACTIONS.has(String(args.action)) && heard !== undefined && POINTS_BACK.test(heard)) {
     const last = lastChanged(lastChangedKey(device, personId), (deps.now ?? (() => new Date()))());
     const again = last ? visibleHouseEntities({ actor: callActor, permissions, entities: registry.entities, device }).filter((entity) => last.includes(`${entity.instance ?? "default"}:${entity.id}`)) : [];
     if (again.length >= 1) {

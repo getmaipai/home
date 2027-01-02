@@ -2,7 +2,7 @@
 // bot turn_off ... match_ok_intent=yes_matched=0 plan_refuse_ambiguous result_failed. The words named no device.
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { HouseArea, HouseEntity } from "../../src/lib/house/registry.js";
-import { __resetLastChangedForTests, runHouseTool, type HouseToolDeps } from "../../src/lib/house/tool.js";
+import { __resetLastChangedForTests, POINT_BACK_TARGET, pointBackCommand, runHouseTool, type HouseToolDeps } from "../../src/lib/house/tool.js";
 
 const thing = (id: string, area: string, name: string, kind = id.split(".")[0]!): HouseEntity => ({ id, area, kind, sensitive: null, name, state: "on", deviceClass: null, rgb: null, brightness: null, sceneMembers: null } as unknown as HouseEntity);
 const areas: HouseArea[] = [{ id: "upstairs", name: "Upstairs" }, { id: "kitchen", name: "Kitchen" }] as HouseArea[];
@@ -67,5 +67,36 @@ describe("SHB-27: \"it\" means the device that was just changed", () => {
     const { performed, say } = setup();
     expect((await say("turn it off", { action: "turn_off", targets: [{ name: "light" }] })).status).not.toBe("succeeded");
     expect(performed).toEqual([]);
+  });
+});
+
+// SHB-32: seen on a robot on 2027-01-02. "Turn it off" was answered "Turned off the ceiling light" with no house call at all.
+describe("SHB-32: a whole \"turn it off\" is a command the code runs itself", () => {
+  beforeEach(() => __resetLastChangedForTests());
+  const at = new Date("2027-01-01T16:01:00Z");
+  test("the exact shapes are recognized only while a device was changed in the last ten minutes", async () => {
+    expect(pointBackCommand("turn it off", at)).toBeNull();
+    const { say } = setup();
+    await say("turn on the upstairs hallway light", { action: "turn_on", targets: [{ name: "upstairs hallway light" }] });
+    for (const heard of ["turn it off", "Turn it off.", "Okay, turn that off please", "Hey Rivet, turn it off", "switch it back on", "turn off that", "can you turn them off now"]) expect(pointBackCommand(heard, at)).not.toBeNull();
+    expect(pointBackCommand("turn it off", at)).toEqual({ action: "turn_off" });
+    expect(pointBackCommand("Turn it back on again", at)).toEqual({ action: "turn_on" });
+    for (const heard of ["turn off the kitchen light", "turn it off and lock the door", "is it off", "turn it up", "it is off", "what does turn it off mean"]) expect(pointBackCommand(heard, at)).toBeNull();
+    expect(pointBackCommand("turn it off", new Date("2027-01-01T16:12:00Z"))).toBeNull();
+  });
+  test("the call the code makes switches the last changed device, even when a device's name would match a plain word", async () => {
+    const { performed, say } = setup();
+    await say("turn on the upstairs hallway light", { action: "turn_on", targets: [{ name: "upstairs hallway light" }] });
+    const out = await say("turn it off", { action: "turn_off", targets: [{ name: POINT_BACK_TARGET }] });
+    expect(out.status).toBe("succeeded");
+    expect(performed).toEqual(["turn_on:light.upstairs_hallway", "turn_off:light.upstairs_hallway"]);
+    expect(JSON.stringify(out)).toContain("Turned off the Hallway in Upstairs.");
+  });
+  test("the model node makes that call before the model's first pass when the house tool is offered", async () => {
+    const source = await Bun.file(new URL("../../src/lib/turnMachine/nodes/model.ts", import.meta.url)).text();
+    const seam = source.indexOf("const back = pointBackCommand(input.utterance);");
+    expect(seam).toBeGreaterThan(-1);
+    expect(source.slice(seam - 260, seam)).toContain("tools.some((tool) => tool.id === HOUSE_TOOL_ID)");
+    expect(source.slice(seam, seam + 320)).toContain("targets: [{ name: POINT_BACK_TARGET }]");
   });
 });

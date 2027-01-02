@@ -61,8 +61,12 @@ export function houseOfferFor(input: { bare: boolean; spoken: boolean; surfaceCl
  * only what this same request read counts: a web search result, a web page or account content. Words picked up from the room do
  * not count here. A request that itself searched the web still cannot change a device. */
 const BOT_OUTSIDE_SOURCES = new Set(["search_result", "page", "account"]);
-export function houseRunReadOutside(input: { bot: boolean; context: readonly { source: string }[]; stored?: { untrusted: boolean; private: boolean } | undefined }): boolean {
-  if (input.bot) return input.context.some((item) => BOT_OUTSIDE_SOURCES.has(item.source));
+/** SHB-32: context Home writes itself from fixed words and settings, although it carries the "page" source. The robot's mood note is on
+ * every robot turn, so counting it marked every robot request as having read outside content (the live trace, 2027-01-02:
+ * bot_outside_content=yes on a plain spoken request). It is not something the request read. */
+const HOME_WRITTEN_CONTEXT = new Set(["robot-mood"]);
+export function houseRunReadOutside(input: { bot: boolean; context: readonly { source: string; id?: string }[]; stored?: { untrusted: boolean; private: boolean } | undefined }): boolean {
+  if (input.bot) return input.context.some((item) => BOT_OUTSIDE_SOURCES.has(item.source) && !HOME_WRITTEN_CONTEXT.has(item.id ?? ""));
   return runTaint(input.context, input.stored).untrusted;
 }
 

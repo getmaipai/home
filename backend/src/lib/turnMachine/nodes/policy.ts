@@ -52,7 +52,7 @@ import { isAlarmActionCall, isRemindForOther } from "@/lib/alarmCalls";
 import { parseReminder, reminderTimePhrase, withoutRemindOpening } from "@/lib/reminderParsing";
 import { remindTarget } from "@/lib/remindFor";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
-import { houseBotForTurn } from "@/lib/house/deviceTurn";
+import { houseBotForTurn, houseRunReadOutside } from "@/lib/house/deviceTurn";
 import { MEALIE_TOOL_ID } from "@/lib/mealie/ids";
 import { planMealieShopping } from "@/lib/mealie/tool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
@@ -937,7 +937,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         continue;
       }
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
-      const tainted = runTaint(state.context, state.conversationTaint).untrusted;
+      // SHB-30 and SHB-32: one definition with the tool node of what counts as outside content on a house call.
+      const tainted = houseRunReadOutside({ bot: !!houseBotForTurn({ surface: state.surface, deviceId: state.deviceId }), context: state.context, stored: state.conversationTaint });
       const registry = houseAnyConnected() ? await loadHouseRegistries() : { ok: false as const, kind: "unreachable" as const };
       if (!registry.ok) {
         noteRefusal("format_not_here");

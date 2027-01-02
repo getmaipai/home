@@ -56,6 +56,7 @@ import { BACKGROUND_GUIDANCE, BACKGROUND_LINE_LABEL } from "@/lib/sceneWords";
 import { contextToMessages, bareMessages, continuationMessages, accountFollowUpMessage } from "../messages";
 import { promptLimitLine } from "@/lib/failureCopy";
 import { thinkingModeFor } from "@/lib/modelCatalog";
+import { HOUSE_TOOL_ID, POINT_BACK_TARGET, pointBackCommand } from "@/lib/house/tool";
 import { actionFailed, actionFailedInstruction, houseCallFailed, houseFailedInstruction, lookupMissed, lookupMissKind, lookupMissedClause, lookupMissedInstruction, markRetryMessage, recoveredRetry, retryInstruction, retryTools, isRepeatOfFailed } from "./lookupFallback";
 import type { Node, TurnState, NodeOutcome } from "../contract";
 import type { StreamGate } from "./outputGate";
@@ -1420,6 +1421,13 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   if (firstRoundMessages) messages = firstRoundMessages;
   if (input.notAvailable && !isPhrasingRound) messages = withResearchNote(messages, NOT_AVAILABLE_NOTE);
   if (!isPhrasingRound) state.lastTools = tools;
+
+  // SHB-32: "turn it off" right after a device was changed. The words are a whole command, so the code makes the house call and the model
+  // only words the result: on a spoken turn the model once answered that it had switched a light off without calling the tool.
+  if (!isPhrasingRound && !input.retry && !continuing && state.outcomes.length === 0 && tools.some((tool) => tool.id === HOUSE_TOOL_ID)) {
+    const back = pointBackCommand(input.utterance);
+    if (back) return { outcome: { ok: true }, output: { kind: "tool_calls", calls: [{ tool: HOUSE_TOOL_ID, args: { action: back.action, targets: [{ name: POINT_BACK_TARGET }] }, id: "house-point-back" }] } };
+  }
 
   // RULES.md rule 1: an exact whole-message command goes through the
   // query writer and then the ordinary policy node, just like a model

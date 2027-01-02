@@ -180,6 +180,11 @@ describe("SHB-30: what counts as a run that read outside content", () => {
     expect(houseRunReadOutside({ bot: true, context: [{ source: "media_words" }, { source: "memory" }], stored })).toBe(false);
     for (const source of ["search_result", "page", "account"]) expect(houseRunReadOutside({ bot: true, context: [{ source }] })).toBe(true);
   });
+  test("SHB-32: the robot's own mood note, which Home writes on every robot turn, is not outside content; a real page beside it still is", () => {
+    expect(houseRunReadOutside({ bot: true, context: [{ id: "robot-mood", source: "page" }] })).toBe(false);
+    expect(houseRunReadOutside({ bot: true, context: [{ id: "robot-mood", source: "page" }, { id: "web-1", source: "page" }] })).toBe(true);
+    expect(houseRunReadOutside({ bot: false, context: [{ id: "robot-mood", source: "page" }] })).toBe(true);
+  });
   test("for a person nothing changes: the stored mark and every outside source still count", () => {
     expect(houseRunReadOutside({ bot: false, context: [], stored })).toBe(true);
     expect(houseRunReadOutside({ bot: false, context: [{ source: "media_words" }] })).toBe(true);
