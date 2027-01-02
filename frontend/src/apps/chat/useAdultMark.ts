@@ -26,7 +26,7 @@ export function useAdultMark<T>(api: AdultMarkApi, item: AdultMarkItem | null, r
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [passkeyEnabled, setPasskeyEnabled] = useState(false);
-  useEffect(() => { let live = true; void passkeysAvailable().then((value) => { if (live) setPasskeyEnabled(value); }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; void passkeysAvailable(me).then((value) => { if (live) setPasskeyEnabled(value); }); return () => { live = false; }; }, [me?.hasPasskeys]); // eslint-disable-line react-hooks/exhaustive-deps -- only the passkey flag matters
   const adult = item?.adult ?? null;
   const credential = adultCredential(me);
   if (!item || !adult) return { actions: [], dialog: null, stateLine: null };
