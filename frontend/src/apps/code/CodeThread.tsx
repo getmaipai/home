@@ -186,7 +186,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], _running: boo
       if (by !== author && (p.type === "text" || p.type === "image")) { flush(false); author = by; }
       else if (by === "agent" && author !== "agent" && p.type !== "text" && p.type !== "image") { flush(false); author = "agent"; }
       if (p.type === "text") content.push({ type: "text", text: p.text });
-      else if (p.type === "image") content.push({ type: "tool-call", toolCallId: id, toolName: "image", args: { src: p.src, alt: p.alt, action: p.action ?? "" }, result: {} });
+      else if (p.type === "image") content.push({ type: "tool-call", toolCallId: id, toolName: "image", args: { src: p.src, alt: p.alt, action: p.action ?? "", message_id: m.id, part_index: i }, result: {} });
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "search") content.push({ type: "tool-call", toolCallId: id, toolName: "search", args: { pattern: p.pattern, matches: p.matches }, result: {} });
       else if (p.type === "subagent") content.push({ type: "tool-call", toolCallId: id, toolName: "subagent", args: { task: p.task, steps: p.steps, ok: p.ok }, result: {} });
@@ -298,7 +298,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "file_write": return fileDiffNode(String(args.summary ?? ""), result?.output);
     case "attached": return <AttachedTurn agent={workerWords(s.session.agent_kind)} project={whereWords(s.session.repo) || repoLine(s.session.repo)} where={s.runsOn ? `${s.runsOn.computer}${s.runsOn.branch ? `, ${s.runsOn.branch}` : ""}` : undefined}>{s.notice}</AttachedTurn>;
     case "helpers": return <CodeHelpersRender type="data" name="code-helpers" data={{ session_id: String(args.session_id) }} status={{ type: "complete" }} />;
-    case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} />;
+    case "image": return <CompanionPicture src={String(args.src ?? "")} alt={String(args.alt ?? "")} {...(args.action === "add_to_project" ? { onAdd: () => codeApi.addToProject(s.session.id, { message_id: String(args.message_id), part_index: Number(args.part_index) }) } : {})} />;
     case "read": case "fetch": return codeStepRow(name, String(args.summary ?? ""));
     case "search": return codeStepRow(name, i18n._({ id: "Searched {pattern}: {matches} matches", message: "Searched {pattern}: {matches} matches", values: { pattern: String(args.pattern ?? ""), matches: Number(args.matches ?? 0) } }));
     case "subagent": {
@@ -378,7 +378,7 @@ const MessageFooter = () => {
   const action = useRunningAction();
   const last = useAuiState((state) => state.message.index === state.thread.messages.length - 1);
   return <>
-    <CompanionFooter />
+    <CompanionFooter onSend={(messageId) => codeApi.sendToAgent(s.session.id, { message_id: messageId })} />
     {last && s.stage && waiting.length === 0 ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
   </>;
 };

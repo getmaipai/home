@@ -244,6 +244,10 @@ export const codeApi = {
   startHelper: (id: string, worker: string, brief: string) => request<{ session_id?: string }>(`${base}/${id}/children`, json({ worker, brief })),
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
   /** W2-G: `scope` "session" keeps an allow for commands and file writes for the rest of this session. */
+  /** The only way a companion's words reach the agent: the person's own press on one answer. */
+  sendToAgent: (id: string, choice: { message_id: string }) => request<unknown>(`${base}/${id}/send-to-agent`, json(choice)),
+  /** Copies one companion picture into the session's workspace, under assets/. */
+  addToProject: (id: string, choice: { message_id: string; part_index: number }) => request<{ path: string }>(`${base}/${id}/add-to-project`, json(choice)),
   spokenLine: (id: string) => request<{ line: string }>(`${base}/${id}/spoken-line`),
   answer: (id: string, requestId: string, answer: "allow" | "deny", scope: "once" | "session" = "once", instead?: string) => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer, scope, ...(instead ? { instead } : {}) })),
   /** W3-G: what this session already allows for commands and file writes, oldest first. */
