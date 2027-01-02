@@ -17,6 +17,23 @@ registerMediaAppData("video", (person, dataId, params) => {
     // The typed link travels with each row, so the row's button sends both the link and the person.
     return followTargets(person).map((target) => ({ id: target.id, label: target.id === person.id ? "Save for me" : `Save for ${target.displayName}`, url: params.query ?? "" }));
   }
+  if (params.scope === "youtube-follow-switches" || params.scope === "youtube-follow-settings") {
+    const found = listFollows(person).find(({ row }) => row.id === params.query && row.kind === "channel");
+    if (!found) return [];
+    const auto = JSON.parse(found.row.auto) as { keep_latest?: number | null; remove_watched?: boolean; skip_shorts?: boolean; min_duration_s?: number | null; max_duration_s?: number | null; cutoff_date?: string | null };
+    const level = homeLevels(person.id)[found.row.id];
+    const name = followName(found.row);
+    if (params.scope === "youtube-follow-settings") return [{ id: found.row.id, label: name, state: followStateText(found.row), skip_shorts: auto.skip_shorts === true, min_minutes: Math.round((auto.min_duration_s ?? 0) / 60), max_minutes: Math.round((auto.max_duration_s ?? 0) / 60), cutoff_date: auto.cutoff_date ?? null }];
+    const on: Record<string, [string, boolean]> = {
+      checking: ["Check for new videos", !found.row.paused],
+      remove_watched: ["Remove videos once they are watched", auto.remove_watched === true],
+      latest_only: ["Keep only the newest 5", auto.keep_latest != null],
+      skip_shorts: ["Skip Shorts", auto.skip_shorts === true],
+      home_shown: ["Show on YouTube Home", !level?.hidden],
+      home_newest: ["Only the newest video on YouTube Home", level?.newest === true],
+    };
+    return Object.entries(on).map(([id, [label, value]]) => ({ id, follow: found.row.id, label, on: value }));
+  }
   if (params.scope !== "youtube-follows" && params.scope !== "youtube-channels") return null;
   const levels = homeLevels(person.id);
   return listFollows(person)

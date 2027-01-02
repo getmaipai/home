@@ -1,0 +1,166 @@
+{
+  "type": "page",
+  "id": "youtube-channel-settings",
+  "title": "Channel settings",
+  "body": [
+    {
+      "type": "list",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-follow-settings",
+          "q": "$state.follow"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "label",
+      "item_subtitle_field": "{state}",
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "users",
+        "text": "That channel is not followed any more."
+      }
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-follow-switches",
+          "q": "$state.follow"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "label",
+      "row_toggle": {
+        "field": "on",
+        "on_label": "On",
+        "off_label": "Off",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/follows/{follow}",
+            "method": "PATCH",
+            "args": {
+              "setting": "{id}",
+              "on": "{on}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "label": "Which videos to save",
+      "placeholder": "Choose length and age, then send",
+      "allow_empty": true,
+      "chips": [
+        {
+          "state": "min_minutes",
+          "label": "Shortest",
+          "options": [
+            {
+              "value": 0,
+              "label": "Any"
+            },
+            {
+              "value": 1,
+              "label": "1 min"
+            },
+            {
+              "value": 5,
+              "label": "5 min"
+            },
+            {
+              "value": 20,
+              "label": "20 min"
+            }
+          ]
+        },
+        {
+          "state": "max_minutes",
+          "label": "Longest",
+          "options": [
+            {
+              "value": 0,
+              "label": "Any"
+            },
+            {
+              "value": 15,
+              "label": "15 min"
+            },
+            {
+              "value": 60,
+              "label": "1 hour"
+            },
+            {
+              "value": 180,
+              "label": "3 hours"
+            }
+          ]
+        },
+        {
+          "state": "since",
+          "label": "Videos from",
+          "options": [
+            {
+              "value": "any",
+              "label": "Any time"
+            },
+            {
+              "value": "today",
+              "label": "Today"
+            },
+            {
+              "value": "week",
+              "label": "Last week"
+            },
+            {
+              "value": "month",
+              "label": "Last month"
+            },
+            {
+              "value": "year",
+              "label": "Last year"
+            }
+          ]
+        }
+      ],
+      "submit_label": "Save",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/video/follows/{follow}",
+          "method": "PATCH",
+          "args": {
+            "min_minutes": "$state.min_minutes",
+            "max_minutes": "$state.max_minutes",
+            "since": "$state.since"
+          },
+          "success_label": "Saved"
+        }
+      }
+    },
+    {
+      "type": "action_bar",
+      "primary": {
+        "label": "Unfollow",
+        "action": {
+          "confirm": {
+            "prompt": "Stop following this channel?",
+            "on_confirm": {
+              "call": {
+                "target": "/api/plugins/video/follows/{follow}",
+                "method": "DELETE",
+                "success_label": "Unfollowed"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

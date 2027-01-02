@@ -11,16 +11,32 @@ export const FollowBody = z.object({
   auto: z.record(z.string(), z.unknown()).optional(),
 });
 
+const SINCE_DAYS = { today: 0, week: 7, month: 30, year: 365 } as const;
+const sinceDate = (since: "any" | keyof typeof SINCE_DAYS): string | null => since === "any" ? null : new Date(Date.now() - SINCE_DAYS[since] * 86_400_000).toISOString().slice(0, 10);
+
 /** A switch sends `{on}` under one of these names; the server turns each into the stored rule. */
 export const FollowPatch = z
-  .object({ home_shown: z.boolean().optional(), home_newest: z.boolean().optional(), checking: z.boolean().optional(), remove_watched: z.boolean().optional(), latest_only: z.boolean().optional(), auto: z.record(z.string(), z.unknown()).optional() })
+  .object({ setting: z.enum(["checking", "remove_watched", "latest_only", "skip_shorts", "home_shown", "home_newest"]).optional(), on: z.boolean().optional(), min_minutes: z.coerce.number().int().min(0).max(600).optional(), max_minutes: z.coerce.number().int().min(0).max(600).optional(), since: z.enum(["any", "today", "week", "month", "year"]).optional(), skip_shorts: z.boolean().optional(), home_shown: z.boolean().optional(), home_newest: z.boolean().optional(), checking: z.boolean().optional(), remove_watched: z.boolean().optional(), latest_only: z.boolean().optional(), auto: z.record(z.string(), z.unknown()).optional() })
   .strict()
-  .transform((body) => ({
+  .transform(({ setting, on, min_minutes, max_minutes, since, ...rest }) => {
+    // The channel settings page sends one switch as a name and a value.
+    const body = setting !== undefined && on !== undefined ? { ...rest, [setting]: on } as typeof rest & { skip_shorts?: boolean } : rest as typeof rest & { skip_shorts?: boolean };
+    const skip = body.skip_shorts;
+    return {
     // How this follow shows on the person's own YouTube Home rows.
     home: { ...(body.home_shown === undefined ? {} : { hidden: !body.home_shown }), ...(body.home_newest === undefined ? {} : { newest: body.home_newest }) },
     ...(body.checking === undefined ? {} : { paused: !body.checking }),
-    auto: { ...body.auto, ...(body.remove_watched === undefined ? {} : { remove_watched: body.remove_watched }), ...(body.latest_only === undefined ? {} : { keep_latest: body.latest_only ? 5 : null }) },
-  }));
+    auto: {
+      ...body.auto,
+      ...(body.remove_watched === undefined ? {} : { remove_watched: body.remove_watched }),
+      ...(body.latest_only === undefined ? {} : { keep_latest: body.latest_only ? 5 : null }),
+      ...(skip === undefined ? {} : { skip_shorts: skip }),
+      ...(min_minutes === undefined ? {} : { min_duration_s: min_minutes ? min_minutes * 60 : null }),
+      ...(max_minutes === undefined ? {} : { max_duration_s: max_minutes ? max_minutes * 60 : null }),
+      ...(since === undefined ? {} : { cutoff_date: sinceDate(since) }),
+    },
+    };
+  });
 
 export const FollowCountBody = z.object({ count: z.number().int().min(1).max(10) }).strict();
 export const FollowPauseBody = z.object({ person_id: z.string().min(1).max(64).optional(), paused: z.boolean() }).strict();
