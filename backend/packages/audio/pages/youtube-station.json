@@ -71,8 +71,129 @@
               }
             }
           }
+        },
+        {
+          "label": "DJ Off",
+          "icon": "volume-x",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "aiManage": true,
+                "action": "dj",
+                "id": "{id}",
+                "value": "off"
+              }
+            }
+          }
+        },
+        {
+          "label": "DJ Minimal",
+          "icon": "mic",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "aiManage": true,
+                "action": "dj",
+                "id": "{id}",
+                "value": "minimal"
+              }
+            }
+          }
+        },
+        {
+          "label": "DJ Full",
+          "icon": "radio",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "aiManage": true,
+                "action": "dj",
+                "id": "{id}",
+                "value": "full"
+              }
+            }
+          }
+        },
+        {
+          "label": "Copy station",
+          "icon": "copy",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "aiManage": true,
+                "action": "copy",
+                "id": "{id}"
+              },
+              "success_label": "Station copied"
+            }
+          }
+        },
+        {
+          "label": "Delete station",
+          "icon": "trash",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "aiManage": true,
+                "action": "delete",
+                "id": "{id}"
+              },
+              "success_label": "Station removed from your list"
+            }
+          }
         }
       ]
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "Rename station",
+      "placeholder": "Station name",
+      "prompt_state": "station_name",
+      "max_length": 100,
+      "submit_label": "Rename",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/save",
+          "args": {
+            "aiManage": true,
+            "action": "rename",
+            "id": "{id}",
+            "value": "{station_name}"
+          },
+          "success_label": "Station renamed"
+        }
+      }
+    },
+    {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "Change station prompt",
+      "placeholder": "Describe a different sound",
+      "prompt_state": "station_prompt",
+      "max_length": 200,
+      "submit_label": "Rebuild station",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/search",
+          "args": {
+            "aiStation": true,
+            "prompt": "{station_prompt}",
+            "editId": "{id}",
+            "name": "{station_name}"
+          },
+          "success_label": "Station updated"
+        }
+      }
     },
     {
       "type": "media_shelf",

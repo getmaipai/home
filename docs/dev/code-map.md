@@ -50,7 +50,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/audio/pages/youtube-collection.json` | audio | YouTube Music |
 | `backend/packages/audio/pages/youtube-genre.json` | audio | Genre |
 | `backend/packages/audio/pages/youtube-station.json` | audio | Station |
-| `backend/packages/audio/pages/youtube-stations.json` | audio | YouTube Music stations |
+| `backend/packages/audio/pages/youtube-stations.json` | audio | AI stations |
 | `backend/packages/books/pages/audiobooks.json` | books | Audiobooks |
 | `backend/packages/books/pages/books.json` | books | Books |
 | `backend/packages/books/pages/detail.json` | books | Book detail |
@@ -1624,7 +1624,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubeExtras.ts` | noSkipChannels, setNoSkipChannel, youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
-| `backend/src/lib/media/youtubeMusic.ts` | blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicRadioPage, youtubeMusicExplore, youtubeMusicGenre |
+| `backend/src/lib/media/youtubeMusic.ts` | AI_STATION_BUILTINS, aiStationHeader, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicRadioPage |
 | `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, keepYouTubePicture, youtubePictureBytes |
 | `backend/src/lib/media/youtubePlaylists.ts` | trackOfSegment, allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |

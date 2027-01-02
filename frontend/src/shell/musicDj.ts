@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlayerVoiceover } from "@maipai/ui/src/primitives/Player";
 import { api } from "@/lib/api";
 
-export interface MusicDjCurrent { id: string; appId: string; live?: boolean }
+export interface MusicDjCurrent { id: string; appId: string; live?: boolean; stationId?: string; stationName?: string }
 export interface MusicDjVoice { id: string; voiceover: PlayerVoiceover }
 type Item = { id: string; up_next?: { id: string } };
 
@@ -59,7 +59,7 @@ export function useMusicDj(current: MusicDjCurrent | null): MusicDjVoice | undef
 
     void nextMusicIds(id).then((next) => {
       if (cancelled) return;
-      return fetch("/api/music/dj/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ after: id, next }) }).catch(() => undefined);
+      return fetch("/api/music/dj/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ after: id, next, ...(track?.stationId ? { station_id: track.stationId, station: track.stationName } : {}) }) }).catch(() => undefined);
     }).catch(() => undefined);
 
     return () => { cancelled = true; };

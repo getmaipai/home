@@ -10,7 +10,7 @@ const revokeUrl = URL.revokeObjectURL;
 afterEach(() => { globalThis.fetch = realFetch; URL.createObjectURL = createUrl; URL.revokeObjectURL = revokeUrl; });
 
 let voiceover: PlayerVoiceover | undefined;
-function Probe({ id }: { id: string }) { voiceover = useMusicDj({ id, appId: "audio" })?.voiceover; return null; }
+function Probe({ id, stationId }: { id: string; stationId?: string }) { voiceover = useMusicDj({ id, appId: "audio", stationId, stationName: "Quiet Morning" })?.voiceover; return null; }
 function mount() { return render(<Probe id="song-1" />); }
 
 describe("useMusicDj", () => {
@@ -52,6 +52,17 @@ describe("useMusicDj", () => {
     const prepare = calls.find((c) => c.url.includes("/dj/prepare"))!;
     expect(JSON.parse(prepare.body)).toEqual({ after: "song-1", next: ["song-2", "song-3"] });
     expect(calls.some((c) => c.url.includes("/music/queue"))).toBe(false);
+  });
+
+  test("sends the active station id and tuning text with DJ preparation", async () => {
+    const calls: Array<{ url: string; body: string }> = [];
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input); calls.push({ url, body: String(init?.body ?? "") });
+      return Promise.resolve(url.includes("/data/item") ? new Response(JSON.stringify({ up_next: { id: "song-2" } }), { status: 200, headers: { "content-type": "application/json" } }) : new Response(null, { status: 204 }));
+    }) as unknown as typeof fetch;
+    render(<Probe id="song-1" stationId="station-1" />);
+    await waitFor(() => expect(calls.some((call) => call.url.includes("/dj/prepare"))).toBe(true));
+    expect(JSON.parse(calls.find((call) => call.url.includes("/dj/prepare"))!.body)).toMatchObject({ station_id: "station-1", station: "Quiet Morning" });
   });
 
   test("a request failure is silent", async () => {

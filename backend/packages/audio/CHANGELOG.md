@@ -2,6 +2,12 @@
 
 All notable changes to the Audio package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.20] - 2027-01-02
+
+### Added
+
+- Add built-in and person-created AI station records, bounded YouTube Music search, fit filtering, prompt editing, sharing and DJ mode controls.
+
 ## [0.3.19] - 2027-01-02
 
 ### Added
