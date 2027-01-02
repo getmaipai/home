@@ -92,7 +92,7 @@ import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVi
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
-import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicBrowseSongs, youtubeMusicArtistAlbums, youtubeMusicCollectionHeader, youtubeMusicCollectionTracks, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicBrowseSongs, youtubeMusicArtistAlbums, youtubeMusicCollectionHeader, youtubeMusicCollectionTracks, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
@@ -242,11 +242,11 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (body.scope === "youtube-personal-settings") {
       const person = c.get("person");
       if (person.role === "child") return c.json([] as never, 200);
-      const keys = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"];
+      const keys = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview", "music_offtopic"];
       const rows: Array<Record<string, unknown>> = keys.map((kind) => {
         const key = `youtube.skip.${kind}`;
-        const value = youtubeChoice<string>(person.id, key, "skip");
-        return { id: key, key, title: `${kind[0]!.toUpperCase()}${kind.slice(1)} segments`, value: `Current: ${value}. Change switches Off and Skip. Show and Ask are unavailable in this player.`, next: value === "off" ? "skip" : "off" };
+        const value = youtubeChoice<string>(person.id, key, kind === "music_offtopic" && !isAdultBand(audienceBand(person)) ? "off" : "skip");
+        return { id: key, key, title: kind === "music_offtopic" ? "Talk in music videos" : `${kind[0]!.toUpperCase()}${kind.slice(1)} segments`, value: `Current: ${value}. Change switches Off and Skip. Show and Ask are unavailable in this player.`, next: value === "off" ? "skip" : "off" };
       });
       const titleMode = youtubeChoice<string>(person.id, "youtube.titles.mode", "original");
       rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "YouTube titles", value: `Current: ${titleMode}. Change switches original and cleaned.`, next: titleMode === "original" ? "cleaned" : "original" });
@@ -357,7 +357,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const body = await jsonBody(c);
     const key = typeof body.key === "string" ? body.key : "";
     const value = body.value;
-    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.titles.mode", "youtube.shorts_autoplay"]);
+    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.skip.music_offtopic", "youtube.titles.mode", "youtube.shorts_autoplay"]);
     if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
     if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose off or skip. Show and Ask are unavailable in this player." }, 400);
     if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
@@ -433,6 +433,17 @@ export function createMediaAppRoutes(appId: MediaAppId) {
   });
 
   if (appId === "audio") {
+    routes.get("/youtube-music/skips/:videoId", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownYouTubeMusic(id), "audio"), async (c) => {
+      try { const { youtubeMusicSkipRanges } = await import("@/routes/youtube"); return c.json(await youtubeMusicSkipRanges(c.req.param("videoId")!, c.get("person")), 200); }
+      catch { return c.json([], 200); }
+    });
+    routes.post("/youtube-music/block", requireAuth, async (c) => {
+      const body = await jsonBody(c); const shared = onSharedScreen(c.get("deviceId"));
+      const result = body.kind === "song" ? blockYouTubeMusic(c.get("person"), { kind: "song", id: typeof body.id === "string" ? body.id : "" }, shared)
+        : body.kind === "artist" ? blockYouTubeMusic(c.get("person"), { kind: "artist", artist_id: typeof body.artist_id === "string" ? body.artist_id : undefined, artist: typeof body.artist === "string" ? body.artist : "" }, shared) : false;
+      return result ? c.json({ ok: true }, 200) : c.json({ error: "That song or artist is not available." }, shared ? 403 : 404);
+    });
+    routes.post("/youtube-music/blocked", requireAuth, async (c) => { const body = await jsonBody(c); const index = typeof body.index === "number" ? body.index : typeof body.index === "string" && /^\d+$/.test(body.index) ? Number(body.index) : undefined; if (index !== undefined) return c.json({ ok: unblockYouTubeMusic(c.get("person"), index, onSharedScreen(c.get("deviceId"))) }, onSharedScreen(c.get("deviceId")) ? 403 : 200); return c.json(blockedYouTubeMusic(c.get("person"), onSharedScreen(c.get("deviceId"))), 200); });
     routes.get("/youtube-music/art/:videoId", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownYouTubeMusic(id), "audio"), async (c) => {
       const art = await youtubeMusicArt(c.req.param("videoId")!, c.get("person"), c.get("deviceId"));
       return art ? new Response(art.bytes, { headers: { "content-type": art.contentType, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } }) : c.body(null, 404);
@@ -575,6 +586,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const rawDataParams = await jsonBody(c);
     const dataParams = { ...paramsOf(rawDataParams), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen"), ...(typeof rawDataParams.value === "string" ? { value: rawDataParams.value } : {}) };
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-search") return c.json(youtubeMusicSearchRows(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "") as never, 200);
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-blocked") return c.json(blockedYouTubeMusic(person, onSharedScreen(c.get("deviceId"))) as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-header") return c.json(await youtubeMusicCollectionHeader(person, c.get("deviceId"), dataParams.query ?? "", dataParams.kind === "album" ? "album" : "artist", dataParams.value ?? dataParams.id ?? "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-tracks") return c.json(await youtubeMusicCollectionTracks(person, c.get("deviceId"), dataParams.kind === "album" ? "album" : "artist", dataParams.id ?? "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artists" || dataParams.scope === "youtube-music-albums")) return c.json(youtubeMusicSearchGroups(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "", dataParams.scope.endsWith("artists") ? "artist" : "album") as never, 200);

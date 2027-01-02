@@ -2,6 +2,12 @@
 
 All notable changes to the Audio package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.18] - 2027-01-02
+
+### Added
+
+- Block a YouTube Music song or artist, with a list to unblock them.
+
 ## [0.3.17] - 2027-01-02
 
 ### Added

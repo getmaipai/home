@@ -12,7 +12,7 @@ import { transcriptRowForItem } from "@/lib/transcripts/store";
 import { discoveryAllowed, readableItem } from "./access";
 import { queryItems, type DataParams } from "./appHost";
 import { percentOf, recentProgress } from "./progress";
-import { filterWebVideos, layeredWebSetting, onSharedScreen, webCollectionAllowed, webVideoSearchMode, type WebVideo } from "./webWatch";
+import { filterWebVideos, knownAltered, layeredWebSetting, onSharedScreen, webCollectionAllowed, webVideoSearchMode, type WebVideo } from "./webWatch";
 import { listFollows } from "./youtubeSaved";
 import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from "./youtubeSearchChannel";
 
@@ -191,7 +191,7 @@ export function hiddenRows(person: PersonRow): Array<{ id: string; label: string
 }
 
 function videoRow(id: string, title: string, author: string, duration = ""): BrowseRow {
-  return { id, title, label: title, type: "video", page: "youtube-watch", author, duration, thumbnail: thumbOf(id) };
+  return { id, title, label: title, type: "video", page: "youtube-watch", author, duration, thumbnail: thumbOf(id), ...(knownAltered(id) === true ? { badge: "Altered or synthetic content" } : {}) };
 }
 
 /** " · Pinned · 3 likes · 1 reply": only what this comment really has, so the line is "text" alone when it has none. */

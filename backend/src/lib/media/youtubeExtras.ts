@@ -20,13 +20,13 @@ export function setNoSkipChannel(personId: string, channelId: string, on: boolea
   const rest = noSkipChannels(personId).filter((id) => id !== channelId);
   setYouTubeChoice(personId, NO_SKIP_KEY, on ? [...rest, channelId] : rest);
 }
-export function youtubeSkipRanges(personId: string, segments: Array<{ id: string; kind: string; startSec: number; endSec: number }>, channelId?: string | null): Array<{ id: string; kind: string; start_sec: number; end_sec: number }> {
+export function youtubeSkipRanges(personId: string, segments: Array<{ id: string; kind: string; startSec: number; endSec: number }>, channelId?: string | null, musicDefault: "off" | "skip" = "skip"): Array<{ id: string; kind: string; start_sec: number; end_sec: number }> {
   // "Never skip for this channel" (to support it) is a person's own choice.
   if (channelId && noSkipChannels(personId).includes(channelId)) return [];
   return segments.flatMap((segment) => {
     const kind = segment.kind.toLowerCase();
-    if (!["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"].includes(kind)) return [];
-    const mode = youtubeChoice(personId, `youtube.skip.${kind}`, "skip");
+    if (!["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview", "music_offtopic"].includes(kind)) return [];
+    const mode = youtubeChoice(personId, `youtube.skip.${kind}`, kind === "music_offtopic" ? musicDefault : "skip");
     // The player accepts category ranges as automatic skip only; Off and Show do not create a skip range.
     return mode === "skip" ? [{ id: segment.id, kind, start_sec: segment.startSec, end_sec: segment.endSec }] : [];
   });

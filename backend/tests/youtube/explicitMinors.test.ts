@@ -27,7 +27,7 @@ beforeEach(() => {
   __setYouTubeFetchForTests(relay);
   explicit = true;
   const items = () => [{ id: VIDEO, title: "Garden tour", artist: "Fixture", explicit }];
-  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: items() }), youtubeMusicRadio: async () => ({ items: [...items().map((song) => ({ ...song, id: "bbbbbbbbbbb" })), { id: "ccccccccccc", title: "Garden walk", artist: "Fixture", explicit: false }] }) } as never);
+  __setStackClientForTests({ youtubeRelated: async () => ({ items: [], altered: false }), youtubeMusicSearch: async () => ({ items: items() }), youtubeMusicRadio: async () => ({ items: [...items().map((song) => ({ ...song, id: "bbbbbbbbbbb" })), { id: "ccccccccccc", title: "Garden walk", artist: "Fixture", explicit: false }] }) } as never);
 });
 
 const STREAM = `/api/plugins/audio/youtube-music/stream/${VIDEO}`;

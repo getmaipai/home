@@ -172,7 +172,7 @@ export interface StackClient {
   youtubeChannel?(body: { id: string; tab: "videos" | "shorts" | "playlists" | "live"; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ header: Record<string, unknown>; items: Array<Record<string, unknown>>; continuation?: string }>;
   youtubePlaylist?(body: { id: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string }>;
   youtubeComments?(body: { video: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string }>;
-  youtubeRelated?(body: { video: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string }>;
+  youtubeRelated?(body: { video: string; audience: "adult" | "child"; continuation?: string }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>>; continuation?: string; altered?: boolean }>;
   youtubeSuggest?(body: { query: string; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ suggestions: string[] }>;
   youtubeDiscover?(body: { kind: "popular" | "trending"; audience: "adult" | "child" }, opts?: { signal?: AbortSignal }): Promise<{ items: Array<Record<string, unknown>> }>;
   youtubeImage?(body: { kind: "video" | "channel" | "banner"; id: string }, opts?: { signal?: AbortSignal }): Promise<{ bytes: Uint8Array; contentType: string }>;
@@ -534,7 +534,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     youtubeChannel: (body, opts) => call("/stack/v1/youtube/channel", jsonInit(body), json<{ header: Record<string, unknown>; items: Array<Record<string, unknown>>; continuation?: string }>, opts),
     youtubePlaylist: (body, opts) => call("/stack/v1/youtube/playlist", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string }>, opts),
     youtubeComments: (body, opts) => call("/stack/v1/youtube/comments", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string }>, opts),
-    youtubeRelated: (body, opts) => call("/stack/v1/youtube/related", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string }>, opts),
+    youtubeRelated: (body, opts) => call("/stack/v1/youtube/related", jsonInit(body), json<{ items: Array<Record<string, unknown>>; continuation?: string; altered?: boolean }>, opts),
     youtubeSuggest: (body, opts) => call("/stack/v1/youtube/suggest", jsonInit(body), json<{ suggestions: string[] }>, opts),
     youtubeDiscover: (body, opts) => call("/stack/v1/youtube/discover", jsonInit(body), json<{ items: Array<Record<string, unknown>> }>, opts),
     youtubeImage: (body, opts) => call("/stack/v1/youtube/image", jsonInit(body), async (res) => ({ bytes: new Uint8Array(await res.arrayBuffer()), contentType: res.headers.get("content-type") ?? "image/jpeg" }), opts),

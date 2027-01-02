@@ -37,6 +37,7 @@ import { passForPerson } from "@/lib/filter/pass";
 import { getStamps } from "@/lib/filter/stamps";
 import type { PersonRow } from "@/types";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
+import { knownAltered, rememberAltered } from "@/lib/media/webWatch";
 import { allowedTrack, rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist, trackOfSegment } from "@/lib/media/youtubePlaylists";
 import { knownYouTubeMusic } from "@/lib/media/youtubeMusic";
 import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges, noSkipChannels } from "@/lib/media/youtubeExtras";
@@ -166,7 +167,7 @@ export async function youtubeWatchProblemData(person: PersonRow, device: string 
 }
 /** A play and its failure are kept per person settings, so a changed skip or title choice is read again. */
 function watchKey(person: PersonRow, device: string | undefined, videoId: string, height?: number, start?: number): string {
-  const skips = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"].map((kind) => youtubeChoice(person.id, `youtube.skip.${kind}`, "skip")).join(",");
+  const skips = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview", "music_offtopic"].map((kind) => youtubeChoice(person.id, `youtube.skip.${kind}`, "skip")).join(",");
   return `${person.id}|${device ?? ""}|${videoId}|${height ?? ""}|${start ?? ""}|${savedAudioChoice(person, videoId)}|${skips}|${youtubeChoice(person.id, "youtube.titles.mode", "original")}|${noSkipChannels(person.id).join(",")}`;
 }
 const chapterJobs = new Map<string, Promise<void>>();
@@ -428,7 +429,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
   if (!created) return null;
   const savedItem = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === videoId);
   const asked = await askSponsorData(videoId, person).catch(() => null);
-  const skip_ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}), found.channelId);
+  const skip_ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}), found.channelId, isAdultBand(audienceBand(person)) ? "skip" : "off");
   const ceiling = maxHeight();
   const branding = asked?.data.branding && typeof asked.data.branding === "object" ? asked.data.branding as { title?: unknown } : null;
   const dearrowTitle = asked?.flags.dearrow && typeof branding?.title === "string" ? branding.title : null;
@@ -453,6 +454,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
   watchDataCache.set(cacheKey, { until: Date.now() + 30_000, value });
   watchFailures.delete(cacheKey);
   const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }).catch(() => undefined);
+  if (typeof related?.altered === "boolean") rememberAltered(videoId, related.altered);
   const entry = watchDataCache.get(cacheKey);
   if (entry && Array.isArray(related?.items)) entry.related = related!.items as Array<Record<string, unknown>>;
   const relatedRows = Array.isArray(related?.items) ? related!.items.flatMap((row) => {
@@ -464,7 +466,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
   }) : [];
   const savedNext = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string; channel?: string }> | null) ?? [];
   const up_next = [...savedNext, ...relatedRows.filter((row) => !savedNext.some((saved) => saved.id === row.id))][0] ?? null;
-  return { ...value, ...channelCard(person, videoId, found.channelId ?? null), ...await watchState(person, videoId, found.channelId ?? null, found.channelTitle), up_next: up_next ?? relatedRows[0] ?? null, autoplay_next: autoplayFor(person) };
+  return { ...value, ...alteredFacts(value, related?.altered === true || knownAltered(videoId) === true), ...channelCard(person, videoId, found.channelId ?? null), ...await watchState(person, videoId, found.channelId ?? null, found.channelTitle), up_next: up_next ?? relatedRows[0] ?? null, autoplay_next: autoplayFor(person) };
   } catch (cause) {
     const error = cause as Error & { status?: number; code?: string; starts_at?: string };
     const failure = { status: error.status ?? 503, code: error.code ?? "unreachable", error: error.message || "The engine is not answering.", ...(error.starts_at ? { starts_at: error.starts_at } : {}) };
@@ -1056,6 +1058,18 @@ async function askSponsorData(video: string, person: PersonRow) {
     return null;
   }
   return { flags, data };
+}
+/** The label rides on the facts line under the title. */
+function alteredFacts(value: object, altered: boolean): { facts_line?: string } {
+  if (!altered) return {};
+  const facts = (value as { facts_line?: unknown }).facts_line;
+  return { facts_line: [typeof facts === "string" ? facts : "", "Altered or synthetic content"].filter(Boolean).join(" · ") };
+}
+/** Shares the watch page's person and household switches with YouTube Music playback. */
+export async function youtubeMusicSkipRanges(video: string, person: PersonRow) {
+  const asked = await askSponsorData(video, person);
+  const ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}), null, isAdultBand(audienceBand(person)) ? "skip" : "off");
+  return ranges;
 }
 function segmentsOf(data: StackJson) {
   const rawSegments: unknown[] = Array.isArray(data.segments)

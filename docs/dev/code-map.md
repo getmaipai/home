@@ -13,6 +13,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/audio/pages/artist.json` | audio | Artist |
 | `backend/packages/audio/pages/artists.json` | audio | Artists |
 | `backend/packages/audio/pages/bands.json` | audio | Bands |
+| `backend/packages/audio/pages/blocked.json` | audio | Blocked YouTube Music |
 | `backend/packages/audio/pages/create.json` | audio | Create |
 | `backend/packages/audio/pages/creations.json` | audio | My creations |
 | `backend/packages/audio/pages/downloads.json` | audio | Downloads |
@@ -1584,7 +1585,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
-| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong, layeredWebSetting, watchFlags |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, knownAltered, rememberAltered, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
@@ -1593,7 +1594,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubeExtras.ts` | noSkipChannels, setNoSkipChannel, youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
-| `backend/src/lib/media/youtubeMusic.ts` | youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs |
+| `backend/src/lib/media/youtubeMusic.ts` | blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations |
 | `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, keepYouTubePicture, youtubePictureBytes |
 | `backend/src/lib/media/youtubePlaylists.ts` | trackOfSegment, allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |

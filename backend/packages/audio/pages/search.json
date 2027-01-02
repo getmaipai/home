@@ -410,6 +410,7 @@
       "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "fallback_art": "generated", "art_seed_field": "id",
       "aspect": "square", "variant": "plain", "orientation": "horizontal", "hide_when_empty": true,
       "on_select": { "navigate": { "to": "/apps/audio/youtube-collection", "state": { "q": "{query}", "kind": "artist", "value": "{id}", "name": "{title}" } } }
+      ,"row_actions": [ { "icon": "eye-off", "label": "Block this artist", "action": { "call": { "target": "/api/plugins/audio/youtube-music/block", "args": { "kind": "artist", "artist_id": "{id}", "artist": "{title}" }, "success_label": "Artist blocked" } } } ]
     },
     {
       "type": "media_shelf",
@@ -447,6 +448,8 @@
       },
       "hide_when_empty": true,
       "row_actions": [
+        { "icon": "list", "label": "Blocked songs and artists", "action": { "navigate": { "to": "/apps/audio/blocked" } } },
+        { "icon": "eye-off", "label": "Block this song", "action": { "call": { "target": "/api/plugins/audio/youtube-music/block", "args": { "kind": "song", "id": "{id}" }, "success_label": "Song blocked" } } },
         {
           "icon": "radio",
           "label": "Start radio",

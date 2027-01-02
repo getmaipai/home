@@ -1,6 +1,6 @@
 {
   "id": "audio",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "kind": "plugin",
   "category": "Media",
   "display": "Audio",
@@ -265,6 +265,14 @@
         "nav": false,
         "kind": "schema",
         "module": "liked"
+      },
+      {
+        "id": "blocked",
+        "label": "Blocked",
+        "icon": "eye-off",
+        "nav": false,
+        "kind": "schema",
+        "module": "blocked"
       },
       {
         "id": "radio",
