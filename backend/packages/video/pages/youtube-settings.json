@@ -1,0 +1,31 @@
+{
+  "type": "page",
+  "id": "youtube-settings",
+  "title": "Personal YouTube settings",
+  "body": [
+    {
+      "type": "list",
+      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-personal-settings" } },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "value",
+      "row_action": {
+        "icon": "arrow-left-right",
+        "label": "Change",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/personal-video-setting",
+            "method": "POST",
+            "args": { "key": "{key}", "value": "{next}" },
+            "success_label": "Setting saved"
+          }
+        }
+      },
+      "empty_state": { "type": "empty_state", "icon": "settings", "text": "YouTube settings are unavailable." }
+    },
+    {
+      "type": "action_bar",
+      "primary": { "label": "Hidden channels and words", "action": { "navigate": { "to": "/settings/video" } } }
+    }
+  ]
+}

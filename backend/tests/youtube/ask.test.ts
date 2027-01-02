@@ -91,6 +91,22 @@ test("uses the saved server position for a separate recap and drops bad moments"
   model.mockRestore();
 });
 
+test("a saved position gets a recap without a typed question", async () => {
+  const { adult, video } = await setupVideoPeople();
+  const prompts: string[] = [];
+  __setStackClientForTests({
+    youtubeSession: async () => ({ session: "fixture-session", expires_at: "2099-01-01T00:00:00.000Z", duration: 30, live: false, tracks: [] }),
+    youtubeTranscript: async () => ({ language: "en", source: "captions", cues: [{ start_s: 2, end_s: 4, text: "Earlier watched cue." }, { start_s: 20, end_s: 22, text: "Later cue." }] }),
+  } as never);
+  const model = spyOn(llm, "complete").mockImplementation(async (_tier, messages) => { prompts.push(messages.map((message) => message.content).join("\n")); return { ok: true, value: { text: "A catch-up recap.", model: "fixture" } } as never; });
+  const result = await askAboutVideo({ person: adult, video, position_s: 10 });
+  expect(result).toEqual({ summary: null, answer: null, moments: [], recap: "A catch-up recap." });
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0]).toContain("Earlier watched cue.");
+  expect(prompts[0]).not.toContain("Later cue.");
+  model.mockRestore();
+});
+
 test("Ask package data hides an unapproved video from a child", async () => {
   const { child, video } = await setupVideoPeople();
   const minor = new TestClient();

@@ -36,8 +36,10 @@ import type { PersonRow } from "@/types";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist } from "@/lib/media/youtubePlaylists";
 import { knownYouTubeMusic } from "@/lib/media/youtubeMusic";
-import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters } from "@/lib/media/youtubeExtras";
+import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters, youtubeSkipRanges } from "@/lib/media/youtubeExtras";
 import { getStackClient } from "@/lib/stackEngine";
+import { knownWebVideo, youtubeChoice } from "@/lib/media/youtubeBrowse";
+import { queryItems } from "@/lib/media/appHost";
 
 type Track = {
   id: string;
@@ -128,15 +130,20 @@ export function youtubeWatchProblem(failure: WatchFailure | null): Array<{ id: s
   return failure ? [{ id: "problem", title: "This video did not play", text: watchProblem(failure) }] : [];
 }
 export async function youtubeWatchProblemData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
-  const cacheKey = `${person.id}|${device ?? ""}|${videoId}|${requestedHeight ?? ""}|${startOverride ?? ""}`;
+  const cacheKey = watchKey(person, device, videoId, requestedHeight, startOverride);
   let found = false;
-  try { found = Boolean(await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id))); } catch { /* no item is visible */ }
+  try { found = Boolean(await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id))); } catch { /* no item is visible */ }
   if (!found) return youtubeWatchProblem({ status: 404, code: "not_found", error: "" });
   // A play that just worked is not read again only to learn that nothing is wrong.
   if ((watchDataCache.get(cacheKey)?.until ?? 0) > Date.now()) return [];
   await youtubeWatchData(person, device, videoId, requestedHeight, startOverride);
   const failure = watchFailures.get(cacheKey);
   return youtubeWatchProblem(failure && failure.until > Date.now() ? failure.failure : null);
+}
+/** A play and its failure are kept per person settings, so a changed skip or title choice is read again. */
+function watchKey(person: PersonRow, device: string | undefined, videoId: string, height?: number, start?: number): string {
+  const skips = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"].map((kind) => youtubeChoice(person.id, `youtube.skip.${kind}`, "skip")).join(",");
+  return `${person.id}|${device ?? ""}|${videoId}|${height ?? ""}|${start ?? ""}|${skips}|${youtubeChoice(person.id, "youtube.titles.mode", "original")}`;
 }
 const chapterJobs = new Map<string, Promise<void>>();
 /** Made chapters kept for the next time this person opens the video: the first answer never waits for them. */
@@ -309,9 +316,9 @@ async function watchState(person: PersonRow, videoId: string, channelId: string 
   };
 }
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
-  const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id));
+  const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
   if (!found) return null;
-  const cacheKey = `${person.id}|${device ?? ""}|${videoId}|${requestedHeight ?? ""}|${startOverride ?? ""}`;
+  const cacheKey = watchKey(person, device, videoId, requestedHeight, startOverride);
   const pending = watchDataInflight.get(cacheKey);
   if (pending) return pending;
   const cached = watchDataCache.get(cacheKey);
@@ -336,13 +343,9 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
   try {
   const created = await createYouTubePlaySession(person, device, videoId, requestedHeight, startOverride);
   if (!created) return null;
-  const savedItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
+  const savedItem = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === videoId);
   const asked = await askSponsorData(videoId, person).catch(() => null);
-  const skip_ranges = segmentsOf(asked?.data ?? {}).flatMap((segment) => {
-    const category = segment.kind.toLowerCase();
-    const kind = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"].includes(category) ? category : "";
-    return kind ? [{ id: segment.id, kind, start_sec: segment.startSec, end_sec: segment.endSec }] : [];
-  });
+  const skip_ranges = youtubeSkipRanges(person.id, segmentsOf(asked?.data ?? {}));
   const ceiling = maxHeight();
   const branding = asked?.data.branding && typeof asked.data.branding === "object" ? asked.data.branding as { title?: unknown } : null;
   const dearrowTitle = asked?.flags.dearrow && typeof branding?.title === "string" ? branding.title : null;

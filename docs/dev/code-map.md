@@ -157,6 +157,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/youtube-offline.json` | video | Offline |
 | `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
 | `backend/packages/video/pages/youtube-playlists.json` | video | YouTube playlists |
+| `backend/packages/video/pages/youtube-settings.json` | video | Personal YouTube settings |
 | `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
 | `backend/packages/video/pages/youtube-subscriptions.json` | video | Subscriptions |
 | `backend/packages/video/pages/youtube-video.json` | video | Video |
@@ -1578,9 +1579,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
-| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, markShownChannel, youtubeEnabled, markNotInterested |
+| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, markShownChannel, youtubeEnabled, setYouTubeChoice |
 | `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
-| `backend/src/lib/media/youtubeExtras.ts` | parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles, cleanDescription |
+| `backend/src/lib/media/youtubeExtras.ts` | youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
 | `backend/src/lib/media/youtubeMusic.ts` | youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, knownYouTubeMusic |

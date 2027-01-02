@@ -15,7 +15,7 @@ import { filterWebVideos, layeredWebSetting, onSharedScreen, webCollectionAllowe
 import { listFollows } from "./youtubeSaved";
 
 export const BROWSE_SCOPES = new Set([
-  "youtube-search", "youtube-topics", "youtube-shorts", "youtube-links", "youtube-channel", "youtube-playlist",
+  "youtube-search", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist",
   "youtube-video", "youtube-comments", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
@@ -57,6 +57,37 @@ function readList(personId: string, key: string): string[] {
 }
 
 const NOT_INTERESTED_KEY = "youtube.not_interested";
+const TITLE_MODE_KEY = "youtube.titles.mode";
+const HIDDEN_CHANNELS_KEY = "youtube.hidden_channels";
+const HIDDEN_WORDS_KEY = "youtube.hidden_keywords";
+const SHORTS_AUTOPLAY_KEY = "youtube.shorts_autoplay";
+/** One person's YouTube choices that only this package reads (skip modes, titles, Shorts autoplay), kept like "Not interested". */
+export function setYouTubeChoice(personId: string, key: string, value: unknown): void {
+  const stored = JSON.stringify(value);
+  const updatedAt = new Date().toISOString();
+  db.insert(settingsValues).values({ scope: `person:${personId}`, key, value: stored, hlc: "0", source: "home", updatedAt })
+    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value: stored, updatedAt } }).run();
+}
+export function youtubeChoice<T>(personId: string, key: string, fallback: T): T {
+  const row = db.select().from(settingsValues).where(and(eq(settingsValues.scope, `person:${personId}`), eq(settingsValues.key, key))).get();
+  if (!row) return fallback;
+  try { return JSON.parse(row.value) as T; } catch { return fallback; }
+}
+export const youtubeShortsAutoplay = (person: PersonRow) => youtubeChoice(person.id, SHORTS_AUTOPLAY_KEY, true);
+function hiddenFor(person: PersonRow, row: WebVideo): boolean {
+  const values = (key: string): string[] => {
+    const raw = youtubeChoice<unknown>(person.id, key, "");
+    return (Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(/[\n,;]+/) : []).filter((v): v is string => typeof v === "string").map((v) => v.trim().toLowerCase()).filter(Boolean);
+  };
+  const channels = values(HIDDEN_CHANNELS_KEY);
+  const words = values(HIDDEN_WORDS_KEY);
+  const channel = `${row.channelId ?? ""} ${row.channelTitle ?? ""}`.toLowerCase();
+  const haystack = `${row.title} ${row.channelTitle ?? ""} ${row.description ?? ""}`.toLowerCase();
+  return channels.some((v) => channel.includes(v)) || words.some((v) => haystack.includes(v));
+}
+function personallyVisible(person: PersonRow, row: WebVideo): boolean {
+  return !readList(person.id, NOT_INTERESTED_KEY).includes(row.videoId) && !hiddenFor(person, row);
+}
 
 /** "Not interested" for one person. Only a video this person may see can be named. */
 export function markNotInterested(person: PersonRow, videoId: string, shared: boolean): boolean {
@@ -112,7 +143,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
     if (row.type === "video") {
       if (!VIDEO_ID.test(id) || hidden.has(id) || (dropShorts && row.short === true)) continue;
       const video: WebVideo = { videoId: id, channelId, title, channelTitle: author || null, durationS: typeof row.duration_s === "number" ? row.duration_s : undefined, short: row.short === true };
-      if (!filterWebVideos(viewer, [video]).length) continue;
+      if (!filterWebVideos(viewer, [video]).length || !personallyVisible(person, video)) continue;
       knownVideos.delete(id);
       knownVideos.set(id, video);
       while (knownVideos.size > MAX_KNOWN) knownVideos.delete(knownVideos.keys().next().value!);
@@ -172,7 +203,7 @@ async function readPage(
     while (issued.size > 50) issued.delete(issued.keys().next().value!);
     nextPages.set(person.id, issued);
   }
-  return rows.map((row) => ({ ...row, cursor: next }));
+  return rows.filter((row) => { const video = knownVideos.get(row.id); return !video || personallyVisible(person, video); }).map((row) => ({ ...row, cursor: next }));
 }
 
 // ---- Home rows, from stored data ----
@@ -264,17 +295,25 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const asked = FILTERS.find((f) => f === params.filter) ?? "all";
     const filter = scope === "youtube-shorts" ? "short" : asked;
     // "none" is the topic chips' resting value: nothing is asked until the person taps a topic.
-    if (!query || query === "none" || (filter === "short" && noShorts(person))) return [];
+    if (!query || query === "none" || (filter === "short" && (noShorts(person) || minor(person)))) return [];
     const safe = webVideoSearchMode({ person, shared });
     return readPage((more) => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more }), `search:${filter}:${safe}:${query}`, params.after, person, shared);
   }
+  if (scope === "youtube-shorts-feed") {
+    if (noShorts(person) || minor(person)) return [];
+    const requested = params.id ? knownVideos.get(params.id) : null;
+    const page = await readPage((more) => getStackClient().youtubeSearch?.({ query: params.query?.trim() || "shorts", filter: "short", safe: webVideoSearchMode({ person, shared }), audience: who, ...more }), "shorts-feed", params.after, person, shared);
+    const ordered = requested && filterWebVideos({ person, shared }, [requested]).length && personallyVisible(person, requested)
+      ? [videoRow(requested.videoId, requested.title, requested.channelTitle ?? ""), ...page.filter((row) => row.id !== requested.videoId)] : page;
+    return ordered.map((row) => ({ id: row.id, title: row.title, subtitle: row.author, src: `/api/youtube/video/${row.id}/play`, poster: row.thumbnail, duration_s: row.duration || "0", liked: false, autoplay: youtubeShortsAutoplay(person) }));
+  }
   if (scope === "youtube-links") {
-    return noShorts(person) ? [] : [{ id: "shorts", title: "Shorts", label: "Shorts", page: "youtube-shorts" }];
+    return noShorts(person) || minor(person) ? [] : [{ id: "shorts", title: "Shorts", label: "Shorts", page: "youtube-shorts" }];
   }
   if (scope === "youtube-channel") {
     const id = params.id ?? "";
     const tab = TABS.find((t) => t === params.filter) ?? "videos";
-    if (!CHANNEL_ID.test(id) || (tab === "shorts" && noShorts(person))) return [];
+    if (!CHANNEL_ID.test(id) || (tab === "shorts" && (noShorts(person) || minor(person)))) return [];
     return readPage((more) => getStackClient().youtubeChannel?.({ id, tab, audience: who, ...more }), `channel:${id}:${tab}`, params.after, person, shared);
   }
   if (scope === "youtube-playlist") {
@@ -290,7 +329,14 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     try {
       const result = await getStackClient().youtubeComments?.({ video: id, audience: who });
       if (!result) return notice(UNAVAILABLE);
-      return result.items.filter((row) => row.type === "comment" && typeof row.text === "string").map((row) => ({ id: text(row.id), text: text(row.text), author: text(row.author) }));
+      return result.items.filter((row) => row.type === "comment" && typeof row.text === "string").map((row) => ({
+        id: text(row.id), text: text(row.text), author: text(row.author),
+        avatar: text(row.avatar ?? row.author_thumbnail ?? row.author_thumbnail_url), pinned: row.pinned === true || row.is_pinned === true,
+        likes: Number.isFinite(Number(row.likes ?? row.like_count)) ? Number(row.likes ?? row.like_count) : 0,
+        reply_count: Number.isFinite(Number(row.reply_count ?? row.replies_count ?? row.replies)) ? Number(row.reply_count ?? row.replies_count ?? row.replies) : 0,
+        total_count: Number.isFinite(Number(row.total_count ?? row.comments_count)) ? Number(row.total_count ?? row.comments_count) : result.items.length,
+        meta: `${Number.isFinite(Number(row.total_count ?? row.comments_count)) ? Number(row.total_count ?? row.comments_count) : result.items.length} comments · ${row.pinned === true || row.is_pinned === true ? "Pinned · " : ""}${Number.isFinite(Number(row.likes ?? row.like_count)) ? Number(row.likes ?? row.like_count) : 0} likes · ${Number.isFinite(Number(row.reply_count ?? row.replies_count ?? row.replies)) ? Number(row.reply_count ?? row.replies_count ?? row.replies) : 0} replies`,
+      })).sort((a, b) => Number(b.pinned) - Number(a.pinned));
     } catch {
       return notice(UNAVAILABLE);
     }

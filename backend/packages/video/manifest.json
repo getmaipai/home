@@ -559,6 +559,14 @@
         "nav": true,
         "kind": "schema",
         "module": "youtube-offline"
+      },
+      {
+        "id": "youtube-settings",
+        "label": "YouTube settings",
+        "icon": "settings",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-settings"
       }
     ],
     "data": [

@@ -183,6 +183,20 @@
                   "title": "{title}"
                 }
               }
+            },
+            {
+              "label": "Save moment",
+              "icon": "bookmark",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/moment",
+                  "args": {
+                    "media_id": "{media_id}",
+                    "at_s": "{position_s}"
+                  },
+                  "success_label": "Moment saved"
+                }
+              }
             }
           ]
         }
@@ -270,9 +284,10 @@
                   "empty_state": {
                     "type": "empty_state",
                     "icon": "message-circle-question",
-                    "text": "Ask a question to get a summary, answer and recap."
+                    "text": "Summary and catch-up recap appear here when available. Ask a question for an answer and moments."
                   }
-                }
+                },
+                {"type": "media_shelf", "bind": {"source": "package", "path": "channels", "params": {"scope": "youtube-ask-moments", "id": "$state.id", "question": "$state.question"}}, "item_key_field": "id", "item_label_field": "title", "item_media_field": "thumbnail", "variant": "plain", "orientation": "vertical", "on_select": {"navigate": {"to": "/apps/video/youtube-watch", "state": {"id": "$state.id", "t": "{seconds}"}}}, "hide_when_empty": true}
               ]
             },
             {
@@ -285,9 +300,8 @@
                     "source": "package",
                     "path": "channels",
                     "params": {
-                      "scope": "youtube-ask-moments",
-                      "id": "$state.id",
-                      "question": "$state.question"
+                      "scope": "youtube-saved-moments",
+                      "id": "$state.id"
                     }
                   },
                   "item_key_field": "id",
@@ -307,7 +321,7 @@
                   "empty_state": {
                     "type": "empty_state",
                     "icon": "bookmark",
-                    "text": "Ask a question first to find moments."
+                    "text": "No saved moments for this video yet."
                   }
                 }
               ]
@@ -328,12 +342,13 @@
                   },
                   "item_key_field": "id",
                   "item_label_field": "author",
-                  "item_subtitle_field": "{text}",
+                  "item_subtitle_field": "{text} · {meta}",
                   "empty_state": {
                     "type": "empty_state",
                     "icon": "message-square",
                     "text": "No comments to show."
-                  }
+                  },
+                  "item_media_field": "avatar"
                 }
               ]
             }

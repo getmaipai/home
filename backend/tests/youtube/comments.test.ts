@@ -20,3 +20,20 @@ test("a child gets no comments, even when the video was listed for an adult", as
   expect(await rows(child.client, { scope: "youtube-comments", id: VIDEO })).toEqual([]);
   expect(asked.filter((a) => a.route === "comments")).toHaveLength(0);
 });
+
+test("comment rows combine pinned, likes and replies without blank counters and report total count", async () => {
+  const { owner, child } = await household(); enable();
+  __setStackClientForTests({
+    youtubeSearch: async () => ({ items: [{ id: VIDEO, type: "video", title: "Garden", author: "Maker" }] }),
+    youtubeComments: async () => ({ items: [
+      { id: "c1", type: "comment", text: "Pinned note", author: "Maker", pinned: true, like_count: 12, replies_count: 3 },
+      { id: "c2", type: "comment", text: "Second note", author: "Nova" },
+    ] }),
+  } as never);
+  await rows(owner, { scope: "youtube-search", q: "garden" });
+  const comments = await rows(owner, { scope: "youtube-comments", id: VIDEO });
+  expect(comments[0]).toMatchObject({ pinned: true, likes: 12, reply_count: 3, total_count: 2, meta: "2 comments · Pinned · 12 likes · 3 replies" });
+  expect(comments[1]).toMatchObject({ likes: 0, reply_count: 0, total_count: 2, meta: "2 comments · 0 likes · 0 replies" });
+  const childRows = await rows(child.client, { scope: "youtube-comments", id: VIDEO });
+  expect(childRows).toEqual([]);
+});

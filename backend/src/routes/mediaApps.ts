@@ -25,7 +25,8 @@ import { hashSessionToken } from "@/lib/session";
 import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/youtubeApp"; // registers Videos' adult-only followed-channel settings data
-import { BROWSE_SCOPES, markNotInterested, setHomeLevel, youtubeBrowseRows } from "@/lib/media/youtubeBrowse";
+import { BROWSE_SCOPES, markNotInterested, setHomeLevel, setYouTubeChoice, youtubeChoice, youtubeBrowseRows } from "@/lib/media/youtubeBrowse";
+import { momentsOf } from "@/lib/videos/moments";
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
@@ -209,6 +210,21 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const role = c.get("person").role;
       return c.json((role === "owner" || role === "admin") ? [{ id: "youtube-export", label: "Export saved videos to media server" }] as never : [] as never, 200);
     }
+    if (body.scope === "youtube-personal-settings") {
+      const person = c.get("person");
+      if (person.role === "child") return c.json([] as never, 200);
+      const keys = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"];
+      const rows: Array<Record<string, unknown>> = keys.map((kind) => {
+        const key = `youtube.skip.${kind}`;
+        const value = youtubeChoice<string>(person.id, key, "skip");
+        return { id: key, key, title: `${kind[0]!.toUpperCase()}${kind.slice(1)} segments`, value: `Current: ${value}. Change switches Off and Skip. Show and Ask are unavailable in this player.`, next: value === "off" ? "skip" : "off" };
+      });
+      const titleMode = youtubeChoice<string>(person.id, "youtube.titles.mode", "original");
+      rows.push({ id: "youtube.titles.mode", key: "youtube.titles.mode", title: "YouTube titles", value: `Current: ${titleMode}. Change switches original and cleaned.`, next: titleMode === "original" ? "cleaned" : "original" });
+      const autoplay = youtubeChoice(person.id, "youtube.shorts_autoplay", true);
+      rows.push({ id: "youtube.shorts_autoplay", key: "youtube.shorts_autoplay", title: "Shorts autoplay", value: `Current: ${autoplay ? "on" : "off"}. Change switches it.`, next: String(!autoplay) });
+      return c.json(rows as never, 200);
+    }
     if (body.scope === "youtube-qualities") {
       const ceiling = Number(getHouseholdSettingValue("youtube.max_height") ?? 1080);
       const id = typeof body.id === "string" ? body.id : "";
@@ -231,12 +247,14 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
       if (!video) return c.json([] as never, 200);
       const question = typeof body.question === "string" ? body.question.trim().slice(0, 2000) : "";
-      if (!question) return c.json([] as never, 200);
-      const answer = await askAboutVideo({ person, video, question });
+      const saved = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === id);
+      const progress = saved ? getProgress(person.id, saved.id) : null;
+      const position = progress && "seconds" in progress.position ? progress.position.seconds : 0;
+      const answer = await askAboutVideo({ person, video, ...(question ? { question } : {}), position_s: position });
       return c.json([
-        { id: "summary", title: "Summary", text: answer.summary ?? "A summary is not available yet." },
-        { id: "answer", title: "Answer", text: answer.answer ?? "An answer is not available yet." },
-        { id: "recap", title: "Recap", text: answer.recap ?? "There is no earlier part to recap." },
+        ...(answer.summary ? [{ id: "summary", title: "Summary", text: answer.summary }] : []),
+        ...(question ? [{ id: "answer", title: "Answer", text: answer.answer ?? "An answer is not available yet." }] : []),
+        ...(answer.recap ? [{ id: "recap", title: "Recap", text: answer.recap }] : []),
       ] as never, 200);
     }
     if (body.scope === "youtube-ask-moments") {
@@ -245,12 +263,35 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
       if (!video) return c.json([] as never, 200);
       const question = typeof body.question === "string" ? body.question.trim().slice(0, 2000) : "";
-      if (!question) return c.json([] as never, 200);
-      const answer = await askAboutVideo({ person, video, question });
+      const saved = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === id);
+      const progress = saved ? getProgress(person.id, saved.id) : null;
+      const position = progress && "seconds" in progress.position ? progress.position.seconds : 0;
+      const answer = await askAboutVideo({ person, video, ...(question ? { question } : {}), position_s: position });
       return c.json(answer.moments.map((moment, index) => ({ id: `moment-${index}`, title: `${Math.floor(moment.seconds / 60)}:${String(moment.seconds % 60).padStart(2, "0")} ${moment.text}`, seconds: moment.seconds })) as never, 200);
+    }
+    if (body.scope === "youtube-saved-moments") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      const saved = queryItems(person, "video").find((item) => item.external?.extractor === "youtube" && item.external.id === id);
+      if (!saved || onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
+      return c.json(momentsOf(person, saved.id).map((moment) => ({ id: `${saved.id}-${moment.at_s}`, title: moment.label, seconds: moment.at_s })) as never, 200);
     }
     if (typeof body.scope === "string" && body.scope.startsWith("youtube-") && onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
     return next();
+  });
+  if (appId === "video") routes.post("/actions/personal-video-setting", requireAuth, async (c) => {
+    const person = c.get("person");
+    if (person.role === "child") return c.json({ error: "Ask an adult to change YouTube settings." }, 403);
+    const body = await jsonBody(c);
+    const key = typeof body.key === "string" ? body.key : "";
+    const value = body.value;
+    const allowed = new Set(["youtube.skip.ad", "youtube.skip.sponsor", "youtube.skip.bumper", "youtube.skip.selfpromo", "youtube.skip.intro", "youtube.skip.outro", "youtube.skip.recap", "youtube.skip.filler", "youtube.skip.interaction", "youtube.skip.preview", "youtube.titles.mode", "youtube.shorts_autoplay"]);
+    if (!allowed.has(key)) return c.json({ error: "That YouTube setting is not available." }, 400);
+    if (key.startsWith("youtube.skip.") && value !== "off" && value !== "skip") return c.json({ error: "Choose off or skip. Show and Ask are unavailable in this player." }, 400);
+    if (key === "youtube.titles.mode" && value !== "original" && value !== "cleaned") return c.json({ error: "Choose original or cleaned." }, 400);
+    if (key === "youtube.shorts_autoplay" && value !== "true" && value !== "false") return c.json({ error: "Choose on or off." }, 400);
+    setYouTubeChoice(person.id, key, key === "youtube.shorts_autoplay" ? value === "true" : value);
+    return c.json({ ok: true }, 200);
   });
 
   if (appId === "video") routes.post("/actions/youtube-push/:videoId", requireAuth, webVideoGuard(webVideoLookup) as never, async (c) => {
@@ -418,9 +459,19 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       await previewPodcastFeed(person, address);
     }
     // The YouTube browse scopes ask the Stack, so they are the one read here that waits.
-    const value = appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
+    let value = appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
       ? await youtubeBrowseRows(person, dataParams, c.get("deviceId"))
       : mediaAppData(person, appId, c.req.param("dataId"), dataParams);
+    if (appId === "video" && dataParams.scope === "youtube-shorts-feed" && Array.isArray(value)) {
+      const { youtubeWatchData } = await import("@/routes/youtube");
+      value = (await Promise.all(value.slice(0, 8).map(async (row): Promise<Record<string, unknown> | null> => {
+        if (!row || typeof row !== "object" || typeof (row as { id?: unknown }).id !== "string") return null;
+        const id = (row as { id: string }).id;
+        const watch = await youtubeWatchData(person, c.get("deviceId"), id);
+        if (!watch || !("src" in watch) || typeof watch.src !== "string") return null;
+        return { ...(row as Record<string, unknown>), src: watch.src, poster: `/api/media/youtube/thumb/${id}`, duration_s: String("duration_s" in watch ? watch.duration_s : 0), liked: "liked" in watch ? watch.liked === true : false };
+      }))).filter((row): row is Record<string, unknown> => row !== null);
+    }
     if (value === null) return next();
     if (appId === "video" && onSharedScreen(c.get("deviceId"))) {
       const hideYoutube = (value: unknown): unknown => {

@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "../reset-db";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { CHANNEL_ID, SHORT, enable, fakeStack, household, rows } from "./browseFixtures";
+import { __resetYouTubeRelayForTests, __setYouTubeFetchForTests } from "@/routes/youtube";
 
-beforeEach(() => { resetDb(); __setStackClientForTests(null); });
+beforeEach(() => { resetDb(); __setStackClientForTests(null); __resetYouTubeRelayForTests(); });
 
 test("the queue asks for Shorts and the home page links to it", async () => {
   const { owner } = await household(); enable(); const asked = fakeStack();
@@ -27,4 +28,13 @@ test("a child gets no unapproved Shorts and cannot turn the flag off", async () 
   const { child } = await household(); enable(); fakeStack();
   expect(await rows(child.client, { scope: "youtube-shorts", q: "seeds" })).toEqual([]);
   expect((await child.client.put("/api/settings", { scope: `person:${child.id}`, key: "youtube.no_shorts", value: false })).status).toBe(403);
+});
+
+test("the feed uses the bounded Home relay and starts with the selected Short", async () => {
+  const { owner, child } = await household(); enable(); fakeStack();
+  __setYouTubeFetchForTests((async () => Response.json({ session: "short-session", expires_at: new Date(Date.now() + 60_000).toISOString(), duration: 20, tracks: [{ id: "video-track", kind: "video", mime: "video/mp4", codecs: "avc1", height: 720, bytes: 20 }] })) as unknown as typeof fetch);
+  const feed = await rows(owner, { scope: "youtube-shorts-feed", id: SHORT });
+  expect(feed[0]).toMatchObject({ id: SHORT, poster: `/api/media/youtube/thumb/${SHORT}`, autoplay: true });
+  expect(String(feed[0]?.src)).toContain(`/api/youtube/video/${SHORT}/signed/`);
+  expect(await rows(child.client, { scope: "youtube-shorts-feed", id: SHORT })).toEqual([]);
 });

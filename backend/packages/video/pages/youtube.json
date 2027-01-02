@@ -591,7 +591,9 @@
       "primary": {
         "label": "YouTube playlists",
         "action": {
-          "navigate": { "to": "/apps/video/youtube-playlists" }
+          "navigate": {
+            "to": "/apps/video/youtube-playlists"
+          }
         }
       }
     },
@@ -664,6 +666,17 @@
           }
         }
       ]
+    },
+    {
+      "type": "action_bar",
+      "primary": {
+        "label": "Personal YouTube settings",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/youtube-settings"
+          }
+        }
+      }
     }
   ]
 }

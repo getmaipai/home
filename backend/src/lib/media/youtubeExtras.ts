@@ -1,3 +1,4 @@
+import { youtubeChoice } from "@/lib/media/youtubeBrowse";
 // YT-CHAPTERS-01 / YT-ASK-01 / YT-TITLES-01. All remote reads are person-started
 // Stack calls. Callers must reach these functions through webVideoGuard.
 import type { PersonRow } from "@/types";
@@ -9,6 +10,16 @@ import { minorContentWithheld } from "@/lib/minorContentCheck";
 import { topicMessages } from "@/lib/topicPrompt";
 import { checkText } from "@/lib/filter/textGate";
 import { getHouseholdSettingValue } from "@/lib/settings";
+
+export function youtubeSkipRanges(personId: string, segments: Array<{ id: string; kind: string; startSec: number; endSec: number }>): Array<{ id: string; kind: string; start_sec: number; end_sec: number }> {
+  return segments.flatMap((segment) => {
+    const kind = segment.kind.toLowerCase();
+    if (!["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"].includes(kind)) return [];
+    const mode = youtubeChoice(personId, `youtube.skip.${kind}`, "skip");
+    // The player accepts category ranges as automatic skip only; Off and Show do not create a skip range.
+    return mode === "skip" ? [{ id: segment.id, kind, start_sec: segment.startSec, end_sec: segment.endSec }] : [];
+  });
+}
 
 export type Chapter = { seconds: number; title: string };
 const stamp = (s: string): number | null => {
@@ -58,7 +69,7 @@ export async function videoChapters(input: { person: PersonRow; video: WebVideo;
   } catch { return { chapters: [], ai_made: false }; }
 }
 
-export async function askAboutVideo(input: { person: PersonRow; video: WebVideo; question: string; position_s?: number }): Promise<{ summary: string | null; answer: string | null; moments: Array<{ seconds: number; text: string }>; recap: string | null }> {
+export async function askAboutVideo(input: { person: PersonRow; video: WebVideo; question?: string; position_s?: number }): Promise<{ summary: string | null; answer: string | null; moments: Array<{ seconds: number; text: string }>; recap: string | null }> {
   if (!allowed(input.person, input.video)) return { summary: null, answer: null, moments: [], recap: null };
   const stack = getStackClient();
   if (!stack.youtubeSession || !stack.youtubeTranscript) return { summary: null, answer: null, moments: [], recap: null };
@@ -68,10 +79,9 @@ export async function askAboutVideo(input: { person: PersonRow; video: WebVideo;
   const transcript = await stack.youtubeTranscript(session.session, {});
   const before = transcript.cues.filter((cue) => cue.start_s < Math.max(0, input.position_s ?? 0));
   const cueText = transcript.cues.map((cue) => `[${cue.start_s}-${cue.end_s}] ${cue.text}`).join("\n");
-  const answer = await generated(input.person, `Summarize the video and answer the viewer's question. Identify useful moments as JSON seconds and text. Return JSON with summary, answer, moments. Question: ${input.question}.`, cueText);
-  if (!answer) return { summary: null, answer: null, moments: [], recap: null };
+  const answer = input.question?.trim() ? await generated(input.person, `Summarize the video and answer the viewer's question. Identify useful moments as JSON seconds and text. Return JSON with summary, answer, moments. Question: ${input.question}.`, cueText) : null;
   try {
-    const parsed = JSON.parse(answer) as { answer?: unknown; moments?: unknown; recap?: unknown; summary?: unknown };
+    const parsed = answer ? JSON.parse(answer) as { answer?: unknown; moments?: unknown; recap?: unknown; summary?: unknown } : {};
     const moments = Array.isArray(parsed.moments) ? parsed.moments.filter((m): m is { seconds: number; text: string } => !!m && Number.isInteger((m as { seconds?: number }).seconds) && (m as { seconds: number }).seconds >= 0 && (m as { seconds: number }).seconds < (session.duration ?? Infinity) && typeof (m as { text?: unknown }).text === "string" && safe(input.person, (m as { text: string }).text)) : [];
     // Recap input is limited to cues before Home's stored watch position.
     const recapText = before.length ? await generated(input.person, "Recap only these cues before the saved watch position.", before.map((cue) => `[${cue.start_s}] ${cue.text}`).join("\n"), 250) : null;
@@ -88,7 +98,8 @@ export async function rewrittenVideoTitles(input: { person: PersonRow; video: We
   // A crowd-written title is judged like any other title before a viewer sees it; a refused one leaves the original.
   const dearrow = input.dearrowTitle?.trim();
   if (dearrow && allowed(input.person, { ...input.video, title: dearrow }) && safe(input.person, dearrow, "title")) return { title: dearrow, original, description, rewritten: false };
-  if (getHouseholdSettingValue("youtube.titles.enabled") !== true) return { title: original, original, description, rewritten: false };
+  const mode = youtubeChoice<string>(input.person.id, "youtube.titles.mode", "original");
+  if (mode !== "cleaned" && getHouseholdSettingValue("youtube.titles.enabled") !== true) return { title: original, original, description, rewritten: false };
   const title = await generated(input.person, "Rewrite this video title in a clear, accurate way. Return only the title.", `${original}\n${input.description ?? ""}`, 80);
   return { title: title && safe(input.person, title, "title") ? title : original, original, description, rewritten: !!title && safe(input.person, title, "title") };
 }
