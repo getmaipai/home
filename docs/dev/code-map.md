@@ -1541,6 +1541,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/insights/generate.ts` | safe, generated, parseJson |
 | `backend/src/lib/media/insights/library.ts` | librarySource, translateCues |
 | `backend/src/lib/media/insights/mediaInsights.ts` | INSIGHT_KINDS, worthRows, studyRows, clipsRows, mediaInsight |
+| `backend/src/lib/media/insights/pageReads.ts` | insightPageRead |
 | `backend/src/lib/media/insights/promotion.ts` | promotionChoice, setPromotionChoice, promotionCheck, __resetPromotionForTests, worthWithPromotion, applyPromotionChoice |
 | `backend/src/lib/media/insights/textCleanup.ts` | __resetTextCleanupForTests, cleanDescription, splitCaption, cleanItemText |
 | `backend/src/lib/media/items.ts` | KINDS, visibleSourceIds, listItems, linkedItems, itemDetail, listGroups |

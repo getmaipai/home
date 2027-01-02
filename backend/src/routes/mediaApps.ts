@@ -11,8 +11,9 @@ import { mayHaveExternalCredential } from "@/lib/codingAccounts";
 import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccountStatus } from "@/lib/youtubeAccount";
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount } from "@/lib/youtubeSync";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
-import { askAboutVideo, transcriptFor } from "@/lib/media/youtubeExtras";
-import { clipsRows, studyRows, worthWithPromotion, applyPromotionChoice, librarySource, knownSegments } from "@/lib/media/insights/index";
+import { askAboutVideo } from "@/lib/media/youtubeExtras";
+import { applyPromotionChoice } from "@/lib/media/insights/index";
+import { insightPageRead } from "@/lib/media/insights/pageReads";
 import { jsonBody } from "@/lib/validation";
 import type { PersonRow } from "@/types";
 import { ImageEditError, applyPreview, editErrorFrom } from "@/lib/imageEdit";
@@ -363,38 +364,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const answer = await askAboutVideo({ person, video, ...(question ? { question } : {}), position_s: position });
       return c.json(answer.moments.map((moment, index) => ({ id: `moment-${index}`, title: `${Math.floor(moment.seconds / 60)}:${String(moment.seconds % 60).padStart(2, "0")} ${moment.text}`, seconds: moment.seconds })) as never, 200);
     }
-    if (body.scope === "item-insight") {
-      const person = c.get("person");
-      if (onSharedScreen(c.get("deviceId"))) return c.json([] as never, 200);
-      const id = typeof body.id === "string" ? body.id : "";
-      const source = librarySource(person, id);
-      const read = body.kind === "worth" ? () => worthWithPromotion(person, `library:${id}`, source!) : body.kind === "study" ? () => studyRows(person, source!) : body.kind === "clips" ? () => clipsRows(person, source!) : null;
-      return c.json((source && read ? await read() : []) as never, 200);
-    }
-    if (body.scope === "youtube-worth") {
-      const person = c.get("person");
-      const id = typeof body.id === "string" ? body.id : "";
-      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
-      if (!video) return c.json([] as never, 200);
-      const fetched = await transcriptFor(person, video);
-      return c.json(fetched ? await worthWithPromotion(person, `youtube:${id}`, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }, { segments: knownSegments(`youtube:${id}`) }) : [] as never, 200);
-    }
-    if (body.scope === "youtube-study") {
-      const person = c.get("person");
-      const id = typeof body.id === "string" ? body.id : "";
-      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
-      if (!video) return c.json([] as never, 200);
-      const fetched = await transcriptFor(person, video);
-      return c.json(fetched ? await studyRows(person, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
-    }
-    if (body.scope === "youtube-clips") {
-      const person = c.get("person");
-      const id = typeof body.id === "string" ? body.id : "";
-      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
-      if (!video) return c.json([] as never, 200);
-      const fetched = await transcriptFor(person, video);
-      return c.json(fetched ? await clipsRows(person, { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }) : [] as never, 200);
-    }
+    const insightRows = await insightPageRead(c.get("person"), c.get("deviceId") as string | undefined, body);
+    if (insightRows) return c.json(insightRows as never, 200);
     if (body.scope === "youtube-saved-moments") {
       const person = c.get("person");
       const id = typeof body.id === "string" ? body.id : "";
