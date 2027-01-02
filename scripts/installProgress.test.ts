@@ -51,6 +51,20 @@ test("the page is self-contained, themed by kit tokens, and escapes the title", 
   expect(html).toContain("location.reload()");
 });
 
+test("inline page script resolves system and explicit light appearance modes", () => {
+  const html = pageHtml("MaiPai Home");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  expect(script).toBeTruthy();
+  for (const [mode, expected] of [["system", "dark"], ["light", "light"]] as const) {
+    const root = { className: "" };
+    const storage = { getItem: (key: string) => key === "maipai.shell.palette" ? JSON.stringify({ look: "neutral", dark: false, mode }) : null };
+    const matchMedia = () => ({ matches: true, addEventListener: () => {} });
+    const run = new Function("localStorage", "matchMedia", "document", script!);
+    run(storage, matchMedia, { documentElement: root });
+    expect(root.className).toBe(expected);
+  }
+});
+
 test("the page carries the mark, and the app's update card uses the same words", () => {
   const html = pageHtml("MaiPai Home");
   expect(html).toContain('class="mark light-only"');

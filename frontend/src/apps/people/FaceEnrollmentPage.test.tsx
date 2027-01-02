@@ -99,7 +99,7 @@ describe("FaceEnrollmentPage theme", () => {
       // above never wrote the real value first, this stays wrong
       // forever after a single visit here.
       await waitFor(() => {
-        expect(readShellCache()).toEqual({ look: "neutral", dark: expectedCacheDark });
+        expect(readShellCache()).toEqual({ look: "neutral", dark: expectedCacheDark, mode: setting });
       });
     } finally {
       window.matchMedia = originalMatchMedia;

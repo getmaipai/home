@@ -23,6 +23,15 @@ describe("shell palette cache", () => {
     expect(readShellCache()).toBeNull();
   });
 
+  test("accepts the legacy shape and validates optional appearance mode", () => {
+    localStorage.setItem("maipai.shell.palette", JSON.stringify({ look: "navy", dark: true }));
+    expect(readShellCache()).toEqual({ look: "navy", dark: true });
+    writeShellCache({ look: "navy", dark: false, mode: "system" });
+    expect(readShellCache()).toEqual({ look: "navy", dark: false, mode: "system" });
+    localStorage.setItem("maipai.shell.palette", JSON.stringify({ look: "navy", dark: true, mode: "bad" }));
+    expect(readShellCache()).toBeNull();
+  });
+
   test("write does not throw when storage is blocked", () => {
     const original = window.localStorage;
     Object.defineProperty(window, "localStorage", {

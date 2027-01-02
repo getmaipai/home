@@ -18,7 +18,7 @@ export function useLook(personId: string): Look {
     document.body.classList.remove(...STYLE_CLASSES);
     document.body.classList.add(`style-${look}`);
     const cached = readShellCache();
-    writeShellCache({ look, dark: cached?.dark ?? false });
+    writeShellCache({ look, dark: cached?.mode === "light" ? false : cached?.mode === "dark" ? true : cached?.mode === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : cached?.dark ?? window.matchMedia("(prefers-color-scheme: dark)").matches, ...(cached?.mode === undefined ? {} : { mode: cached.mode }) });
     // No cleanup that removes the class: when the screen unmounts or crashes, the page keeps the selected theme instead of dropping to
     // the kit's generic dark navy (the blank Backups page showed it). A change of look replaces the class at the top of this effect.
   }, [look]);

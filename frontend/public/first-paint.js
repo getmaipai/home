@@ -3,7 +3,7 @@
 try {
   var root = document.documentElement;
   var saved = JSON.parse(localStorage.getItem("maipai.shell.palette") || "null");
-  var dark = saved && typeof saved.dark === "boolean" ? saved.dark : matchMedia("(prefers-color-scheme: dark)").matches;
+  var dark = saved && saved.mode === "light" ? false : saved && saved.mode === "dark" ? true : saved && saved.mode === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : saved && typeof saved.dark === "boolean" ? saved.dark : matchMedia("(prefers-color-scheme: dark)").matches;
   root.classList.add(dark ? "dark" : "light");
 } catch { /* main.tsx sets the class again */ }
 // Ask who is signed in now, while the app's code is still downloading, instead of after it has run. api.me() takes this answer once

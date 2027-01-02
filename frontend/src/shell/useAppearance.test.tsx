@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@/lib/queryClient";
 import { useAppearance } from "@/shell/useAppearance";
+import { readShellCache } from "@/shell/shellCache";
 
 function renderHook<T>(callback: () => T) {
   const client = createQueryClient();
@@ -42,6 +43,7 @@ describe("useAppearance", () => {
     try {
       renderHook(() => useAppearance("person-1"));
       await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
+      await waitFor(() => expect(readShellCache()).toMatchObject({ mode: "dark", dark: true }));
     } finally {
       restore();
     }
@@ -79,6 +81,7 @@ describe("useAppearance", () => {
     try {
       renderHook(() => useAppearance("person-1"));
       await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
+      await waitFor(() => expect(readShellCache()).toMatchObject({ mode: "system", dark: true }));
       expect(document.documentElement.classList.contains("light")).toBe(false);
     } finally {
       window.matchMedia = originalMatchMedia;

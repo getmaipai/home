@@ -197,7 +197,7 @@ function usePaintAppearanceForShellLessRoute(personId: string): void {
     const dark = resolveDark(appearance, window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.classList.toggle("dark", dark);
     document.documentElement.classList.toggle("light", !dark);
-    writeShellCache({ look: cachedLook ?? "neutral", dark });
+    writeShellCache({ look: cachedLook ?? "neutral", dark, mode: appearance });
   }, [appearance, cachedLook]);
 }
 

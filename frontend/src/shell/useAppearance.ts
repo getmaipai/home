@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useHubMutation } from "@/lib/useHubMutation";
 import { useSharedReads } from "@/lib/sharedReads";
+import { resolveDark } from "@/shell/appearanceResolve";
+import { readShellCache, writeShellCache } from "@/shell/shellCache";
 
 export type Appearance = "system" | "light" | "dark";
 
 function applyAppearance(appearance: Appearance) {
   const root = document.documentElement;
-  const isDark =
-    appearance === "dark" ||
-    (appearance === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const isDark = resolveDark(appearance, window.matchMedia("(prefers-color-scheme: dark)").matches);
   // Always a concrete class, "system" included (HOME-UI-04b, found live
   // on /apps): the kit's own components never needed one - they
   // read the CSS variables, which already follow `@media (prefers-
@@ -26,6 +26,7 @@ function applyAppearance(appearance: Appearance) {
   // convention, not just this one row.
   root.classList.toggle("dark", isDark);
   root.classList.toggle("light", !isDark);
+  writeShellCache({ look: readShellCache()?.look ?? "neutral", dark: isDark, mode: appearance });
   const background = getComputedStyle(root).getPropertyValue("--background").trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background || "Canvas");
 }
