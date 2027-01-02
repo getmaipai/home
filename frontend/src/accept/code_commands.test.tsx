@@ -56,3 +56,24 @@ test("compaction is drawn as a quiet divider with its summary collapsed", () => 
   const rendered = toThreadMessages([{ id: "cmp", seq: 2, role: "agent", created_at: "2026-12-22T00:00:00Z", parts: [{ type: "compaction", label: "Thread compacted", text: "Earlier work summary", keep_from_seq: 2 }] }], false);
   expect(rendered[0]?.content).toEqual(expect.arrayContaining([expect.objectContaining({ type: "tool-call", toolName: "compaction", args: { label: "Thread compacted", text: "Earlier work summary" } })]));
 });
+
+test("the agent's own commands join the menu, Home's names stay Home's, and picking one fills the box with its hint", async () => {
+  const original = codeApi.commands;
+  const asked = mock(async () => ({ worker: "claude-code", available: true, note: null, commands: [
+    { name: "review", description: "Review the pending changes", hint: "what to look at", home_owns_name: false },
+    { name: "compact", description: "The agent's own compact", hint: null, home_owns_name: true },
+  ] }));
+  codeApi.commands = asked as never;
+  try {
+    const view = renderThread();
+    await waitFor(() => expect(asked).toHaveBeenCalledWith(session.id));
+    fireEvent.input(composer(view.container), { target: { textContent: "/" } });
+    await waitFor(() => expect(view.container.textContent).toContain("/review"));
+    expect(view.container.textContent).toContain("Review the pending changes");
+    expect(view.container.textContent).not.toContain("The agent's own compact");
+    fireEvent.click(view.getByText("/review"));
+    await waitFor(() => expect(composer(view.container).textContent).toBe("/review "));
+    expect(view.container.textContent).toContain("what to look at");
+    expect(view.onSend).not.toHaveBeenCalled();
+  } finally { codeApi.commands = original; }
+});

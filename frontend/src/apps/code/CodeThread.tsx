@@ -677,11 +677,18 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     return () => window.removeEventListener("maipai:compact-session", onEvent);
   }, [compact, sessionId]);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  // The outside agent lists its commands on a turn, so the list is asked again after each finished one. Home's own names stay Home's.
+  const agentCommands = useQuery({ queryKey: ["code-commands", sessionId, running, lastRow?.id], queryFn: () => codeApi.commands(sessionId), retry: false, refetchInterval: false });
   const slashCommands = useMemo<ThreadSlashCommand[]>(() => [
     { id: "compact", label: "/compact", description: codeCommandDescriptions.compact(), execute: () => compact() },
     { id: "todo", label: "/todo", description: codeCommandDescriptions.todo(), execute: () => openProgress({ kind: "coding", id: sessionId }) },
     { id: "status", label: "/status", description: codeCommandDescriptions.status(), execute: () => setCommandNotice(codeStatusLine(session, state.context?.model_name)) },
-  ], [compact, session, sessionId, state.context?.model_name]);
+    ...(agentCommands.data?.commands ?? []).filter((c) => !c.home_owns_name).map((c) => ({
+      id: `agent:${c.name}`, label: `/${c.name}`, description: [c.description, c.hint].filter(Boolean).join(" · "),
+      // The menu clears the typed "/" as it runs the pick, so the command goes into the box just after.
+      execute: () => { setTimeout(() => runtime.thread.composer.setText(`/${c.name} `), 0); setCommandNotice(c.hint ? `/${c.name}: ${c.hint}` : null); },
+    })),
+  ], [compact, session, sessionId, state.context?.model_name, agentCommands.data, runtime]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const key = event.key.toLowerCase();

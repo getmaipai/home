@@ -162,6 +162,8 @@ export interface ProjectNoteView { project: string | null; note: { text: string;
 
 export interface WorkerOptions { state: "ready" | "not_signed_in" | "offline" | "not_installed" | "wrong_version"; line: string | null; models: { id: string; name: string; description?: string }[]; efforts: { id: string; name: string; description?: string }[]; current: { model: string | null; effort: string | null }; limits: { windows: { window: string; label: string; used_percent: number; window_minutes?: number | null; resets_at?: string | null }[]; exhausted: boolean } | null }
 
+export interface CodeAgentCommands { worker: string; available: boolean; note: string | null; commands: { name: string; description: string; hint: string | null; home_owns_name: boolean }[] }
+
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
@@ -207,6 +209,8 @@ export const codeApi = {
   /** The same file as a download (credentials removed); an address for a link, not a call. */
   downloadUrl: (id: string, path: string) => `${base}/${id}/file/download?path=${encodeURIComponent(path)}`,
   context: (id: string) => request<CodeContext>(`${base}/${id}/context`),
+  /** The outside agent's own slash commands, as it listed them on the session's latest turn (empty for the local coder). */
+  commands: (id: string) => request<CodeAgentCommands>(`${base}/${id}/commands`),
   nextSuggestion: (id: string) => request<{ suggestion: string | null }>(`${base}/${id}/next-suggestion`, { method: "POST" }),
   storage: () => request<CodeStorage>("/api/code/storage"),
   compact: (id: string, keepLast?: number) => request<{ message: string }>(`${base}/${id}/compact`, { method: "POST", body: JSON.stringify(keepLast === undefined ? {} : { keep_last: keepLast }) }),
