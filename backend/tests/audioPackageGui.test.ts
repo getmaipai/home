@@ -56,3 +56,10 @@ test("MUSIC-LOOK-01: song lists are dense rows that show a duration and a Play b
   }
   expect(short).toEqual([]);
 });
+
+test("MUSIC-LOOK-02: the Albums and Artists grids play from the art", () => {
+  for (const [file, heading] of [["albums", "Albums"], ["artists", "Artists"]] as const) {
+    const shelf = (read(`pages/${file}.json`) as { body: Array<Record<string, any>> }).body.find((node) => node.heading === heading)!;
+    expect(shelf.on_play).toEqual({ play: { media_id: "{id}" } });
+  }
+});
