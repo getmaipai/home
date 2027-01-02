@@ -47,7 +47,7 @@ export interface AddressedGateOptions {
  * ("a voice heard before", or a learned media voice); it carries no name and never changes what a child may do, only whether the robot answers. */
 /** The robot's silence after a soft wake that ends its wait for Home (commons `presence/soft_word.py` DROP_AFTER_S). */
 export const CLIP_OFFER_HOLD_MS = 6000;
-export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the robot kept before the look. `speakerId` is the matched household person, when there is one. */ overheard?: OverheardInfo & { speakerId?: string | null }; text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[] }
+export interface AddressedGateInput { /** OVERHEARD-01: the line is a clip the robot kept before the look. `speakerId` is the matched household person, when there is one. */ overheard?: OverheardInfo & { speakerId?: string | null }; text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[]; /** How long ago this line's speech began, in milliseconds, on the same clock as the gate's `now`. */ saidAgoMs?: number }
 
 /** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
 export type GateDecision = AddressedDecision & {
@@ -206,6 +206,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       lastSpokeAtMs: attentionStateFor(options.deviceId).lastSpokeAt,
       followUpMs: followUpFor(),
     };
+    if (typeof input.saidAgoMs === "number") built.saidAtMs = built.nowMs - input.saidAgoMs;
     if (typeof input.directionRad === "number") built.directionRad = input.directionRad;
     if (input.overheard) built.overheard = { secondsBeforeLook: input.overheard.secondsBeforeLook, speakerKnown: input.overheard.speakerKnown, speakerAdult: input.overheard.speakerAdult, ...(input.overheard.woke ? { woke: input.overheard.woke } : {}) };
     if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;

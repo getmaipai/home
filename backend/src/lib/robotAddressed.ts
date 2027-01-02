@@ -29,6 +29,8 @@ export interface AddressedInput {
   /** The robot's name and nicknames, for example ["Reachy"]. */
   names: string[];
   nowMs: number;
+  /** When this line's speech began, on the same clock as `nowMs`. The follow-up window is measured from here, not from after endpointing. */
+  saidAtMs?: number;
   /** Direction of this line's voice in radians, when known. */
   directionRad?: number;
   /** Lines heard before this one, and the robot's own replies, oldest first. */
@@ -290,8 +292,13 @@ export function windowMsFor(input: AddressedInput): number {
   return robotAskedLast(input) ? Math.max(input.followUpMs, REPLY_WINDOW_MS) : input.followUpMs;
 }
 
+/** True inside the window after the robot spoke, measured from when this line was said (when that is known) and not from after endpointing. */
+function inFollowUpWindow(input: AddressedInput): boolean {
+  return input.lastSpokeAtMs !== null && (input.saidAtMs ?? input.nowMs) - input.lastSpokeAtMs < windowMsFor(input);
+}
+
 export function decideByRules(input: AddressedInput): AddressedDecision | null {
-  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
+  const inWindow = inFollowUpWindow(input);
   const fromSameSource = sameSource(input);
   if (inWindow && fromSameSource && isDismissal(input.text, input.names)) {
     return { verdict: "ignore", reason: "dismissal", closeWindow: true };
@@ -327,7 +334,7 @@ export function judgeContextFor(input: AddressedInput): JudgeContext {
     })
     .map((line) => ({ role: line.role, text: line.text, secondsAgo: Math.round((input.nowMs - line.atMs) / 1000) }))
     .slice(-12);
-  const inFollowUp = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
+  const inFollowUp = inFollowUpWindow(input);
   return { ...(inFollowUp ? { inFollowUp } : {}), ...(input.overheard ? { overheard: { secondsBeforeLook: input.overheard.secondsBeforeLook } } : {}), text: input.text, names: [...new Set([...nameVariants(input.names, input.text), ...looseNameHeard(input.text, input.names)])], nameHeard: nameUse(input.text, input.names) !== "none", lines };
 }
 
@@ -359,7 +366,7 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
   if (nameHeard && normalized.name_use === "about") return { verdict: "notice", reason: "judge_about", judged: true };
   if (normalized.style === "broadcast" && input.faceAtVoice !== true) return { verdict: "ignore", reason: "judge_broadcast", judged: true };
   if (normalized.could_be_for_me === "no") return { verdict: "ignore", reason: "judge_not_for_me", judged: true };
-  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
+  const inWindow = inFollowUpWindow(input);
   if (inWindow && !nameHeard && normalized.style === "conversation" && normalized.continues_exchange === "yes" && input.loudspeakerSuspected !== true) {
     return { verdict: "answer", reason: "follow_up_judge", judged: true };
   }
@@ -412,7 +419,7 @@ export function cuesFor(input: AddressedInput): string[] {
   if (use === "address") cues.push("name_address");
   else if (use === "about") cues.push("name_about");
   else if (use === "unsure") cues.push("name_unsure");
-  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < windowMsFor(input);
+  const inWindow = inFollowUpWindow(input);
   if (inWindow && sameSource(input)) cues.push("follow_up_window");
   if (inWindow && (input.broadcastNearby ?? broadcastNearbyFor(input))) cues.push("broadcast_nearby");
   if (input.faceAtVoice === true) cues.push("face_at_voice");

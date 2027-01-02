@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { settingsValues } from "@/db/schema";
 import { attentionStateFor, clearAttentionStates } from "@/lib/attentiveListening";
 import { makeAddressedGate } from "@/lib/robotAddressedGate";
+import { createDuplexSession, type DuplexDeps, type GateResult, type TranscriptEvent } from "@/lib/duplexSession";
 import { resetOfferStates } from "@/lib/robotAddressedOffer";
 import type { AddressedJudge, JudgeContext } from "@/lib/robotAddressed";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
@@ -40,6 +41,8 @@ const gate = (judge: AddressedJudge = couldBe, judgeTimeoutMs = 200) =>
 
 beforeEach(() => { resetOfferStates(); now = 1_000_000; logs = []; judged = []; clearAttentionStates(); clearDevice(); });
 afterEach(() => { clearAttentionStates(); clearDevice(); });
+
+const down: AddressedJudge = async () => null as never; // the judge model is unavailable: only the rules can answer
 
 describe("the addressed gate on the duplex path", () => {
   test("the setting is per robot and on by default", () => {
@@ -118,6 +121,53 @@ describe("the addressed gate on the duplex path", () => {
     expect(bye?.reason).toBe("dismissal");
     expect(attentionStateFor(DEVICE).lastSpokeAt).toBeNull();
     expect((await g.decide({ text: "What about Italy?", directionRad: A }))?.verdict).toBe("offer");
+  });
+
+  // Owner report: a line said soon after the robot finished is judged by when the person STARTED speaking, not when the words were processed.
+  test("a line started inside the window and judged later is still a follow-up", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate(down);
+    await g.decide({ text: "Reachy, what time is it?", directionRad: A });
+    g.robotReplying();
+    g.robotReplied("It is Tuesday.");
+    now += 6_000;                                              // the person starts speaking six seconds after the robot finished
+    const spokeAt = now;
+    now += 4_000;                                             // endpointing and transcription take four more seconds
+    expect((await g.decide({ text: "And what day is it?", directionRad: A, saidAgoMs: now - spokeAt }))?.reason).toBe("follow_up");
+  });
+
+  test("a line started outside the window is not a follow-up however fast it was processed", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    const g = gate(down);
+    await g.decide({ text: "Reachy, what time is it?", directionRad: A });
+    g.robotReplying();
+    g.robotReplied("It is Tuesday.");
+    now += 9_000;
+    const spokeAt = now;
+    now += 500;
+    expect((await g.decide({ text: "And what day is it?", directionRad: A, saidAgoMs: now - spokeAt }))?.reason).not.toBe("follow_up");
+  });
+
+  test("the session hands the gate how long ago the speech began", async () => {
+    setDevice(ROBOT_ADDRESSED_KEY, true);
+    let clock = 0;
+    const seen: Array<number | undefined> = [];
+    // Speech starts on the first 20 ms frame; the final words arrive on frame 299, 5.96 s later.
+    const script: TranscriptEvent[][] = Array.from({ length: 299 }, () => []);
+    script[0] = [{ type: "speechStart" }];
+    script[298] = [{ type: "speechEnd" }, { type: "final", text: "And what day is it?" }];
+    let at = 0;
+    const deps = {
+      transcribe: { push: (): TranscriptEvent[] => script[at++] ?? [] },
+      reply: async function* () { yield "Tuesday."; },
+      synthesize: () => new Int16Array(3200),
+      now: () => clock,
+      utteranceGate: (input: { saidAgoMs?: number }): GateResult => { seen.push(input.saidAgoMs); return "allow"; },
+    } as unknown as DuplexDeps;
+    const session = createDuplexSession(deps, () => {});
+    for (let i = 0; i < 300; i += 1) { clock += 0.02; session.audio(new Int16Array(320).fill(4000)); session.tick(); await new Promise<void>((r) => setTimeout(r, 0)); }
+    expect(seen.at(-1)).toBe(5_960); // the line was said six seconds before its words were processed
+    session.close();
   });
 
   test("the follow-up window is the existing setting robot.follow_up.seconds", async () => {

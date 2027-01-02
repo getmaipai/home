@@ -351,8 +351,8 @@ export type DuplexDeps = {
   /** Safety pass before any direction based suppression. `overheard` is set when the line is a clip the robot kept before it was looked at. */
   /** Everything the deps hold about the speech so far, for tests and diagnostics (never sent anywhere). */
   snapshot?(): unknown;
-  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn }): GateResult;
-  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; /** Seconds since Home received each evidence sample. */ evidenceAgeS?: number[]; traceId?: string | null; overheard?: OverheardTurn }): Promise<GateResult>;
+  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: OverheardTurn; /** How long ago this line's speech began, in milliseconds (deps.now is seconds). */ saidAgoMs?: number }): GateResult;
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; /** Seconds since Home received each evidence sample. */ evidenceAgeS?: number[]; traceId?: string | null; overheard?: OverheardTurn; saidAgoMs?: number }): Promise<GateResult>;
   /** OVERHEARD-01: whether this robot may start a turn from a clip it kept before a look (switch on, window not passed, a judge to read it). */
   overheard?: { accept(clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word"): boolean };
   /** True when the hub wants the robot's evidence samples: the session asks for them once, at its start. */
@@ -535,7 +535,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let clipEndedAt = Number.NEGATIVE_INFINITY;
   let clip: KeptClip | null = null;
   /** One entry per utterance that has begun and is not yet resolved (a final or an unheard result), oldest first: the owner is the clip, or null for live speech. */
-  const utterances: Array<{ owner: KeptClip | null; at: number }> = [];
+  const utterances: Array<{ owner: KeptClip | null; at: number; /** Wall clock seconds when this utterance's speech began. */ saidAt: number }> = [];
   const CLIP_WAIT_S = 15;
   /** Stands for a clip that has already ended: a result that lands on it is dropped silently. */
   const DEAD_CLIP: KeptClip = { turn: { secondsBeforeLook: 0 }, feeding: false, open: 0, finals: [], ended: true, expireAt: 0, chunks: [], samples: 0, directions: [], evidence: [], evidenceAt: [] };
@@ -1115,7 +1115,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * when a reply was already active: the remark is reported and nothing else
    * changes, so the reply keeps playing and no turn starts.
    */
-  async function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null, kept: KeptClip | null = null) {
+  async function handleFinal(text: string, ignored: boolean, gated = false, overheard: OverheardTurn | null = null, kept: KeptClip | null = null, saidAt: number | null = null) {
     if (targetSearchActive && /^(?:stop|don't|dont|do not|never)\b/u.test(text.toLowerCase().trim())) {
       targetSearchStopped = true;
       send({ type: "command", name: "hold_still", command_id: "hold_still", seconds: 120 });
@@ -1134,8 +1134,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (kept && gated && kept.trace) hearTrace = kept.trace; // answered: from here it is the live turn
     if (!gated) note(kept ? kept.trace ?? null : openTrace(), "transcribed", { count: text.length });
     const heardTrace = kept ? kept.trace ?? null : hearTrace;
-    const input = { text, clip: kept ? keptAudio(kept) : clipSoFar(), evidence, evidenceAgeS, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) };
     const live = !kept && !overheard;
+    // deps.now() is wall clock seconds; the gate wants milliseconds.
+    const saidAgoMs = live && saidAt !== null ? Math.max(0, Math.round((deps.now() - saidAt) * 1000)) : undefined;
+    const input = { text, clip: kept ? keptAudio(kept) : clipSoFar(), evidence, evidenceAgeS, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }), ...(saidAgoMs === undefined ? {} : { saidAgoMs }) };
     const stamps = live ? hearStamps : null;
     if (stamps && !gated) stamps.final = deps.now();
     const dropped = (reason: string, gateReason?: string): void => {
@@ -1158,17 +1160,17 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           if (overheard?.woke && !applied.cued) send(robotCue("relax"));
           if (!overheard) send({ type: "transcript", role: "user", text, final: true }); // a dropped clip leaves nothing on the robot's screen
           if (!overheard) { lastFinalAt = null; lastFinalText = null; resumeReply(); if (!replyActive()) setState("listening"); } // a dropped clip leaves the live line's state alone
-        } else { if (stamps) stamps.gated = deps.now(); handleFinal(applied.text, ignored, true, overheard, kept); }
+        } else { if (stamps) stamps.gated = deps.now(); handleFinal(applied.text, ignored, true, overheard, kept, saidAt); }
       }).catch(() => {
         if (closed) return;
         if (heardTrace) tellRobot(heardTrace, false);
         // A kept clip fails closed: a gate that throws never lets it be answered or stored. A live line is answered as before.
         if (overheard) { dropped("gate"); if (overheard.woke) send(robotCue("relax")); return; }
-        handleFinal(text, ignored, true, overheard);
+        handleFinal(text, ignored, true, overheard, null, saidAt);
       });
       return;
     }
-    const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
+    const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, traceId: heardTrace, ...(overheard ? { overheard } : {}), ...(direction === undefined ? {} : { directionRad: direction }), ...(saidAgoMs === undefined ? {} : { saidAgoMs }) }) : undefined;
     const applied = applyGate(gateResult, text);
     if (applied.drop) {
       dropped("gate", applied.reason);
@@ -1183,7 +1185,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       return;
     }
     if (applied.text !== text) {
-      handleFinal(applied.text, ignored, true, overheard, kept);
+      handleFinal(applied.text, ignored, true, overheard, kept, saidAt);
       return;
     }
     const active = replyActive();
@@ -1369,9 +1371,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (clip === c) clip = null;
   }
   /** Who the next result belongs to: the oldest unresolved utterance, or (a transcriber that gives no speechStart) the clip while it is being fed. */
-  function takeOwner(): { owner: KeptClip | null; tracked: boolean } {
+  function takeOwner(): { owner: KeptClip | null; tracked: boolean; saidAt?: number } {
     const entry = utterances.shift();
-    if (entry) return { owner: entry.owner, tracked: true };
+    if (entry) return { owner: entry.owner, tracked: true, saidAt: entry.saidAt };
     // No utterance began for this result, so ownership cannot be told. While a clip is open or has only just ended it is the clip's (or nobody's):
     // never a live line.
     if (clip) return { owner: clip, tracked: false };
@@ -1413,7 +1415,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           if (!clipSpeech) { unheardSince = null; speechStartedAt = deps.now(); speechEndedAt = null; } // a kept clip is not someone speaking now
           if (!clipSpeech) deps.onSpeech?.(); // a kept clip is not someone speaking now
           // A fresh utterance starts a fresh clip for the gate. What the robot saw and heard just before a look is kept for the clip's line.
-          { const owner = clip && clip.feeding ? clip : null; utterances.push({ owner, at: audioT }); if (owner) owner.open += 1; if (owner === null) { clipChunks = []; clipSamples = 0; utteranceDirections = []; utteranceEvidence = []; utteranceEvidenceAt = []; } }
+          { const owner = clip && clip.feeding ? clip : null; utterances.push({ owner, at: audioT, saidAt: deps.now() }); if (owner) owner.open += 1; if (owner === null) { clipChunks = []; clipSamples = 0; utteranceDirections = []; utteranceEvidence = []; utteranceEvidenceAt = []; } }
           if (!clipSpeech) note(openTrace(), "speech_started");
           if (!clipSpeech && hearStamps === null) hearStamps = { heardAt: deps.now() };
           // Prime the prompt cache mid-speech so the first token is cheap.
@@ -1458,7 +1460,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           break;
         }
         case "final": {
-          const { owner, tracked } = takeOwner();
+          const { owner, tracked, saidAt = null } = takeOwner();
           if (owner) {
             // A kept clip's words wait for the rest of the clip and are judged together; no partner gate, nothing echoed to the robot, never a live line.
             if (tracked) owner.open = Math.max(0, owner.open - 1);
@@ -1473,11 +1475,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             const gate = deps.gate;
             const input = { clip: clipSoFar(), text: event.text, sustainedMs: sustainedMsOfUtterance() };
             void runGate(gate, input).then((verdict) => {
-              if (!closed) handleFinal(event.text, verdict === "ignore", false, fromClip);
+              if (!closed) handleFinal(event.text, verdict === "ignore", false, fromClip, null, saidAt);
             });
             break;
           }
-          handleFinal(event.text, false, false, fromClip);
+          handleFinal(event.text, false, false, fromClip, null, saidAt);
           break;
         }
       }

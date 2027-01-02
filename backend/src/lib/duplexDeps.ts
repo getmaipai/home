@@ -435,7 +435,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const overheardFor = (turn: { secondsBeforeLook: number; woke?: "soft_word" }, speakerId: string | null): { secondsBeforeLook: number; speakerKnown: boolean; speakerAdult: boolean; speakerId: string | null; woke?: "soft_word" } =>
     ({ secondsBeforeLook: turn.secondsBeforeLook, ...(turn.woke ? { woke: turn.woke } : {}), speakerKnown: speakerId !== null, speakerAdult: speakerId !== null && isAdultVoice(speakerId), speakerId });
 
-  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" } }): GateResult {
+  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number }): GateResult {
     if (!robotDeviceId) return input.overheard ? "drop" : "allow";
     if (input.overheard) return "drop"; // a kept clip is judged only by the async gate, which changes nothing before the outcome stands
     setDeviceTurnTrace(robotDeviceId, input.traceId);
@@ -455,7 +455,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (!decision.learn || !addressed) return "allow";
     if (!input.overheard && demoLine(input.text)) return "allow";
     if (sleepAsked(input, source)) return "allow";
-    const verdict = addressed.decideSync({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, null) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
+    const verdict = addressed.decideSync({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, null) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(input.saidAgoMs === undefined ? {} : { saidAgoMs: input.saidAgoMs }) });
     noteDecision(input.traceId, verdict, input.text);
     return gateOutcome(verdict);
   }
@@ -489,7 +489,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     whoByLine.set(key, { who: whoByLine.has(key) ? UNKNOWN_WHO : mine.who, at: now });
     return out;
   }
-  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" } }, out: { who: Who | null }): Promise<GateResult> {
+  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number }, out: { who: Who | null }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     const spokenBefore = spoken;
@@ -516,7 +516,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     let cancelJudge: (() => void) | undefined;
     if (!input.overheard && addressed && parseDemoCommand(input.text, robotNames()) === null) {
       const early = tvDirectionDropForTurn(tvArgs);
-      if (early.learn && !early.drop) cancelJudge = addressed.prefetch(input.text, input.directionRad);
+      if (early.learn && !early.drop) cancelJudge = addressed.prefetch(input.text, input.directionRad); // the early call carries no speech start of its own
     }
     // A kept clip is judged on direction alone, read only: calibration and learning from its words wait for an answered outcome.
     const decision = input.overheard ? tvDirectionDropForTurn(tvArgs) : await automaticTvDirectionDropForTurn(tvArgs);
@@ -610,7 +610,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (sleepAsked(input, source)) return "allow";
     // Rule A6: the turn's speaker embedding is a cue for the addressed gate only (a voice heard before), held in memory, never a name.
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
-    const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });
+    const verdict = await addressed.decide({ text: input.text, ...(input.overheard ? { overheard: overheardFor(input.overheard, heardSpeakerId) } : {}), ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}), ...(input.saidAgoMs === undefined ? {} : { saidAgoMs: input.saidAgoMs }) });
     if (input.overheard) {
       // Judging a kept clip changed nothing (round 4). No judgement at all is never an answer. An answer still faces the check on its words a live
       // line gets before its verdict; a television is dropped and nothing is committed. Only an outcome that stands applies what the clip would change.
