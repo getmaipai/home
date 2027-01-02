@@ -572,9 +572,17 @@ export async function importYouTubeMusicPlaylist(person: PersonRow, deviceId: st
   return { id: playlist.id, added: found.length, unmatched };
 }
 
-/** The YouTube Music pages' list reads that ask the Stack or a saved station, one answer per scope. */
-type PageParams = { id?: string; query?: string; value?: string };
+/** The YouTube Music pages' list reads, one answer per scope. */
+type PageParams = { id?: string; query?: string; value?: string; kind?: string };
 const PAGE_SCOPES: Record<string, (person: PersonRow, deviceId: string | undefined, params: PageParams) => unknown> = {
+  "youtube-music-search": (person, deviceId, { query }) => youtubeMusicSearchRows(person, deviceId, query ?? ""),
+  "youtube-music-blocked": (person, deviceId) => blockedYouTubeMusic(person, onSharedScreen(deviceId)),
+  "youtube-music-collection-header": (person, deviceId, { query, kind, value, id }) => youtubeMusicCollectionHeader(person, deviceId, query ?? "", kind === "album" ? "album" : "artist", value ?? id ?? ""),
+  "youtube-music-collection-tracks": (person, deviceId, { kind, id }) => youtubeMusicCollectionTracks(person, deviceId, kind === "album" ? "album" : "artist", id ?? ""),
+  "youtube-music-artists": (person, deviceId, { query }) => youtubeMusicSearchGroups(person, deviceId, query ?? "", "artist"),
+  "youtube-music-albums": (person, deviceId, { query }) => youtubeMusicSearchGroups(person, deviceId, query ?? "", "album"),
+  "youtube-music-saved": (person, deviceId) => savedYouTubeMusicSongs(person, deviceId),
+  "youtube-music-offline": (person, deviceId) => offlineYouTubeMusicSongs(person, deviceId),
   "youtube-music-explore-songs": async (person, deviceId) => (await youtubeMusicExplore(person, deviceId)).songs,
   "youtube-music-explore-genres": async (person, deviceId) => (await youtubeMusicExplore(person, deviceId)).genres,
   "youtube-music-genre": async (person, deviceId, { id }) => (await youtubeMusicGenre(person, deviceId, id ?? "")).songs,

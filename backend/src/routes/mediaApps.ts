@@ -95,7 +95,7 @@ import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVi
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { knownWebVideo, setOwnAutoplay } from "@/lib/media/youtubeBrowse";
-import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicSearchGroups, youtubeMusicCollectionHeader, youtubeMusicCollectionTracks, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, matchYouTubeMusicSong, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, importYouTubeMusicPlaylist, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline, blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, shareYouTubeMusicStation, isYouTubeMusicPageScope, youtubeMusicPageData } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
@@ -646,17 +646,10 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (appId === "video" && c.req.param("dataId") === "recipes" && !meetsMinRole(person.role, "adult") && !["short", "making-films", "unfinished-films"].includes(String((await jsonBody(c)).scope))) return c.json({ error: "no such data" }, 404);
     const rawDataParams = await jsonBody(c);
     const dataParams = { ...paramsOf(rawDataParams), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen"), ...(typeof rawDataParams.value === "string" ? { value: rawDataParams.value } : {}) };
-    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-search") return c.json(youtubeMusicSearchRows(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "") as never, 200);
-    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-blocked") return c.json(blockedYouTubeMusic(person, onSharedScreen(c.get("deviceId"))) as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && isYouTubeMusicPageScope(dataParams.scope)) {
       try { return c.json(await youtubeMusicPageData(person, c.get("deviceId"), dataParams.scope!, dataParams) as never, 200); }
       catch (error) { return c.json({ error: error instanceof Error ? error.message : "YouTube Music is unavailable. Try again." } as never, 503 as never); }
     }
-    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-header") return c.json(await youtubeMusicCollectionHeader(person, c.get("deviceId"), dataParams.query ?? "", dataParams.kind === "album" ? "album" : "artist", dataParams.value ?? dataParams.id ?? "") as never, 200);
-    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-collection-tracks") return c.json(await youtubeMusicCollectionTracks(person, c.get("deviceId"), dataParams.kind === "album" ? "album" : "artist", dataParams.id ?? "") as never, 200);
-    if (appId === "audio" && c.req.param("dataId") === "songs" && (dataParams.scope === "youtube-music-artists" || dataParams.scope === "youtube-music-albums")) return c.json(youtubeMusicSearchGroups(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "", dataParams.scope.endsWith("artists") ? "artist" : "album") as never, 200);
-    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-saved") return c.json(savedYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);
-    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-offline") return c.json(offlineYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);
     // A previewed episode (id `<feed address>#<position>`) is read from the held preview; when that has expired but the show is still a directory result, read the feed again first.
     if (appId === "podcasts" && c.req.param("dataId") === "item" && typeof dataParams.id === "string" && dataParams.id.includes("#") && !previewEpisodeView(person, dataParams.id)) {
       const cut = dataParams.id.lastIndexOf("#");
