@@ -172,6 +172,13 @@ export class ForegroundVoice {
     return this.underPeak || mark > 0 ? mark : null;
   }
 
+  /** The line's words start at a wake (the person went on speaking after it): that point is exact, so nothing before it is kept, however
+   * short the line was when the wake came. */
+  startAtWake(): boolean {
+    if (!this.wokeInLine || this.afterWake < REQUEST_AFTER_WAKE_S * this.sampleRate) return false;
+    return !this.againstBackground || (this.start ?? 0) <= this.wakeAtLine;
+  }
+
   /** Which rule chose where the line's words start: for the [stt-span] log line. */
   startRule(): string {
     const wake = this.wokeInLine ? (this.afterWake >= REQUEST_AFTER_WAKE_S * this.sampleRate ? "+wake_at" : "+wake_lead") : "";

@@ -568,8 +568,11 @@ export class SttSession {
     const voiceStart = this.foreground?.startInLine() ?? null;
     const voiceEnd = this.foreground?.endInLine() ?? null;
     const spanRule = this.foreground?.startRule() ?? "off";
-    let cutFrom = voiceStart === null ? 0 : Math.max(0, Math.floor(voiceStart - FOREGROUND_PREROLL_S * this.cfg.sampleRate));
-    if (cutFrom < FOREGROUND_MIN_CUT_S * this.cfg.sampleRate) cutFrom = 0; // too little before the voice to be worth cutting
+    // A start at a wake is exact (the request comes after it): no lead is kept and no cut is too small. The replay of 2027-01-02 showed a
+    // line only 840 ms old at the wake: its cut was dropped as too small, and that much of the call over a television stayed in the words.
+    const atWake = voiceStart !== null && this.foreground?.startAtWake() === true;
+    let cutFrom = voiceStart === null ? 0 : atWake ? Math.floor(voiceStart) : Math.max(0, Math.floor(voiceStart - FOREGROUND_PREROLL_S * this.cfg.sampleRate));
+    if (!atWake && cutFrom < FOREGROUND_MIN_CUT_S * this.cfg.sampleRate) cutFrom = 0; // too little before the voice to be worth cutting
     const cutTo = voiceStart === null ? this.speechLen : Math.min(this.speechLen, (voiceEnd ?? this.lastVoicedLen) + Math.floor(FOREGROUND_TAIL_S * this.cfg.sampleRate));
     { const ms = (n: number): number => Math.round((n * 1000) / this.cfg.sampleRate); console.info(`[stt-span] at=final rule=${spanRule} start_ms=${ms(cutFrom)} end_ms=${ms(cutTo)} line_ms=${ms(this.speechLen)} last_voiced_ms=${ms(this.lastVoicedLen)} voice_start_ms=${voiceStart === null ? "none" : ms(voiceStart)} voice_end_ms=${voiceEnd === null ? "none" : ms(voiceEnd)}`); }
     if (voiceStart !== null && cutTo - cutFrom >= MIN_SPEECH_SAMPLES_FRAC * this.cfg.sampleRate && (cutFrom > 0 || this.speechLen - cutTo >= FOREGROUND_MIN_CUT_S * this.cfg.sampleRate / 2)) {

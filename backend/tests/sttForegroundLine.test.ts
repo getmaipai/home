@@ -91,3 +91,18 @@ test.each([["a television talking", TV], ["a quiet room", 0]] as const)("a wake 
   expect(r.finalSeconds).toBeLessThan(2.7); // the request and its edges, not the call (another 1.04 s) before it
   r.close();
 });
+
+// Replay with the span log, 2027-01-02: the line open at the wake was only 840 ms old, its cut was dropped as too small.
+test("a wake inside a line that had only just begun: the call before the wake is still left out", async () => {
+  const r = await run(true) as Awaited<ReturnType<typeof run>> & { finalsNow: number; finalSeconds: number };
+  await r.feed(0, 2);
+  await r.feed(PERSON, 0.5); // the end of the call
+  await r.feed(0, 0.1);
+  r.wake();
+  await r.feed(0, 0.16);
+  await r.feed(PERSON, 1.58); // the request
+  await r.feed(0, 2);
+  expect(r.finalSeconds).toBeGreaterThan(1.5);
+  expect(r.finalSeconds).toBeLessThan(2.1); // with the call it would be 2.5
+  r.close();
+});
