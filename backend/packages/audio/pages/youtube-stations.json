@@ -240,6 +240,41 @@
     },
     {
       "type": "media_shelf",
+      "heading": "Offline stations",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-offline-stations"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{offline_line}",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "seed",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "horizontal",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/audio/youtube-station",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "on_play": {
+        "play": {
+          "media_id": "{play_id}"
+        }
+      },
+      "play_label": "Play {title}",
+      "hide_when_empty": true
+    },
+    {
+      "type": "media_shelf",
       "heading": "Offline songs",
       "bind": {
         "source": "package",

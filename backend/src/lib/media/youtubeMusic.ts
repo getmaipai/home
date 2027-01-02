@@ -252,7 +252,7 @@ export function youtubeMusicStationManageRequest(person: PersonRow, deviceId: st
   const id = typeof body.id === "string" ? body.id : "", action = body.action;
   if (onSharedScreen(deviceId)) return { status: 403, body: { error: SHARED_SCREEN_LINE } };
   if (action === "copy") { const copied = copyYouTubeMusicStation(person, deviceId, id); return copied ? { status: 200, body: { id: copied } } : { status: 404, body: { error: "That station is not available." } }; }
-  if (action === "rename" || action === "dj" || action === "delete" || action === "color") return manageYouTubeMusicStation(person, deviceId, id, action, typeof body.value === "string" ? body.value : undefined) ? { status: 200, body: { ok: true } } : { status: 403, body: { error: "Only the station owner can change it." } };
+  if (action === "rename" || action === "dj" || action === "delete" || action === "color" || action === "description") return manageYouTubeMusicStation(person, deviceId, id, action, typeof body.value === "string" ? body.value : undefined) ? { status: 200, body: { ok: true } } : { status: 403, body: { error: "Only the station owner can change it." } };
   return { status: 400, body: { error: "That station action is not available." } };
 }
 export async function saveAnyYouTubeMusicStationOffline(person: PersonRow, deviceId: string | undefined, seed: string) {
@@ -320,7 +320,7 @@ export function youtubeMusicStationId(person: PersonRow, id: string) {
   const builtin = id.slice("builtin:".length);
   return db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, aiProv), isNull(mediaSources.deletedAt))).all().find((row) => parseStation(row)?.builtin === builtin)?.id ?? null;
 }
-export function manageYouTubeMusicStation(person: PersonRow, deviceId: string | undefined, id: string, action: "rename" | "dj" | "delete" | "color", value?: string) {
+export function manageYouTubeMusicStation(person: PersonRow, deviceId: string | undefined, id: string, action: "rename" | "dj" | "delete" | "color" | "description", value?: string) {
   if (!browseAllowed(person, deviceId)) return false;
   // Someone a station is shared with removes it from their own list only; the owner's station stays.
   if (action === "delete") {
@@ -334,6 +334,7 @@ export function manageYouTubeMusicStation(person: PersonRow, deviceId: string | 
   if (action === "delete") { db.update(mediaSources).set({ deletedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run(); return true; }
   const data = parseStation(row); if (!data) return false;
   if (action === "rename") db.update(mediaSources).set({ label: bounded(value, 100), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
+  else if (action === "description") db.update(mediaSources).set({ station: JSON.stringify({ ...data, description: bounded(value, 200) }), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run();
   else if (action === "color") { if (!value || !Object.hasOwn(STATION_COLORS, value)) return false; db.update(mediaSources).set({ station: JSON.stringify({ ...data, color: value }), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run(); }
   else if (value === "off" || value === "minimal" || value === "full") db.update(mediaSources).set({ station: JSON.stringify({ ...data, dj: value }), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run(); else return false; return true;
 }
@@ -714,6 +715,18 @@ export async function saveYouTubeMusicStationOffline(person: PersonRow, seed: st
   return { saved };
 }
 
+/** The stations, own or shared, with at least one song this person has saved on the hub. */
+export function offlineYouTubeMusicStations(person: PersonRow, deviceId?: string) {
+  const held = new Set(offlineYouTubeMusicSongs(person, deviceId).map((song) => videoIdOf(song.id)));
+  if (!held.size) return [];
+  return savedYouTubeMusicStations(person, deviceId).flatMap((station) => {
+    const row = db.select().from(mediaSources).where(eq(mediaSources.id, station.id)).get();
+    const songs = (row ? parseStation(row) : null)?.tracks?.map((track) => videoIdOf(track.id)) ?? [station.seed];
+    const saved = songs.filter((id) => held.has(id)).length;
+    return saved ? [{ ...station, offline_line: saved === 1 ? "1 song saved" : `${saved} songs saved` }] : [];
+  });
+}
+
 /** A pasted track list, "Artist - Title" a line: each line is matched one at a time, and the matches become a playlist. */
 export async function importYouTubeMusicPlaylist(person: PersonRow, deviceId: string | undefined, text: string): Promise<{ id: string | null; added: number; unmatched: string[] }> {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 50);
@@ -761,6 +774,7 @@ const PAGE_SCOPES: Record<string, (person: PersonRow, deviceId: string | undefin
   "youtube-music-artist-albums": (person, deviceId, { query, value }) => youtubeMusicArtistAlbums(person, deviceId, query ?? "", value ?? ""),
   "youtube-music-stations": (person, deviceId) => savedYouTubeMusicStations(person, deviceId, false),
   "youtube-music-shared-stations": (person, deviceId) => savedYouTubeMusicStations(person, deviceId, true),
+  "youtube-music-offline-stations": (person, deviceId) => offlineYouTubeMusicStations(person, deviceId),
   "youtube-music-made-for-you": (person, deviceId) => savedYouTubeMusicSongs(person, deviceId).slice(0, 20).map((row) => ({ ...row, play_id: `ytm-radio:${videoIdOf(row.id)}` })),
   "youtube-music-station-header": (person, deviceId, { id }) => youtubeMusicStationHeader(person, deviceId, id ?? "") ?? [],
   "youtube-music-station-colors": (person, deviceId, { id }) => youtubeMusicStationColors(person, deviceId, id ?? ""),

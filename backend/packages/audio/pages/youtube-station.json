@@ -196,6 +196,29 @@
       }
     },
     {
+      "type": "prompt_bar",
+      "placement": "inline",
+      "layout": "chat",
+      "chat_distribution": "start_end",
+      "label": "Station description",
+      "placeholder": "Say what this station is for",
+      "prompt_state": "station_description",
+      "max_length": 200,
+      "submit_label": "Save description",
+      "submit": {
+        "call": {
+          "target": "/api/plugins/audio/youtube-music/save",
+          "args": {
+            "aiManage": true,
+            "action": "description",
+            "id": "{id}",
+            "value": "{station_description}"
+          },
+          "success_label": "Description saved"
+        }
+      }
+    },
+    {
       "type": "category_tiles",
       "label": "Station color",
       "bind": {

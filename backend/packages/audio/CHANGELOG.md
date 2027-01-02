@@ -2,6 +2,13 @@
 
 All notable changes to the Audio package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.24] - 2027-01-02
+
+### Added
+
+- The AI stations page lists the stations you have saved songs from, under Offline stations.
+- A station's owner can write its description.
+
 ## [0.3.21] - 2027-01-02
 
 ### Changed
