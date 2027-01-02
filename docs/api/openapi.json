@@ -176389,13 +176389,32 @@
                     },
                     "rewritten": {
                       "type": "boolean"
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "url"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "title",
                     "original",
                     "description",
-                    "rewritten"
+                    "rewritten",
+                    "links"
                   ]
                 }
               }
