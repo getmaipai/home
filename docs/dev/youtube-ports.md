@@ -15,7 +15,6 @@ Every item keeps the standing rules: no cookies, every upstream request through 
 | YTPORT-05 | A followed channel can be set to never skip segments, to support it |
 | YTPORT-06 | A saved copy keeps its description and picture after the original is gone |
 | YTPORT-07 | Removing a saved copy can be undone for a while |
-| YTPORT-08 | Play next and Add to queue on video cards |
 
 ## Not building, and why
 
@@ -23,6 +22,7 @@ Every item keeps the standing rules: no cookies, every upstream request through 
 |---|---|
 | Music skips, blocking, AI labels, upload notifications, word-by-word lyrics | Another build covers them |
 | Live playback, SABR, audio language and fetch behavior (including downloader version checks) | Another build covers them |
+| Play next and Add to queue on video cards (YTPORT-08, open) | Videos have no queue yet; it belongs with the playlist queue work in progress |
 | Bulk select and bulk actions | Needs a new shelf prop in the shared kit, a large change for little use |
 | Speed lock on hold | Needs a shared player change |
 | Apple TV work | No Apple TV client exists yet |
