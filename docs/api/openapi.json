@@ -183795,6 +183795,18 @@
                   "station": {
                     "type": "string",
                     "maxLength": 120
+                  },
+                  "station_id": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "minimal",
+                      "full"
+                    ]
                   }
                 },
                 "required": [
