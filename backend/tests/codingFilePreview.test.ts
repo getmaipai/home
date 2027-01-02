@@ -41,7 +41,7 @@ describe("preview bytes", () => {
       expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
       expect(res.headers.get("cache-control")).toBe("private, no-store");
       expect(res.headers.get("cross-origin-resource-policy")).toBe("same-origin");
-      expect(Buffer.from(await res.arrayBuffer())).toEqual(body);
+      expect(body.equals(Buffer.from(await res.arrayBuffer()))).toBe(true);
     }
   });
   test("a name off the list, or bytes that do not match the name, is refused", async () => {
