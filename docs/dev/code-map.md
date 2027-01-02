@@ -1577,11 +1577,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
-| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, youtubeEnabled, markNotInterested, homeLevels |
+| `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, wasShownChannel, markShownChannel, youtubeEnabled, markNotInterested |
 | `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
 | `backend/src/lib/media/youtubeExtras.ts` | parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles, cleanDescription |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
+| `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, youtubePictureBytes |
 | `backend/src/lib/media/youtubePlaylists.ts` | allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
