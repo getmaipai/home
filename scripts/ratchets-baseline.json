@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1513,
+    "routes": 1515,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -290,6 +290,12 @@
       "from": 1512,
       "to": 1513,
       "reason": "one action that applies a followed channel's keep rules at once"
+    },
+    {
+      "count": "routes",
+      "from": 1513,
+      "to": 1515,
+      "reason": "whole-folder file search for coding sessions and the saved video download"
     }
   ]
 }
