@@ -44,7 +44,7 @@
             "label": "Record",
             "action": {
               "call": {
-                "target": "/api/youtube/{video}/recording",
+                "target": "/api/plugins/video/live/{video}/recording",
                 "args": { "max_height": 1080 },
                 "success_label": "Recording started"
               }
@@ -70,7 +70,7 @@
             "label": "Stop",
             "action": {
               "call": {
-                "target": "/api/youtube/{video}/recording/{recording}/stop",
+                "target": "/api/plugins/video/live/{video}/recording/{recording}/stop",
                 "args": {},
                 "success_label": "Recording stopped"
               }

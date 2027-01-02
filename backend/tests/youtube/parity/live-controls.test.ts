@@ -17,7 +17,7 @@ test("a live video says so and offers Record, then Stop", async () => {
   __setYouTubeRecordingFetchForTests((async () => Response.json({ recording: "rec-1" })) as unknown as typeof fetch);
   expect((await (await watch(adult)).json() as { live: boolean }).live).toBe(true);
   expect(await controls(adult)).toMatchObject([{ id: "record" }]);
-  expect((await adult.post(`/api/youtube/${OPEN}/recording`, { max_height: 1080 })).status).toBe(202);
+  expect((await adult.post(`/api/plugins/video/live/${OPEN}/recording`, { max_height: 1080 })).status).toBe(202);
   expect(await controls(adult)).toMatchObject([{ id: "stop", recording: "rec-1" }]);
 });
 
