@@ -6,6 +6,7 @@ import { i18n } from "@lingui/core";
 import { handleSignedOut, isSignInCall } from "@/lib/signedOut";
 import { takeEarlyMe } from "@/lib/earlyMe";
 import { clearQueryCache } from "@/lib/queryPersist";
+import { noteWrite } from "@/lib/writeSignal";
 import type { StatusAppsWire, AppRow as AppRowWire } from "@maipai/home-backend/src/wire";
 import type { RobotState } from "@maipai/spec/gen/ts/robot-state.js";
 import type { StackFitPlan } from "@maipai/spec/gen/ts/stack-fit-plan.js";
@@ -1146,6 +1147,7 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
       if (res.headers.get("x-command-pending")) command?.lost();
       throw new ApiError(typeof body.error === "string" ? body.error : res.statusText, res.status, typeof body.code === "string" ? body.code : undefined, typeof body.next === "string" ? body.next : undefined, typeof body.retryAfter === "number" ? body.retryAfter : undefined, body.fields && typeof body.fields === "object" ? body.fields as Record<string, string> : undefined, Array.isArray(body.reasons) ? (body.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, Array.isArray(body.missing_keyframes) ? (body.missing_keyframes as unknown[]).filter((state): state is string => typeof state === "string") : undefined, body.go_back_to === "look" || body.go_back_to === "animations" ? body.go_back_to : undefined, typeof body.existing_id === "string" ? body.existing_id : undefined, typeof body.reason_code === "string" ? body.reason_code : undefined, body.answer_state === "answered" || body.answer_state === "expired" ? body.answer_state : undefined);
     }
+    noteWrite(path, rest.method);
     if (parsed === undefined) {
       const method = (rest.method ?? "GET").toUpperCase();
       if (responseText.trim() === "" && ([202, 204, 205].includes(res.status) || (method !== "GET" && method !== "HEAD"))) return {} as T;
