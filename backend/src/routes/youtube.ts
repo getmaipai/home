@@ -279,7 +279,8 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
   const parsedChapters = parseDescriptionChapters(found.description ?? "", duration);
   const chapterKey = `${person.id}|${videoId}`;
   const made = parsedChapters.length < 3 ? chapterResults.get(chapterKey) : undefined;
-  if (parsedChapters.length < 3 && !made && !chapterJobs.has(chapterKey)) {
+  // A clip under five minutes needs no made chapters, so no model work is spent on it.
+  if (duration >= 300 && parsedChapters.length < 3 && !made && !chapterJobs.has(chapterKey)) {
     const job = new Promise<void>((resolve) => setTimeout(resolve, 0)).then(() => videoChapters({ person, video: found, description: found.description ?? "", duration })).then((result) => {
       const current = watchDataCache.get(cacheKey);
       if (!result.ai_made) return;
