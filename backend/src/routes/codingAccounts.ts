@@ -1,5 +1,6 @@
 // /api/code/accounts: a person's own Code accounts (P2-T6). Own data only; no route returns a key or a login token, only states, public hints and numbers.
 // Adults only: a child, a teen and a child-controlled guest get 403 on every route here.
+import { allowOwnOutsideWorker } from "@/lib/codingOutsideAdmin";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -50,6 +51,8 @@ codingAccountsRoutes.openapi(keyR, (c) => {
   const r = setApiKey(person, provider, c.req.valid("json").key);
   c.header("cache-control", "no-store");
   if (!r.ok) return c.json({ error: r.message }, r.reason === "not_allowed" ? 403 : 400) as never;
+  // PREP-34, as a sign-in does: the person who manages Home turns it on for themself by connecting. Anyone else stays an admin's decision.
+  if (provider === "anthropic") allowOwnOutsideWorker(person.id, "claude-api");
   return c.json(credentialStatus(person), 200);
 });
 

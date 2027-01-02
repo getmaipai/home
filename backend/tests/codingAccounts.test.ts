@@ -10,6 +10,7 @@ import {
   __setLoginProbeForTests, apiKeyForRun, clearApiKey, credentialStatus, detectLogin, limitsFor, mayHaveExternalCredential, recordLimits, recordUsage,
   setApiKey, usageSummary,
 } from "@/lib/codingAccounts";
+import { outsideWorkerAllowed } from "@/lib/codingOutsideAdmin";
 import { TestClient } from "./client";
 import { person, startRig } from "./codingRig";
 
@@ -196,6 +197,19 @@ describe("routes", () => {
     expect(JSON.parse(text).agents.find((a: { id: string }) => a.id === "claude_api").state).toBe("ready");
     expect((await client.delete("/api/code/accounts/anthropic/key")).status).toBe(200);
     expect(everything()).not.toContain("TESTONLY");
+  });
+  test("the person who manages Home turns the Claude API on for themself by saving a key, as signing in does", async () => {
+    expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(false);
+    expect((await client.put("/api/code/accounts/openai/key", { key: OAI })).status).toBe(200);
+    expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(false);
+    expect((await client.put("/api/code/accounts/anthropic/key", { key: ANT })).status).toBe(200);
+    expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(true);
+    expect(outsideWorkerAllowed(actor.id, "claude-code")).toBe(false);
+  });
+  test("saving a key turns nothing on for an adult who does not manage Home", async () => {
+    setRole("adult");
+    expect((await client.put("/api/code/accounts/anthropic/key", { key: ANT })).status).toBe(200);
+    expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(false);
   });
   test("a bad key is a 400 that does not echo it", async () => {
     const r = await client.put("/api/code/accounts/anthropic/key", { key: "nope-TESTONLY" });
