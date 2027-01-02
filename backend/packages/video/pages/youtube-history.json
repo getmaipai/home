@@ -4,6 +4,23 @@
   "title": "YouTube history",
   "body": [
     {
+      "type": "action_bar",
+      "primary": {
+        "label": "Clear all history",
+        "action": {
+          "confirm": {
+            "prompt": "Clear all YouTube history?",
+            "on_confirm": {
+              "call": {
+                "target": "/api/plugins/video/history/youtube/clear",
+                "success_label": "YouTube history cleared"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "type": "prompt_bar",
       "placement": "inline",
       "layout": "chat",
@@ -37,6 +54,25 @@
       "item_label_field": "title",
       "item_media_field": "thumbnail",
       "item_subtitle_field": "{day} \u00b7 {channel}",
+      "row_actions": [
+        {
+          "icon": "trash-2",
+          "label": "Remove from history",
+          "action": {
+            "confirm": {
+              "prompt": "Remove {title} from your YouTube history?",
+              "on_confirm": {
+                "call": {
+                  "target": "/api/plugins/video/history/remove",
+                  "args": {
+                    "media_id": "{mediaId}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
       "orientation": "vertical",
       "on_select": {
         "navigate": {
@@ -46,7 +82,40 @@
           }
         }
       },
-      "empty_state": { "type": "empty_state", "icon": "clock", "text": "No watched YouTube videos to show. Videos you watch appear here." }
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "clock",
+        "text": "No watched YouTube videos to show. Videos you watch appear here."
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Watched on your account",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-account-watched"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{channel}",
+      "item_media_field": "thumbnail",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/youtube-watch",
+          "state": {
+            "id": "{videoId}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "clock",
+        "text": "No account watch history to show."
+      },
+      "orientation": "vertical"
     }
   ]
 }

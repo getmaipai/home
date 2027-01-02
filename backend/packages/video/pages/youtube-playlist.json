@@ -10,29 +10,105 @@
       "bind": {
         "source": "package",
         "path": "library",
-        "params": { "scope": "playlist-header", "id": "$state.id" }
+        "params": {
+          "scope": "playlist-header",
+          "id": "$state.id"
+        }
       },
       "candidates_bind": {
         "source": "package",
         "path": "library",
-        "params": { "scope": "playlist-people", "id": "$state.id" }
+        "params": {
+          "scope": "playlist-people",
+          "id": "$state.id"
+        }
       },
       "share_change": {
-        "add": { "call": { "target": "/api/plugins/video/actions/share-add", "args": { "id": "{id}", "person_id": "{person_id}" } } },
-        "remove": { "call": { "target": "/api/plugins/video/actions/share-remove", "args": { "id": "{id}", "person_id": "{person_id}" } } },
-        "make_private": { "call": { "target": "/api/plugins/video/actions/share-private", "args": { "id": "{id}" } } }
+        "add": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-add",
+            "args": {
+              "id": "{id}",
+              "person_id": "{person_id}"
+            }
+          }
+        },
+        "remove": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-remove",
+            "args": {
+              "id": "{id}",
+              "person_id": "{person_id}"
+            }
+          }
+        },
+        "make_private": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-private",
+            "args": {
+              "id": "{id}"
+            }
+          }
+        }
       },
-      "primary": { "label": "Play first video", "icon": "play", "action": { "play": { "media_id": "{play_id}" } } },
+      "primary": {
+        "label": "Play first video",
+        "icon": "play",
+        "action": {
+          "play": {
+            "media_id": "{play_id}"
+          }
+        }
+      },
       "more": [
         {
           "label": "Clone playlist",
           "icon": "copy",
-          "action": { "call": { "target": "/api/plugins/video/playlists/clone", "args": { "playlist_id": "{id}" }, "success_label": "Playlist cloned" } }
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/clone",
+              "args": {
+                "playlist_id": "{id}"
+              },
+              "success_label": "Playlist cloned"
+            }
+          }
         },
         {
           "label": "Download all up to 1080p",
           "icon": "download",
-          "action": { "call": { "target": "/api/plugins/video/playlists/download", "args": { "playlist_id": "{id}", "quality": 1080 }, "success_label": "Downloads queued" } }
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/download",
+              "args": {
+                "playlist_id": "{id}",
+                "quality": 1080
+              },
+              "success_label": "Downloads queued"
+            }
+          }
+        },
+        {
+          "label": "Delete playlist",
+          "icon": "trash-2",
+          "action": {
+            "confirm": {
+              "prompt": "Delete {title}? Its videos stay in your library.",
+              "on_confirm": {
+                "call": {
+                  "target": "/api/plugins/video/playlists/delete",
+                  "args": {
+                    "playlist_id": "{id}"
+                  },
+                  "then": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-playlists"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -55,7 +131,9 @@
         "call": {
           "call": {
             "target": "/api/plugins/video/playlists/reorder",
-            "args": { "playlist_id": "$state.id" }
+            "args": {
+              "playlist_id": "$state.id"
+            }
           }
         },
         "id_param": "ids"
@@ -78,7 +156,23 @@
       "paging": {
         "page_size": 10
       },
-      "layout": "grid"
+      "layout": "grid",
+      "row_actions": [
+        {
+          "icon": "x",
+          "label": "Remove from playlist",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/remove",
+              "args": {
+                "playlist_id": "$state.id",
+                "media_id": "{id}"
+              },
+              "success_label": "Removed"
+            }
+          }
+        }
+      ]
     }
   ]
 }

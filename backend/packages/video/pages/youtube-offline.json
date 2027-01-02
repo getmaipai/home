@@ -5,29 +5,131 @@
   "body": [
     {
       "type": "media_shelf",
-      "heading": "Saved videos",
+      "heading": "Downloads in progress",
       "bind": {
         "source": "package",
         "path": "channels",
         "params": {
-          "scope": "youtube-saved"
+          "scope": "youtube-downloads"
         }
       },
       "item_key_field": "id",
       "item_label_field": "title",
       "item_subtitle_field": "meta",
-      "item_media_field": "thumbnail",
-      "item_avatar_field": "channel_avatar",
-      "item_meta_field": "duration",
-      "item_badge_field": "badge",
-      "item_progress_field": "progress",
       "layout": "rail",
       "hide_when_empty": true,
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "download",
-        "text": "No saved YouTube videos are available offline."
-      }
+      "poll_while": {
+        "field": "active",
+        "values": [
+          "true"
+        ]
+      },
+      "row_actions": [
+        {
+          "icon": "x",
+          "label": "Cancel download",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/downloads/{id}/cancel",
+              "success_label": "Download cancelled"
+            }
+          }
+        }
+      ],
+      "item_media_field": "thumbnail"
+    },
+    {
+      "type": "tabs",
+      "state": "source",
+      "tabs": [
+        {
+          "id": "all",
+          "label": "All",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Saved videos",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-offline"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "meta",
+              "item_media_field": "thumbnail",
+              "layout": "rail",
+              "hide_when_empty": true,
+              "row_actions": [
+                {
+                  "icon": "trash-2",
+                  "label": "Delete",
+                  "action": {
+                    "confirm": {
+                      "prompt": "Delete this saved video from Home?",
+                      "on_confirm": {
+                        "call": {
+                          "target": "/api/plugins/video/offline/{video_id}",
+                          "method": "DELETE",
+                          "success_label": "Saved video deleted"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "manual",
+          "label": "Saved by hand",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Saved by hand",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-offline-manual"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "meta",
+              "layout": "rail",
+              "hide_when_empty": true,
+              "item_media_field": "thumbnail"
+            }
+          ]
+        },
+        {
+          "id": "automatic",
+          "label": "Channel auto-save",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Channel auto-save",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-offline-automatic"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "meta",
+              "layout": "rail",
+              "hide_when_empty": true,
+              "item_media_field": "thumbnail"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -4,8 +4,10 @@ import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
 import { homeLevels, markShownChannel } from "./youtubeBrowse";
-import { followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
+import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
 import { youtubeHistory } from "@/lib/videos/history";
+import { db } from "@/db";
+import { mediaSources } from "@/db/schema";
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels") return null;
@@ -20,9 +22,14 @@ registerMediaAppData("video", (person, dataId, params) => {
   return listFollows(person)
     .filter(({ row }) => row.kind === "channel" || params.scope === "youtube-follows")
     .map(({ row, follower }) => {
-      const auto = JSON.parse(row.auto) as { keep_latest?: number | null; remove_watched?: boolean };
-      return { id: row.id, label: `${followName(row)} (${follower?.displayName ?? "no one"})`, state: followStateText(row), checking: !row.paused, remove_watched: auto.remove_watched === true, latest_only: auto.keep_latest != null, home_shown: !levels[row.id]?.hidden, home_newest: levels[row.id]?.newest === true, keep_line: "Keep only the newest five videos", watched_line: "Remove videos once they are watched", home_line: "Show on YouTube Home", newest_line: "Only the newest video on YouTube Home" };
+      const auto = JSON.parse(row.auto) as { keep_latest?: number | null; remove_watched?: boolean; save?: string; quality_max_height?: number | null };
+      return { id: row.id, label: `${followName(row)} (${follower?.displayName ?? "no one"})`, state: followStateText(row), checking: !row.paused, remove_watched: auto.remove_watched === true, latest_only: auto.keep_latest != null, keep_count: auto.keep_latest ?? 5, quality: auto.quality_max_height ?? 1080, audio_only: auto.save === "audio", home_shown: !levels[row.id]?.hidden, home_newest: levels[row.id]?.newest === true, keep_line: "Videos to keep", watched_line: "Remove videos once they are watched", home_line: "Show on YouTube Home", newest_line: "Only the newest video on YouTube Home" };
     });
+});
+
+registerMediaAppData("video", (person, dataId, params) => {
+  if (dataId !== "channels" || params.scope !== "youtube-downloads") return null;
+  return activeYouTubeDownloads(person).map((job) => ({ id: job.source_id, title: job.title, meta: `${job.percent === null ? "Starting" : `${Math.round(job.percent)}%`} · ${job.bytes === null ? "Size pending" : `${(job.bytes / 1024 / 1024).toFixed(1)} MB`}${job.total_bytes === null ? "" : ` of ${(job.total_bytes / 1024 / 1024).toFixed(1)} MB`}`, percent: job.percent, active: "running" }));
 });
 
 /** A row's pictures come from this hub's own routes; the kit draws initials when the channel has none. */
@@ -44,4 +51,15 @@ registerMediaAppData("video", (person, dataId, params) => {
   const wanted = saved;
   const videos = wanted.flatMap((item) => webVideoLookup(item.external!.id) ?? []);
   return filterWebVideos({ person }, videos).slice(0, 60).map((video) => ({ id: video.videoId, title: video.title, ...card(person, video) }));
+});
+
+// The offline shelf is a saved-copy list. Keep the origin and on-disk size beside each row so its controls can be decided in place.
+registerMediaAppData("video", (person, dataId, params) => {
+  if (dataId !== "channels" || !params.scope?.startsWith("youtube-offline")) return null;
+  const saved = queryItems(person, "video").filter((item) => item.external?.extractor === "youtube" && item.location.file_id);
+  const sourceRows = new Map(db.select().from(mediaSources).all().map((source) => [source.id, source]));
+  return saved.map((item) => {
+    const source = sourceRows.get(item.source_id);
+    return { id: item.id, video_id: item.external?.id ?? "", title: item.title, meta: `${item.subtitle ?? "YouTube"} · ${item.size ? `${(item.size / 1024 / 1024).toFixed(1)} MB` : "Size unknown"}`, thumbnail: item.external?.id ? `/api/media/youtube/thumb/${item.external.id}` : null, duration: item.duration_s ? `${Math.round(item.duration_s)} sec` : "", badge: source?.kind === "channel" ? "Channel auto-save" : "Saved by hand", progress: "Complete" };
+  }).filter((item) => params.scope === "youtube-offline" || item.badge === (params.scope === "youtube-offline-automatic" ? "Channel auto-save" : "Saved by hand"));
 });

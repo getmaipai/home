@@ -103,6 +103,8 @@ export function followName(row: SourceRow): string {
 
 const running = new Set<string>();
 const errors = new Map<string, string>();
+const activeJobs = new Map<string, { job: string; title: string; percent: number | null; bytes: number | null; total_bytes: number | null }>();
+const cancelledSources = new Set<string>();
 
 /** One plain line about a follow. The stored status survives a restart; the error sentence lasts until one. */
 export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paused">): string {
@@ -118,6 +120,19 @@ export function followStateText(row: Pick<SourceRow, "id" | "lastStatus" | "paus
 export function listFollows(actor: PersonRow): Array<{ source: MediaSource; row: SourceRow; follower: PersonRow | null }> {
   if (!managesFollows(actor)) return [];
   return liveFollowRows().filter((row) => managedBy(actor, row)).map((row) => ({ source: sourceFromRow(row), row, follower: personById(row.ownerPersonId) }));
+}
+
+export function activeYouTubeDownloads(actor: PersonRow) {
+  if (!managesFollows(actor)) return [];
+  return [...activeJobs.entries()].filter(([id]) => { const row = liveFollowRows().find((candidate) => candidate.id === id); return !!row && managedBy(actor, row); }).map(([source_id, job]) => ({ source_id, ...job }));
+}
+
+export async function cancelYouTubeDownload(actor: PersonRow, sourceId: string): Promise<boolean> {
+  const row = managedRow(actor, sourceId);
+  if ("ok" in row || !activeJobs.has(sourceId)) return false;
+  cancelledSources.add(sourceId);
+  try { await getStackClient().cancelJob(activeJobs.get(sourceId)!.job); } catch { /* Polling will report a Stack cancellation or failure. */ }
+  return true;
 }
 
 const autoDefaults = { save: "video", keep_latest: null, remove_watched: false, max_per_check: 2, quality_max_height: null };
@@ -165,9 +180,9 @@ export function updateFollow(actor: PersonRow, id: string, patch: { paused?: boo
   return { ok: true, source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!) };
 }
 
-export function pausePersonFollows(actor: PersonRow, personId: string, paused: boolean): { ok: true } | Fail {
+export function pausePersonFollows(actor: PersonRow, personId: string | undefined, paused: boolean): { ok: true } | Fail {
   if (!managesFollows(actor)) return { ok: false, status: 403, error: UNSAFE };
-  const rows = liveFollowRows().filter((row) => row.ownerPersonId === personId && managedBy(actor, row));
+  const rows = liveFollowRows().filter((row) => (!personId || row.ownerPersonId === personId) && managedBy(actor, row));
   for (const row of rows) db.update(mediaSources).set({ paused, hlc: nextHlc() }).where(eq(mediaSources.id, row.id)).run();
   return { ok: true };
 }
@@ -250,17 +265,23 @@ async function stackRefusal(): Promise<string | null> {
 }
 
 /** One media.fetch job, its result handed to `use`, and its output folder released whatever happens. */
-export async function mediaFetch(input: Record<string, unknown>, use: (entries: FetchedEntry[]) => Promise<void>): Promise<void> {
+export async function mediaFetch(input: Record<string, unknown>, use: (entries: FetchedEntry[]) => Promise<void>, sourceId = typeof input.archive_key === "string" ? input.archive_key : null): Promise<void> {
   const until = restingUntil();
   if (until) throw new Quiet(until);
   const client = getStackClient();
   let job: StackJob = await client.submitJob({ kind: "media.fetch", input });
+  const title = typeof input.url === "string" ? input.url : "YouTube download";
   try {
+    if (sourceId) activeJobs.set(sourceId, { job: job.id, title, percent: null, bytes: null, total_bytes: null });
     const deadline = Date.now() + JOB_DEADLINE_MS;
     while (["queued", "running", "paused", "stalled"].includes(job.state)) {
+      if (sourceId && cancelledSources.has(sourceId)) throw new Error("Download cancelled.");
       if (Date.now() > deadline) throw new Error("The save took too long. Try again later.");
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       job = await client.job(job.id);
+      const data = job as StackJob & { progress?: number | { percent?: number; bytes?: number; total_bytes?: number }; percent?: number; bytes?: number; total_bytes?: number };
+      const progress = typeof data.progress === "object" ? data.progress : {};
+      if (sourceId) activeJobs.set(sourceId, { job: job.id, title, percent: typeof data.percent === "number" ? data.percent : typeof data.progress === "number" ? data.progress : progress.percent ?? null, bytes: typeof data.bytes === "number" ? data.bytes : typeof progress.bytes === "number" ? progress.bytes : null, total_bytes: typeof data.total_bytes === "number" ? data.total_bytes : typeof progress.total_bytes === "number" ? progress.total_bytes : null });
     }
     const result = (job.result ?? {}) as { code?: string; quiet_until?: string; items?: FetchedEntry[] };
     if (job.state !== "done") {
@@ -269,6 +290,7 @@ export async function mediaFetch(input: Record<string, unknown>, use: (entries: 
     }
     await use(result.items ?? []);
   } finally {
+    if (sourceId) { activeJobs.delete(sourceId); cancelledSources.delete(sourceId); }
     await client.releaseMediaOutput?.(job.id).catch(() => undefined);
   }
 }
@@ -379,7 +401,7 @@ function restingUntil(): string | null {
 // ---- checks ----
 
 type Listing = { ids: Array<{ id: string; published: string | null }>; channelId: string | null; title: string | null };
-type Rules = { save: "none" | "video"; max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
+type Rules = { save: "none" | "video" | "audio"; max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
 
 const rulesOf = (source: SourceRow): Rules => MediaSourceSchema.shape.auto.parse({ ...autoDefaults, ...(JSON.parse(source.auto) as object) }) as unknown as Rules;
 const qualityOf = (rules: Rules): string => String([1080, 720, 480, 360].find((step) => step <= (rules.quality_max_height ?? 1080)) ?? 360);
@@ -425,11 +447,11 @@ async function saveNowChannel(source: SourceRow, follower: PersonRow, count: num
     const current = currentFollow(source.id);
     if (!current || current.paused || saved >= count || turnedOff()) break;
     if (!VIDEO_ID.test(item.id) || archived(source.id, item.id) || takeHeld(current, item.id)) continue;
-    await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rulesOf(current)), playlist: false, person_initiated: true }, async (entries) => {
+    await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rulesOf(current)), ...(rulesOf(current).save === "audio" ? { audio_only: true } : {}), playlist: false, person_initiated: true }, async (entries) => {
       if (currentFollow(source.id)?.paused) return;
       const entry = entries.find((candidate) => candidate.id === item.id);
       if (entry) { await ingest(currentFollow(source.id)!, follower, entry, true); saved++; }
-    });
+    }, source.id);
   }
   const live = currentFollow(source.id);
   if (live) { tidyFollow(live, follower); db.update(mediaSources).set({ lastStatus: "ok", lastCheckedAt: now(), failures: 0, hlc: nextHlc() }).where(eq(mediaSources.id, live.id)).run(); }
@@ -443,7 +465,7 @@ async function catchUpChannel(source: SourceRow, follower: PersonRow, count: num
   if (refusal) throw new Error(refusal);
   const rules = rulesOf(source);
   countBackgroundRequest();
-  await mediaFetch({ url: `${address.url}/videos`, kind: "video", quality: qualityOf(rules), playlist: true, max_items: count, archive_key: source.id, person_initiated: false }, async (entries) => {
+  await mediaFetch({ url: `${address.url}/videos`, kind: "video", quality: qualityOf(rules), ...(rules.save === "audio" ? { audio_only: true } : {}), playlist: true, max_items: count, archive_key: source.id, person_initiated: false }, async (entries) => {
     for (const entry of entries.slice(0, count)) {
       const current = currentFollow(source.id);
       if (!current || current.paused) break;
@@ -457,11 +479,11 @@ async function saveLink(source: SourceRow, follower: PersonRow): Promise<void> {
   if (!link?.id || archived(source.id, link.id) || takeHeld(source, link.id)) return;
   const refusal = await stackRefusal();
   if (refusal) throw new Error(refusal);
-  await mediaFetch({ url: link.url, kind: "video", quality: qualityOf(rulesOf(source)), playlist: false, person_initiated: true }, async (entries) => {
+  await mediaFetch({ url: link.url, kind: "video", quality: qualityOf(rulesOf(source)), ...(rulesOf(source).save === "audio" ? { audio_only: true } : {}), playlist: false, person_initiated: true }, async (entries) => {
     const entry = entries.find((candidate) => candidate.id === link.id);
     if (!entry) throw new Error("Home could not find the saved video file. Try saving it again.");
     await ingest(source, follower, entry, true);
-  });
+  }, source.id);
 }
 
 /** One channel for one follower. `listings` is shared by a run, so two followers of a channel cost one read. */
@@ -527,14 +549,14 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
     if (archived(source.id, item.id) || takeHeld(source, item.id)) continue;
     try {
       if (!personInitiated) countBackgroundRequest();
-      await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rules), playlist: false, person_initiated: personInitiated, ...(minimum ? { min_duration_s: minimum } : {}), ...(rules.max_duration_s ? { max_duration_s: rules.max_duration_s } : {}) }, async (entries) => {
+      await mediaFetch({ url: videoUrl(item.id), kind: "video", quality: qualityOf(rules), ...(rules.save === "audio" ? { audio_only: true } : {}), playlist: false, person_initiated: personInitiated, ...(minimum ? { min_duration_s: minimum } : {}), ...(rules.max_duration_s ? { max_duration_s: rules.max_duration_s } : {}) }, async (entries) => {
         const current = currentFollow(source.id);
         if (!current || current.paused) return;
         const entry = entries.find((candidate) => candidate.id === item.id);
         // No entry is a video a length rule left out: remembered, so it is not asked for again.
         if (entry) await ingest(current, follower, entry, personInitiated);
         else archivePath(source.id, item.id);
-      });
+      }, source.id);
     } catch (error) {
       if (error instanceof Quiet || quietFrom(error)) throw error;
       // A video that cannot be had is dropped; anything else waits for the next check. Either way the others still come.

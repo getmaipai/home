@@ -23,4 +23,4 @@ export const FollowPatch = z
   }));
 
 export const FollowCountBody = z.object({ count: z.number().int().min(1).max(10) }).strict();
-export const FollowPauseBody = z.object({ person_id: z.string().min(1).max(64), paused: z.boolean() }).strict();
+export const FollowPauseBody = z.object({ person_id: z.string().min(1).max(64).optional(), paused: z.boolean() }).strict();

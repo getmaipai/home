@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1491,
+    "routes": 1494,
     "tables": 207,
     "settings": 423,
     "large_files_backend": 21,
@@ -218,6 +218,12 @@
       "from": 1486,
       "to": 1491,
       "reason": "search, save, remove, art and the gated stream route of YouTube Music are five new routes."
+    },
+    {
+      "count": "routes",
+      "from": 1491,
+      "to": 1494,
+      "reason": "download progress, cancel and saved copy delete"
     }
   ]
 }

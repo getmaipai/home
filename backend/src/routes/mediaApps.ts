@@ -31,6 +31,7 @@ import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recip
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
 import { showSaveRows } from "@/lib/media/podcastParity";
 import { getProgress, getProgressMany, percentOf } from "@/lib/media/progress";
+import { activeYouTubeDownloads, cancelYouTubeDownload } from "@/lib/media/youtubeSaved";
 import { videoPlaylistRoutes } from "./videoPlaylists";
 import { addPictureToCollection, createImageCollection, imageCollections } from "@/lib/images/collections";
 import { changeVideoPlaylistMembers, videoPlaylistFor } from "@/lib/videos/playlists";
@@ -92,6 +93,7 @@ import { youtubeHistory, clearYoutubeHistory } from "@/lib/videos/history";
 import { transcribeJob } from "@/lib/transcripts/stack";
 import { createTranscript } from "@/lib/transcripts/store";
 import { meterYoutubeBody } from "@/lib/media/byteMeter";
+import { removeItem } from "@/lib/media/items";
 
 type Body = Record<string, unknown>;
 
@@ -141,9 +143,21 @@ function withLimit<T>(body: Record<string, unknown>, rows: T[]): T[] {
 export function createMediaAppRoutes(appId: MediaAppId) {
   const routes = apiRouter();
   // AUDIT-DUP-ROUTES-01: one gate per path prefix; a person without the app is refused here, never passed to the next router.
-  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/not-interested"] : [])]);
+  gateMediaApp(routes, appId, ["/data/*", "/actions/*", "/progress", "/watchlist", "/playlist", "/queue", "/watch-later", "/like", ...(appId === "audio" ? ["/library/*", "/radio/*", "/pin", "/recent-searches", "/recent-songs", "/offline", "/youtube-music/*"] : []), ...(appId === "video" ? ["/playlists/*", "/history/*", "/picks/*", "/moment", "/moment/*", "/follows", "/follows/*", "/account", "/account/*", "/watch-flags", "/video/*", "/downloads", "/downloads/*", "/offline/*", "/not-interested"] : [])]);
   if (appId === "video") routes.get("/watch-flags", requireAuth, (c) => c.json(watchFlags({ person: c.get("person"), shared: onSharedScreen(c.get("deviceId")) }), 200));
   if (appId === "video") {
+    routes.get("/downloads", requireAuth, (c) => {
+      const actor = c.get("person");
+      if (isGuestRole(actor.role) || !isAdultBand(audienceBand(actor))) return c.json({ error: "An adult can view active YouTube downloads." }, 403);
+      return c.json(activeYouTubeDownloads(actor), 200);
+    });
+    routes.post("/downloads/:id/cancel", requireAuth, async (c) => {
+      const actor = c.get("person");
+      if (isGuestRole(actor.role) || !isAdultBand(audienceBand(actor))) return c.json({ error: "An adult can stop YouTube downloads." }, 403);
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      const cancelled = await cancelYouTubeDownload(actor, c.req.param("id"));
+      return cancelled ? c.json({ ok: true as const }, 200) : c.json({ error: "That download is no longer running. Reload Offline and try again." }, 404);
+    });
     const exportRoutes = webVideoExportRoute(lookupWebVideo, async (c) => {
       const person = c.get("person");
       if (isGuestRole(person.role) || !isAdultBand(audienceBand(person)) || onSharedScreen(c.get("deviceId"))) return c.json({ error: "Video export is available to adults on a private screen." }, 403);
@@ -164,6 +178,13 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       }
     }, (c) => c.json({ qualities: ["360", "480", "720", "1080"] }, 200));
     routes.route("/", exportRoutes);
+    routes.delete("/offline/:videoId", requireAuth, webVideoGuard(webVideoLookup) as never, (c) => {
+      const actor = c.get("person");
+      if (onSharedScreen(c.get("deviceId"))) return c.json({ error: SHARED_SCREEN_LINE }, 403);
+      if (isGuestRole(actor.role)) return c.json({ error: "An adult can remove saved videos." }, 403);
+      const item = queryItems(actor, "video").find((row) => row.external?.extractor === "youtube" && row.external.id === c.req.param("videoId"));
+      return item && removeItem(item.id) ? c.json({ ok: true as const }, 200) : c.json({ error: "That saved video is not available. Reload the offline list and try again." }, 404);
+    });
   }
 
   // A screen the whole room sees gets no one's saved web videos.
