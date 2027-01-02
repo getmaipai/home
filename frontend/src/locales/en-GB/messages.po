@@ -285,11 +285,8 @@ msgid "{count, plural, one {# face sample saved.} other {# face samples saved.}}
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:72
-#: src/apps/code/SessionTabs.tsx:54
-
 #: src/apps/code/FilesTab.tsx:73
-#: src/apps/code/SessionTabs.tsx:55
+#: src/apps/code/SessionTabs.tsx:54
 #: src/apps/projects/WorktreeRow.tsx:21
 msgid "{count, plural, one {# file changed} other {# files changed}}"
 msgstr ""
@@ -1947,7 +1944,7 @@ msgid "+{additions} -{deletions}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:422
+#: src/apps/code/CodeThread.tsx:423
 #: src/shell/InstallDock.tsx:286
 #: src/shell/InstallDock.tsx:314
 #: src/shell/QueuedChips.tsx:46
@@ -6559,7 +6556,7 @@ msgid "Branch"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:442
+#: src/apps/code/CodeThread.tsx:443
 msgid "Branch {branch}"
 msgstr ""
 
@@ -6778,7 +6775,7 @@ msgid "Budgets are not turned on for you. They are for adults, after an admin tu
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:147
+#: src/shell/GlobalMiniPlayer.tsx:149
 msgid "Buffering"
 msgstr ""
 
@@ -9715,7 +9712,7 @@ msgid "Compact conversation"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:668
+#: src/apps/code/CodeThread.tsx:669
 msgid "Compacting this conversation."
 msgstr ""
 
@@ -9973,7 +9970,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:147
+#: src/shell/GlobalMiniPlayer.tsx:149
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr ""
@@ -12025,7 +12022,7 @@ msgid "Could not set up push alerts. Check this browser's notification settings 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilePreview.tsx:25
+#: src/apps/code/FilePreview.tsx:26
 msgid "Could not show that file. Open it on the computer instead."
 msgstr ""
 
@@ -15472,7 +15469,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:498
+#: src/apps/code/CodeThread.tsx:499
 #: src/apps/code/useCodingPanel.tsx:56
 #: src/shell/AmbientCompanionPane.tsx:406
 msgid "Files"
@@ -15484,7 +15481,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:498
+#: src/apps/code/CodeThread.tsx:499
 msgid "Files in {folder}"
 msgstr ""
 
@@ -16662,7 +16659,7 @@ msgid "Full screen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:167
+#: src/shell/GlobalMiniPlayer.tsx:169
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr ""
@@ -22336,7 +22333,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:556
+#: src/apps/code/CodeThread.tsx:557
 #: src/apps/code/SessionView.tsx:254
 #: src/apps/settings/ComputersAdmin.tsx:143
 #: src/shell/ChatWorkspaceControls.tsx:54
@@ -25166,7 +25163,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerDictationWaveform.tsx:106
-#: src/apps/code/CodeThread.tsx:470
+#: src/apps/code/CodeThread.tsx:471
 #: src/apps/reminders/RoutineDraftView.tsx:95
 msgid "Message"
 msgstr ""
@@ -25202,8 +25199,8 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:490
-#: src/apps/code/CodeThread.tsx:543
+#: src/apps/code/CodeThread.tsx:491
+#: src/apps/code/CodeThread.tsx:544
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -26571,7 +26568,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:438
 #: src/apps/chat/chatHeaderBar.tsx:518
 #: src/apps/code/CodePage.tsx:92
-#: src/apps/code/CodeThread.tsx:708
+#: src/apps/code/CodeThread.tsx:709
 #: src/apps/code/NewSession.tsx:239
 #: src/apps/code/NewSessionChoices.tsx:55
 #: src/apps/code/SessionList.tsx:80
@@ -26977,11 +26974,8 @@ msgid "No change was made."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilesTab.tsx:69
-#: src/apps/code/SessionTabs.tsx:54
-
 #: src/apps/code/FilesTab.tsx:70
-#: src/apps/code/SessionTabs.tsx:55
+#: src/apps/code/SessionTabs.tsx:54
 msgid "No changes yet."
 msgstr ""
 
@@ -30037,8 +30031,8 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:490
-#: src/apps/code/CodeThread.tsx:546
+#: src/apps/code/CodeThread.tsx:491
+#: src/apps/code/CodeThread.tsx:547
 msgid "Or type your own answer"
 msgstr ""
 
@@ -31136,7 +31130,7 @@ msgid "Picture"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:168
+#: src/shell/GlobalMiniPlayer.tsx:170
 msgid "Picture in picture"
 msgstr ""
 
@@ -31545,7 +31539,7 @@ msgid "setting.audio.speed.video.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:572
+#: src/apps/code/CodeThread.tsx:573
 msgid "Please look at the files I added."
 msgstr ""
 
@@ -31905,7 +31899,7 @@ msgid "Preview not available in this browser."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/FilePreview.tsx:31
+#: src/apps/code/FilePreview.tsx:34
 msgid "Preview of {name}"
 msgstr ""
 
@@ -34787,7 +34781,7 @@ msgstr ""
 #: src/apps/chat/guidedSessionChip.tsx:68
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/code/CodeThread.tsx:335
-#: src/apps/code/CodeThread.tsx:427
+#: src/apps/code/CodeThread.tsx:428
 #: src/apps/goals/GoalItem.tsx:54
 #: src/apps/reminders/ErrandsView.tsx:87
 #: src/apps/reminders/ErrandTaskPage.tsx:63
@@ -34840,7 +34834,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:427
+#: src/apps/code/CodeThread.tsx:428
 #: src/apps/code/SessionRow.tsx:110
 #: src/apps/familyCalendar/FamilyCalendarPage.tsx:73
 #: src/apps/goals/GoalsPage.tsx:56
@@ -34852,7 +34846,7 @@ msgstr ""
 #: src/apps/trackers/TrackerList.tsx:91
 #: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/composer/composerPickerGroups.ts:43
-#: src/shell/GlobalMiniPlayer.tsx:152
+#: src/shell/GlobalMiniPlayer.tsx:154
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
@@ -35578,13 +35572,13 @@ msgid "Runs in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:452
+#: src/apps/code/CodeThread.tsx:453
 #: src/apps/code/codeTranscript.ts:274
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:441
+#: src/apps/code/CodeThread.tsx:442
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -35951,7 +35945,7 @@ msgid "Saved {ago}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:142
+#: src/shell/GlobalMiniPlayer.tsx:144
 msgid "Saved {time}"
 msgstr ""
 
@@ -36785,7 +36779,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:159
+#: src/shell/GlobalMiniPlayer.tsx:161
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPendingBar.tsx:28
 #: src/shell/music/MusicPlayerBar.tsx:180
@@ -38667,7 +38661,7 @@ msgid "Skip ads"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:143
+#: src/shell/GlobalMiniPlayer.tsx:145
 msgid "Skip ads this time"
 msgstr ""
 
@@ -44749,7 +44743,7 @@ msgid "This song's file is missing. Make it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:152
+#: src/shell/GlobalMiniPlayer.tsx:154
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr ""
 
