@@ -744,7 +744,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityItemsFor |
 | `backend/src/lib/addModelRecord.ts` | addedModelId, recordFor |
 | `backend/src/lib/addedModels.ts` | listAddedModels, saveAddedModel, removeAddedModel |
-| `backend/src/lib/addressFallback.ts` | ADDRESS_ATTEMPT_MS, ipv4First, isConnectFailure, fetchTryingEachAddress |
+| `backend/src/lib/addressFallback.ts` | ADDRESS_ATTEMPT_MS, ipv4First, isConnectFailure, LiveVideoRefusedError, fetchTryingEachAddress |
 | `backend/src/lib/adultLock.ts` | PROOF_IDLE_MS, PROOF_ABSOLUTE_MS, TICKET_MS, PROOF_HEADER, LOCKED_WRITERS, __setAdultLockClockForTests |
 | `backend/src/lib/adultLockCleanup.ts` | scanAutoLocks, clearAutoLocks, applyClearAutoLocks, revertClearAutoLocks, undoCleanup, latestCleanup |
 | `backend/src/lib/adultMarkRoute.ts` | adultMarkJobBody |
@@ -1446,7 +1446,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/listResolver.ts` | similarity, fuzzy, visibleListById, resolveList, resolveItems, isListPronoun |
 | `backend/src/lib/lists.ts` | canSeeList, listLists, getList, shareList, createList, findOrCreateStandingList |
 | `backend/src/lib/liveDataGuard.ts` | liveDataRefusal |
-| `backend/src/lib/liveVideoHosts.ts` | isYouTubeHost, isLiveVideoHost |
+| `backend/src/lib/liveVideoHosts.ts` | isYouTubeHost, isLiveVideoName, isLiveVideoHost |
 | `backend/src/lib/liveView.ts` | LIVE_VIEW_MAX_MS, LIVE_VIEW_ATTACH_GRACE_MS, LIVE_VIEW_MAX_FRAME_BYTES, liveViewAdmits, getLiveView, startLiveView |
 | `backend/src/lib/llm.ts` | PERSON_TURN_BUDGET, EPHEMERAL_TURN_BUDGET, personWithinTurnBudget, personWithinEphemeralBudget, toToolDefinition, toolDefinitionsFor |
 | `backend/src/lib/llmSampling.ts` | chatSamplingOf |
@@ -1493,6 +1493,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/access.ts` | isMediaAdmin, discoveryAllowed, allowlistMode, noDiscovery, sourceVisibleTo, liveSourceById |
 | `backend/src/lib/media/albumCoverStore.ts` | ALBUM_ART_KEY, COVER_PATH_PREFIX, COVER_TYPES, albumArtEnabled, coverDir, albumCoverFile |
 | `backend/src/lib/media/albumCovers.ts` | coverArtArchiveFetch, runAlbumCoverPass, kickAlbumCovers |
+| `backend/src/lib/media/appGate.ts` | registerMediaAppGate, titleAppAllowed, deniedTitleKinds |
 | `backend/src/lib/media/appHost.ts` | registerProductionSourceGate, MEDIA_APPS, MEDIA_APP_IDS, laterKindOf, mediaAppAllowed, allowlistOnly |
 | `backend/src/lib/media/artistProfiles.ts` | ARTIST_WIKIMEDIA_KEY, artistWikimediaEnabled, wikimediaFetchPhoto, shortBio, lookupArtistProfile, mostCommon |
 | `backend/src/lib/media/band.ts` | trips, bandOkAtIngest, mediaBandOf, allowedBandsFor, bandAllows, wordsAllowFor |
