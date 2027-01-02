@@ -17,7 +17,8 @@ const LIST_LINE = /^\s*(?:\d+[.)]|[-*])\s+\S/;
  * carries a plan list (the todo tool or two list lines) or Claude Code's refused leave; an ordinary answer in Plans only does not.
  */
 export function readyPlanId(session: Pick<CodeSession, "mode" | "state">, messages: readonly CodeMessage[], busy: boolean): string | undefined {
-  if (session.mode !== "plan" || busy || session.state !== "done") return undefined;
+  // The hub settles a finished turn to "idle"; "done" is the spec's word for the same rest.
+  if (session.mode !== "plan" || busy || (session.state !== "idle" && session.state !== "done")) return undefined;
   const last = [...messages].reverse().find((m) => m.role !== "system");
   if (!last || last.role === "user") return undefined;
   if (last.parts.some((p) => p.type === "stopped")) return undefined;

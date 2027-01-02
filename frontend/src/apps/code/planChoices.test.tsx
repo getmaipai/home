@@ -63,6 +63,10 @@ describe("a finished plan in Plans only", () => {
     const claude = open([agent(1, [{ type: "notice", text: "Plans only: Home did not let the program leave plan mode." }, { type: "text", text: "Done planning." }])]);
     expect(await within(claude.container).findByRole("button", { name: new RegExp(ASK) })).toBeTruthy();
   });
+  test("is offered when the finished turn settled the session to idle, as the hub does", async () => {
+    const view = open([agent(1, [{ type: "text", text: PLAN }])], { state: "idle" });
+    expect(await within(view.container).findByRole("button", { name: new RegExp(ASK) })).toBeTruthy();
+  });
   test("is not offered for an ordinary answer, another level, a running turn or a stopped one", async () => {
     const plain = open([agent(1, [{ type: "text", text: "The parser lives in parse.ts." }])]);
     const other = open([agent(1, [{ type: "text", text: PLAN }])], { mode: "ask" });

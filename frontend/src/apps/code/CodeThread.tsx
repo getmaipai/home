@@ -401,7 +401,7 @@ const Queue = () => {
   const phone = useIsPhoneLayout();
   const asks = grouped(waiting);
   const others = asks.length ? waiting.filter((w) => !asks.includes(w)) : waiting;
-  const shownWaiting = phone ? others.slice(0, asks.length ? 0 : 1) : others;
+  const shownWaiting = phone ? others.slice(0, 1) : others;
   // One at a time, so a request the hub refuses never stops the ones after it.
   const allowAll = async (ids: string[]) => { for (const id of ids) await s.onAnswer(id, "allow", "once"); };
   const jumpBand = useJumpBand();

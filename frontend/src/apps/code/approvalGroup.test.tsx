@@ -68,6 +68,12 @@ describe("several requests waiting", () => {
     expect(el.querySelectorAll('[data-slot="approval-card"]')).toHaveLength(3);
     expect(view.container.querySelector('[data-slot="waiting-more"]')).toBeNull();
   });
+  test("on a phone a waiting question still shows beside the grouped card", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 375 });
+    const view = open([msg([ask("creq-a"), ask("creq-b"), { type: "question", request_id: "cq-1", question: "Which folder should I use?", options: ["src", "lib"] }])]);
+    await group(view);
+    await waitFor(() => expect(view.container.textContent).toContain("Which folder should I use?"));
+  });
   test("one request keeps its own card, and a leave-plan request is never grouped", async () => {
     const one = open([msg([ask("creq-a")])]);
     await waitFor(() => expect(one.container.querySelector('[data-slot="approval-card"]')).not.toBeNull());

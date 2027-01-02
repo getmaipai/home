@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-02T09:17:17.610Z",
+  "generatedAt": "2027-01-02T09:42:44.340Z",
   "kitTag": "ui-v0.5.1093",
   "items": [
     {
@@ -444,7 +444,7 @@
       "group": "approval",
       "verdict": "wire-now",
       "verdictReason": "Several waiting approvals in a Code session show as this one card.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "artifact-card.tsx",
