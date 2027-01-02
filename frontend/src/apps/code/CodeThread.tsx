@@ -17,7 +17,9 @@ import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui"
 import { openProgress } from "@/apps/progress/progressEvents";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WaitingLine } from "./WaitingLine";
+import { PlanChoices, readyPlanId, type PlanChoice } from "./PlanChoices";
 import { ApprovalCard, type ApprovalChange } from "@maipai/ui/src/elements/approval-card";
+import { ApprovalGroup, type ApprovalGroupItem } from "@maipai/ui/src/elements/approval-group";
 import { APPROVAL_ARM_MS } from "./approvalAnswer";
 import { hiddenAsk, safeQuestion } from "./hiddenAsk";
 import { showHiddenChars } from "@maipai/home-backend/src/lib/hiddenChars";
@@ -99,6 +101,8 @@ export interface CodeThreadState {
   /** CODE-UI-04: the computer the session runs on and its workspace branch, for the row under the box. */
   runsOn?: { computer: string; branch: string | null };
   onAnswer: (requestId: string, answer: "allow" | "deny", scope?: "once" | "session", instead?: string) => Promise<"sent" | "lost"> | void;
+  /** The person approved a plan: set the level, then carry on (`requestId` when the program is waiting for the answer). False when nothing happened. */
+  onPlanChoice?: ((choice: "ask" | "auto_edit", requestId?: string) => Promise<boolean>) | undefined;
   onCancelQueued: (id: string) => void;
   /** W2-F: send a waiting message now: it moves to the front of the queue and runs after the current tool step. */
   onSendNow?: (id: string) => void;
@@ -123,6 +127,8 @@ export interface CodeThreadState {
 }
 const StateContext = createContext<CodeThreadState | null>(null);
 const WaitingContext = createContext<ReturnType<typeof pendingCards>>([]);
+/** A finished plan that waits on the person; `keep` puts the card away until a newer reply. */
+const PlanContext = createContext<{ id: string; keep: () => void } | undefined>(undefined);
 const useState_ = (): CodeThreadState => { const s = useContext(StateContext); if (!s) throw new Error("CodeThread slots render inside CodeThread"); return s; };
 
 /** The hub's transcript as assistant-ui messages: the agent's text as text, each command, file change, search, plan, request and stop as a tool-call part the fallback draws. */
@@ -134,7 +140,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
   return messages.flatMap((m): WaitingCard[] => m.role === "system" ? [] : m.parts.flatMap((p, i): WaitingCard[] => {
     if (!isPendingCard(p)) return [];
     const id = `${m.id}:${i}`;
-    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.change ? { change: p.change } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
+    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.change ? { change: p.change } : {}), ...(p.where ? { where: p.where } : {}), ...(p.plan_approval ? { plan: true } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
     if (p.type === "question") return [{ id, name: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: null } }];
     if (p.type === "review") return [{ id, name: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: false } }];
     return [];
@@ -299,6 +305,12 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     // S8: a part kind this screen has no card for.
     case "details": return codeStepRow("details", i18n._({ id: "Details: {kind}", message: "Details: {kind}", values: { kind: String(args.kind ?? "").replace(/_/g, " ") } }), <pre className="whitespace-pre-wrap break-words text-supporting text-muted-foreground">{String(args.body ?? "")}</pre>);
     case "approval": {
+      // Claude Code asking to leave its plan mode: three choices, not Allow and Deny.
+      if (args.plan === true && String(result?.status ?? "pending") === "pending" && s.onPlanChoice) {
+        const requestId = String(args.request_id);
+        const onPlan = s.onPlanChoice;
+        return <PlanChoices key={requestId} id={requestId} onPick={async (choice: PlanChoice) => (choice === "keep" ? (await s.onAnswer(requestId, "deny")) !== "lost" : onPlan(choice, requestId))} />;
+      }
       const words = approvalWords(String(args.effect ?? ""));
       const status = String(result?.status ?? "pending");
       const detail = typeof args.detail === "string" && args.detail.length > 0 ? args.detail : undefined;
@@ -364,6 +376,21 @@ const MessageFooter = () => {
   </>;
 };
 
+/** One waiting request as a row of the grouped card: the same words as its own card would carry. */
+function groupItem(w: WaitingCard): ApprovalGroupItem {
+  const words = approvalWords(String(w.args.effect ?? ""));
+  const where = w.args.where as { computer: string; level: string; folder: string } | undefined;
+  const detail = typeof w.args.detail === "string" && w.args.detail.length > 0 ? w.args.detail : undefined;
+  const change = w.args.change as ApprovalChange | undefined;
+  // The hub's rule for hidden characters, as a single card applies it: codes instead of the characters, and no Allow.
+  const hidden = hiddenAsk({ detail, ...(change ? { change } : {}) });
+  return { id: String(w.args.request_id), title: words.title, subtitle: where ? computerWords(where) : words.subtitle, icon: <ShieldIcon aria-hidden />,
+    scopes: w.args.sessionScope === true ? ["once", "session"] : ["once"], ...(detail ? { detail } : {}), ...(change ? { change } : {}), ...(where ? { reason: words.subtitle } : {}),
+    ...(hidden ? { ...hidden, blocked: true } : {}) };
+}
+/** Several requests waiting at once are one card: yes or no each, and Allow all for those that can be read in full. A leave-plan request keeps its own choices. */
+const grouped = (waiting: readonly WaitingCard[]): WaitingCard[] => { const asks = waiting.filter((w) => w.name === "approval" && w.args.plan !== true); return asks.length > 1 ? asks : []; };
+
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
 const Queue = () => {
   const s = useState_();
@@ -371,10 +398,15 @@ const Queue = () => {
   const waiting = useContext(WaitingContext);
   // A phone has room for one waiting card above the composer (the kit caps the area): the oldest shows whole, the rest are counted.
   const phone = useIsPhoneLayout();
-  const shownWaiting = phone ? waiting.slice(0, 1) : waiting;
+  const asks = grouped(waiting);
+  const others = asks.length ? waiting.filter((w) => !asks.includes(w)) : waiting;
+  const shownWaiting = phone ? others.slice(0, asks.length ? 0 : 1) : others;
+  // One at a time, so a request the hub refuses never stops the ones after it.
+  const allowAll = async (ids: string[]) => { for (const id of ids) await s.onAnswer(id, "allow", "once"); };
   const jumpBand = useJumpBand();
   const aui = useAui();
   const action = useRunningAction();
+  const plan = useContext(PlanContext);
   // R6: once the agent has answered, the live line belongs to that reply; here it only stands in before the first one.
   const lastIsReply = useAuiState((state) => state.thread.messages.at(-1)?.role === "assistant");
   return <>
@@ -383,8 +415,10 @@ const Queue = () => {
     {s.attachNotice ? <p role="alert" data-slot="attachment-chip-error" className="text-center text-body text-muted-foreground">{s.attachNotice}</p> : null}
     {s.commandNotice ? <p role="status" data-slot="code-command-notice" className="text-center text-body text-muted-foreground">{s.commandNotice}</p> : null}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
+    {asks.length ? <><WaitingLine since={s.session.last_activity_at} /><ApprovalGroup data-waiting="true" items={asks.map(groupItem)} armMs={APPROVAL_ARM_MS} markLookalikes onDecide={(id, decision, scope) => s.onAnswer(id, decision, scope)} onAllowAll={allowAll} onInstead={(id, words) => s.onAnswer(id, "deny", "once", words)} /></> : null}
     {shownWaiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
-    {waiting.length > shownWaiting.length ? <p data-slot="waiting-more" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: waiting.length - shownWaiting.length } })}</p> : null}
+    {others.length > shownWaiting.length ? <p data-slot="waiting-more" className="px-3 text-supporting text-muted-foreground">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: others.length - shownWaiting.length } })}</p> : null}
+    {plan && s.onPlanChoice ? <PlanChoices key={plan.id} id={plan.id} onPick={async (choice) => { if (choice !== "keep") return s.onPlanChoice!(choice); plan.keep(); return true; }} /> : null}
     {s.stage && waiting.length === 0 && !lastIsReply ? runningNode(s.stage.label, s.stage.startedAt, action) : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <QueuedChips queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} onEdit={(item) => { s.onCancelQueued(item.id); aui.composer().setText(item.text); }} /> : null}
@@ -557,6 +591,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
+  const [keptPlan, setKeptPlan] = useState<string | undefined>(undefined);
+  const planId = waiting.length === 0 ? readyPlanId(session, messages, state.busy) : undefined;
+  const plan = useMemo(() => (planId && planId !== keptPlan ? { id: planId, keep: () => setKeptPlan(planId) } : undefined), [planId, keptPlan]);
   // R6: the helpers row exists only when this session started helpers; an empty one left a blank message (and its action footer) above the composer. Same query the cards read, so one fetch.
   const helperList = useQuery({ queryKey: ["code-sessions-list"], queryFn: () => codeApi.list(), retry: false, refetchInterval: 5000 });
   const hasHelpers = (Array.isArray(helperList.data) ? helperList.data : []).some((h) => h.parent_session_id === sessionId);
@@ -653,7 +690,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     document.querySelector<HTMLInputElement>('[data-slot="aui_thread-find"] input')?.focus();
   }, [findOpen]);
   return <AssistantRuntimeProvider runtime={runtime}>
-    <StateContext.Provider value={commandNotice || attachNotice ? { ...state, ...(commandNotice ? { commandNotice } : {}), ...(attachNotice ? { attachNotice } : {}) } : state}><WaitingContext.Provider value={waiting}>
+    <StateContext.Provider value={commandNotice || attachNotice ? { ...state, ...(commandNotice ? { commandNotice } : {}), ...(attachNotice ? { attachNotice } : {}) } : state}><WaitingContext.Provider value={waiting}><PlanContext.Provider value={plan}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : openNewSessionLike({ sessionId: state.session.id, mode: state.session.mode }))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <FitLineContext.Provider value={setFitLine}><MentionsContext.Provider value={mentions}>
@@ -665,6 +702,6 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         <RewindHost sessionId={sessionId} />
       </MentionsContext.Provider></FitLineContext.Provider>
       </CodeComposerContexts>
-    </WaitingContext.Provider></StateContext.Provider>
+    </PlanContext.Provider></WaitingContext.Provider></StateContext.Provider>
   </AssistantRuntimeProvider>;
 }
