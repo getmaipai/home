@@ -113,3 +113,10 @@ test("the hub reports no limit: the block draws nothing, no fixture figure", asy
   expect(view.container.textContent).not.toMatch(/%|\$/);
 });
 
+
+test("sits flush in the column's footer: no line or indent of its own", async () => {
+  const view = await renderUsage(true);
+  const classes = view.container.querySelector('[data-slot="sidebar-usage"]')!.className.split(" ");
+  expect(classes).not.toContain("border-t");
+  expect(classes).not.toContain("px-3");
+});

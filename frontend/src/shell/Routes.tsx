@@ -15,8 +15,7 @@ import { useEase } from "@/shell/useEase";
 import { useAccent } from "@/shell/useAccent";
 import { useAppearance } from "@/shell/useAppearance";
 import { PageHeaderActions, PageHeaderTitle } from "@/shell/pageHeaderTitle";
-import { DashboardPage } from "@/shell/pages/DashboardPage";
-import { ChatPage } from "@/shell/pages/ChatPage";
+import { loadChatPage, loadDashboardPage } from "@/shell/landingPreload";
 import { ALL_APPS_PATH } from "@/shell/allAppsPath";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { PhoneMenuLinks, PhoneUpdatesLink, searchWithCoreApps } from "@/shell/phoneMenuLinks";
@@ -144,6 +143,9 @@ export function workspacePaneHeader(): { title: ReactNode; headerActions: ReactN
 // BUNDLE-SPLIT-01 (2026-10-17): every page but the two a person lands on (Home and Chat) loads on first visit, not
 // with the shell. The shell chunk had grown to 3.84 MB against the 4 MiB PWA precache ceiling; the pages below hold
 // charts, the media player, the settings libraries and the profile editors, which most visits never open.
+// UI-SPEED-05: Home and Chat are split out too; main.tsx starts the landing one beside the shell chunk (`landingPreload.ts`).
+const DashboardPage = lazyNamed(loadDashboardPage, "DashboardPage");
+const ChatPage = lazyNamed(loadChatPage, "ChatPage");
 const loadFamilyPage = () => import("@/shell/pages/FamilyPage");
 const FamilyPage = lazyNamed(loadFamilyPage, "FamilyPage");
 const loadCompanionsPage = () => import("@/shell/pages/CompanionsPage");
@@ -278,6 +280,9 @@ registerRoutePreloaders({
   "/apps/code/*": loadCodePage,
   "/projects/*": loadCodeProjectsRoutes,
   "/apps/*": loadPackageAppPage,
+  "/": loadDashboardPage,
+  "/chat": loadChatPage,
+  "/chat/*": loadChatPage,
   "/media": loadMediaHomePage,
   "/media/search": loadMediaSearchPage,
   "/all-apps": loadAllAppsPage,
@@ -842,9 +847,9 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             out. Pages draw their own slim title bar; chat draws its own
             beside the history column. */}
         <Route element={<HeaderSearchOptionsContext.Provider value={headerSearchOptions}><><FullLayout headerSurface="glass-on-scroll" rail={{ items: railItems.map((item) => item.href === ACTIVITY_PATH && activityCountProps ? { ...item, ...activityCountProps } : item.href === "/chat" && chatWaitingProps ? { ...item, ...chatWaitingProps } : item), groups: RAIL_GROUPS.filter((group) => group.id !== "tools" || railVisiblePins.length > 0).map((group) => ({ ...group, label: group.label ? i18n._({ id: group.label, message: group.label } ) : undefined })), expanded: railExpanded && !isChildBand(person.age_band) && document.documentElement.getAttribute("data-ease-targets") !== "large", onExpandedChange: (value: boolean) => { setRailExpanded(value); setRailUserExpanded(value); }, autoCollapse: railAutoCollapseActive(location.pathname, railUserExpanded) }} topRight={paneState.open || phoneChat ? undefined : <>{!isGuestRole(person.role) ? <div className={ACTIVITY_CLUSTER_CLASS}>{activitySlots(activityPopover).map((slot) => <span key={slot.key} className={slot.className}><ActivityPopover {...slot.props} /></span>)}</div> : null}{onChatPage ? null : ambientTopRight}</>} hideMobileMenu={phoneChat} topRightBand={frame.titleBar} fallbackTitle={!frame.titleBar ? undefined : location.pathname.startsWith("/settings") ? i18n._({ id: "Settings", message: "Settings" }) : appName ?? (location.pathname === "/" ? i18n._({ id: "Home", message: "Home" }) : undefined)} rightPane={codingPane ?? progressPane ?? ambientRightPane} mobileSections={<>{pendingUpdates.length > 0 ? <PhoneUpdatesLink label={i18n._({ id: "Update available", message: "Update available" })} title={updatesItemStatus(pendingUpdates)?.title ?? ""} /> : null}{drawerSections}<div className="mt-3 border-t border-border pt-3"><PhoneMenuLinks /></div></>} activeAppHref={selectedAppHref} railApps={railApps(appCatalog, pinnedRoutes).map((app) => ({ ...app, pinned: app.pinned && railVisiblePins.includes(app.url) }))} railCoreDestinations={[{ name: i18n._({ id: "Media", message: "Media" }), url: "/media", icon: "cast" }]} onRailAppPinChange={(url) => togglePin(url)} railAllAppsHref={ALL_APPS_PATH} settingsHref="/settings" headerSearchRemote={(query) => searchWithCoreApps(query, appCatalog, incognito)} railTourId="shell.rail" railItemTourId={(item) => item.url === "/chat" ? "rail.chat" : undefined} incognitoTourId="shell.incognito" railProfile={<RailProfile person={person} incognito={incognito} onIncognitoChange={onIncognitoChange} onSignedOut={onSignedOut} helpEntries={helpEntries} />} sidebarItemStatus={(item) => item.url === ACTIVITY_PATH ? activityItemStatus(activityDot) : item.url === UPDATES_PATH ? updatesItemStatus(pendingUpdates) : sidebarItemStatus(statusAppsQuery.data ?? [], item)} />{taskFloat.visible ? <TaskFloatElement jobs={taskFloat.jobs} onOpen={taskFloat.onOpen} onStop={taskFloat.onStop} endInset={taskFloatInset} /> : null}</></HeaderSearchOptionsContext.Provider>}>
-          <Route path="chat" element={<ChatPage person={person} />} />
+          <Route path="chat" element={<Suspense fallback={<RouteFallback variant="chat" />}><ChatPage person={person} /></Suspense>} />
           <Route path="chat/projects" element={<ProjectsPage person={person} />} />
-          <Route path="chat/projects/:id" element={<ChatPage person={person} />} />
+          <Route path="chat/projects/:id" element={<Suspense fallback={<RouteFallback variant="chat" />}><ChatPage person={person} /></Suspense>} />
           {/* J-ui: the coding Projects screens (computers, repositories, worktrees). A person with coding off is sent home inside the route. */}
           <Route path="projects/*" element={<Suspense fallback={<RouteFallback variant="list" />}><CodeProjectsRoutes person={person} /></Suspense>} />
           {/* Like Chat, Library owns its page header and leaves FullLayout's phone menu clearance intact. */}
@@ -892,7 +897,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="apps/code/*" element={<CodeRoute legacy={<Suspense fallback={<RouteFallback variant="list" />}><CodePage /></Suspense>} />} />
           <Route path="apps/*" element={<Suspense fallback={<RouteFallback variant="list" />}><PackageAppPage person={person} tourRunner={tourRunner} /></Suspense>} />
           <Route element={<PageHeaderLayout />}>
-            <Route index element={<DashboardPage person={person} />} />
+            <Route index element={<Suspense fallback={<RouteFallback variant="list" />}><DashboardPage person={person} /></Suspense>} />
             <Route path="companions" element={<CompanionsPage />} />
             <Route path="companions/create" element={<CompanionFlowPage />} />
             <Route path="companions/:id/create" element={<CompanionFlowPage />} />

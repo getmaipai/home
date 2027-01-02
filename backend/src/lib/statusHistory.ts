@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, gte, sql } from "drizzle-orm";
 import { StatusEvent, type StatusEvent as StatusEventRecord } from "@maipai/spec/gen/ts/status-event.js";
 import type { StatusComponent } from "@maipai/spec/gen/ts/status-component.js";
 import { db, sqlite } from "@/db";
@@ -192,6 +192,17 @@ function writeEvent(component: StatusComponent, state: StatusState, at: Date, so
     hlc: nextHlc(),
   });
   db.insert(statusEvents).values(event).run();
+}
+
+/** UI-SPEED-02: the events a ninety-day history can use, not the whole table: everything inside the window, plus each part's last
+ * event before it (the state the window opens in). `buildAppHistory` gives the same answer from these as from every event. */
+export function statusEventsForHistory(now = new Date(), days = 90): Array<{ component: StatusComponent; state: StatusState; at: string }> {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const cutoff = new Date(today - (days - 1) * 86_400_000).toISOString();
+  const inside = db.select({ component: statusEvents.component, state: statusEvents.state, at: statusEvents.at }).from(statusEvents).where(gte(statusEvents.at, cutoff)).all();
+  const before = db.select({ component: statusEvents.component, state: statusEvents.state, at: statusEvents.at }).from(statusEvents)
+    .where(sql`${statusEvents.at} < ${cutoff} and ${statusEvents.at} = (select max(older.at) from status_events older where older.component = ${statusEvents.component} and older.at < ${cutoff})`).all();
+  return [...before, ...inside];
 }
 
 function lastState(component: StatusComponent): StatusState | undefined {

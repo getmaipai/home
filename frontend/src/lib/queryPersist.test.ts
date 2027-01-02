@@ -15,6 +15,12 @@ describe("query cache restore", () => {
     expect(fresh.getQueryData(["adult-lock"])).toBeUndefined();
     expect(fresh.getQueryData(["big"])).toBeUndefined();
   });
+  test("what was put back paints first and is then refreshed: it never counts as fresh (UI-SPEED-01)", () => {
+    const s = memory(); saveQueryCache(filled(), "p1", 1000, s);
+    const fresh = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+    restoreQueryCache(fresh, "p1", 2000, s);
+    expect(fresh.getQueryState(["widgets"])?.isInvalidated).toBe(true);
+  });
   test("another person's or an old copy is dropped", () => {
     const s = memory(); saveQueryCache(filled(), "p1", 1000, s);
     expect(restoreQueryCache(new QueryClient(), "p2", 2000, s)).toBe(false);

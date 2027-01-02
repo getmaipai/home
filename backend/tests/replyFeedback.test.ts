@@ -61,6 +61,22 @@ describe("reply feedback migration and schema", () => {
   });
 });
 
+describe("GET /api/conversations/:id/turns carries my rating (UI-SPEED-02)", () => {
+  test("each turn on the page says how this person rated it, so opening a chat needs no request per turn", async () => {
+    const { client, actor } = await owner();
+    const up = turnFor(actor, "turn-pagefeedbackup");
+    const down = turnFor(actor, "turn-pagefeedbackdown");
+    const none = turnFor(actor, "turn-pagefeedbacknone");
+    await client.post(`/api/conversations/turns/${up}/feedback`, { verdict: "up" });
+    await client.post(`/api/conversations/turns/${down}/feedback`, { verdict: "down", reason: "wrong" });
+    const conversationId = db.select().from(conversationTurns).where(eq(conversationTurns.id, up)).get()!.conversationId!;
+    const paged = await (await client.get(`/api/conversations/${conversationId}/turns?limit=50`)).json() as { turns: Array<{ id: string; my_feedback?: string | null }> };
+    expect(Object.fromEntries(paged.turns.map((turn) => [turn.id, turn.my_feedback]))).toEqual({ [up]: "up", [down]: "down", [none]: null });
+    const whole = await (await client.get(`/api/conversations/${conversationId}/turns`)).json() as Array<{ id: string; my_feedback?: string | null }>;
+    expect(whole.find((turn) => turn.id === down)?.my_feedback).toBe("down");
+  });
+});
+
 describe("POST/GET /api/conversations/turns/:id/feedback", () => {
   test("upserts one label per person and GET reads the current person's label", async () => {
     const { client, actor } = await owner();

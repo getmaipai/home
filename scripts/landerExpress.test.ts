@@ -143,6 +143,20 @@ describe("the express lane", () => {
     } finally { env.MAIPAI_LAND_RETENTION_CMD = prior.r; env.MAIPAI_LAND_RETENTION_SECONDS = prior.s; if (prior.r === undefined) delete env.MAIPAI_LAND_RETENTION_CMD; if (prior.s === undefined) delete env.MAIPAI_LAND_RETENTION_SECONDS; }
   }, 120_000);
 
+  test("RATCHET-WARN-01: an express landing whose ratchet rose still lands, and the note and lander.log name the rise", () => {
+    const prior = env.MAIPAI_LAND_RATCHET_CMD;
+    env.MAIPAI_LAND_RATCHET_CMD = "echo 'ratchets: routes rose from 1 to 2. Remove what was added.'; exit 1";
+    try {
+      const { w, sha } = change("ex_ratchet");
+      enqueue("ex_ratchet", sha, w, { express: true });
+      expect(run("lander.sh", ["run-once"]).stdout).toContain("landed: wt/ex_ratchet");
+      expect(readFileSync(join(data, "lander.log"), "utf8")).toContain("wt/ex_ratchet: WARNING ratchet: routes rose from 1 to 2");
+      expect(JSON.stringify(note("ex_ratchet"))).toContain("WARNING ratchet: routes rose from 1 to 2");
+    } finally {
+      if (prior === undefined) delete env.MAIPAI_LAND_RATCHET_CMD; else env.MAIPAI_LAND_RATCHET_CMD = prior;
+    }
+  }, 120_000);
+
   test("API-DOCS-GATE-01: an express landing that touches backend/src runs the API docs generator and a real failure bounces it naming the first error; DIRECT only warns; a harness timeout lets it through; docs-only skips it", () => {
     const marker = join(scratch, "gendocs-ran");
     const prior = { c: env.MAIPAI_LAND_GENDOCS_CMD, s: env.MAIPAI_LAND_GENDOCS_SECONDS };

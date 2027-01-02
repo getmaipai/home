@@ -4,6 +4,52 @@
   "title": "YouTube",
   "body": [
     {
+      "type": "billboard",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-billboard"
+        }
+      },
+      "label": "Featured on YouTube",
+      "size": "cinema",
+      "item_key_field": "id",
+      "item_title_field": "title",
+      "item_eyebrow_field": "{author}",
+      "item_subtitle_field": "{meta}",
+      "item_art_field": "thumbnail",
+      "hide_when_empty": true,
+      "primary": {
+        "label": "Play",
+        "icon": "play",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/{page}",
+            "state": {
+              "id": "{id}"
+            }
+          }
+        }
+      },
+      "secondary": [
+        {
+          "label": "Watch later",
+          "icon": "clock",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        }
+      ]
+    },
+    {
       "type": "search",
       "state": "typed",
       "label": "Search YouTube or paste a video link",
@@ -32,25 +78,6 @@
       }
     },
     {
-      "type": "action_bar",
-      "primary": {
-        "label": "Saved",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/youtube"
-          }
-        }
-      },
-      "secondary": {
-        "label": "History",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/youtube-history"
-          }
-        }
-      }
-    },
-    {
       "type": "media_shelf",
       "fallback_art": "icon",
       "heading": "Search results",
@@ -71,6 +98,7 @@
       "item_badge_field": "badge",
       "item_progress_field": "progress",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "layout": "rail",
       "paging": {
@@ -189,6 +217,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -281,6 +310,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -402,6 +432,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -507,6 +538,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -615,6 +647,7 @@
       "item_subtitle_field": "{meta}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -827,7 +860,15 @@
         }
       ],
       "item_avatar_name_field": "author",
-      "eager_count": 8
+      "eager_count": 8,
+      "see_all": {
+        "label": "Watch Shorts",
+        "action": {
+          "navigate": {
+            "to": "/apps/video/youtube-shorts"
+          }
+        }
+      }
     },
     {
       "type": "media_shelf",
@@ -854,7 +895,9 @@
           }
         }
       },
-      "hide_when_empty": true
+      "hide_when_empty": true,
+      "art_shape": "circle",
+      "density": "compact"
     },
     {
       "type": "media_shelf",
@@ -873,6 +916,7 @@
       "item_subtitle_field": "{author}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {
@@ -881,11 +925,6 @@
             "id": "{id}"
           }
         }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "film",
-        "text": "Choose a topic, or search above."
       },
       "chips": {
         "state": "topic",
@@ -957,28 +996,6 @@
         "page_size": 10
       },
       "layout": "rail"
-    },
-    {
-      "type": "list",
-      "hide_when_empty": true,
-      "bind": {
-        "source": "package",
-        "path": "channels",
-        "params": {
-          "scope": "youtube-links"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "row_action": {
-        "icon": "play",
-        "label": "Open",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/{page}"
-          }
-        }
-      }
     }
   ]
 }

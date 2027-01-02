@@ -1,13 +1,11 @@
-// CODE-APP-01: the tabs of the session's right pane: Changes, Files, Activity, Plan. Changes and Files read the workspace through the hub (a diff of the
-// committed branch against its base, the file tree, one text file); ActivityTab.tsx is the session record; Plan reads the plan.
+// CODE-APP-01: the tabs of the session's right pane: Changes and Notes. Changes reads a diff of the committed branch against its base through the hub;
+// FilesTab.tsx is the file panel; ActivityTab.tsx is the session record.
 import { i18n } from "@lingui/core";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatRelative } from "@/lib/format";
 import { CodeDiff } from "@maipai/ui/src/elements/code-diff";
-import { CodeView } from "@maipai/ui/src/elements/code-view";
 import { Confirmation } from "@maipai/ui/src/elements/confirmation";
-import { FileTree, type FileTreeNode } from "@maipai/ui/src/elements/file-tree";
 import { Button } from "@maipai/ui/src/ui/button";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
@@ -21,7 +19,7 @@ import { ReviewComments, reviewLineNote, useReviewComments } from "./ReviewComme
 import { MeasureLedger } from "./MeasureLedger";
 import { PullRequestChecks } from "./PullRequestChecks";
 import { Stack } from "./layout";
-import { checkpointLine, contextFraction, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
+import { checkpointLine, contextFraction, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
 
 const empty = (icon: string, text: string) => <EmptyState icon={icon} text={text} />;
 
@@ -96,20 +94,6 @@ export function ChangesTab({ session, activity, context, storage, onUndo, onPush
       {session.tests.summary ? <p className="text-body text-muted-foreground">{session.tests.summary}</p> : null}
       <p className="truncate font-mono text-body text-muted-foreground">{session.tests.command}</p>
     </Stack> : null}
-  </Stack>;
-}
-
-export function FilesTab({ session, activity }: { session: CodeSession; activity: SessionActivity }) {
-  const [selected, setSelected] = useState<string | undefined>();
-  const tree = useQuery({ queryKey: ["code-tree", session.id, session.last_activity_at], queryFn: () => codeApi.tree(session.id), retry: false });
-  const file = useQuery({ queryKey: ["code-file", session.id, selected, session.last_activity_at], queryFn: () => codeApi.file(session.id, selected!), enabled: selected !== undefined, retry: false });
-  const nodes: FileTreeNode[] = tree.data && tree.data.entries.length > 0 ? tree.data.entries : fileTreeOf(activity.files);
-  if (nodes.length === 0) return empty("file-text", i18n._({ id: "The files in the folder show here.", message: "The files in the folder show here." }));
-  return <Stack data-slot="code-files">
-    <FileTree nodes={nodes} live selectedPath={selected} onSelect={(path) => setSelected(nodes.find((n) => n.path === path)?.kind === "file" ? path : undefined)} totalAdditions={session.changes.additions} totalDeletions={session.changes.deletions} />
-    {tree.data?.truncated ? <p className="text-body text-muted-foreground">{i18n._({ id: "Only the first files are listed.", message: "Only the first files are listed." })}</p> : null}
-    {file.isError ? <ErrorState title={codeErrorLine(file.error, i18n._({ id: "Could not open that file. Pick it again, or open another file.", message: "Could not open that file. Pick it again, or open another file." }))} retrying={file.isFetching} onRetry={() => void file.refetch()} layout="inline" /> : null}
-    {file.data && selected ? <div><CodeView code={file.data.content} language={languageOf(selected)} filename={selected} /></div> : null}
   </Stack>;
 }
 

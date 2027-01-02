@@ -6,33 +6,60 @@
     {
       "type": "media_shelf",
       "heading": "Family Picks",
-      "bind": { "source": "package", "path": "library", "params": { "scope": "family-picks" } },
+      "bind": {
+        "source": "package",
+        "path": "library",
+        "params": {
+          "scope": "family-picks"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "title",
       "item_media_field": "thumbnail",
       "item_meta_field": "duration_s",
       "aspect": "wide",
+      "caption_lines": 2,
       "variant": "plain",
       "layout": "grid",
       "row_actions": [
         {
           "icon": "thumbs-up",
           "label": "{vote_action_label}",
-          "action": { "call": { "target": "/api/plugins/video/picks/vote", "args": { "media_id": "{id}" }, "success_label": "Vote updated" } }
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/vote",
+              "args": {
+                "media_id": "{id}"
+              },
+              "success_label": "Vote updated"
+            }
+          }
         },
         {
           "icon": "play",
           "label": "Play",
-          "action": { "play": { "media_id": "{id}" } }
+          "action": {
+            "play": {
+              "media_id": "{id}"
+            }
+          }
         }
       ],
       "item_subtitle_field": "{pick_details}",
-      "on_select": { "play": { "media_id": "{id}" } },
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
       "empty_state": {
         "type": "empty_state",
         "icon": "users",
         "text": "Family Picks is empty until someone adds a clip from a video's menu.",
-        "action": { "navigate": { "to": "/apps/video" } },
+        "action": {
+          "navigate": {
+            "to": "/apps/video"
+          }
+        },
         "action_label": "Browse videos"
       },
       "look": "backdrop"

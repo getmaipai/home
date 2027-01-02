@@ -1,8 +1,8 @@
 {
   "counts": {
-    "routes": 1500,
+    "routes": 1510,
     "tables": 207,
-    "settings": 423,
+    "settings": 424,
     "large_files_backend": 21,
     "large_files_frontend": 6,
     "loop_backend": 144,
@@ -248,6 +248,30 @@
       "from": 1497,
       "to": 1500,
       "reason": "three YouTube Music routes (import, prepare next song, save a video's sound)"
+    },
+    {
+      "count": "routes",
+      "from": 1500,
+      "to": 1508,
+      "reason": "eight YouTube and YouTube Music routes from deliberate features"
+    },
+    {
+      "count": "settings",
+      "from": 423,
+      "to": 424,
+      "reason": "youtube.hide_altered_for_minors, the child gate for altered videos"
+    },
+    {
+      "count": "routes",
+      "from": 1508,
+      "to": 1509,
+      "reason": "one new read route, download of a coding session file"
+    },
+    {
+      "count": "routes",
+      "from": 1509,
+      "to": 1510,
+      "reason": "one Shorts clip route that opens a play session only for the clip played"
     }
   ]
 }

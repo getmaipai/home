@@ -48,6 +48,17 @@ describe("useAmbientCompanion", () => {
     expect(view.getByTestId("where").textContent).toBe("/companions/companion-1?tab=tasks&task=task-1");
   });
 
+  test("moving to another page does not ask for robots and activity again (UI-SPEED-01)", async () => {
+    const { robots, companionActivity } = stubApi([], [row()]);
+    const view = mount();
+    await waitFor(() => expect(view.getByRole("button", { name: "Review" })).toBeTruthy());
+    const before = [robots.mock.calls.length, companionActivity.mock.calls.length];
+    fireEvent.click(view.getByRole("button", { name: "Review" }));
+    await waitFor(() => expect(view.getByTestId("where").textContent).toContain("/companions/companion-1"));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect([robots.mock.calls.length, companionActivity.mock.calls.length]).toEqual(before);
+  });
+
   test("chat activity never raises Review", async () => {
     stubApi([], [row({ kind: "chat" })]);
     const view = mount();

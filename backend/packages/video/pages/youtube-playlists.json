@@ -4,6 +4,36 @@
   "title": "YouTube playlists",
   "body": [
     {
+      "type": "media_shelf",
+      "fallback_art": "icon",
+      "heading": "Your playlists and playlists shared with you",
+      "bind": {
+        "source": "package",
+        "path": "library",
+        "params": {
+          "scope": "youtube-playlists"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{channel}",
+      "item_media_field": "thumbnail",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/youtube-playlist",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "list",
+        "text": "No playlists yet. Create one to get started."
+      },
+      "layout": "grid"
+    },
+    {
       "type": "prompt_bar",
       "placement": "inline",
       "layout": "chat",
@@ -62,36 +92,6 @@
           }
         }
       }
-    },
-    {
-      "type": "media_shelf",
-      "fallback_art": "icon",
-      "heading": "Your playlists and playlists shared with you",
-      "bind": {
-        "source": "package",
-        "path": "library",
-        "params": {
-          "scope": "youtube-playlists"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel}",
-      "item_media_field": "thumbnail",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/youtube-playlist",
-          "state": {
-            "id": "{id}"
-          }
-        }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "list",
-        "text": "No playlists yet. Create one to get started."
-      },
-      "layout": "grid"
     }
   ]
 }

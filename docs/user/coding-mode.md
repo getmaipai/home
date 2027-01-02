@@ -45,6 +45,19 @@ The buttons wake up a moment after the card appears. Look-alike and hidden chara
 
 The list button at the top opens **Progress**: the plan, what is done, what is left and the results. A dot on the button means something needs you. Type **/todo** to open it from the message box.
 
+## Look at the files
+
+Open a session and pick **Files** in the side panel. You can read files there but not change them.
+
+- **All files** shows the whole folder. **Changed** shows only what the session changed.
+- Type in **Filter files** to find a file by name or folder.
+- Each file you open gets its own tab. **Close file** removes it.
+- A markdown file opens as a formatted page. Pick **Source** to see the text.
+- **Copy** and **Download** take the text. Home removes passwords and keys first.
+- **Ask about this file** adds the file's name to your message.
+
+The line above a file shows where it is. If that is not the file you picked, Home says so.
+
 ## Go back to an earlier point
 
 Press **Undo** beside a restore point, or **Undo to checkpoint** on a project's worktree. You see which files would change, then press **Go back**.

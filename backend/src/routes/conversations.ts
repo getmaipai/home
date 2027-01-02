@@ -9,7 +9,7 @@ import { TurnArtifact } from "@maipai/spec/gen/ts/turn-artifact.js";
 import { requireAuth } from "@/middleware/auth";
 import { db, sqlite } from "@/db";
 import { conversationTurns, replyFeedback, conversations, codingSessions } from "@/db/schema";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { canAccessPerson } from "@/lib/access";
 import { chatUsage } from "@/lib/chatUsage";
 import { projectDocument } from "@/lib/composer";
@@ -662,6 +662,19 @@ conversationsRoutes.get("/:id/export", requireAuth, async (c) => {
   return c.body(result.value.body);
 });
 
+/** UI-SPEED-02: the viewer's own rating rides on each turn (`my_feedback`: "up", "down" or null), read in one query for the page. Opening
+ * a chat used to ask `/turns/{id}/feedback` once per turn (fifty requests) and held the messages until all had answered. */
+function withMyFeedback<T extends { id: string }>(actor: PersonRow, turns: T[]): Array<T & { my_feedback: "up" | "down" | null }> {
+  const mine = new Map<string, "up" | "down">();
+  for (let start = 0; start < turns.length; start += 500) {
+    const ids = turns.slice(start, start + 500).map((turn) => turn.id);
+    for (const row of db.select({ turnId: replyFeedback.turnId, verdict: replyFeedback.verdict }).from(replyFeedback).where(and(eq(replyFeedback.personId, actor.id), inArray(replyFeedback.turnId, ids))).all()) {
+      if (row.verdict === "up" || row.verdict === "down") mine.set(row.turnId, row.verdict);
+    }
+  }
+  return turns.map((turn) => ({ ...turn, my_feedback: mine.get(turn.id) ?? null }));
+}
+
 conversationsRoutes.get("/:id/turns", requireAuth, async (c) => {
   const actor = c.get("person");
   const since = c.req.query("since");
@@ -672,7 +685,8 @@ conversationsRoutes.get("/:id/turns", requireAuth, async (c) => {
   try {
     const result = listConversationTurnsPage(actor, c.req.param("id"), { since, limit, before });
     if (!result.ok) return refuseWith(c, result);
-    return limit === undefined ? c.json(result.value.turns) : c.json({ turns: result.value.turns, next_cursor: result.value.nextCursor });
+    const turns = withMyFeedback(actor, result.value.turns);
+    return limit === undefined ? c.json(turns) : c.json({ turns, next_cursor: result.value.nextCursor });
   } catch (error) {
     if (error instanceof PageCursorError) return c.json({ error: error.message }, 400);
     throw error;

@@ -177,7 +177,7 @@
         },
         "id_param": "ids"
       },
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "variant": "plain",
       "on_select": {
         "navigate": {

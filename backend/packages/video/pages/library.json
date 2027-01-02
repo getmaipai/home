@@ -50,6 +50,7 @@
               "item_media_field": "thumbnail",
               "item_meta_field": "duration_s",
               "aspect": "wide",
+              "caption_lines": 2,
               "variant": "plain",
               "card_radius": "soft",
               "hide_when_empty": true,
@@ -84,6 +85,7 @@
               "item_media_field": "thumbnail",
               "item_meta_field": "duration_s",
               "aspect": "wide",
+              "caption_lines": 2,
               "variant": "plain",
               "on_select": {
                 "play": {
@@ -95,19 +97,6 @@
               "look": "backdrop",
               "layout": "rail",
               "density": "compact"
-            },
-            {
-              "type": "picker",
-              "state": "channel",
-              "label": "Channel",
-              "placeholder": "All channels",
-              "bind": {
-                "source": "package",
-                "path": "channels"
-              },
-              "item_key_field": "id",
-              "item_label_field": "label",
-              "hide_when_empty": true
             },
             {
               "type": "media_shelf",
@@ -165,6 +154,7 @@
                 }
               ],
               "aspect": "wide",
+              "caption_lines": 2,
               "variant": "plain",
               "layout": "grid",
               "group_by_field": "created_at",
@@ -172,7 +162,6 @@
                 "one": "video",
                 "other": "videos"
               },
-              "size_control": true,
               "on_select": {
                 "play": {
                   "media_id": "{id}"
@@ -266,7 +255,6 @@
               ],
               "aspect": "wide",
               "variant": "plain",
-              "orientation": "vertical",
               "on_select": {
                 "play": {
                   "media_id": "{id}"
@@ -285,7 +273,9 @@
               },
               "card_radius": "soft",
               "item_avatar_field": "channel_avatar",
-              "look": "backdrop"
+              "look": "backdrop",
+              "layout": "grid",
+              "caption_lines": 2
             }
           ]
         },
@@ -346,7 +336,6 @@
               ],
               "aspect": "wide",
               "variant": "plain",
-              "orientation": "vertical",
               "on_select": {
                 "play": {
                   "media_id": "{id}"
@@ -365,7 +354,9 @@
               },
               "card_radius": "soft",
               "item_avatar_field": "channel_avatar",
-              "look": "backdrop"
+              "look": "backdrop",
+              "layout": "grid",
+              "caption_lines": 2
             }
           ]
         },
@@ -388,6 +379,7 @@
               "item_subtitle_field": "{channel}",
               "item_media_field": "thumbnail",
               "aspect": "wide",
+              "caption_lines": 2,
               "variant": "plain",
               "card_radius": "soft",
               "on_select": {
@@ -420,10 +412,10 @@
               "item_subtitle_field": "{channel}",
               "item_media_field": "thumbnail",
               "aspect": "wide",
+              "caption_lines": 2,
               "variant": "plain",
               "card_radius": "soft",
               "layout": "grid",
-              "size_control": true,
               "on_select": {
                 "navigate": {
                   "to": "/apps/video/playlist",
@@ -453,6 +445,7 @@
               "item_subtitle_field": "{channel}",
               "item_media_field": "thumbnail",
               "aspect": "wide",
+              "caption_lines": 2,
               "variant": "plain",
               "card_radius": "soft",
               "layout": "grid",
@@ -525,7 +518,6 @@
               ],
               "aspect": "wide",
               "variant": "plain",
-              "orientation": "vertical",
               "on_select": {
                 "play": {
                   "media_id": "{id}"
@@ -544,7 +536,9 @@
               },
               "card_radius": "soft",
               "item_avatar_field": "channel_avatar",
-              "look": "backdrop"
+              "look": "backdrop",
+              "layout": "grid",
+              "caption_lines": 2
             }
           ]
         }

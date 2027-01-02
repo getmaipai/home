@@ -1,6 +1,7 @@
 // CODE-PROJECT-01 (Phase 2 track 7, decision 13): /api/code/projects. Thin: every rule lives in lib/codingProjects.ts (access, folders, git). Each route needs a
 // signed-in person and reads only that person's own projects; an unknown or foreign id is the same not-found. A refusal says what went wrong and what to do.
 import { createRoute, z, type RouteConfig } from "@hono/zod-openapi";
+import { sharedRead } from "@/lib/sharedRead";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { CodingSessionError } from "@/lib/codingSessions";
@@ -35,7 +36,7 @@ async function run<T, A, B>(work: () => Promise<T>, send: (v: T) => A, fail: (f:
 }
 
 const listR = route("get", "/", "The person's projects", {}, { 200: { content: json(z.object({ projects: z.array(Project) })).content, description: "Projects." } });
-codingProjectsRoutes.openapi(listR, (c) => run(async () => ({ projects: await listProjects(c.get("person")) }), (v) => c.json(v, 200), (f, s) => c.json(f, s)));
+codingProjectsRoutes.openapi(listR, (c) => run(async () => ({ projects: await sharedRead(`code-projects:${c.get("person").id}`, 10_000, () => listProjects(c.get("person"))) }), (v) => c.json(v, 200), (f, s) => c.json(f, s)));
 
 const addR = route("post", "/", "Add a folder or repository from the projects folder as a project (on this hub)",
   body(z.object({ path: z.string().min(1).max(1024), name: z.string().min(1).max(100).optional(), init: z.boolean().optional(), computer_id: z.string().nullable().optional() }).strict()),

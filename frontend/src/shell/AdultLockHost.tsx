@@ -100,7 +100,7 @@ export function AdultLockController() {
 
 /** The props the kit's `AdultLockProvider` takes, for the shell to render the Element itself (RULES 9: no Home component wraps a kit Element). Installs the
  * fetch choke point for the page before the first child renders and puts it back when the shell goes. */
-export function useAdultLockProps(person: Pick<Roster, "pinDigits" | "hasSecret">): Omit<ComponentProps<typeof AdultLockProvider>, "children"> {
+export function useAdultLockProps(person: Pick<Roster, "pinDigits" | "hasSecret" | "hasPasskeys">): Omit<ComponentProps<typeof AdultLockProvider>, "children"> {
   const queryClient = useQueryClient();
   const restoreFetch = useRef<(() => void) | null>(null);
   if (restoreFetch.current === null) restoreFetch.current = installAdultFetch();
@@ -134,6 +134,6 @@ export function useAdultLockProps(person: Pick<Roster, "pinDigits" | "hasSecret"
   // The kit's dialog draws digit boxes for a PIN and a masked password field for a password (ADULT-LOCK-07); with no secret set it says where to set one.
   const hasCredential = person.hasSecret !== false;
   const [passkeyEnabled, setPasskeyEnabled] = useState(false);
-  useEffect(() => { let live = true; void passkeysAvailable().then((value) => { if (live) setPasskeyEnabled(value); }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; void passkeysAvailable(person).then((value) => { if (live) setPasskeyEnabled(value); }); return () => { live = false; }; }, [person.hasPasskeys]); // eslint-disable-line react-hooks/exhaustive-deps -- only the passkey flag matters
   return { unlock, ...(passkeyEnabled ? { onPasskey } : {}), ...credential, hasCredential, onUnlocked, onRelock };
 }

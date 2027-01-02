@@ -68,10 +68,14 @@ export function activityBlocked(enabled: boolean, ageBand: string | undefined, l
   return enabled && !isChildBand(ageBand) && (level === "degraded" || level === "offline");
 }
 
+/** UI-SPEED-04: the computer's load was read every 5 s in every open tab. It now keeps that pace only while something is running;
+ * otherwise the bell shows a reading at most 30 s old. */
+export function computerSummaryPollMs(running: boolean): number { return running ? 5_000 : 30_000; }
+
 export function useRunStatus(enabled: boolean, ageBand?: string, canReadComputer = false) {
   const feed = useActivityFeed(enabled);
   const { summary } = useStatusSummary();
-  const computer = useQuery({ queryKey: ["ai-stack-resources-summary"], queryFn: () => requestJson<ComputerSummary>("/api/ai/stack/resources/summary"), enabled: enabled && canReadComputer, refetchInterval: 5_000, retry: false });
+  const computer = useQuery({ queryKey: ["ai-stack-resources-summary"], queryFn: () => requestJson<ComputerSummary>("/api/ai/stack/resources/summary"), enabled: enabled && canReadComputer, refetchInterval: computerSummaryPollMs(feed.items.some((row) => row.state === "making")), retry: false });
   const tasks = activityPopoverItems(feed.items);
   const running = tasks.find((item) => item.state === "running");
   const noticeRows = feed.items.filter((row) => row.source === "notice");

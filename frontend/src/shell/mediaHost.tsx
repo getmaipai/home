@@ -243,7 +243,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
   // A dialog still open when the host goes away answers null, so no caller waits forever.
   useEffect(() => () => { freshRef.current?.resolve(null); }, []);
   const [passkeyEnabled, setPasskeyEnabled] = useState(false);
-  useEffect(() => { let live = true; void passkeysAvailable().then((value) => { if (live) setPasskeyEnabled(value); }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; void passkeysAvailable(person).then((value) => { if (live) setPasskeyEnabled(value); }); return () => { live = false; }; }, [person?.hasPasskeys]); // eslint-disable-line react-hooks/exhaustive-deps -- only the passkey flag matters
   const pickRef = useRef(pick);
   pickRef.current = pick;
   const pickMedia = useCallback((kind: PickKind | "audio" | "video") => new Promise<PickedMedia | null>((resolve) => {

@@ -50,7 +50,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{subtitle}",
       "item_media_field": "thumbnail",
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "layout": "grid",
       "hide_when_empty": true,
       "on_select": {
@@ -126,7 +126,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{subtitle}",
       "item_media_field": "thumbnail",
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "layout": "grid",
       "hide_when_empty": true,
       "on_select": {
@@ -201,7 +201,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{subtitle}",
       "item_media_field": "thumbnail",
-      "aspect": "wide",
+      "aspect": "wide", "caption_lines": 2,
       "layout": "grid",
       "hide_when_empty": true,
       "on_select": {

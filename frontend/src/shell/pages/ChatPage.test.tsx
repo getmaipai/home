@@ -1,3 +1,4 @@
+import { CompanionShellViewer } from "@/lib/companionShells";
 import { firstNameOf, GREETING_POOL_FOR_TESTS } from "@/apps/chat/starterGreeting";
 import { readFileSync } from "node:fs";
 import { flushPendingChatDeletes } from "@/apps/chat/chatDeleteUndo";
@@ -2530,6 +2531,35 @@ describe("ChatPage (COLUMN-01: one hide/show control for the history column)", (
       expect(header().querySelector('[data-slot="section-sidebar-show"]')).toBeNull();
       await waitFor(() => expect(document.activeElement).toBe(view.getByRole("button", { name: "Hide conversations" })));
     } finally {
+      restore();
+    }
+  });
+
+  test("with the companion header, a hidden column still has a show control in the header", async () => {
+    const restore = stubFetch();
+    const stubbed = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => String(input instanceof Request ? input.url : input).includes("companions.preview_shells")
+      ? new Response(JSON.stringify([{ key: "companions.preview_shells", value: true }]), { headers: { "content-type": "application/json" } })
+      : stubbed(input, init)) as typeof fetch;
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+    try {
+      const person = makePerson();
+      const view = renderPage(
+        <MemoryRouter initialEntries={["/chat"]}>
+          <CompanionShellViewer.Provider value={person}>
+            <ChatHeaderDataProvider>
+              <ChatPage person={person} />
+            </ChatHeaderDataProvider>
+          </CompanionShellViewer.Provider>
+        </MemoryRouter>,
+      );
+      await view.findByLabelText("Message input");
+      fireEvent.click(view.getByRole("button", { name: "Hide conversations" }));
+      fireEvent.click(await view.findByRole("button", { name: "Show conversations" }));
+      expect(column()).toHaveAttribute("data-state", "open");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
       restore();
     }
   });

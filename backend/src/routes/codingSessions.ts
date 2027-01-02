@@ -45,7 +45,7 @@ import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
 import { replayAgentServing } from "@/lib/codingReplay";
-import { isDemoSession, sessionChanges, sessionFile, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
+import { isDemoSession, sessionChanges, sessionFile, sessionDownload, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
 import { getHubComputerLabel } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { sessionHandoff } from "@/lib/codingHandoff";
@@ -500,10 +500,28 @@ codingSessionsRoutes.openapi(treeR, async (c) => {
 const fileR = createRoute({
   method: "get", path: "/{id}/file", tags: ["Code"], summary: "One text file from the workspace (size-capped, binary refused, credentials removed)", middleware: [requireAuth] as const,
   request: { params: sessionIdParam, query: z.object({ path: z.string().min(1).max(500) }) },
-  responses: { 200: { content: { "application/json": { schema: z.object({ path: z.string(), content: z.string() }) } }, description: "The file." }, ...errorResponses(errors) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ path: z.string(), resolved: z.string().describe("Where the file really is inside the folder; differs from `path` when a folder link points elsewhere."), content: z.string() }) } }, description: "The file." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(fileR, async (c) => {
   try { return c.json(await sessionFile(c.get("person"), c.req.valid("param").id, c.req.valid("query").path), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+// Code file panel: the same gate and folder guard as the view read above, served as a file to save (a plain route like the export: a file, not JSON).
+// Text only, credentials removed, never run in the app's origin, never cached.
+codingSessionsRoutes.get("/:id/file/download", requireAuth, async (c) => {
+  const id = c.req.param("id");
+  const path = c.req.query("path") ?? "";
+  if (!sessionIdParam.shape.id.safeParse(id).success) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  if (!path || path.length > 500) return c.json({ error: "Pick a file to download, then try again." }, 400);
+  try {
+    const { filename, content } = await sessionDownload(c.get("person"), id, path);
+    c.header("Content-Type", "text/plain; charset=utf-8");
+    c.header("Content-Disposition", `attachment; filename="${filename.replace(/[^\x20-\x7e]|["\\]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`);
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Content-Security-Policy", "default-src 'none'; sandbox");
+    c.header("Cache-Control", "private, no-store");
+    return c.body(content);
+  } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const contextR = createRoute({

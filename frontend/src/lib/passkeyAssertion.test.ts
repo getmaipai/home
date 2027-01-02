@@ -37,4 +37,15 @@ describe("passkey assertion", () => {
     Object.defineProperty(window, "PublicKeyCredential", { configurable: true, value: undefined });
     expect(await passkeysAvailable()).toBe(false);
   });
+
+  test("a person whose sign-in answer already says whether they have a passkey costs no request (UI-SPEED-04)", async () => {
+    class FakePublicKeyCredential {}
+    Object.defineProperty(window, "PublicKeyCredential", { configurable: true, value: FakePublicKeyCredential });
+    const fetched = mock(async () => Response.json([{ id: "pk" }]));
+    globalThis.fetch = fetched as unknown as typeof fetch;
+    expect(await passkeysAvailable({ hasPasskeys: true })).toBe(true);
+    expect(await passkeysAvailable({ hasPasskeys: false })).toBe(false);
+    expect(await passkeysAvailable(null)).toBe(false);
+    expect(fetched).not.toHaveBeenCalled();
+  });
 });

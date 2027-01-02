@@ -1,6 +1,9 @@
 // MEDIA-VIDEOS-01: a media app's shell half. A `play` action opens the owning app's play page, a play page opened by link carries
 // its query as page state (so the item's data call has its id), the Home tab is named Home, `/media/<id>` resolves to its app, and the
 // Player's element is registered with the audio session while the play page shows it.
+// UI-SPEED-05: Home and Chat are their own chunks now; loaded here up front so a test never waits on a chunk.
+import "@/shell/pages/ChatPage";
+import "@/shell/pages/DashboardPage";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

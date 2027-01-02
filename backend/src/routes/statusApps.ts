@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { db } from "@/db";
-import { statusEvents } from "@/db/schema";
+import { statusEventsForHistory } from "@/lib/statusHistory";
+import { sharedRead } from "@/lib/sharedRead";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { listStatusApps } from "@/lib/appNeeds";
@@ -54,11 +54,15 @@ export const appsRoute = createRoute({ method: "get", path: "/apps", tags: ["Sta
 statusAppsRoutes.openapi(appsRoute, async (c) => {
   const person = c.get("person");
   const showNeeds = isOwnerOrAdmin(person);
-  const events = db.select({ component: statusEvents.component, state: statusEvents.state, at: statusEvents.at }).from(statusEvents).all();
-  const apps = await Promise.all(listStatusApps().map(async (app) => {
-    const result = await appResponseWithLiveRoleHealth(app, events, showNeeds);
-    if (showNeeds && result.needs) result.needs = result.needs.map((need) => need.kind === "service" ? { ...need, ...serviceDiagnostics(componentForNeed(need)) } : need);
-    return result;
-  }));
+  // UI-SPEED-02: every open tab polls this every 15 s and it probes each engine role live (2.5 s when it recomputes, 11 s under load).
+  // One answer per audience is shared for 10 s; a poll after that gets the answer on hand at once while a new one is worked out behind it.
+  const apps = await sharedRead(`status-apps:${showNeeds ? "needs" : "plain"}`, 10_000, async () => {
+    const events = statusEventsForHistory();
+    return Promise.all(listStatusApps().map(async (app) => {
+      const result = await appResponseWithLiveRoleHealth(app, events, showNeeds);
+      if (showNeeds && result.needs) result.needs = result.needs.map((need) => need.kind === "service" ? { ...need, ...serviceDiagnostics(componentForNeed(need)) } : need);
+      return result;
+    }));
+  }, { serveStaleMs: 45_000 });
   return c.json(apps, 200);
 });

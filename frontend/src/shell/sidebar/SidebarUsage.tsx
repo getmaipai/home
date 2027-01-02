@@ -77,7 +77,7 @@ export function SidebarUsage({ codingOn = true }: { codingOn?: boolean }) {
   const workers = useWorkerUsage(codingOn).filter((w) => w.ready);
   if (!workers.some((w) => w.windows)) return null;
   return (
-    <div data-slot="sidebar-usage" role="group" aria-label={t("Usage")} className="border-t px-3 py-2 text-supporting">
+    <div data-slot="sidebar-usage" role="group" aria-label={t("Usage")} className="px-2 py-1 text-supporting">
       <DropdownMenu>
         <DropdownMenuTrigger openOnHover delay={0} nativeButton={false} render={<div data-slot="sidebar-usage-trigger" className="flex cursor-default flex-col gap-1.5" />}>
           {workers.map((each) => <Bar key={each.id} worker={each} />)}

@@ -1,6 +1,9 @@
 // I18N-F1: the shell renders in Spanish. A known id shows its Spanish text when the catalog has it and English when it does not,
 // and the main navigation (RULES S3) holds in `es` at every width. The expectations read the catalog through `i18n` rather than
 // pinning model-written wording, so reviewing a Spanish line never breaks a test; they do assert that the text differs from English.
+// UI-SPEED-05: Home and Chat are their own chunks now; loaded here up front so a test never waits on a chunk.
+import "@/shell/pages/ChatPage";
+import "@/shell/pages/DashboardPage";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { i18n } from "@lingui/core";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";

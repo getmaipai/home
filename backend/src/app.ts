@@ -209,6 +209,7 @@ import { requireAuth } from "@/middleware/auth";
 import { shipHealth } from "@/lib/shipHealth";
 import { pageCsp } from "@/middleware/pageCsp";
 import { collectHealth } from "@/lib/healthSnapshot";
+import { clearSharedReads, sharedRead } from "@/lib/sharedRead";
 import { slowRequestMiddleware } from "@/lib/perfWatch";
 import { hostCheck } from "@/middleware/hostCheck";
 import { HTTPException } from "hono/http-exception";
@@ -234,6 +235,10 @@ app.onError(answerError);
 app.use("*", hostCheck);
 app.use("*", slowRequestMiddleware);
 // ADULT-LOCK-02: the unlock proof header and session key of this request, for every producer of an adult-only item (lib/adultLock.ts).
+// UI-SPEED-02: any change through the API clears the short shared answers, so a read right after a write is never an older answer.
+app.use("/api/*", async (c, next) => {
+  try { await next(); } finally { if (c.req.method !== "GET" && c.req.method !== "HEAD" && c.req.method !== "OPTIONS") clearSharedReads(); }
+});
 app.use("/api/code/*", codingCommandOnce);
 app.use("/api/*", adultLockContext);
 app.use("/api/*", stackFeatureContext);
@@ -322,7 +327,8 @@ const healthRoute = createRoute({
 // schemas (200 vs 401) this call was for, and it type-checked the
 // response body against BOTH - a real error caught while converting
 // routes/repairs.ts to the identical pattern, fixed here too.
-app.openapi(healthRoute, async (c) => c.json(await collectHealth(), 200));
+// UI-SPEED-02: every tab reads this every few seconds and it took 150 to 280 ms alone, seconds under load: one answer is shared for 5 s.
+app.openapi(healthRoute, async (c) => c.json(await sharedRead("health", 5_000, () => collectHealth()), 200));
 
 // /api/docs: the Scalar API reference reading the generated document
 // below. docs/api/ (a script check.sh runs and diffs, per this step's

@@ -67,6 +67,15 @@ describe("a kept clip stores nothing unless it was addressed to the robot", () =
     nothingStored(trace);
   });
 
+  test("every kept clip leaves one outcome line, with no words in it", async () => {
+    const info = spyOn(console, "info").mockImplementation(() => undefined); spies.push(info as never);
+    await clip(`Rivet is so annoying, ${LINE}`, judge("no", "about"), "soft_word");
+    const lines = info.mock.calls.map((call) => String(call[0])).filter((line) => line.startsWith("[robot-clip]"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^\[robot-clip\] result=drop reason=\S+ chars=\d+ named=(true|false) woke=soft_word$/);
+    expect(lines[0]).not.toContain("peanuts");
+  });
+
   test("a look-wake clip not meant for the robot is the same", async () => {
     const { result, trace } = await clip(`Rivet is so annoying, ${LINE}`, judge("no", "about"));
     expect(result).not.toBe("allow");
