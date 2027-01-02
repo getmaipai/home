@@ -24,6 +24,7 @@ import {
   type WebVideoEnv,
   webWatchEntry,
   webVideoGuard,
+  watchFlags,
 } from "@/lib/media/webWatch";
 import { meterYoutubeBody } from "@/lib/media/byteMeter";
 import { addStreamSeconds } from "@/lib/media/watchTime";
@@ -34,18 +35,23 @@ import { getStamps } from "@/lib/filter/stamps";
 import type { PersonRow } from "@/types";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
 import { rewriteHevc, rewriteMasterPlaylist, rewriteMediaPlaylist } from "@/lib/media/youtubePlaylists";
-import { parseDescriptionChapters, rewrittenVideoTitles } from "@/lib/media/youtubeExtras";
+import { parseDescriptionChapters, rewrittenVideoTitles, videoChapters } from "@/lib/media/youtubeExtras";
+import { getStackClient } from "@/lib/stackEngine";
 
 type Track = {
   id: string;
-  kind: "video" | "audio" | "muxed";
+  kind: "video" | "audio" | "muxed" | "subtitle";
   mime: string;
   codecs: string;
   height?: number;
   bitrate?: number;
   default?: boolean;
-  language?: string;
   bytes: number;
+  language?: string;
+  translated_from?: string;
+  label?: string;
+  subtitle?: boolean;
+  format?: string;
 };
 type Session = {
   session: string;
@@ -69,6 +75,8 @@ export function __resetYouTubeRelayForTests() {
   sessions.clear();
   hevcOwners.clear();
   watchDataCache.clear();
+  chapterJobs.clear();
+  chapterResults.clear();
 }
 const sessions = new Map<
   string,
@@ -90,6 +98,9 @@ const hevcOwners = new Map<
   { person: string; video: string; stackId: string; exp: number; seconds: Map<string, number> }
 >();
 const watchDataCache = new Map<string, { until: number; value: Record<string, unknown> }>();
+const chapterJobs = new Map<string, Promise<void>>();
+/** Made chapters kept for the next time this person opens the video: the first answer never waits for them. */
+const chapterResults = new Map<string, Array<{ start_s: number; title: string }>>();
 const SESSION_LIMIT = 500;
 const HEVC_LIMIT = 200;
 function pruneState(now = Date.now()) {
@@ -192,7 +203,7 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   const ceiling = maxHeight();
   const height = typeof requestedHeight === "number" && [360, 480, 720, 1080, 1440, 2160].includes(requestedHeight) ? Math.min(ceiling, requestedHeight) : ceiling;
   const incomingTracks: Track[] = Array.isArray(data.tracks) ? data.tracks as Track[] : [];
-  const candidates = incomingTracks.filter((t) => t.kind !== "video" || !t.height || t.height <= height);
+  const candidates = incomingTracks.filter((t) => t.kind !== "subtitle" && (t.kind !== "video" || !t.height || t.height <= height));
   const audio = candidates.filter((track) => track.kind === "audio");
   const originalAudio = audio.find((track) => track.default) ?? audio[0];
   const tracks = candidates.filter((track) => track.kind !== "audio" || track.id === originalAudio?.id);
@@ -205,7 +216,14 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
   const address = (kind: string, track = "") => `/api/youtube/video/${s.video}/signed/${encodeURIComponent(signed(id, s.video, person.id, device ?? null, expiry, kind, track))}`;
   const progressItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
   const progress = progressItem ? getProgress(person.id, progressItem.id) : null;
-  return { expires_at: new Date(expiry).toISOString(), duration: data.duration, start_seconds: startOverride ?? (progress && "seconds" in progress.position ? progress.position.seconds : 0), tracks: tracks.map((t) => ({ ...t, url: address("track", t.id) })), hls: address("master"), skips: address("skips"), session: id };
+  const captions = incomingTracks.flatMap((track) => {
+    if (track.kind !== "subtitle" && track.subtitle !== true) return [];
+    const language = typeof track.language === "string" ? track.language : "";
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(language)) return [];
+    const format = track.format === "m3u8" ? "m3u8" : "vtt";
+    return [{ src: address("subtitle", `${language}.${format}`), srclang: language, label: typeof track.label === "string" ? track.label : language, kind: "subtitles" as const }];
+  });
+  return { expires_at: new Date(expiry).toISOString(), duration: data.duration, start_seconds: startOverride ?? (progress && "seconds" in progress.position ? progress.position.seconds : 0), tracks: tracks.map((t) => ({ ...t, url: address("track", t.id) })), captions, hls: address("master"), skips: address("skips"), session: id };
 }
 /** What this person pressed and what comes next. Never cached: a toggle must read back at once. */
 async function watchState(person: PersonRow, videoId: string, channelId: string | null) {
@@ -222,13 +240,11 @@ async function watchState(person: PersonRow, videoId: string, channelId: string 
   } catch (error) {
     if (!(error instanceof TranscriptError)) throw error;
   }
-  const next = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string }> | null)?.[0];
   return {
     liked: listed("liked") || pushed("like", "unlike", videoId) === "like",
     watch_later: listed("watch_later"),
     subscribed: latest ? latest === "subscribe" : synced,
     transcript,
-    up_next: next ? { id: next.id, title: next.title } : null,
   };
 }
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
@@ -236,20 +252,57 @@ export async function youtubeWatchData(person: PersonRow, device: string | undef
   if (!found) return null;
   const cacheKey = `${person.id}|${device ?? ""}|${videoId}|${requestedHeight ?? ""}|${startOverride ?? ""}`;
   const cached = watchDataCache.get(cacheKey);
-  if (cached && cached.until > Date.now()) return { ...cached.value, ...await watchState(person, videoId, found.channelId ?? null) };
+  if (cached && cached.until > Date.now()) {
+    const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }).catch(() => undefined);
+    const rows = Array.isArray(related?.items) ? related!.items.flatMap((row) => {
+      const id = typeof row.id === "string" ? row.id : "", title = typeof row.title === "string" ? row.title : "";
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id) || !title) return [];
+      return filterWebVideos({ person }, [{ videoId: id, channelId: typeof row.channel_id === "string" ? row.channel_id : null, title, channelTitle: typeof row.author === "string" ? row.author : null }]).map((safe) => ({ id: safe.videoId, title: safe.title, subtitle: safe.channelTitle ?? "YouTube" }));
+    }) : [];
+    const saved = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string }> | null) ?? [];
+    return { ...cached.value, up_next: saved[0] ?? rows[0] ?? null, autoplay_next: watchFlags({ person }).autoplay, ...await watchState(person, videoId, found.channelId ?? null) };
+  }
   const created = await createYouTubePlaySession(person, device, videoId, requestedHeight, startOverride);
   if (!created) return null;
   const savedItem = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), isNull(mediaItems.deletedAt))).get();
   const asked = await askSponsorData(videoId, person).catch(() => null);
-  const skip_ranges = segmentsOf(asked?.data ?? {}).map((segment) => ({ id: segment.id, kind: segment.kind === "sponsor" ? "sponsor" : "ad", start_sec: segment.startSec, end_sec: segment.endSec }));
+  const skip_ranges = segmentsOf(asked?.data ?? {}).flatMap((segment) => {
+    const category = segment.kind.toLowerCase();
+    const kind = ["ad", "sponsor", "bumper", "selfpromo", "intro", "outro", "recap", "filler", "interaction", "preview"].includes(category) ? category : "";
+    return kind ? [{ id: segment.id, kind, start_sec: segment.startSec, end_sec: segment.endSec }] : [];
+  });
   const ceiling = maxHeight();
   const branding = asked?.data.branding && typeof asked.data.branding === "object" ? asked.data.branding as { title?: unknown } : null;
   const dearrowTitle = asked?.flags.dearrow && typeof branding?.title === "string" ? branding.title : null;
   const titles = await rewrittenVideoTitles({ person, video: found, description: found.description ?? undefined, dearrowTitle });
   const duration = typeof created.duration === "number" ? created.duration : 0;
-  const value = { id: videoId, media_id: savedItem?.id, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, position_s: created.start_seconds, skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl", chapters: parseDescriptionChapters(found.description ?? "", duration).map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: false, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
+  const parsedChapters = parseDescriptionChapters(found.description ?? "", duration);
+  const chapterKey = `${person.id}|${videoId}`;
+  const made = parsedChapters.length < 3 ? chapterResults.get(chapterKey) : undefined;
+  if (parsedChapters.length < 3 && !made && !chapterJobs.has(chapterKey)) {
+    const job = new Promise<void>((resolve) => setTimeout(resolve, 0)).then(() => videoChapters({ person, video: found, description: found.description ?? "", duration })).then((result) => {
+      const current = watchDataCache.get(cacheKey);
+      if (!result.ai_made) return;
+      const chapters = result.chapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title }));
+      if (chapterResults.size >= SESSION_LIMIT) chapterResults.delete(chapterResults.keys().next().value!);
+      chapterResults.set(chapterKey, chapters);
+      if (current) current.value = { ...current.value, chapters, chapters_ai_made: true };
+    }).catch(() => undefined).finally(() => chapterJobs.delete(chapterKey));
+    chapterJobs.set(chapterKey, job);
+  }
+  const value = { id: videoId, media_id: savedItem?.id, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, position_s: created.start_seconds, captions: (created as typeof created & { captions?: unknown[] }).captions ?? [], skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl", chapters: made ?? parsedChapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: made !== undefined, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
   watchDataCache.set(cacheKey, { until: Date.now() + 30_000, value });
-  return { ...value, ...await watchState(person, videoId, found.channelId ?? null) };
+  const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }).catch(() => undefined);
+  const relatedRows = Array.isArray(related?.items) ? related!.items.flatMap((row) => {
+    const id = typeof row.id === "string" ? row.id : "";
+    const title = typeof row.title === "string" ? row.title : "";
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id) || !title) return [];
+    const video = { videoId: id, channelId: typeof row.channel_id === "string" ? row.channel_id : null, title, channelTitle: typeof row.author === "string" ? row.author : null };
+    return filterWebVideos({ person }, [video]).map((safe) => ({ id: safe.videoId, title: safe.title, subtitle: safe.channelTitle ?? "YouTube" }));
+  }) : [];
+  const savedNext = (mediaAppData(person, "video", "library", { scope: "youtube-next", id: videoId }) as Array<{ id: string; title: string; channel?: string }> | null) ?? [];
+  const up_next = [...savedNext, ...relatedRows.filter((row) => !savedNext.some((saved) => saved.id === row.id))][0] ?? null;
+  return { ...value, ...await watchState(person, videoId, found.channelId ?? null), up_next: up_next ?? relatedRows[0] ?? null, autoplay_next: watchFlags({ person }).autoplay };
 }
 youtubeRelayRoutes.post(
   "/video/:videoId/play",

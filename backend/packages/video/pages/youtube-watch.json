@@ -34,6 +34,8 @@
             "position": "position_s",
             "type": "media_type",
             "chapters": "chapters",
+            "captions": "captions",
+            "up_next": "up_next",
             "transcript": "transcript"
           },
           "skip_ranges": {
@@ -110,6 +112,7 @@
               }
             }
           },
+          "actions_wrap": true,
           "actions": [
             {
               "label": "Like",

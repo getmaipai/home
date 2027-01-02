@@ -35,17 +35,18 @@ test("adult web watch provider returns signed HLS, up next, start and clamps qua
   const stackCalls: string[] = [];
   __setYouTubeFetchForTests((async (input: string) => {
     stackCalls.push(String(input));
-    return Response.json({ session: "fixture-watch", expires_at: new Date(Date.now() + 60000).toISOString(), duration: 90, tracks: [{ id: "v720", kind: "video", mime: "video/mp4", codecs: "avc1", height: 720, bytes: 100 }, { id: "v1080", kind: "video", mime: "video/mp4", codecs: "avc1", height: 1080, bytes: 100 }] });
+    return Response.json({ session: "fixture-watch", expires_at: new Date(Date.now() + 60000).toISOString(), duration: 90, tracks: [{ id: "v720", kind: "video", mime: "video/mp4", codecs: "avc1", height: 720, bytes: 100 }, { id: "v1080", kind: "video", mime: "video/mp4", codecs: "avc1", height: 1080, bytes: 100 }, { id: "en", kind: "subtitle", language: "en", label: "English", bytes: 1 }] });
   }) as unknown as typeof fetch);
   const response = await adult.post("/api/plugins/video/data/channels", { scope: "youtube-watch", id: "aaaaaaaaaaa", t: 42, height: 2160, media_id: "media-watch01" });
   expect(response.status).toBe(200);
-  const item = await response.json() as { src: string; up_next?: unknown; position_s?: number; chapters?: Array<{ start_s: number; title: string }>; chapters_ai_made?: boolean; quality_heights?: number[]; media_type?: string };
+  const item = await response.json() as { src: string; up_next?: unknown; captions?: Array<{ src: string; srclang: string; label: string; kind: string }>; position_s?: number; chapters?: Array<{ start_s: number; title: string }>; chapters_ai_made?: boolean; quality_heights?: number[]; media_type?: string };
   expect(String(item.src)).toContain("/api/youtube/video/aaaaaaaaaaa/signed/");
   expect(item.position_s).toBe(42);
   expect(item.media_type).toBe("application/vnd.apple.mpegurl");
   expect(item.quality_heights).toEqual([360, 480, 720]);
   expect(item.chapters).toEqual([{ start_s: 0, title: "Opening" }, { start_s: 20, title: "Middle" }, { start_s: 50, title: "Ending" }]);
   expect(item.chapters_ai_made).toBe(false);
+  expect(item.captions).toEqual([{ src: expect.stringContaining("/api/youtube/video/aaaaaaaaaaa/signed/"), srclang: "en", label: "English", kind: "subtitles" }]);
   expect(stackCalls.filter((call) => call.endsWith("/sessions"))).toHaveLength(1);
 });
 

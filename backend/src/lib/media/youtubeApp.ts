@@ -30,7 +30,11 @@ registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "library" || (params.scope !== "youtube-saved" && params.scope !== "youtube-next")) return null;
   const saved = queryItems(person, "video").filter((item) => item.external?.extractor === "youtube");
   const open = saved.find((item) => item.external?.id === params.id);
-  const wanted = params.scope === "youtube-saved" ? saved : saved.filter((item) => open && item !== open && item.source_id === open.source_id);
+  if (params.scope === "youtube-next" && open) return saved.filter((item) => item !== open && item.source_id === open.source_id).flatMap((item) => {
+    const video = item.external?.id ? webVideoLookup(item.external.id) : null;
+    return video ? filterWebVideos({ person }, [video]).map((safe) => ({ id: safe.videoId, title: safe.title, channel: safe.channelTitle ?? "YouTube", thumbnail: null })) : [];
+  }).slice(0, 60);
+  const wanted = saved;
   const videos = wanted.flatMap((item) => webVideoLookup(item.external!.id) ?? []);
   return filterWebVideos({ person }, videos).slice(0, 60).map((video) => ({ id: video.videoId, title: video.title, channel: video.channelTitle ?? "YouTube", thumbnail: null }));
 });

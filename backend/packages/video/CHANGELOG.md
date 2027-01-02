@@ -6,6 +6,7 @@ All notable changes to the Video package, in [Keep a Changelog](https://keepacha
 
 - YTUI-14/08/09/23: YouTube Home has the full topic set, a search entry, metadata-rich rails, Subscriptions tabs, and an Offline view over saved local videos. Stack view counts and known upload metadata flow to cards. Popular and Trending have no Stack browse source; action support for unsaved videos is incomplete.
 
+- YTUI-02: bind watch page captions and expose subtitle tracks when the play session includes valid language track metadata. YTUI-04: choose a gated related video after saved same-source videos for Up next. AI chapters run after the initial watch response and refresh the short-lived data cache when ready. Storyboard previews, a per-person autoplay switch, per-channel speed, and category skip settings still need supported Stack or kit contracts.
 - A YouTube page with search, topics, continue watching, followed channels and suggestions; channel, playlist, video and Shorts pages; comments on request; per-person "Not interested" and follow levels; search, channel, playlist and Shorts lists load more as you scroll. Every row passes the web video gate. Unsaved videos do not play yet.
 
 - Removed the Quick and Better Make clearer buttons from the Studio page.
