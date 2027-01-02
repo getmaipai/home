@@ -21,10 +21,10 @@ export function YouTubeConnections({ person }: SettingsViewProps) {
   const load = async () => {
     try {
       const [nextView, result] = await Promise.all([
-        fetch("/api/connections/stack/youtube/exits").then(async (response) => { if (!response.ok) throw new Error(i18n._({ id: "Check that the engine is running, then reload this page.", message: "Check that the engine is running, then reload this page." })); return response.json() as Promise<View>; }),
+        fetch("/api/connections/stack/youtube/exits").then(async (response) => { if (!response.ok) throw new Error(i18n._({ id: "Check that the engine is running, then reload this page.", message: "Check that the engine is running, then reload this page." })); const body = await response.json() as Partial<View>; if (!Array.isArray(body.exits) || !Array.isArray(body.jobs)) throw new Error(i18n._({ id: "Check that the engine is running, then reload this page.", message: "Check that the engine is running, then reload this page." })); return body as View; }),
         egress.rules() as Promise<{ rules: Rule[] }>,
       ]);
-      setView(nextView); setRules(result.rules.filter((rule) => rule.match?.kind === "purpose")); setError("");
+      setView(nextView); setRules((result.rules ?? []).filter((rule) => rule.match?.kind === "purpose")); setError("");
     } catch (cause) { setError(cause instanceof Error ? cause.message : i18n._({ id: "Check that the engine is running, then reload this page.", message: "Check that the engine is running, then reload this page." })); }
   };
   useEffect(() => { if (person.role === "owner" || person.role === "admin") void load(); }, [person.role]);

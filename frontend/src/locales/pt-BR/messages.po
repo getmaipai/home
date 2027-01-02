@@ -7907,6 +7907,7 @@ msgstr "Verifique se o computador do motor está online e depois escolha «Tenta
 
 #. js-lingui-explicit-id
 #: src/apps/settings/YouTubeConnections.tsx:24
+#: src/apps/settings/YouTubeConnections.tsx:24
 #: src/apps/settings/YouTubeConnections.tsx:28
 msgid "Check that the engine is running, then reload this page."
 msgstr ""
