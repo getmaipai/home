@@ -26,6 +26,58 @@
           "hide_when_empty": true
         },
         {
+          "type": "list",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-live-record",
+              "id": "$state.id"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{text}",
+          "hide_when_empty": true,
+          "row_action": {
+            "icon": "circle",
+            "label": "Record",
+            "action": {
+              "call": {
+                "target": "/api/youtube/{video}/recording",
+                "args": { "max_height": 1080 },
+                "success_label": "Recording started"
+              }
+            }
+          }
+        },
+        {
+          "type": "list",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-live-stop",
+              "id": "$state.id"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{text}",
+          "hide_when_empty": true,
+          "row_action": {
+            "icon": "square",
+            "label": "Stop",
+            "action": {
+              "call": {
+                "target": "/api/youtube/{video}/recording/{recording}/stop",
+                "args": {},
+                "success_label": "Recording stopped"
+              }
+            }
+          }
+        },
+        {
           "type": "player",
           "bind": {
             "source": "package",

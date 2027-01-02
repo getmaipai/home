@@ -301,7 +301,7 @@ export async function createYouTubePlaySession(person: PersonRow, device: string
     const format = track.format === "m3u8" ? "m3u8" : "vtt";
     return [{ src: address("subtitle", `${language}.${format}`), srclang: language, label: typeof track.label === "string" ? track.label : language, kind: "subtitles" as const }];
   });
-  return { expires_at: new Date(expiry).toISOString(), duration: data.duration, start_seconds: startOverride ?? (progress && "seconds" in progress.position ? progress.position.seconds : 0), tracks: tracks.map((t) => ({ ...t, url: address("track", t.id) })), captions, hls: address("master"), skips: address("skips"), thumbnails: music ? "" : address("storyboard"), session: id };
+  return { expires_at: new Date(expiry).toISOString(), duration: data.duration, start_seconds: startOverride ?? (progress && "seconds" in progress.position ? progress.position.seconds : 0), tracks: tracks.map((t) => ({ ...t, url: address("track", t.id) })), captions, hls: address("master"), skips: address("skips"), thumbnails: music ? "" : address("storyboard"), session: id, live: data.live === true };
 }
 /** What this person pressed and what comes next. Never cached: a toggle must read back at once. */
 async function watchState(person: PersonRow, videoId: string, channelId: string | null, channelTitle?: string | null) {
@@ -345,6 +345,11 @@ function channelCard(person: PersonRow, videoId: string, channelId: string | nul
   };
 }
 
+/** True once this person's watch page for the video said it is live. */
+export function youtubeIsLive(person: PersonRow, videoId: string): boolean {
+  for (const [key, entry] of watchDataCache) if (key.startsWith(`${person.id}|`) && key.split("|")[2] === videoId && (entry.value as { live?: boolean }).live === true) return true;
+  return false;
+}
 export async function youtubeWatchData(person: PersonRow, device: string | undefined, videoId: string, requestedHeight?: number, startOverride?: number) {
   const found = await webWatchEntry(person, device, videoId, (id) => webVideoLookup(id) ?? knownWebVideo(id));
   if (!found) return null;
@@ -396,7 +401,7 @@ async function buildYoutubeWatchData(person: PersonRow, device: string | undefin
     }).catch(() => undefined).finally(() => chapterJobs.delete(chapterKey));
     chapterJobs.set(chapterKey, job);
   }
-  const value = { id: videoId, media_id: savedItem?.id, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, thumbnails: created.thumbnails, position_s: created.start_seconds, captions: (created as typeof created & { captions?: unknown[] }).captions ?? [], skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl", chapters: made ?? parsedChapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: made !== undefined, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
+  const value = { live: created.live, id: videoId, media_id: savedItem?.id, title: titles.title, original_title: titles.original, description: titles.description, title_rewritten: titles.rewritten, subtitle: found.channelTitle ?? "YouTube", src: created.hls, thumbnails: created.thumbnails, position_s: created.start_seconds, captions: (created as typeof created & { captions?: unknown[] }).captions ?? [], skip_ranges, expires_at: created.expires_at, media_type: "application/vnd.apple.mpegurl", chapters: made ?? parsedChapters.map((chapter) => ({ start_s: chapter.seconds, title: chapter.title })), chapters_ai_made: made !== undefined, quality_heights: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling), quality_ceiling: ceiling, channel: found.channelTitle ?? "YouTube", height: Math.min(ceiling, requestedHeight ?? ceiling), quality_options: [360, 480, 720, 1080, 1440, 2160].filter((height) => height <= ceiling).map((height) => ({ label: `${height}p`, value: height })) };
   watchDataCache.set(cacheKey, { until: Date.now() + 30_000, value });
   watchFailures.delete(cacheKey);
   const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" }).catch(() => undefined);

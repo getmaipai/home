@@ -264,6 +264,16 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const answer = await askAboutVideo({ person, video, question: "What is this video about?" });
       return c.json([{ id: "summary", title: "AI summary", text: answer.summary ?? "A summary is not available for this video yet." }] as never, 200);
     }
+    if (body.scope === "youtube-live-record" || body.scope === "youtube-live-stop") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup)) return c.json([] as never, 200);
+      const { youtubeIsLive } = await import("@/routes/youtube");
+      const { youtubeRecordingOf } = await import("@/routes/youtubeLive");
+      const recording = youtubeRecordingOf(id, person.id);
+      if (body.scope === "youtube-live-stop") return c.json((recording ? [{ id: "stop", video: id, recording, title: "Stop recording", text: "Recording now" }] : []) as never, 200);
+      return c.json((!recording && youtubeIsLive(person, id) ? [{ id: "record", video: id, title: "Record this live video", text: "Live now" }] : []) as never, 200);
+    }
     if (body.scope === "youtube-transcript") {
       const person = c.get("person");
       const id = typeof body.id === "string" ? body.id : "";

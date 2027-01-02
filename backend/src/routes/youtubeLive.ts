@@ -13,11 +13,14 @@ import type { AppEnv } from "@/types";
 
 const stack = createStackHttp({ makeError: (_s, _c, message) => new Error(message), noStackMessage: "Recording is unavailable. Start the engine, then try again.", unreachableMessage: "The engine is not answering. Check that it is running, then try again.", timeoutMs: 60_000 });
 export const __setYouTubeRecordingFetchForTests = stack.__setFetchForTests;
-export function __resetYouTubeRecordingsForTests() { stack.__setFetchForTests(null); }
+export function __resetYouTubeRecordingsForTests() { stack.__setFetchForTests(null); started.clear(); }
 const ceiling = () => { const n = Number(getHouseholdSettingValue("youtube.max_height") ?? 1080); return [360,480,720,1080,1440,2160].includes(n) ? n : 1080; };
 // The Stack keeps one opaque string per recording. It carries the video id and a hash of the person, so ownership and the
 // child gate survive a Home restart without a second store.
 const callerFor = (videoId: string, personId: string) => `${videoId}.${hashApiKeySecret(`youtube-recording|${personId}`).slice(0, 32)}`;
+/** The recording this person started on a video, so its page can offer Stop. A restart forgets it; the Stack's own limit still ends it. */
+const started = new Map<string, string>();
+export const youtubeRecordingOf = (videoId: string, personId: string) => started.get(callerFor(videoId, personId)) ?? null;
 // The video gate, which also asks the Video app access check.
 const common = [requireAuth, webVideoGuard((id) => webVideoLookup(id)) as never];
 const params = z.object({ videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/) });
@@ -33,6 +36,7 @@ youtubeLiveRoutes.openapi(createRoute({ method: "post", path: "/{videoId}/record
     if (response.status === 429) return bad(ctx, 429, "A recording is already running. Stop it or wait for it to finish, then try again.");
     if (!response.ok) return bad(ctx, 503, "Home could not start the recording. Check the engine, then try again.");
     const data = await response.json() as { recording?: string }; if (!data.recording) return bad(ctx, 503, "The engine did not return a recording id. Try again.");
+    started.set(callerFor(ctx.req.param("videoId")!, person.id), data.recording);
     return ctx.json({ recording: data.recording }, 202);
   } catch { return bad(ctx, 503, "The engine is not answering. Check that it is running, then try again."); }
 });
@@ -64,6 +68,7 @@ youtubeLiveRoutes.openapi(createRoute({ method: "post", path: "/{videoId}/record
   const found = await allowed(ctx, id);
   if ("refused" in found) return found.refused;
   const response = await stack.request(`/stack/v1/youtube/recordings/${id}/stop`, { method: "POST" }).catch(() => null);
+  if (response?.ok) started.delete(callerFor(c.req.valid("param").videoId, ctx.get("person").id));
   return response?.ok ? c.json(await response.json() as Record<string, unknown>, 200) : bad(ctx, 503, "Home could not stop that recording. Check the engine, then try again.");
 });
 youtubeLiveRoutes.openapi(createRoute({ method: "get", path: "/{videoId}/recording/{id}/file", tags: ["YouTube"], summary: "Download a recording", middleware: common as never, request: { params: idParams }, responses: { 200: { description: "MP4 recording" }, 206: { description: "MP4 byte range" }, ...errorResponses({ 401: "Not signed in", 403: "Not your recording", 404: "Recording unavailable", 503: "Engine unavailable" }) } }), async (c) => {
