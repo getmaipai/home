@@ -307,7 +307,7 @@
             },
             { "label": "Save to Music", "icon": "music", "action": { "call": { "target": "/api/plugins/video/youtube-music-save/{id}", "success_label": "Saved to your Audio library" } } },
             { "label": "Download", "icon": "download", "when_field": "download_url", "action": { "download": { "url_field": "download_url", "filename_field": "title" } } },
-            { "label": "Open original", "icon": "external-link", "when_field": "original_url", "action": { "open_url": { "url_field": "original_url" } } },
+            { "label": "Open original", "icon": "external-link", "when_field": "url", "action": { "open_url": { "url_field": "url" } } },
             {
               "label": "Save moment",
               "icon": "bookmark",

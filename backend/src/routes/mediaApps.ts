@@ -293,7 +293,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const queued = row && typeof body.list === "string" ? await playlistNext(person, body.list, id, device) : null;
       // Keeping a copy and leaving for the original site are for an adult on their own screen.
       const keeps = !isGuestRole(person.role) && isAdultBand(audienceBand(person)) && !onSharedScreen(device);
-      const extra = keeps && row ? { download_url: `/api/plugins/video/video/${id}/export?quality=720`, original_url: `https://www.youtube.com/watch?v=${id}` } : {};
+      const extra = keeps && row ? { download_url: `/api/plugins/video/video/${id}/export?quality=720`, url: `https://www.youtube.com/watch?v=${id}` } : {};
       return c.json(row ? { ...row, ...extra, ...(queued ? { up_next: queued } : {}) } : [], 200);
     }
     if (body.scope === "youtube-summary") {
