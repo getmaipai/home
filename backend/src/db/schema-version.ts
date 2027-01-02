@@ -62,7 +62,8 @@ import type { Database } from "bun:sqlite";
 // Plan P58: diary_entries
 // CODE-PR-04: coding_pull_requests table (the one stored pull request, copied from coding_sessions.pull_request; the column stays, unwritten)
 // YT-SYNC-01 and SERVICE-WALL-02 landed together: video_account_* tables and service_walls
-export const CURRENT_SCHEMA_VERSION = 260;
+// YTUI-19: media_collections.description
+export const CURRENT_SCHEMA_VERSION = 261;
 
 export class SchemaTooNewError extends Error {
   constructor(
