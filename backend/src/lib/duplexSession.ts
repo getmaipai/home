@@ -297,6 +297,8 @@ export type DuplexDeps = {
   ambient?: { push(pcm: Int16Array): void; onSound(callback: (event: { class: string }) => void): void; close(): void };
   transcribe: {
     push(pcm: Int16Array): TranscriptEvent[];
+    /** A finished recording (a kept clip) has been pushed whole: end its line now instead of waiting for a pause in what follows. */
+    end?(): void;
   };
   reply(text: string, history: { role: "user" | "assistant"; text: string }[], options?: DuplexReplyOptions): AsyncIterable<string>;
   /** The robot says a person just woke it: the first line after that needs no name. */
@@ -1331,6 +1333,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         if (clipSkip === 0) {
           const silence = new Int16Array(320);
           for (let spent = 0; spent < OVERHEARD_PAD_S * SAMPLE_RATE && !closed; spent += silence.length) frame(silence);
+          // The clip is a finished recording, and live room sound follows it at once. With a television talking there is no pause after
+          // it, and the pad is shorter than the pause the end-of-turn model can ask for, so the clip's line ran on to the line limit and
+          // the sleeping robot gave up first. End the line here: the clip is judged on its own words as soon as it is in.
+          try { deps.transcribe.end?.(); } catch { /* a transcriber that cannot end early keeps the old wait */ }
           clipTaken = false;
           if (clip) { clip.feeding = false; clip.expireAt = audioT + CLIP_WAIT_S; settleClip(clip); }
         }
