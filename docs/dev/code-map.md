@@ -1270,6 +1270,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/hearNotify.ts` | notifySoundEvent |
 | `backend/src/lib/hearSampler.ts` | createHearSampler, attachHearSampler, __resetHearSamplerCapForTests |
 | `backend/src/lib/hearStack.ts` | classifyWindow |
+| `backend/src/lib/heardMemoryGate.ts` | NO_EVIDENCE, decideHeardMemory, contentIdentifiedFor, heardMemoryFor, heardMemoryForRequest, noteHeardMemory |
 | `backend/src/lib/heldBack.ts` | heldBackView |
 | `backend/src/lib/helperThread.ts` | HELPER_POST_PLUGIN_ID, HELPER_THREAD_TITLE, HELPER_ANSWER_ACK, canUseHelperThread, helperThreadLink, helperThreadId |
 | `backend/src/lib/hlc.ts` | nextHlc, seedHlc, __resetHlcForTests, HLC_BEARING_TABLES, seedHlcFromDatabase |

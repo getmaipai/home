@@ -9,6 +9,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { conversationTurns, conversations } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { originalSourceOf } from "@/lib/memoryVoice";
+import { HEARD_MEMORY_REFUSAL_LINE, heardMemoryRefusal } from "@/lib/heardMemoryGate";
 import { newMemoryRecordId } from "@/lib/memoryId";
 import { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
 import { detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
@@ -253,6 +254,8 @@ export function ingestMemory(input: IngestInput): IngestResult {
   if (detectCredential(text).detected) {
     return { ok: false, status: 400, error: CREDENTIAL_SAFE_MESSAGE };
   }
+  // The memory rule for speech a bot heard (lib/heardMemoryGate.ts): nothing is stored for a turn it refused, whoever asks (a tool, the judge).
+  if (heardMemoryRefusal(originalSourceOf(input.source))) return { ok: false, status: 403, error: HEARD_MEMORY_REFUSAL_LINE };
 
   if (scope === "self" && !isOwnerOrAdmin(input.actor)) {
     return { ok: false, status: 403, error: "only owner or admin may write self-scope memories" };
@@ -430,6 +433,8 @@ export function supersedeMemory(input: SupersedeInput): SupersedeResult {
   if (detectCredential(text).detected) {
     return { ok: false, status: 400, error: CREDENTIAL_SAFE_MESSAGE };
   }
+  // The memory rule for speech a bot heard (lib/heardMemoryGate.ts): nothing is stored for a turn it refused, whoever asks (a tool, the judge).
+  if (heardMemoryRefusal(originalSourceOf(input.source))) return { ok: false, status: 403, error: HEARD_MEMORY_REFUSAL_LINE };
 
   if (scope === "self" && !isOwnerOrAdmin(input.actor)) {
     return { ok: false, status: 403, error: "only owner or admin may write self-scope memories" };

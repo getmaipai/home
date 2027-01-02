@@ -47,6 +47,7 @@ import { hasNormalVoiceTag, hasWhisperTag, stripCueTags, stripWhisperTags } from
 import { markWhisperTurn, isWhisperMode, noteWhisperTag } from "@/lib/whisperTurns";
 import { getDeviceById } from "@/lib/devices";
 import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
+import { NO_EVIDENCE, heardMemoryRefusal, noteHeardMemory, type HeardMemoryDecision } from "@/lib/heardMemoryGate";
 import { validateTurnInput, validateContinuationInput, BareModeForbidden, loadAllManifests, commandOpeners, computedPatternMatch, StreamSafetyRefusal, StreamUnavailable, CRISIS_RESOURCES_TEXT, crisisSupportFor, deriveCrisisResources, judgeStatusAtInsert, variedConstantReply, speechTextFor } from "@/lib/turnShared";
 import { acquireTurnLease, type TurnLease } from "@/lib/turnActivity";
 import { trackChatTurn } from "@/lib/jobs/householdQueue";
@@ -198,6 +199,8 @@ export interface RunTurnNextOpts {
   // a robot turn without evidence naming the signed-in person is anonymous.
   speakerEvidence?: SpeakerEvidence | null;
   present?: readonly PresentPerson[] | null;
+  /** The memory rule's verdict for a line a bot heard (lib/heardMemoryGate.ts). A robot turn without one saves nothing. */
+  heardMemory?: HeardMemoryDecision;
   // U4/RESP-01 point 1: additive, forces the spoken register for a
   // dictated chat turn - unwired to any client today (no dictation
   // marker exists yet), plumbed and tested ahead of a real caller.
@@ -467,7 +470,7 @@ function logResult(state: TurnState, actor: PersonRow, surface: Surface, text: s
   // judge-eligible row, however its words classify: nothing was said back, so nothing is learned from it.
   const nothingDelivered = value.reply.text.trim() === "";
   logTurn(actor, surface, text, value, { ...opts, answeredBy: value.answered_by ?? null, judgeStatus: state.bare || state.inbound || minorPictureTurn || nothingDelivered ? "skipped" : judgeStatusAtInsert(value, state.signal, text) });
-  if (!state.bare && !state.ephemeral && !state.inbound) scheduleMentionLookup({ actor, text, turnId: state.turnId, conversationId: value.conversation_id, temporary: state.temporary, crisis: crisisSignal, spoken: surfaceClassOf(surface, state.spoken) === "spoken", band: speakerBand, conversationOnly: isGuestRole(actor.role) || speakerIsAnonymous(state) });
+  if (!state.bare && !state.ephemeral && !state.inbound && !heardMemoryRefusal(state.turnId)) scheduleMentionLookup({ actor, text, turnId: state.turnId, conversationId: value.conversation_id, temporary: state.temporary, crisis: crisisSignal, spoken: surfaceClassOf(surface, state.spoken) === "spoken", band: speakerBand, conversationOnly: isGuestRole(actor.role) || speakerIsAnonymous(state) });
   // THIN-7E (ASK-01): the question the reply ended with stands as the conversation's pending ask only
   // now that the delivered text is known to carry it (a refusal that lost it commits nothing).
   state.askCommit?.(value.reply.text);
@@ -693,6 +696,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // is the child band), for the signal, the plan and the stream gate,
   // as the turn machine derives it.
   const turnId = opts.turnId ?? newConversationTurnId();
+  // Every robot turn is speech a bot's microphone heard, so it carries the memory rule's verdict from here on; no verdict is no evidence.
+  if (surface === "robot") noteHeardMemory(turnId, opts.heardMemory ?? NO_EVIDENCE);
   const supersedes = resolveSupersedes(opts.supersedes, conversation.id) ?? undefined;
   if (supersedes) invalidateSentUserMessages(); // REPLAY-CACHE-01: an edit drops stored blocks, so a memory recalled for another turn and taken from the replaced one is not replayed
   // Old path: a continued turn that does not resolve keeps the id the client
@@ -855,7 +860,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     if (currentImpression(conversation.id)) stopImpression(conversation.id);
     if (surface === "robot" && opts.deviceId && getDeviceSettingValue(opts.deviceId, ROBOT_GUISE_KEY)) {
       const { runImpressionTool } = await import("@/lib/impressionTool");
-      await runImpressionTool({ actor, args: { action: "stop" }, deviceId: opts.deviceId, band, conversationId: conversation.id });
+      await runImpressionTool({ actor, args: { action: "stop" }, deviceId: opts.deviceId, band, conversationId: conversation.id, ...(heardMemoryRefusal(turnId) ? { identified: false } : {}) });
     }
   }
   const robotLayers = surface === "robot" && opts.deviceId && !bare ? companionLayersOf(opts.deviceId, actor, band) : null;

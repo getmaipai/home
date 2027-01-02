@@ -33,7 +33,7 @@ describe("makeDuplexDeps", () => {
     const deps = makeDuplexDeps(actor, fakeRunTurn as never);
 
     expect(await collect(deps.reply("hi", []))).toEqual(["Hello there."]);
-    expect(calls[0]).toEqual({ surface: "robot", text: "hi", opts: { spoken: true, conversationId: undefined } });
+    expect(calls[0]).toEqual({ surface: "robot", text: "hi", opts: { spoken: true, conversationId: undefined, heardMemory: { allow: false, reason: "no_evidence" } } }); // no gate ran for this line, so the turn saves nothing
   });
 
   test("yields a fallback when the turn is not ok", async () => {

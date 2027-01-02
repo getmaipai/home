@@ -273,13 +273,18 @@ describe("POST /api/turn - THIN-0D, speaker_evidence reaches the default path", 
     return db.select().from(memoryRecords).all().length;
   }
 
-  test("a robot request with no evidence writes no memory; with the signed-in person's evidence the package runs", async () => {
+  test("a robot request with no evidence writes no memory; with the signed-in person's evidence and a live face at the voice the package runs", async () => {
     const { client, actor } = await owner();
     await withStubReply("Okay.", async () => {
       const anon = await client.post("/api/turn", { surface: "robot", text });
       expect(anon.status).toBe(200);
       expect(memoryCount()).toBe(0);
-      const known = await client.post("/api/turn", { surface: "robot", text, speaker_evidence: evidence(actor.id) });
+      // The memory rule for heard speech: knowing whose bot it is does not show that a person in the room spoke.
+      const heardOnly = await client.post("/api/turn", { surface: "robot", text, speaker_evidence: evidence(actor.id) });
+      expect(heardOnly.status).toBe(200);
+      expect(memoryCount()).toBe(0);
+      const liveFace = { v: 1, t_ns: 1, speech: true, voice_bearing_deg: 10, align_ms: 20, looked: true, faces: [{ bearing_deg: 12, width_px: 80, age_ms: 100 }] };
+      const known = await client.post("/api/turn", { surface: "robot", text, speaker_evidence: evidence(actor.id), source_evidence: liveFace });
       expect(known.status).toBe(200);
       expect(memoryCount()).toBe(1);
     });

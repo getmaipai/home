@@ -1,3 +1,4 @@
+import { heardMemoryRefusal } from "@/lib/heardMemoryGate";
 import { tookMediaTurn } from "@/lib/perception/mediaDialogue";
 import { fuzzyWordMatch, fuzzyWords } from "@/lib/fuzzyMatch";
 import { bumpTranscriptGeneration } from "@/lib/codingTranscriptGeneration";
@@ -710,7 +711,8 @@ function buildTurnRow(
     // and found no clause the judge may extract from: then the turn is
     // skipped at insert (the retired turn engine's judgeStatusAtInsert()), never
     // queued, about a third of turns off the 4B.
-    judgeStatus: heardMedia ? "skipped" : (opts.judgeStatus ?? null),
+    // A line a bot heard with too little evidence that a person said it is never the judge's either (lib/heardMemoryGate.ts).
+    judgeStatus: heardMedia || heardMemoryRefusal(value.turn_id) ? "skipped" : (opts.judgeStatus ?? null),
     judgeAttempts: 0,
     // CHAT-15: the turn's typed outcomes, retained as they were
     // produced, through the same credential door as the text columns
@@ -809,7 +811,8 @@ export function logTurn(
   // A failed turn is not something the household said and heard: it
   // records no episode and retires nothing it might have superseded.
   if (opts.status === "failed") return storedRow;
-  if (storedRow.pluginId !== "film") recordEpisodes(storedRow);
+  // A line a bot heard without enough evidence that a person said it stays in the transcript but is never recalled as something the household said.
+  if (storedRow.pluginId !== "film" && !heardMemoryRefusal(value.turn_id)) recordEpisodes(storedRow);
   // #88: the replaced turn leaves the current branch; the memories the
   // judge extracted from it are retired (archived, never deleted) so the
   // corrected statement's own facts are what the judge extracts next.

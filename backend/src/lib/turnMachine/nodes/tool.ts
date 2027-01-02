@@ -1,3 +1,4 @@
+import { heardMemoryRefusal } from "@/lib/heardMemoryGate";
 import { MAKE_BAND_TOOL_ID, runMakeBand } from "@/lib/music/band";
 import { REPEATED_WRITE_NOTE } from "../repeatedWrite";
 import { isAdultBand, isTeenBand } from "@/lib/audience";
@@ -647,7 +648,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       try {
         // Loaded on first use: a static import pulls robotClips and synths into this node's start-up and creates an import cycle.
         const { runImpressionTool } = await import("@/lib/impressionTool");
-        text = await runImpressionTool({ actor: state.actor, args, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), identified: !speakerIsAnonymous(state) && !robotMemoryOff(state), conversationId: state.conversationId, utterance: state.utterance, ...(state.surface === "robot" && state.deviceId ? { deviceId: state.deviceId } : {}) });
+        text = await runImpressionTool({ actor: state.actor, args, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), identified: !heardMemoryRefusal(state.turnId) && !speakerIsAnonymous(state) && !robotMemoryOff(state), conversationId: state.conversationId, utterance: state.utterance, ...(state.surface === "robot" && state.deviceId ? { deviceId: state.deviceId } : {}) });
       } catch {
         // RULES.md rule 6: a failed tool is recorded as failed (the model is told only the kind, an admin sees the indicator) and never fails the answer.
         text = "That impression could not be changed.";

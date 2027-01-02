@@ -46,7 +46,7 @@ import { learnedTvSnapshot } from "@/lib/robotTvLearning";
 import { askPictureBytes } from "@/lib/chatPictures";
 import sharp from "sharp";
 import { recognize, wasFindUnavailable, type RecognizeDeps } from "@/lib/perception/recognize";
-import { randomSuffix } from "@/lib/id";
+import { newConversationTurnId, randomSuffix } from "@/lib/id";
 import { robotLookToWake } from "@/lib/robotLook";
 import { askForPicture, markRobotSeek, onPresence, onSlowLook, robotVisionMode, runLookNow, VISUAL_SEEK_WAIT_MS } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
@@ -88,6 +88,7 @@ import { ROBOT_MUTED_KEY, ROBOT_QUIET_UNTIL_KEY } from "@/settings/robotQuietKey
 import { hearForMeeting, LEARN_AT_HOME_KEY } from "@/lib/perception/meetVoice";
 import { hearIntroduction } from "@/lib/perception/nameFromSpeech";
 import { hearLine } from "@/lib/learning/fastLoop";
+import { NO_EVIDENCE, heardMemoryFor, noteHeardMemory, traceHeardMemory, type HeardMemoryDecision } from "@/lib/heardMemoryGate";
 import { metSpeakerFor } from "@/lib/perception/speakerNow";
 import { noteSpeaker } from "@/lib/perception/speakerRegistry";
 import { speakerNow } from "@/lib/perception/speakerNow";
@@ -465,11 +466,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
    *  line the gate did not allow, expires, and is replaced by "unknown" when two lines with the same words overlap. */
   type Who = ReturnType<typeof homeSpeakerEvidence>;
   const WHO_HOLD_MS = 30_000;
-  const whoByLine = new Map<string, { who: Who; at: number }>();
+  const whoByLine = new Map<string, { who: Who; memory: HeardMemoryDecision; at: number }>();
   const UNKNOWN_WHO: Who = { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
   async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
     const key = input.text.trim();
-    const mine: { who: Who | null } = { who: null };
+    const mine: { who: Who | null; memory: HeardMemoryDecision } = { who: null, memory: NO_EVIDENCE };
     // A kept clip touches this table only when it is answered: a dropped clip leaves a live line's entry (even one with the same words) alone.
     if (!input.overheard) whoByLine.delete(key); // nothing from an earlier line with the same words survives into this one, whatever happens next
     let out: GateResult;
@@ -486,10 +487,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const now = Date.now();
     if (!input.overheard) for (const [line, entry] of whoByLine) if (now - entry.at > WHO_HOLD_MS) whoByLine.delete(line);
     if (!allowed || !mine.who) { if (!input.overheard) whoByLine.delete(key); return out; }
-    whoByLine.set(key, { who: whoByLine.has(key) ? UNKNOWN_WHO : mine.who, at: now });
+    const overlap = whoByLine.has(key); // two lines with the same words: neither the speaker nor the memory verdict of one may pass to the other
+    whoByLine.set(key, { who: overlap ? UNKNOWN_WHO : mine.who, memory: overlap ? NO_EVIDENCE : mine.memory, at: now });
     return out;
   }
-  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number }, out: { who: Who | null }): Promise<GateResult> {
+  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number }, out: { who: Who | null; memory: HeardMemoryDecision }): Promise<GateResult> {
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     const spokenBefore = spoken;
@@ -533,6 +535,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // Where the voice came from against where the robot saw faces: it weighs the voice-face link (rules I12 and I13).
     const faceBearing = faces?.faceAtVoice === true ? "agrees" as const : faces?.noFaceAtVoice === true ? "disagrees" as const : undefined;
     const voicePlace = voiceFacePlace(input.evidence) ?? undefined;
+    // The memory rule for heard speech (heardMemoryGate): one verdict for this line, from evidence other than its words. The steps below that
+    // would save something this line said, and the turn that answers it, all follow this verdict. The line is still answered either way.
+    const memory = await heardMemoryFor({ source: source.source, faceAtVoice: faces?.faceAtVoice === true, nameAddressed: nameUse(input.text, robotNames()) === "address", knownVoice: voice === "agree", wakeDirection: source.evidence.includes("wake_direction") }, robotDeviceId);
+    out.memory = memory;
+    traceHeardMemory(input.traceId, memory);
     const effects = async (): Promise<void> => {
       // CL-FOUNDATION (fast loop): what this live person said is checked at the source and written as evidence in the same step, behind
       // `learning.enabled`. The gate already dropped playback and a TV direction before this point; a missed learning never blocks the turn.
@@ -540,7 +547,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         const identity = voice === "agree" && faces?.faceAtVoice === true ? "two_signal" : voice === "agree" || faces?.faceAtVoice === true ? "single" : "tentative";
         hearLine({
           personId: actor.id, text: input.text, ...(heardIn ? { language: heardIn.language, ...(heardIn.confidence !== undefined ? { languageScore: heardIn.confidence } : {}) } : {}),
-          seconds: input.clip.length / DUPLEX_SAMPLE_RATE, live: true, identity, deviceId: robotDeviceId, encounterId: `${robotDeviceId}:${actor.id}:${new Date().toISOString().slice(0, 13)}`,
+          seconds: input.clip.length / DUPLEX_SAMPLE_RATE, live: memory.allow, identity, deviceId: robotDeviceId, encounterId: `${robotDeviceId}:${actor.id}:${new Date().toISOString().slice(0, 13)}`,
           turnId: input.traceId ?? `turn-${Date.now()}`, now: new Date().toISOString(), ...(spokenBefore ? { repliedIn: spokenBefore } : {}),
         });
       }
@@ -565,12 +572,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
           heardSpeakerId = who?.id ?? null;
           lastSpeakerId = heardSpeakerId ?? lastSpeakerId;
           if (who && learning && !enrolled) applyLink(noteVoice(robotDeviceId, who.id, faceBearing, voicePlace));
-          if (who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
+          if (memory.allow && who && learning && !enrolled && saysSomethingLasting(input.text)) rememberForSpeaker({ personId: who.id, confidence: MET_MATCH_CONFIDENCE }, robotCompanionOf(robotDeviceId)?.id ?? null, { text: input.text.trim(), at: new Date().toISOString() });
         } catch { noteSpeaker(robotDeviceId, null); }
       }
       // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
       // and the gate result never changes.
-      if (parseNaming(input.text) !== null) {
+      if (memory.allow && parseNaming(input.text) !== null) {
         try {
           const metEmbedding = await embedClip(input.clip);
           if (metEmbedding) {
@@ -588,7 +595,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         }
       }
       // PERCEPT-52: something lasting said by another household member whose voice is known goes into their own memory, not the robot's person's.
-      if (saysSomethingLasting(input.text)) {
+      if (memory.allow && saysSomethingLasting(input.text)) {
         void embedClip(input.clip).then((heard) => { if (heard) noteHeardFact({ text: input.text, embedding: heard, actorId: actor.id, companion: robotCompanionOf(robotDeviceId)?.id ?? null }); }).catch(() => undefined);
       }
     };
@@ -653,7 +660,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   // tokens are kept here; nothing is spoken, stored or executed until the final words match exactly and every gate has passed, because
   // reply() is only called then. A different final, a crisis, repair or hub-target turn, a failed start, or 20 s of waiting discards it.
   type TurnResult = Awaited<ReturnType<RunTurn>>;
-  type HeldRun = { text: string; speakerId: string | null; who: Promise<Who | null>; standing: string; hold: SpeculationHold; controller: AbortController; chunks: string[]; done: boolean; outcome: StreamOutcome | undefined; error: unknown; wake: (() => void) | null; timer: ReturnType<typeof setTimeout>; result: Promise<TurnResult | null>; iterator: AsyncIterator<string> | null };
+  type HeldRun = { text: string; turnId: string; speakerId: string | null; who: Promise<Who | null>; standing: string; hold: SpeculationHold; controller: AbortController; chunks: string[]; done: boolean; outcome: StreamOutcome | undefined; error: unknown; wake: (() => void) | null; timer: ReturnType<typeof setTimeout>; result: Promise<TurnResult | null>; iterator: AsyncIterator<string> | null };
   let held: HeldRun | null = null;
   const same = (a: string, b: string): boolean => a.trim() === b.trim();
   function discardHeld(kind: "discarded" | "aborted" = "discarded"): void {
@@ -693,7 +700,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const hold = newSpeculationHold();
     const controller = new AbortController();
     const checking = robotDeviceId && heard && speakerAgeBand(actor, new Date()) === "adult" ? edgeWho(heard) : null;
-    const run: HeldRun = { text, speakerId: robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null, who: checking ?? Promise.resolve(null), standing: standingOf(null), hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),
+    const run: HeldRun = { text, turnId: newConversationTurnId(), speakerId: robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null, who: checking ?? Promise.resolve(null), standing: standingOf(null), hold, controller, chunks: [], done: false, outcome: undefined, error: undefined, wake: null, iterator: null, result: Promise.resolve(null),
       timer: setTimeout(() => { if (held === run) discardHeld("aborted"); }, SPECULATION_HOLD_MS) };
     (run.timer as { unref?: () => void }).unref?.();
     held = run;
@@ -703,7 +710,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       const early = checking ? await checking : null;
       if (held !== run) return null;
       run.standing = standingOf(early);
-      const result: any = await runTurn(actor, "robot", text, { spoken: true, conversationId, signal: controller.signal, speculation: { confirmed: hold.promise }, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(early ? { speakerEvidence: early.speakerEvidence, present: early.present } : {}) });
+      const result: any = await runTurn(actor, "robot", text, { spoken: true, conversationId, turnId: run.turnId, signal: controller.signal, speculation: { confirmed: hold.promise }, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(early ? { speakerEvidence: early.speakerEvidence, present: early.present } : {}) });
       if (!result?.ok || result.kind !== "stream") { if (held === run) discardHeld("aborted"); return null; }
       if (conversationInCrisis(result.conversationId) || result.cueSuppressed || result.signal?.repair !== "none" || result.signal?.target === "hub") {
         noteSpeculation("refused", "crisis, repair or hub-target turn");
@@ -739,7 +746,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   }
   /** The held run's result when the final words are exactly its words and it was built for the same speaker and room; otherwise it is
    *  discarded and null comes back. `finalWho` is the final line's confirmed speaker, or null. */
-  async function takeHeld(text: string, offerId: string | undefined, visualSeek: boolean, finalWho: Who | null): Promise<TurnResult | null> {
+  async function takeHeld(text: string, offerId: string | undefined, visualSeek: boolean, finalWho: Who | null, memory: HeardMemoryDecision): Promise<TurnResult | null> {
     const run = held;
     if (!run) return null;
     const finalSpeakerId = robotDeviceId ? speakerNow(robotDeviceId)?.id ?? null : null;
@@ -753,6 +760,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (result === null || held !== run) return null;
     held = null;
     clearTimeout(run.timer);
+    // The answer was prepared before the final line was judged: it gets the final line's memory verdict before anything it holds back is released.
+    noteHeardMemory(run.turnId, memory);
     run.hold.resolve(true);
     noteSpeculation("confirmed");
     return result;
@@ -797,6 +806,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       const entry = whoByLine.get(text.trim());
       whoByLine.delete(text.trim());
       const who = entry && Date.now() - entry.at <= WHO_HOLD_MS ? entry.who : undefined;
+      // No verdict for this line (the gate did not run, or its entry is gone) is no evidence: the turn saves nothing.
+      const heardMemory = entry && Date.now() - entry.at <= WHO_HOLD_MS ? entry.memory : NO_EVIDENCE;
       const visualSeek = !!robotDeviceId && isVisualSeekRequest(text);
       if (visualSeek && robotDeviceId) {
         markRobotSeek(robotDeviceId);
@@ -810,8 +821,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         }
         await seeking;
       }
-      const heldResult = await takeHeld(text, options?.offerId, visualSeek, who?.speakerEvidence.level === "confirmed" ? who : null);
-      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
+      const heldResult = await takeHeld(text, options?.offerId, visualSeek, who?.speakerEvidence.level === "confirmed" ? who : null, heardMemory);
+      const result = yield* orFiller(heldResult ? Promise.resolve(heldResult) : runTurn(actor, "robot", text, { spoken: true, conversationId, heardMemory, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}), ...(who ? { speakerEvidence: who.speakerEvidence, present: who.present } : {}), ...(options?.offerId ? { ask_answer: { offer_id: options.offerId, approved: true } } : {}) }));
       if (!result.ok) {
         spoken = "I could not answer that. Please try again.";
         started = true;

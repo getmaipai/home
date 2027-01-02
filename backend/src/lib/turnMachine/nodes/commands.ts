@@ -13,6 +13,7 @@
 // `always_offer` (websearch) is a tool for the model node, never an
 // instant command here - matching it on an exact literal would answer
 // "search the web for X" without ever reaching the interim rule.
+import { heardMemoryRefusal } from "@/lib/heardMemoryGate";
 import { matchCommand, runCommand } from "@/lib/commands";
 import { matchPattern, loadAllManifests } from "@/lib/turnShared";
 import { parseCompanionSwitch } from "@/lib/companionSwitchCommand";
@@ -111,7 +112,8 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   // (after `safety`, before routing). The deterministic parser reads it; no model runs.
   // Not on a bare, ephemeral, continuation or crisis turn: nothing is learned there and the crisis reply stays the crisis reply.
   if (state.speculation && !state.temporary && openQuestionAnsweredBy(state.actor, input.utterance, state.conversationId)) await beforeWrite();
-  const answered = state.bare || state.ephemeral || state.continuation || state.crisis ? null : answerWhoTurn({ actor: state.actor, text: input.utterance, conversationId: state.conversationId, turnId: state.turnId, pendingWho: state.pendingWho ?? null, temporary: state.temporary });
+  // A line a bot heard without enough evidence that a person said it names nobody and links nobody (lib/heardMemoryGate.ts).
+  const answered = state.bare || state.ephemeral || state.continuation || state.crisis || heardMemoryRefusal(state.turnId) ? null : answerWhoTurn({ actor: state.actor, text: input.utterance, conversationId: state.conversationId, turnId: state.turnId, pendingWho: state.pendingWho ?? null, temporary: state.temporary });
   if (answered) {
     state.whoAnswer = true;
     state.subjects = answered.subjects;

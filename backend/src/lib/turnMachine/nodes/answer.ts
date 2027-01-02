@@ -1,6 +1,7 @@
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { outcomesForConversation, recentPersonOutcomes } from "@/lib/conversationHistory";
 import { judgeStatusAtInsert } from "@/lib/turnShared";
+import { heardMemoryRefusal } from "@/lib/heardMemoryGate";
 import { markUnsourcedNames } from "../fabrication";
 import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
@@ -339,7 +340,7 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       const beforeWriteCheck = replyText;
       let memoryCaptureEligible = false;
       try {
-        memoryCaptureEligible = !state.temporary && state.ephemeral !== true && judgeStatusAtInsert({ source: "model" }, state.signal, state.utterance ?? "") !== "skipped";
+        memoryCaptureEligible = !state.temporary && state.ephemeral !== true && judgeStatusAtInsert({ source: "model" }, state.signal, state.utterance ?? "") !== "skipped" && !heardMemoryRefusal(state.turnId);
       } catch { /* memory eligibility must never fail the answer */ }
       try { replyText = (await checkWriteClaims(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge, { automaticMemory: memoryCaptureEligible, earlierOutcomes, personOutcomes, utterance: state.utterance ?? "" })).text; } catch { /* leave the text as written */ }
       // A write is confirmed in code from its receipt; the judges above stay as the second net.
