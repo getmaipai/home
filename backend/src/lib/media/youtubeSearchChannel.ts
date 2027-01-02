@@ -74,8 +74,8 @@ export async function youtubeSearchChannelData(person: PersonRow, params: DataPa
       const handle = addressHandle ?? plainHandle;
       // One line under the name: the handle, whether this person follows it, and the start of its description.
       const description = text(header.description).replace(/\s+/g, " ").trim();
-      const facts = [handle ? `@${handle}` : "", text(header.subscribers), followed(person, id) ? "Subscribed" : "", description.length > 120 ? `${description.slice(0, 119)}…` : description].filter(Boolean).join(" · ");
-      return { title, ...(facts ? { facts } : {}), art: art(id), person_id: person.id, url: `https://www.youtube.com/channel/${id}` };
+      const facts = [handle ? `@${handle}` : "", text(header.subscribers), description.length > 120 ? `${description.slice(0, 119)}…` : description].filter(Boolean).join(" · ");
+      return { title, ...(facts ? { facts } : {}), subscribed: followed(person, id), art: art(id), person_id: person.id, url: `https://www.youtube.com/channel/${id}` };
     } catch { return null; }
   }
   if (scope === "youtube-channel-saved") {

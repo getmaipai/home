@@ -11,7 +11,7 @@ test("channel header returns only Stack fields and child access is refused", asy
   const { owner, child, me } = await household(); enable();
   let calls = 0;
   __setStackClientForTests({ youtubeChannel: async () => { calls++; return { header: { title: "Fixture channel", handle: "@fixture", description: "A channel" }, items: [] }; } } as never);
-  expect(await (await owner.post("/api/plugins/video/data/channels", { scope: "youtube-channel-header", id: CHANNEL_ID })).json()).toEqual({ title: "Fixture channel", facts: "@fixture · A channel", art: `/api/media/channel-art/${CHANNEL_ID}`, person_id: me, url: `https://www.youtube.com/channel/${CHANNEL_ID}` });
+  expect(await (await owner.post("/api/plugins/video/data/channels", { scope: "youtube-channel-header", id: CHANNEL_ID })).json()).toEqual({ title: "Fixture channel", facts: "@fixture · A channel", subscribed: false, art: `/api/media/channel-art/${CHANNEL_ID}`, person_id: me, url: `https://www.youtube.com/channel/${CHANNEL_ID}` });
   expect(await (await child.client.post("/api/plugins/video/data/channels", { scope: "youtube-channel-header", id: CHANNEL_ID })).json()).toBeNull();
   expect(calls).toBe(1);
 });

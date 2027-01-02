@@ -205,6 +205,11 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const { upNextRows } = await import("@/lib/media/youtubeUpNext");
       return c.json(await upNextRows(c.get("person"), c.get("deviceId") as string | undefined, typeof body.id === "string" ? body.id : "") as never, 200);
     }
+    // A public YouTube playlist is not one of the household's collections: its videos come from the same gated browse read as search.
+    if (body.scope === "youtube-playlist" && typeof body.id === "string" && !videoPlaylistFor(c.get("person"), body.id)) {
+      const found = await youtubeBrowseRows(c.get("person"), { scope: "youtube-playlist", id: body.id, after: typeof body.after === "string" ? body.after : undefined }, c.get("deviceId") as string | undefined) as Array<Record<string, unknown>>;
+      return c.json(found.map((row) => ({ ...row, channel: row.author })) as never, 200);
+    }
     return next();
   });
   if (appId === "video") routes.post("/history/youtube/clear", requireAuth, async (c) => {

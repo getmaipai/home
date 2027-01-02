@@ -128,7 +128,14 @@ export function markNotInterested(person: PersonRow, videoId: string, shared: bo
 }
 
 function videoRow(id: string, title: string, author: string, duration = ""): BrowseRow {
-  return { id, title, label: title, type: "video", page: "youtube-video", author, duration, thumbnail: thumbOf(id) };
+  return { id, title, label: title, type: "video", page: "youtube-watch", author, duration, thumbnail: thumbOf(id) };
+}
+
+/** " · Pinned · 3 likes · 1 reply": only what this comment really has, so the line is "text" alone when it has none. */
+function commentMeta(row: StackRow): string {
+  const count = (value: unknown, one: string, many: string) => { const n = Number(value); return Number.isFinite(n) && n > 0 ? `${n} ${n === 1 ? one : many}` : ""; };
+  const parts = [row.pinned === true || row.is_pinned === true ? "Pinned" : "", count(row.likes ?? row.like_count, "like", "likes"), count(row.reply_count ?? row.replies_count ?? row.replies, "reply", "replies")];
+  return parts.filter(Boolean).map((part) => ` · ${part}`).join("");
 }
 
 function durationLabel(value: unknown): string {
@@ -372,7 +379,7 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
         likes: Number.isFinite(Number(row.likes ?? row.like_count)) ? Number(row.likes ?? row.like_count) : 0,
         reply_count: Number.isFinite(Number(row.reply_count ?? row.replies_count ?? row.replies)) ? Number(row.reply_count ?? row.replies_count ?? row.replies) : 0,
         total_count: Number.isFinite(Number(row.total_count ?? row.comments_count)) ? Number(row.total_count ?? row.comments_count) : result.items.length,
-        meta: `${Number.isFinite(Number(row.total_count ?? row.comments_count)) ? Number(row.total_count ?? row.comments_count) : result.items.length} comments · ${row.pinned === true || row.is_pinned === true ? "Pinned · " : ""}${Number.isFinite(Number(row.likes ?? row.like_count)) ? Number(row.likes ?? row.like_count) : 0} likes · ${Number.isFinite(Number(row.reply_count ?? row.replies_count ?? row.replies)) ? Number(row.reply_count ?? row.replies_count ?? row.replies) : 0} replies`,
+        meta: commentMeta(row),
       })).sort((a, b) => Number(b.pinned) - Number(a.pinned));
     } catch {
       return notice(UNAVAILABLE);

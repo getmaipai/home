@@ -23,7 +23,10 @@ registerMediaAppData("video", (person, dataId, params) => {
     .filter(({ row }) => row.kind === "channel" || params.scope === "youtube-follows")
     .map(({ row, follower }) => {
       const auto = JSON.parse(row.auto) as { keep_latest?: number | null; remove_watched?: boolean; save?: string; quality_max_height?: number | null };
-      return { id: row.id, label: `${followName(row)} (${follower?.displayName ?? "no one"})`, state: followStateText(row), checking: !row.paused, remove_watched: auto.remove_watched === true, latest_only: auto.keep_latest != null, keep_count: auto.keep_latest ?? 5, quality: auto.quality_max_height ?? 1080, audio_only: auto.save === "audio", home_shown: !levels[row.id]?.hidden, home_newest: levels[row.id]?.newest === true, keep_line: "Videos to keep", watched_line: "Remove videos once they are watched", home_line: "Show on YouTube Home", newest_line: "Only the newest video on YouTube Home" };
+      const channelId = row.url?.split("/channel/")[1] ?? "";
+      if (channelId) markShownChannel(person.id, channelId);
+      const picture = channelId ? `/api/media/channel-art/${channelId}` : "";
+      return { id: row.id, thumbnail: picture, channel_avatar: picture, label: `${followName(row)} (${follower?.displayName ?? "no one"})`, state: followStateText(row), checking: !row.paused, remove_watched: auto.remove_watched === true, latest_only: auto.keep_latest != null, keep_count: auto.keep_latest ?? 5, quality: auto.quality_max_height ?? 1080, audio_only: auto.save === "audio", home_shown: !levels[row.id]?.hidden, home_newest: levels[row.id]?.newest === true, keep_line: "Videos to keep", watched_line: "Remove videos once they are watched", home_line: "Show on YouTube Home", newest_line: "Only the newest video on YouTube Home" };
     });
 });
 

@@ -63,7 +63,11 @@
               "item_subtitle_field": "{meta}",
               "item_media_field": "thumbnail",
               "layout": "rail",
-              "hide_when_empty": true,
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "download",
+                "text": "Nothing is saved for offline watching yet. Use Save offline on a video."
+              },
               "row_actions": [
                 {
                   "icon": "trash-2",
@@ -104,7 +108,11 @@
               "item_label_field": "title",
               "item_subtitle_field": "{meta}",
               "layout": "rail",
-              "hide_when_empty": true,
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "download",
+                "text": "You have not saved a video by hand yet."
+              },
               "item_media_field": "thumbnail"
             }
           ]
@@ -128,7 +136,11 @@
               "item_label_field": "title",
               "item_subtitle_field": "{meta}",
               "layout": "rail",
-              "hide_when_empty": true,
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "download",
+                "text": "No videos have been saved from channels yet."
+              },
               "item_media_field": "thumbnail"
             }
           ]

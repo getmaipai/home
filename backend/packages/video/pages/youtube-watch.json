@@ -423,7 +423,7 @@
                   },
                   "item_key_field": "id",
                   "item_label_field": "author",
-                  "item_subtitle_field": "{text} · {meta}",
+                  "item_subtitle_field": "{text}{meta}",
                   "empty_state": {
                     "type": "empty_state",
                     "icon": "message-square",

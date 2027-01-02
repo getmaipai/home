@@ -4,8 +4,7 @@
   "title": "Channel",
   "body": [
     {
-      "type": "creation_header",
-      "variant": "studio",
+      "type": "channel_header",
       "bind": {
         "source": "package",
         "path": "channels",
@@ -14,9 +13,13 @@
           "id": "$state.id"
         }
       },
-      "primary": {
+      "name_field": "title",
+      "avatar_field": "art",
+      "meta_field": "facts",
+      "action": {
         "label": "Subscribe",
-        "icon": "plus",
+        "on_label": "Subscribed",
+        "field": "subscribed",
         "action": {
           "call": {
             "target": "/api/plugins/video/follows",
@@ -28,37 +31,6 @@
             "success_label": "Following now"
           }
         }
-      },
-      "share_change": {
-        "add": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-add",
-            "args": {
-              "id": "{id}",
-              "person_id": "{person_id}"
-            }
-          }
-        },
-        "remove": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-remove",
-            "args": {
-              "id": "{id}",
-              "person_id": "{person_id}"
-            }
-          }
-        },
-        "make_private": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-private",
-            "args": {
-              "id": "{id}"
-            }
-          }
-        }
-      },
-      "fields": {
-        "facts": "facts"
       }
     },
     {

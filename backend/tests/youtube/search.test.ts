@@ -9,7 +9,7 @@ beforeEach(() => { resetDb(); __setStackClientForTests(null); });
 test("an adult gets rows with Home picture addresses, and nothing else", async () => {
   const { owner } = await household(); enable(); const asked = fakeStack();
   const found = await rows(owner, { scope: "youtube-search", q: "gardens", filter: "all" });
-  expect(found.map((row) => row.page)).toEqual(["youtube-video", "youtube-video", "youtube-channel"]);
+  expect(found.map((row) => row.page)).toEqual(["youtube-watch", "youtube-watch", "youtube-channel"]);
   expect(found[0]!.thumbnail).toBe(`/api/media/youtube/thumb/${VIDEO}`);
   expect(JSON.stringify(found)).not.toContain("ytimg");
   expect(asked[0]!.body).toMatchObject({ query: "gardens", safe: "off", audience: "adult" });

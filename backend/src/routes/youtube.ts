@@ -1,6 +1,7 @@
 // YT-RELAY-01 / YT-WATCH-01 / YT-HLS-01 / YT-HEVC-01 / YT-SKIP-01.
 // All Stack access is through this small, replaceable fetch seam. Signed links are capabilities bound to a person, device, video,
 // session, and expiry; each read re-enters webVideoGuard before resolving the capability.
+import { listFollows } from "@/lib/media/youtubeSaved";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
@@ -316,7 +317,7 @@ async function watchState(person: PersonRow, videoId: string, channelId: string 
   return {
     liked: listed("liked") || pushed("like", "unlike", videoId) === "like",
     watch_later: listed("watch_later"),
-    subscribed: latest ? latest === "subscribe" : synced,
+    subscribed: latest ? latest === "subscribe" : synced || Boolean(channelId && listFollows(person).some(({ row }) => row.kind === "channel" && row.url?.endsWith(`/channel/${channelId}`))),
     transcript,
   };
 }
