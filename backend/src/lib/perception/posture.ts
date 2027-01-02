@@ -2,6 +2,18 @@
 export const STILL_MS = 60_000;
 export const ANSWER_WAIT_MS = 120_000;
 
+/** Reads a timing override from the environment at use time. Unset or invalid means the default, so production keeps its own pace. */
+function limitMs(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/** The unbroken stretch of stillness before the hub asks "Are you okay?". */
+export const stillMs = (): number => limitMs("MAIPAI_POSTURE_STILL_MS", STILL_MS);
+
+/** How long the hub waits for an answer before telling the carers. */
+export const answerWaitMs = (): number => limitMs("MAIPAI_POSTURE_ANSWER_WAIT_MS", ANSWER_WAIT_MS);
+
 export interface PostureConfig {
   enabled: boolean;
   turnedOnByAdultAdmin: boolean;
@@ -48,7 +60,7 @@ export function createPostureCare(getConfig: () => PostureConfig) {
       // Moving while lying starts the clock again: only an unbroken stretch of stillness counts.
       if (!still) { episode.stillSince = null; return words; }
       episode.stillSince ??= now;
-      if (now - episode.stillSince < STILL_MS) return words;
+      if (now - episode.stillSince < stillMs()) return words;
       if (episode.asked) return words;
       episode.asked = true;
       words.push({ kind: "ask", text: "Are you okay?" });
@@ -75,7 +87,7 @@ export function createPostureCare(getConfig: () => PostureConfig) {
         episode.told = true;
         return words;
       }
-      if (episode.spokenAt !== null && now - episode.spokenAt >= ANSWER_WAIT_MS && !episode.told) {
+      if (episode.spokenAt !== null && now - episode.spokenAt >= answerWaitMs() && !episode.told) {
         for (const to of carers) words.push({ kind: "tell", to, text: TELL_TEXT });
         episode.told = true;
       }
@@ -87,7 +99,7 @@ export function createPostureCare(getConfig: () => PostureConfig) {
       const { on, carers } = gates();
       const words: Word[] = [];
       if (!on || carers.length === 0 || episode.told || !episode.asked) return words;
-      if (episode.spokenAt === null || now - episode.spokenAt < ANSWER_WAIT_MS) return words;
+      if (episode.spokenAt === null || now - episode.spokenAt < answerWaitMs()) return words;
       for (const to of carers) words.push({ kind: "tell", to, text: TELL_TEXT });
       episode.told = true;
       return words;

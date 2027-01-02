@@ -163,10 +163,6 @@
   "slow": {
     "backend": [
       {
-        "file": "tests/accept/posture_care.test.ts",
-        "reason": "GATE-SPEED-03: 600 s recorded on 2026-12-30, over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
-      },
-      {
         "file": "tests/accept/pet_remark.test.ts",
         "reason": "GATE-SPEED-03: 367 s recorded on 2026-12-30, over the 60 s cap; runs in the watcher and nightly lanes until it is made fast."
       },

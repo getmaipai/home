@@ -23,6 +23,9 @@ export const CARE_TICK_MS = 30_000;
 /** How often each fall-watch camera is looked at. */
 export const POSTURE_LOOK_MS = 10_000;
 
+/** How often each fall-watch camera is looked at right now, so a test can shorten the beat. */
+export const postureLookMs = (): number => limitMs("MAIPAI_POSTURE_LOOK_MS", POSTURE_LOOK_MS);
+
 /** One joint of one person in one frame, as the Stack reports it. */
 interface Keypoint { x: number; y: number; confidence: number }
 type Keypoints = Record<string, Keypoint>;
@@ -253,7 +256,7 @@ export function startCareNotices(deps: CareNoticeDeps = defaultDeps): () => void
 
   // PERCEPT-38: one watch per listed camera, looked at on its own beat.
   const posture = createPostureWatch(deps);
-  const postureTimer = setInterval(() => { void posture.beat(); }, POSTURE_LOOK_MS);
+  const postureTimer = setInterval(() => { void posture.beat(); }, postureLookMs());
   postureTimer.unref?.();
 
   return () => {
