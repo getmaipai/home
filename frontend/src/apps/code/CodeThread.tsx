@@ -545,7 +545,7 @@ export function threadComponents(embedded: boolean, phone = false): typeof THREA
 }
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
-export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false, line, fullAccess = false }: { fullAccess?: boolean; answering?: boolean; line?: string; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
+export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false, line, fullAccess = false, unattended = false }: { fullAccess?: boolean; unattended?: boolean; answering?: boolean; line?: string; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
   const placeholder = i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   // W2-B: with a speaker the placeholder names the companion; without one the plain line stands.
   // CODE-UI-04: while a question waits above the box, the box is where the person types an answer of their own.
@@ -556,6 +556,8 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
     { id: "auto_edit", label: modeName("auto_edit"), icon: "pencil", placeholder: opening, description: modeHelp("auto_edit"), tone: "risky" },
     { id: "plan", label: modeName("plan"), icon: "square-pen", placeholder: opening, description: modeHelp("plan") },
     { id: "measure_first", label: modeName("measure_first"), icon: "gauge", placeholder: opening, description: modeHelp("measure_first") },
+    // Offered only where a new run can start it (the switch route does not take it); a session already in it shows its name.
+    ...(unattended || mode === "unattended" ? [{ id: "unattended", label: modeName("unattended"), icon: "refresh-cw" as const, placeholder: opening, description: modeHelp("unattended"), tone: "risky" as const }] : []),
     // Offered only when the hub lists it for this person; a session already on it still shows its name.
     ...(fullAccess || mode === "full_access" ? [{ id: "full_access", label: modeName("full_access"), icon: "pencil" as const, placeholder: opening, description: modeHelp("full_access"), tone: "risky" as const }] : []),
   ];

@@ -41,6 +41,14 @@ If Code cannot show the whole change, there is no allow button. Press **No, do t
 
 The buttons wake up a moment after the card appears. Look-alike and hidden characters in a command are marked. In Ask mode, commands that only read files run without a card.
 
+## Let it work overnight
+
+Start a new session, pick a folder or a repository, and set the mode to **Works alone**. Press **Allow**, then write what to do.
+
+It runs with the local coder on this home. It edits files on its own branch and saves a commit each time the tests pass. It still asks before every command, and an unanswered question waits for you. It stops after three failed test runs in a row. It never pushes.
+
+In the morning, open the session and pick **Unattended** in the side panel. The first line says how the run went. Under it are each test run and the commits.
+
 ## See the progress
 
 The list button at the top opens **Progress**: the plan, what is done, what is left and the results. A dot on the button means something needs you. Type **/todo** to open it from the message box.
