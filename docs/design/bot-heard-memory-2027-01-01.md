@@ -28,25 +28,11 @@ Home had no single place for this. Nine code paths can save something a heard li
 
 A loudspeaker can say the bot's name, so the name never counts by itself. A known voice without the name or a face is also refused: a recording of a household member is still a loudspeaker.
 
-The cues come from modules that already own them: the source label and wake direction from `robotSourceLabel.ts`, the face from `robotSourceEvidence.ts`, the voice from `voiceMatch.ts`, the name from `robotAddressed.ts`. Identified content is a title Home read off the screen in the last minute or one a media player reports. It is looked up only when the name is in the line and nothing stronger has decided.
-
 The verdict is kept per turn id, in process memory, as two tokens. Every robot-surface turn gets one; a turn that arrives with none is `no_evidence`. Each write site asks `heardMemoryRefusal(turnId)`:
 
-| Write | Where it asks |
-|---|---|
-| Memory judge queue | `conversationHistory.ts` `logTurn` marks the turn `skipped`, which survives a restart |
-| Any stored record, tool or judge | `memoryIngestion.ts` `ingestMemory` and `supersedeMemory`, by the record's source turn |
-| People and relations from a who-answer | `turnMachine/nodes/commands.ts` |
-| Recallable episodes of the turn | `conversationHistory.ts` `logTurn`; the line stays in the transcript |
-| The guise event record | `impressionTool.ts`, through `identified` from `nodes/tool.ts` and `turnNext.ts` |
-| Mention lookup | `turnMachine/turnNext.ts` |
-| Learning steps on the socket | `duplexDeps.ts`, from the same verdict before the turn exists |
+Where each of them asks is listed in [the write sites, cue sources and logging](bot-heard-memory-write-sites-2027-01-01.md).
 
 Typed chat and the web app never get a verdict, so nothing changes for them.
-
-The plain turn route (`POST /api/turn`) carries no room-map label, so it cannot tell a screen apart. There the verdict comes from the bot's own source evidence and speaker evidence only, and identified content is not a cue.
-
-The robot turn record shows `mem:allowed:<reason>` or `mem:refused:<reason>` for each line, and a refusal writes one counted log line with the reason token. Neither holds words, a name or a title.
 
 ## Consequences
 
