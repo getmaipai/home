@@ -5,6 +5,8 @@
   "body": [
     {
       "type": "split_view",
+      "aside_sheet": "phone",
+      "aside_label": "Up next and more",
       "main": [
         {
           "type": "list",
@@ -56,6 +58,14 @@
             "thumbnails": "thumbnails",
             "up_next": "up_next",
             "transcript": "transcript"
+          },
+          "transcript_bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-transcript",
+              "id": "$state.id"
+            }
           },
           "skip_ranges": {
             "source": "package",
@@ -446,6 +456,20 @@
               "id": "comments",
               "label": "Comments",
               "body": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-comment-count",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "hide_when_empty": true
+                },
                 {
                   "type": "list",
                   "bind": {

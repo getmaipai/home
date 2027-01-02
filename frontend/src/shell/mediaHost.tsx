@@ -310,7 +310,14 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
       },
       // The ad scan's one word sits in the player's top-end corner, so it reads as the status of the episode playing.
       playerStatus: (item) => (item.kind === "podcast_episode" && typeof item.id === "string" ? <ScanBadge id={item.id} /> : null),
-      markTap: (markId, item) => { if (markId !== "ads" || typeof item.id !== "string") return false; openAdDetails(item.id); return true; },
+      markTap: (markId, item) => {
+        if (markId === "youtube-transcribe" && typeof item.id === "string") {
+          void request(`/api/plugins/video/actions/youtube-transcribe/${encodeURIComponent(item.id)}`, { method: "POST", body: "{}" })
+            .then(() => pushRef.current(i18n._({ id: "Transcribing. Open this video again in a little while.", message: "Transcribing. Open this video again in a little while." })))
+            .catch(() => pushRef.current(i18n._({ id: "Could not start the transcript. Save the video, then try again.", message: "Could not start the transcript. Save the video, then try again." })));
+          return true;
+        }
+        if (markId !== "ads" || typeof item.id !== "string") return false; openAdDetails(item.id); return true; },
       confirmFresh: (item, opts) => new Promise((resolve) => {
         freshRef.current?.resolve(null);
         const pending = { id: item.id, ...opts, resolve };

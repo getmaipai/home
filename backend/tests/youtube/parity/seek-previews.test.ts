@@ -13,7 +13,7 @@ const board = { id: "fixture-board", levels: [{ width: 48, height: 27, count: 10
 test("the seek bar gets storyboard cues whose pictures are served by Home", async () => {
   const adult = await adultWithSavedVideo();
   const asked: string[] = [];
-  __setYouTubeFetchForTests((async (input: RequestInfo | URL) => {
+  __setYouTubeFetchForTests((async (input: string | URL | Request) => {
     const url = String(input instanceof Request ? input.url : input);
     asked.push(new URL(url).pathname);
     if (url.endsWith("/stack/v1/youtube/storyboard")) return Response.json(board);

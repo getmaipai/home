@@ -2,6 +2,7 @@
 // `POST /:id/data/:dataId` in routes/plugins.ts (app.ts mounts it first). It answers only an installed, visible media app: for any other
 // package, or an id it does not know, it passes on, so the generic route (and its 404) still decide. The rules live in
 // lib/media/appHost.ts; this file is the wire.
+import { getStackClient } from "@/lib/stackEngine";
 import { channelSpeedKey } from "@/lib/media/youtubeStoryboard";
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
 import { forgetYouTubeAccount, pollYouTubeLink, startYouTubeLink, youtubeAccountStatus } from "@/lib/youtubeAccount";
@@ -262,6 +263,21 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       if (!video) return c.json([] as never, 200);
       const answer = await askAboutVideo({ person, video, question: "What is this video about?" });
       return c.json([{ id: "summary", title: "AI summary", text: answer.summary ?? "A summary is not available for this video yet." }] as never, 200);
+    }
+    if (body.scope === "youtube-transcript") {
+      const person = c.get("person");
+      const id = typeof body.id === "string" ? body.id : "";
+      const video = await webWatchEntry(person, c.get("deviceId"), id, webVideoLookup);
+      if (!video) return c.json([] as never, 200);
+      const stack = getStackClient();
+      try {
+        const session = await stack.youtubeSession?.({ video: id, audience: isAdultBand(audienceBand(person)) ? "adult" : "child" });
+        if (!session || session.live) return c.json([] as never, 200);
+        const transcript = await stack.youtubeTranscript!(session.session, {});
+        return c.json(transcript.cues.map((cue) => ({ start_s: cue.start_s, text: cue.text })) as never, 200);
+      } catch {
+        return c.json([] as never, 200);
+      }
     }
     if (body.scope === "youtube-ask") {
       const person = c.get("person");

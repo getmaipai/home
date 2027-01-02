@@ -326,6 +326,8 @@ async function watchState(person: PersonRow, videoId: string, channelId: string 
     watch_later: listed("watch_later"),
     subscribed: latest ? latest === "subscribe" : synced || Boolean(channelId && listFollows(person).some(({ row }) => row.kind === "channel" && row.url?.endsWith(`/channel/${channelId}`))),
     transcript,
+    transcript_empty: "No transcript for this video yet.",
+    ...(item ? { transcript_empty_action: "Transcribe", transcript_empty_mark: "youtube-transcribe" } : {}),
   };
 }
 /** The session id a verified token carries, so the cue addresses belong to the same play. */

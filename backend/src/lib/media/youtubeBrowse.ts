@@ -17,7 +17,7 @@ import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from ".
 
 export const BROWSE_SCOPES = new Set([
   "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist",
-  "youtube-video", "youtube-comments", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
+  "youtube-video", "youtube-comments", "youtube-comment-count", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -101,6 +101,25 @@ export function youtubeChoice<T>(personId: string, key: string, fallback: T): T 
   try { return JSON.parse(row.value) as T; } catch { return fallback; }
 }
 export const youtubeShortsAutoplay = (person: PersonRow) => youtubeChoice(person.id, SHORTS_AUTOPLAY_KEY, true);
+/** The list and its count are drawn together: both are answered by one read. */
+const commentReads = new Map<string, Promise<Awaited<ReturnType<NonNullable<ReturnType<typeof getStackClient>["youtubeComments"]>>> | undefined>>();
+function readComments(person: PersonRow, video: string, audience: "adult" | "child") {
+  const key = `${person.id}|${video}|${audience}`;
+  let read = commentReads.get(key);
+  if (!read) {
+    read = Promise.resolve(getStackClient().youtubeComments?.({ video, audience }));
+    commentReads.set(key, read);
+    const done = () => { commentReads.delete(key); };
+    void read.then(done, done);
+  }
+  return read;
+}
+/** A commenter's picture comes from the hub's own channel picture route, never from the service. */
+function authorPicture(person: PersonRow, channelId: unknown): string {
+  if (typeof channelId !== "string" || !CHANNEL_ID.test(channelId)) return "";
+  markShownChannel(person.id, channelId);
+  return `/api/media/channel-art/${channelId}`;
+}
 function hiddenFor(person: PersonRow, row: WebVideo): boolean {
   const values = (key: string): string[] => {
     const raw = youtubeChoice<unknown>(person.id, key, "");
@@ -389,25 +408,30 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const id = params.id ?? "";
     return PLAYLIST_ID.test(id) ? readPage((more) => getStackClient().youtubePlaylist?.({ id, audience: who, ...more }), `playlist:${id}`, params.after, person, shared) : [];
   }
-  if (scope === "youtube-video" || scope === "youtube-comments") {
+  if (scope === "youtube-video" || scope === "youtube-comments" || scope === "youtube-comment-count") {
     const id = params.id ?? "";
     const known = knownWebVideo(id);
     if (!known || !filterWebVideos({ person, shared }, [known]).length) return [];
     if (scope === "youtube-video") return [{ ...videoRow(id, known.title, known.channelTitle ?? ""), url: `https://www.youtube.com/watch?v=${id}` }];
     if (minor(person) && layeredWebSetting("youtube.allow_comments", person) !== true) return [];
     try {
-      const result = await getStackClient().youtubeComments?.({ video: id, audience: who });
-      if (!result) return notice(UNAVAILABLE);
+      const result = await readComments(person, id, who);
+      if (!result) return scope === "youtube-comment-count" ? [] : notice(UNAVAILABLE);
+      if (scope === "youtube-comment-count") {
+        const said = Number(result.items[0]?.total_count ?? result.items[0]?.comments_count);
+        const total = Number.isFinite(said) ? said : result.items.length;
+        return total ? [{ id: "count", title: total === 1 ? "1 comment" : `${total} comments` }] : [];
+      }
       return result.items.filter((row) => row.type === "comment" && typeof row.text === "string").map((row) => ({
         id: text(row.id), text: text(row.text), author: text(row.author),
-        avatar: homeAddress(row.avatar ?? row.author_thumbnail ?? row.author_thumbnail_url), pinned: row.pinned === true || row.is_pinned === true,
+        avatar: homeAddress(row.avatar ?? row.author_thumbnail ?? row.author_thumbnail_url) || authorPicture(person, row.channel_id), pinned: row.pinned === true || row.is_pinned === true,
         likes: Number.isFinite(Number(row.likes ?? row.like_count)) ? Number(row.likes ?? row.like_count) : 0,
         reply_count: Number.isFinite(Number(row.reply_count ?? row.replies_count ?? row.replies)) ? Number(row.reply_count ?? row.replies_count ?? row.replies) : 0,
         total_count: Number.isFinite(Number(row.total_count ?? row.comments_count)) ? Number(row.total_count ?? row.comments_count) : result.items.length,
         meta: commentMeta(row),
       })).sort((a, b) => Number(b.pinned) - Number(a.pinned));
     } catch {
-      return notice(UNAVAILABLE);
+      return scope === "youtube-comment-count" ? [] : notice(UNAVAILABLE);
     }
   }
   if (scope === "youtube-continue") return continueWatching(person);
