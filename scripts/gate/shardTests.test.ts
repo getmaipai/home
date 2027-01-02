@@ -2,7 +2,7 @@ import { describe, expect, test, beforeAll, afterAll } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount, TEST_TIMEOUT_MS, planSize, MAX_FILES_PER_PROCESS, slowFilesLine } from "./shardTests";
+import { balance, chooseShardCount, jobWrapArgs, DEFERRED_EXIT, devShedActive, discoverTests, failedFiles, failedTests, FlakeLedger, landingActive, familyYield, niceWrap, capWrap, junitFileSeconds, parseStackBudget, parseSummary, pressureWaitMs, readShardLog, reserveWorkerSlot, run, sourceThrottleCap, workerSlotCount, TEST_TIMEOUT_MS, planSize, MAX_FILES_PER_PROCESS, slowFilesLine, workerBudget, POOL_LOAD_FLOOR } from "./shardTests";
 
 describe("balance", () => {
   test("every file lands in exactly one shard", () => {
@@ -843,5 +843,39 @@ describe("check.sh preflight is narrowed to the change", () => {
     expect(text).toContain('if [ "${TESTS_MODE:-whole}" = affected ] && [ -n "${GATE_DIFF_BASE:-}" ]; then');
     expect(text).toContain("pre: secrets scan (changed files)");
     expect(text).toContain('touched() { [ "$narrow" = 0 ] ||');
+  });
+});
+
+describe("GATE-SPEED-14: a worker is budgeted by the typical peak, not the worst one", () => {
+  test("two heavy workers among sixteen do not set the budget", () => {
+    const peaks = [...Array.from({ length: 14 }, () => 1.2), 3.5, 5.8];
+    expect(workerBudget(peaks)).toEqual({ typicalGb: 1.2, worstGb: 5.8 });
+  });
+  test("no measurement gives no budget, and bad samples are ignored", () => {
+    expect(workerBudget([])).toEqual({ typicalGb: 0, worstGb: 0 });
+    expect(workerBudget([Number.NaN, 0, 2])).toEqual({ typicalGb: 2, worstGb: 2 });
+  });
+  test("47 GB free allows 16 workers once the worst worker's excess is held back", () => {
+    const { typicalGb, worstGb } = workerBudget([...Array.from({ length: 14 }, () => 1.2), 3.5, 5.8]);
+    const free = 47 - (worstGb - typicalGb);
+    expect(chooseShardCount({ cores: 18, freeGb: free, totalGb: 128, engineGb: 8, osReserveGb: 3, files: 900, gbPerShard: Math.max(1.25, typicalGb) })).toBe(16);
+    expect(chooseShardCount({ cores: 18, freeGb: 47, totalGb: 128, engineGb: 8, osReserveGb: 3, files: 900, gbPerShard: 5.8 })).toBe(8);
+  });
+  test("the sharder saves the typical peak and holds the outlier back", () => {
+    const src = readFileSync(join(import.meta.dir, "shardTests.ts"), "utf8");
+    expect(src).toContain("peakGb: measured.typicalGb, worstGb");
+    expect(src.match(/reclaimableGb - outlierGb\)/g)?.length).toBe(4);
+  });
+});
+
+describe("GATE-SPEED-14: a run's own load does not shrink the pool to two workers", () => {
+  test("at load 68 the live caps keep their floor", () => {
+    expect(chooseShardCount({ cores: 18, load: 68, freeGb: 47, totalGb: 128, engineGb: 8, osReserveGb: 3, files: 16, gbPerShard: 1.25 })).toBe(2);
+    expect(chooseShardCount({ cores: 18, load: 68, minShards: POOL_LOAD_FLOOR, freeGb: 47, totalGb: 128, engineGb: 8, osReserveGb: 3, files: 16, gbPerShard: 1.25 })).toBe(8);
+  });
+  test("both live caps pass the floor", () => {
+    const src = readFileSync(join(import.meta.dir, "shardTests.ts"), "utf8");
+    expect(src).toContain("load: loadavg()[0], minShards: liveFloor,");
+    expect(src).toContain("minShards: Math.max(POOL_LOAD_FLOOR, liveFloor ?? 0),");
   });
 });

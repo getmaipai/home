@@ -203,6 +203,20 @@ export function chooseShardCount(opts: {
   return safeMaximum;
 }
 
+/** The machine-wide worker pool never falls below this many slots for load alone (memory, pressure and hub use still lower it). */
+export const POOL_LOAD_FLOOR = 8;
+
+/** GATE-SPEED-14 (2027-01-01): what one test worker is budgeted. The budget was the single worst worker ever seen: two frontend files
+ * (a production build at 2.4 GB and one screen test at 3.5 GB) made one worker peak at 5.8 GB while the other workers peaked near 1.2 GB,
+ * so 47 GB of free memory allowed 8 workers instead of 16. Now a worker is budgeted at the 75th percentile of the measured peaks, and
+ * the worst worker's excess over that is held back once from free memory (one outlier at a time has room; capped.sh stops a runaway). */
+export function workerBudget(peaks: number[]): { typicalGb: number; worstGb: number } {
+  const sorted = peaks.filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => a - b);
+  if (sorted.length === 0) return { typicalGb: 0, worstGb: 0 };
+  const typicalGb = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.75) - 1)]!;
+  return { typicalGb, worstGb: sorted.at(-1)! };
+}
+
 /** A system tool by absolute path when it exists there: launchd hands the gate a PATH without /usr/sbin,
  * and Bun.spawnSync throws ENOENT for a bare name it cannot find instead of returning a nonzero exit. */
 function sysTool(name: string, ...dirs: string[]): string {
@@ -605,10 +619,15 @@ export async function run(opts: RunOptions): Promise<number> {
   const engineGb = opts.engineGb ?? await engineResidentGb();
   const peakFile = opts.peakFile ?? (process.env.MAIPAI_GATE_SHARD_PEAKS_DIR ? join(process.env.MAIPAI_GATE_SHARD_PEAKS_DIR, `${label}.json`) : undefined);
   let shardPeakGb = opts.gbPerShard ?? 1.25;
+  /** The worst measured worker's excess over the typical one, held back once from free memory. */
+  let outlierGb = 0;
   if (peakFile && existsSync(peakFile)) {
     try {
-      const saved = Number(JSON.parse(readFileSync(peakFile, "utf8")).peakGb);
+      const record = JSON.parse(readFileSync(peakFile, "utf8")) as { peakGb?: unknown; worstGb?: unknown };
+      const saved = Number(record.peakGb);
       if (Number.isFinite(saved) && saved > 0) shardPeakGb = Math.max(shardPeakGb, saved);
+      const worst = Number(record.worstGb);
+      if (Number.isFinite(worst) && worst > shardPeakGb) outlierGb = worst - shardPeakGb;
     } catch { /* use the conservative bootstrap peak */ }
   }
   const initialReservedGb = workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0;
@@ -616,7 +635,7 @@ export async function run(opts: RunOptions): Promise<number> {
     env: process.env.MAIPAI_GATE_SHARDS,
     cores: cpus().length, load: loadavg()[0],
     minShards: Number.parseInt(process.env.MAIPAI_GATE_MIN_SHARDS ?? "", 10) || undefined,
-    freeGb: initialResources.reclaimableGb + initialReservedGb,
+    freeGb: Math.max(0, initialResources.reclaimableGb - outlierGb) + initialReservedGb,
     totalGb: initialResources.totalGb,
     engineGb,
     osReserveGb: 3,
@@ -642,6 +661,7 @@ export async function run(opts: RunOptions): Promise<number> {
   const active = new Set<Live>();
   let firstFail: { shard: Live; code: number; line?: string } | null = null;
   let maxObservedPeakGb = 0;
+  const workerPeaks: number[] = [];
   const flakyCandidates = new Map<string, { entry: FlakeEntry; line: string }>();
   const unlistedFailures = new Map<string, { line: string; shard: Live }>();
   const serialUnlistedFailures = new Map<string, { line: string; file: string }>();
@@ -727,6 +747,7 @@ export async function run(opts: RunOptions): Promise<number> {
       clearInterval(sampler);
       shardPeakGb = Math.max(shardPeakGb, processTreeRssGb(proc.pid));
       maxObservedPeakGb = Math.max(maxObservedPeakGb, shardPeakGb);
+      workerPeaks.push(shardPeakGb);
       killProcessesUnder(tmp);
       active.delete(shard);
       releaseSlot(slot);
@@ -783,17 +804,19 @@ export async function run(opts: RunOptions): Promise<number> {
         }
       }
       const reservedGb = workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0;
-      const capacity = chooseShardCount({ cores: cpus().length, load: loadavg()[0], freeGb: resources.reclaimableGb + reservedGb, totalGb: resources.totalGb, engineGb, osReserveGb: 3, files: GLOBAL_WORKER_CAP, gbPerShard: shardPeakGb });
+      const capacity = chooseShardCount({ cores: cpus().length, load: loadavg()[0], freeGb: Math.max(0, resources.reclaimableGb - outlierGb) + reservedGb, totalGb: resources.totalGb, engineGb, osReserveGb: 3, files: GLOBAL_WORKER_CAP, gbPerShard: shardPeakGb });
       const slot = reserveSharedSlot(capacity);
       if (slot !== null) return slot;
       console.log("shard: waiting for a shared worker slot");
       await pause(1000);
     }
   };
+  const liveFloor = Number.parseInt(process.env.MAIPAI_GATE_MIN_SHARDS ?? "", 10) || undefined;
   let nextShard = 0;
   let yieldedMs = 0;
   const familyBusy = familyYield();
   let saidFamily = false;
+  let saidPool = false;
   const yieldMaxMs = (Number.isFinite(Number(process.env.MAIPAI_GATE_YIELD_MAX)) ? Number(process.env.MAIPAI_GATE_YIELD_MAX) : 600) * 1000;
   while (nextShard < plan.length || active.size > 0) {
     if (firstFail || deferred) {
@@ -803,9 +826,11 @@ export async function run(opts: RunOptions): Promise<number> {
       continue;
     }
     const resources = await probe();
+    // GATE-SPEED-14: the load floor applies while the run goes on, not only at its start. The one-minute load counts this run's own
+    // niced workers, so without a floor a run at 16 workers read its own load, fell to 2 and stayed there (three suites shared 2 slots).
     const currentCap = chooseShardCount({
-      cores: cpus().length, load: loadavg()[0],
-      freeGb: resources.reclaimableGb + (workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0),
+      cores: cpus().length, load: loadavg()[0], minShards: liveFloor,
+      freeGb: Math.max(0, resources.reclaimableGb - outlierGb) + (workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0),
       totalGb: resources.totalGb,
       engineGb,
       osReserveGb: 3,
@@ -813,8 +838,8 @@ export async function run(opts: RunOptions): Promise<number> {
       gbPerShard: shardPeakGb,
     });
     const globalCap = chooseShardCount({
-      cores: cpus().length, load: loadavg()[0],
-      freeGb: resources.reclaimableGb + (workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0),
+      cores: cpus().length, load: loadavg()[0], minShards: Math.max(POOL_LOAD_FLOOR, liveFloor ?? 0),
+      freeGb: Math.max(0, resources.reclaimableGb - outlierGb) + (workerSlotsDir ? workerSlotCount(workerSlotsDir) * shardPeakGb : 0),
       totalGb: resources.totalGb,
       engineGb,
       osReserveGb: 3,
@@ -849,7 +874,7 @@ export async function run(opts: RunOptions): Promise<number> {
     }
     const slot = reserveSharedSlot(globalCap);
     if (slot === null) {
-      console.log("shard: waiting for a shared worker slot");
+      if (!saidPool) { saidPool = true; console.log(`shard: waiting for a shared worker slot (the machine-wide pool holds ${globalCap} now and all are in use by other runs)`); }
       if (active.size > 0) await Promise.race([...active].map((shard) => shard.done));
       else await pause(1000);
       continue;
@@ -970,8 +995,10 @@ export async function run(opts: RunOptions): Promise<number> {
   if (peakFile && maxObservedPeakGb > 0) {
     try {
       mkdirSync(dirname(peakFile), { recursive: true });
-      writeFileSync(peakFile, `${JSON.stringify({ peakGb: maxObservedPeakGb, measuredAt: new Date().toISOString(), platform: process.platform })}\n`);
-      console.log(`shard: sampled peak ${maxObservedPeakGb.toFixed(2)} GB per worker; budget floor ${shardPeakGb.toFixed(2)} GB; saved ${peakFile}`);
+      const measured = workerBudget(workerPeaks.length > 0 ? workerPeaks : [maxObservedPeakGb]);
+      const worstGb = Math.max(measured.worstGb, maxObservedPeakGb);
+      writeFileSync(peakFile, `${JSON.stringify({ peakGb: measured.typicalGb, worstGb, workers: workerPeaks.length, measuredAt: new Date().toISOString(), platform: process.platform })}\n`);
+      console.log(`shard: a typical worker peaked at ${measured.typicalGb.toFixed(2)} GB (worst ${worstGb.toFixed(2)} GB, ${workerPeaks.length} workers); this run budgeted ${shardPeakGb.toFixed(2)} GB each; saved ${peakFile}`);
     } catch (error) {
       console.warn(`shard: could not save measured worker peak: ${error instanceof Error ? error.message : String(error)}`);
     }

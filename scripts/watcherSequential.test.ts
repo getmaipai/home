@@ -8,7 +8,7 @@ import * as fixtures from "./tests/watcherFixtures";
 const { roots, git, fixture, run, records } = fixtures.createWatcherFixtures();
 
 describe("watcher suite scheduling", () => {
-  test("runs legs in order, continues after a failure, and defaults to 8/10/12 shards", () => {
+  test("runs the legs side by side, reports them in order, continues after a failure, and defaults to 8/10/12 shards", () => {
     const f = fixture();
     const bin = join(f.scratch, "fake-bin");
     const calls = join(f.scratch, "legs.log");
@@ -23,12 +23,14 @@ describe("watcher suite scheduling", () => {
       MAIPAI_WATCH_RERUN_CMD: "false",
     });
     expect(result.status).toBe(0);
-    expect(readFileSync(calls, "utf8").trim().split(/\r?\n/)).toEqual(["scripts 8", "backend 10", "frontend 12"]);
+    expect(readFileSync(calls, "utf8").trim().split(/\r?\n/).sort()).toEqual(["backend 10", "frontend 12", "scripts 8"]);
     const sha = git(f.warm, "rev-parse", "origin/main");
     const red = readFileSync(join(f.data, "reds", sha + ".md"), "utf8");
     expect(red).toContain("== leg: scripts (exit 0,");
     expect(red).toContain("== leg: backend (exit 1,");
     expect(red).toContain("== leg: frontend (exit 0,");
+    expect(red.indexOf("== leg: scripts")).toBeLessThan(red.indexOf("== leg: backend"));
+    expect(red.indexOf("== leg: backend")).toBeLessThan(red.indexOf("== leg: frontend"));
   }, 60_000);
 
   test("records a leg without a status file as exit 137 and unknown", () => {
@@ -61,7 +63,7 @@ describe("watcher suite scheduling", () => {
     });
     const output = readFileSync(outputPath, "utf8");
     expect(result.status).toBe(1);
-    expect(readFileSync(calls, "utf8").trim().split(/\r?\n/)).toEqual(["scripts", "backend"]);
+    expect(readFileSync(calls, "utf8").trim().split(/\r?\n/).sort()).toEqual(["backend", "scripts"]);
     expect(output).toContain("== leg: scripts (exit 137, 0 s)");
     expect(output).toContain("shard: failing files: unknown");
     expect(output).toContain("== leg: backend (exit 137, 0 s)");

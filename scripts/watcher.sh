@@ -378,77 +378,97 @@ run_suite() {
       done
     done
     : > "$output"; rm -f "$output.stopped"
+    # GATE-SPEED-14 (2027-01-01): the suites run side by side. One after another the full run was the sum of the three (about 12 minutes);
+    # side by side it is the slowest one. Each suite writes its own part, and the parts are joined in the fixed order afterwards, so the
+    # report reads the same. The suites share the machine-wide worker pool, so together they start no more workers than one did.
+    local suite_output="$output" part
+    local -a leg_pids=()
+    export MAIPAI_GATE_WORKER_SLOTS_DIR="${MAIPAI_GATE_WORKER_SLOTS_DIR:-$main/data-scratch/gate-stats/shard-workers}" MAIPAI_GATE_SHARD_PEAKS_DIR="${MAIPAI_GATE_SHARD_PEAKS_DIR:-$main/data-scratch/gate-stats/shard-peaks}"
     for leg in "${legs[@]}"; do
-      leg_output="$output.$leg"
-      leg_status="$output.$leg.status"
-      case "$leg" in
-        backend) shards="${MAIPAI_WATCH_BACKEND_SHARDS:-10}"; root=tests,src ;;
-        frontend) shards="${MAIPAI_WATCH_FRONTEND_SHARDS:-12}"; root=. ;;
-        scripts) shards="${MAIPAI_WATCH_SCRIPTS_SHARDS:-8}"; root=. ;;
-      esac
-      min_shards="${MAIPAI_WATCH_MIN_SHARDS:-8}"
-      [[ "$min_shards" =~ ^[0-9]+$ ]] || min_shards=8
-      (( min_shards > shards )) && min_shards="$shards"
-      leg_limit="${MAIPAI_WATCH_LEG_MAX_SECONDS:-1500}"
-      [[ "$leg_limit" =~ ^[0-9]+$ ]] || leg_limit=1500
-      yield_allowance="${MAIPAI_GATE_YIELD_MAX:-600}"
-      [[ "$yield_allowance" =~ ^[0-9]+$ ]] || yield_allowance=600
-      leg_deadline=$((leg_limit + yield_allowance))
-      timed_out=""
-      local_started="$(date +%s)"
-      (cd "$checkout" && export MAIPAI_GATE_INCLUDE_SLOW=1 MAIPAI_GATE_MIN_SHARDS="$min_shards" MAIPAI_GATE_YIELD_FILE="${MAIPAI_LAND_DATA:-$main/data-scratch/land}/current-entry" MAIPAI_COMMONS_DIR="$(cd "$main/.." && pwd -P)/commons" MAIPAI_STANDARDS_DIR="$(cd "$main/.." && pwd -P)/.github" && exec perl -e 'setpgrp(0, 0); exec @ARGV' -- bash -c 'started=$(date +%s); nice -n ${MAIPAI_WATCH_NICE:-10} bun scripts/gate/shardTests.ts --dir "$1" --root "$2" --shards "$3"; rc=$?; printf "%s %s\n" "$rc" "$(( $(date +%s) - started ))" > "$4"; exit "$rc"' _ "$leg" "$root" "$shards" "$leg_status") >"$leg_output" 2>&1 &
-      leg_pid=$!
-      rm -f "$leg_status.idle"
-      idle_watch "$leg_pid" "$leg_output" "$leg_status.idle" &
-      idle_pid=$!
-      if (( leg_limit > 0 )); then
-        ( sleep "$leg_deadline"; if kill -0 "$leg_pid" 2>/dev/null; then : > "$leg_status.timeout"; kill -TERM -"$leg_pid" 2>/dev/null || true; sleep 10; kill -KILL -"$leg_pid" 2>/dev/null || true; fi ) &
-        watchdog_pid=$!
-        if wait "$leg_pid"; then wait_rc=0; else wait_rc=$?; fi
-        pkill -P "$watchdog_pid" 2>/dev/null || true
-        kill "$watchdog_pid" 2>/dev/null || true
-        wait "$watchdog_pid" 2>/dev/null || true
-      else
-        if wait "$leg_pid"; then wait_rc=0; else wait_rc=$?; fi
-      fi
-      pkill -P "$idle_pid" 2>/dev/null || true
-      kill "$idle_pid" 2>/dev/null || true
-      wait "$idle_pid" 2>/dev/null || true
-      if [[ -e "$leg_status.idle" ]]; then
-        printf '%s\n' "$leg" >> "$output.stopped"
-        printf 'shard: leg %s was stopped after %s s with no output and no CPU (hung); it is not counted as a failure or a pass\n' "$leg" "${MAIPAI_WATCH_IDLE_SECONDS:-600}" >> "$output"
-        echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) leg $leg hung (no output, no CPU for ${MAIPAI_WATCH_IDLE_SECONDS:-600} s): stopped, the pass is unverified" >> "$data/watcher.log"
-        rm -f "$leg_output" "$leg_status" "$leg_status.timeout" "$leg_status.idle"
-        continue
-      fi
-      if [[ -e "$leg_status.timeout" ]]; then
-        printf '124 %s timed_out\n' "$(( $(date +%s) - local_started ))" > "$leg_status"
-        printf '== leg: %s (exit 124, timed out after %s s)\n' "$leg" "$leg_limit" >> "$output"
-      fi
-      leg_output="$output.$leg"
-      leg_status="$output.$leg.status"
-      if [[ -s "$leg_status" ]] && read -r leg_rc leg_seconds timed_out < "$leg_status"; then
-        :
-      else
-        leg_rc=137
-        leg_seconds=0
-      fi
-      if [[ "$timed_out" == timed_out ]]; then :
-      else printf '== leg: %s (exit %s, %s s)\n' "$leg" "$leg_rc" "$leg_seconds" >> "$output"; fi
-      if [[ "$leg_rc" -eq 137 && ! -s "$leg_status" ]]; then
-        printf 'shard: failing files: unknown\n' >> "$output"
-      fi
-      cat "$leg_output" >> "$output"
-      # WATCHER-STARVED-01: a leg job.sh stopped ("STOPPED: ... This is not a pass", memory pressure or any other stop) did not run to the end. It is neither a failure nor a pass:
-      # it is listed in "$output.stopped", and the pass says which legs did not run.
-      if (( leg_rc != 0 )) && grep -q '^job\.sh: STOPPED:' "$leg_output" 2>/dev/null; then
-        printf '%s\n' "$leg" >> "$output.stopped"
-        printf 'shard: leg %s was stopped before it finished; it is not counted as a failure or a pass\n' "$leg" >> "$output"
+      (
+        output="$suite_output.part.$leg"; : > "$output"; rm -f "$output.stopped" "$output.rc"
+        trap 'echo "$?" > "$output.rc"' EXIT
+        leg_output="$output.$leg"
+        leg_status="$output.$leg.status"
+        case "$leg" in
+          backend) shards="${MAIPAI_WATCH_BACKEND_SHARDS:-10}"; root=tests,src ;;
+          frontend) shards="${MAIPAI_WATCH_FRONTEND_SHARDS:-12}"; root=. ;;
+          scripts) shards="${MAIPAI_WATCH_SCRIPTS_SHARDS:-8}"; root=. ;;
+        esac
+        min_shards="${MAIPAI_WATCH_MIN_SHARDS:-8}"
+        [[ "$min_shards" =~ ^[0-9]+$ ]] || min_shards=8
+        (( min_shards > shards )) && min_shards="$shards"
+        leg_limit="${MAIPAI_WATCH_LEG_MAX_SECONDS:-1500}"
+        [[ "$leg_limit" =~ ^[0-9]+$ ]] || leg_limit=1500
+        yield_allowance="${MAIPAI_GATE_YIELD_MAX:-600}"
+        [[ "$yield_allowance" =~ ^[0-9]+$ ]] || yield_allowance=600
+        leg_deadline=$((leg_limit + yield_allowance))
+        timed_out=""
+        local_started="$(date +%s)"
+        (cd "$checkout" && export MAIPAI_GATE_INCLUDE_SLOW=1 MAIPAI_GATE_MIN_SHARDS="$min_shards" MAIPAI_GATE_YIELD_FILE="${MAIPAI_LAND_DATA:-$main/data-scratch/land}/current-entry" MAIPAI_COMMONS_DIR="$(cd "$main/.." && pwd -P)/commons" MAIPAI_STANDARDS_DIR="$(cd "$main/.." && pwd -P)/.github" && exec perl -e 'setpgrp(0, 0); exec @ARGV' -- bash -c 'started=$(date +%s); nice -n ${MAIPAI_WATCH_NICE:-10} bun scripts/gate/shardTests.ts --dir "$1" --root "$2" --shards "$3"; rc=$?; printf "%s %s\n" "$rc" "$(( $(date +%s) - started ))" > "$4"; exit "$rc"' _ "$leg" "$root" "$shards" "$leg_status") >"$leg_output" 2>&1 &
+        leg_pid=$!
+        rm -f "$leg_status.idle"
+        idle_watch "$leg_pid" "$leg_output" "$leg_status.idle" &
+        idle_pid=$!
+        if (( leg_limit > 0 )); then
+          ( sleep "$leg_deadline"; if kill -0 "$leg_pid" 2>/dev/null; then : > "$leg_status.timeout"; kill -TERM -"$leg_pid" 2>/dev/null || true; sleep 10; kill -KILL -"$leg_pid" 2>/dev/null || true; fi ) &
+          watchdog_pid=$!
+          if wait "$leg_pid"; then wait_rc=0; else wait_rc=$?; fi
+          pkill -P "$watchdog_pid" 2>/dev/null || true
+          kill "$watchdog_pid" 2>/dev/null || true
+          wait "$watchdog_pid" 2>/dev/null || true
+        else
+          if wait "$leg_pid"; then wait_rc=0; else wait_rc=$?; fi
+        fi
+        pkill -P "$idle_pid" 2>/dev/null || true
+        kill "$idle_pid" 2>/dev/null || true
+        wait "$idle_pid" 2>/dev/null || true
+        if [[ -e "$leg_status.idle" ]]; then
+          printf '%s\n' "$leg" >> "$output.stopped"
+          printf 'shard: leg %s was stopped after %s s with no output and no CPU (hung); it is not counted as a failure or a pass\n' "$leg" "${MAIPAI_WATCH_IDLE_SECONDS:-600}" >> "$output"
+          echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) leg $leg hung (no output, no CPU for ${MAIPAI_WATCH_IDLE_SECONDS:-600} s): stopped, the pass is unverified" >> "$data/watcher.log"
+          rm -f "$leg_output" "$leg_status" "$leg_status.timeout" "$leg_status.idle"
+          exit 0
+        fi
+        if [[ -e "$leg_status.timeout" ]]; then
+          printf '124 %s timed_out\n' "$(( $(date +%s) - local_started ))" > "$leg_status"
+          printf '== leg: %s (exit 124, timed out after %s s)\n' "$leg" "$leg_limit" >> "$output"
+        fi
+        leg_output="$output.$leg"
+        leg_status="$output.$leg.status"
+        if [[ -s "$leg_status" ]] && read -r leg_rc leg_seconds timed_out < "$leg_status"; then
+          :
+        else
+          leg_rc=137
+          leg_seconds=0
+        fi
+        if [[ "$timed_out" == timed_out ]]; then :
+        else printf '== leg: %s (exit %s, %s s)\n' "$leg" "$leg_rc" "$leg_seconds" >> "$output"; fi
+        if [[ "$leg_rc" -eq 137 && ! -s "$leg_status" ]]; then
+          printf 'shard: failing files: unknown\n' >> "$output"
+        fi
+        cat "$leg_output" >> "$output"
+        # WATCHER-STARVED-01: a leg job.sh stopped ("STOPPED: ... This is not a pass", memory pressure or any other stop) did not run to the end. It is neither a failure nor a pass:
+        # it is listed in "$output.stopped", and the pass says which legs did not run.
+        if (( leg_rc != 0 )) && grep -q '^job\.sh: STOPPED:' "$leg_output" 2>/dev/null; then
+          printf '%s\n' "$leg" >> "$output.stopped"
+          printf 'shard: leg %s was stopped before it finished; it is not counted as a failure or a pass\n' "$leg" >> "$output"
+          rm -f "$leg_output" "$leg_status" "$leg_status.timeout"
+          exit 0
+        fi
         rm -f "$leg_output" "$leg_status" "$leg_status.timeout"
-        continue
-      fi
-      rm -f "$leg_output" "$leg_status" "$leg_status.timeout"
-      (( leg_rc == 0 )) || rc=1
+        (( leg_rc == 0 )) || exit 1
+        exit 0
+      ) &
+      leg_pids+=("$!")
+    done
+    for part in "${leg_pids[@]}"; do wait "$part" || true; done
+    for leg in "${legs[@]}"; do
+      part="$suite_output.part.$leg"
+      cat "$part" >> "$suite_output" 2>/dev/null || true
+      [[ ! -s "$part.stopped" ]] || cat "$part.stopped" >> "$suite_output.stopped"
+      [[ "$(cat "$part.rc" 2>/dev/null)" == 0 ]] || rc=1
+      rm -f "$part" "$part.stopped" "$part.rc"
     done
     return "$rc"
   fi
