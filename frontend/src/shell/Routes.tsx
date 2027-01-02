@@ -47,7 +47,7 @@ import { musicPaneTabs } from "@/shell/music/MusicQueuePane";
 import { isMusicTab, musicPane, useMusicPane } from "@/shell/music/musicPane";
 import { OPEN_FILE_EVENT } from "@/apps/code/openFile";
 import { OPEN_WORKSPACE_CHANGES_EVENT, OPEN_WORKSPACE_PANE_EVENT, setWorkspacePaneOpen } from "@/shell/workspacePaneSignal";
-import { useChatWorkspace, mergeWorkspaceTabs, orderWorkspaceTabs, rememberCodingPane, recalledCodingPane } from "@/shell/chatWorkspacePane";
+import { useChatWorkspace, mergeWorkspaceTabs, orderWorkspaceTabs, rememberCodingPane, recalledCodingPane, codingPaneCssWidth, recalledCodingPaneWidth, rememberCodingPaneWidth } from "@/shell/chatWorkspacePane";
 import { ChatWorkspaceTabs } from "@/shell/ChatWorkspaceTabs";
 import { ProgressTab } from "@/apps/progress/ProgressTab";
 import { OPEN_PROGRESS_EVENT, showWaiting } from "@/apps/progress/progressEvents";
@@ -636,6 +636,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const [desktopOpen, setDesktopOpen] = useState(() => recalledCodingPane() !== "closed");
   const [sheetOpen, setSheetOpen] = useState(false);
   const codingOpen = narrowScreen ? sheetOpen : desktopOpen;
+  const [codingWidth, setCodingWidth] = useState(recalledCodingPaneWidth);
+  const resizeCodingPane = (px: number | null) => { setCodingWidth(px); rememberCodingPaneWidth(px); };
   const [codingPinned, setCodingPinned] = useState(true);
   const setCodingOpen = (open: boolean) => { if (narrowScreen) { setSheetOpen(open); return; } setDesktopOpen(open); rememberCodingPane(open); };
   // The chat header draws "Show workspace" in its own action row: it reads the pane state from here and asks for the pane by event.
@@ -709,7 +711,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     onActiveTabChange={setCodingTab}
     title={<ChatWorkspaceControls part="pane-title" fallback={i18n._({ id: "Folder", message: "Folder" })} />}
     headerActions={<ChatWorkspaceControls part="pane-actions" />}
-    width="25rem"
+    width={codingPaneCssWidth(codingWidth)}
+    {...(narrowScreen ? {} : { onWidthChange: resizeCodingPane, resizeLabel: i18n._({ id: "Resize the folder pane", message: "Resize the folder pane" }) })}
     phoneFullScreen
     overflowTabs={["code-activity", "code-notes", "code-unattended"]}
     avatar={null}
@@ -732,7 +735,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     label={i18n._({ id: "Progress", message: "Progress" })}
   /> : undefined;
   // PREP-44: the floating task card stays left of an open side pane, never over its buttons.
-  const taskFloatInset = onPhone ? undefined : codingPane ? "25rem" : progressPane || (ambient && paneState.open) ? "22rem" : undefined;
+  const taskFloatInset = onPhone ? undefined : codingPane ? codingPaneCssWidth(codingWidth) : progressPane || (ambient && paneState.open) ? "22rem" : undefined;
   const { pinned: pinnedRoutes, togglePin } = usePinnedApps(person.id);
   const railItems = railItemsForCatalog(appCatalog, [...railApps(appCatalog, pinnedRoutes).filter((app) => app.pinned).map((app) => app.url), ...(approvalsWaiting > 0 ? [ACTIVITY_PATH] : [])], updatesRailDestination(pendingUpdates));
   const railVisiblePins = railPinnedRoutes(railItems);

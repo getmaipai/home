@@ -61,3 +61,17 @@ export function setEmbeddedThread(sessionId: string | null): void { if (embedded
 export function useEmbeddedThread(): string | null {
   return useSyncExternalStore((fn) => { embeddedListeners.add(fn); return () => { embeddedListeners.delete(fn); }; }, () => embeddedThread, () => null);
 }
+
+const CODING_PANE_WIDTH_KEY = "maipai.coding.pane.width";
+
+/** The width the person dragged the pane to on this device, in pixels; null is the default. */
+export function recalledCodingPaneWidth(): number | null {
+  try { const value = Number(window.localStorage.getItem(CODING_PANE_WIDTH_KEY)); return Number.isFinite(value) && value > 0 ? value : null; } catch { return null; }
+}
+
+export function rememberCodingPaneWidth(px: number | null): void {
+  try { if (px === null) window.localStorage.removeItem(CODING_PANE_WIDTH_KEY); else window.localStorage.setItem(CODING_PANE_WIDTH_KEY, String(px)); } catch { /* local storage may be unavailable */ }
+}
+
+/** A width kept from a larger window still leaves the chat some room on a smaller one. */
+export const codingPaneCssWidth = (px: number | null): string => (px === null ? "25rem" : `min(${px}px, 70vw)`);

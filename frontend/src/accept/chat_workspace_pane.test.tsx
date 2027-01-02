@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
-import { mergeWorkspaceTabs, publishChatWorkspaceForAudience, setChatWorkspace, useChatWorkspace } from "@/shell/chatWorkspacePane";
+import { codingPaneCssWidth, mergeWorkspaceTabs, recalledCodingPaneWidth, rememberCodingPaneWidth, publishChatWorkspaceForAudience, setChatWorkspace, useChatWorkspace } from "@/shell/chatWorkspacePane";
 
 afterEach(() => { cleanup(); act(() => setChatWorkspace(null)); });
 
@@ -34,5 +34,22 @@ describe("chat workspace pane", () => {
     const view = render(<Snapshot />);
     act(() => publishChatWorkspaceForAudience(band, false, "session-a"));
     expect(view.getByTestId("workspace").textContent).toBe("none:");
+  });
+});
+
+describe("the coding pane's width", () => {
+  afterEach(() => window.localStorage.clear());
+  test("is remembered on this device, and a reset forgets it", () => {
+    expect(recalledCodingPaneWidth()).toBeNull();
+    rememberCodingPaneWidth(612);
+    expect(recalledCodingPaneWidth()).toBe(612);
+    rememberCodingPaneWidth(null);
+    expect(recalledCodingPaneWidth()).toBeNull();
+  });
+  test("a stored width never takes more than most of a smaller window, and a bad value is ignored", () => {
+    expect(codingPaneCssWidth(null)).toBe("25rem");
+    expect(codingPaneCssWidth(900)).toBe("min(900px, 70vw)");
+    window.localStorage.setItem("maipai.coding.pane.width", "wide");
+    expect(recalledCodingPaneWidth()).toBeNull();
   });
 });
