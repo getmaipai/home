@@ -276,7 +276,7 @@
                 "call": {
                   "target": "/api/plugins/video/watch-later",
                   "args": {
-                    "media_id": "{media_id}",
+                    "media_id": "{save_id}",
                     "on": "{on}"
                   }
                 }
@@ -289,7 +289,7 @@
                 "call": {
                   "target": "/api/plugins/video/playlists/save",
                   "args": {
-                    "media_id": "{media_id}"
+                    "media_id": "{save_id}"
                   },
                   "success_label": "Saved to the playlist"
                 }
@@ -356,8 +356,9 @@
           "item_label_field": "label",
           "hide_when_empty": true
         },
-        {
+    {
           "type": "action_bar",
+      "sticky": false,
           "bind": {
             "source": "package",
             "path": "channels",

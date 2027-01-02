@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1510,
+    "routes": 1511,
     "tables": 207,
     "settings": 424,
     "large_files_backend": 21,
@@ -272,6 +272,12 @@
       "from": 1509,
       "to": 1510,
       "reason": "one Shorts clip route that opens a play session only for the clip played"
+    },
+    {
+      "count": "routes",
+      "from": 1510,
+      "to": 1511,
+      "reason": "the bot's page reads hearing help from one read-only route"
     }
   ]
 }

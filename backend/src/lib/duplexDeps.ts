@@ -29,6 +29,7 @@ import { StreamSafetyRefusal, conversationInCrisis, type StreamOutcome } from "@
 import { SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, SPECULATIVE_START_KEY, newSpeculationHold, noteSpeculation, wordCount, type SpeculationHold } from "@/lib/speculation";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { isGuestRole } from "@/lib/audience";
 import { evaluateReply } from "@/lib/safety";
 import { isMinorContentCandidate } from "@/lib/minorContentCheck";
 import { audienceBand } from "@/lib/audience";
@@ -61,7 +62,14 @@ import { unheardLineFor } from "@/lib/unheardLine";
 import { closingLineFor, isClosingTurn } from "@/lib/closingLine";
 import { createFillerFilter, noteReplyTrim } from "@/lib/replyFiller";
 import { REPLY_FILLER_KEY } from "@/settings/replyFillerKeys";
-import { carriesCrisisSignal, evaluateSafety } from "@/lib/safety";
+import { carriesCrisisSignal, evaluateSafety, isMinorBand } from "@/lib/safety";
+import { checkSafety } from "@maipai/spec/safety/ts/classifier.js";
+import { busyRoomFor } from "@/lib/busyRoom";
+import { BUSY_ROOM } from "@/lib/busyRoomThresholds";
+import { hearingHelp, noteRoomReading, noteSeparationUse, robotListens } from "@/lib/hearingHelp";
+import { isOneVoice, makeVoiceSeparator } from "@/lib/voiceSeparate";
+import { askToInstallSeparation, separationInstalled } from "@/lib/voiceSeparateInstallAsk";
+import { forgetWakerSample, wakerSampleFor } from "@/lib/wakerSample";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
@@ -311,6 +319,54 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
   let partners: PartnerState = newState(null);
+  // Voice separation (docs/design/voice-separation-2027-01-01.md): the waker's voice sample is the bot's, kept in memory across calls.
+  const separator = makeVoiceSeparator(robotDeviceId ? { sample: () => wakerSampleFor(robotDeviceId) } : {});
+  /** Clips recorded while a busy room was separated without a strong result: mixed audio, which never joins the sample. */
+  const mixedClips = new WeakSet<Float32Array>();
+  const maySeparate = (): boolean => !!robotDeviceId && robotListens(robotDeviceId, actor);
+  /** Lines that could not wait: a separation still running when one arrives is not used. */
+  let urgentLines = 0;
+  /** The decision last sent on this socket, so the bot hears of a change only. */
+  let toldHelp = "";
+  /** Two for a crisis signal, one for any other safety hit, else nought. */
+  const safetyRank = (text: string): number => {
+    const band = speakerAgeBand(actor, new Date());
+    const safety = evaluateSafety(text, band, "message");
+    if (carriesCrisisSignal(safety) || carriesCrisisSignal(checkSafety(text, { isMinor: isMinorBand(band) }))) return 2;
+    return safety.action !== "allow" ? 1 : 0;
+  };
+  function separate(input: Parameters<NonNullable<DuplexDeps["separate"]>>[0]): Promise<string> | null {
+    const token = (reason: string): void => noteTurnStage(input.traceId, "transcribed", { reason });
+    const off = (why: "not_robot" | "ambient" | "quiet"): null => { token(`sep:off:${why}`); return null; };
+    if (!robotDeviceId) return off("not_robot");
+    noteSeparationUse(robotDeviceId, false);
+    const state = hearingHelp(robotDeviceId, actor);
+    const told = `${state.on}:${state.reason}`;
+    if (told !== toldHelp) { toldHelp = told; input.tell?.({ type: "hearing_help", ...state }); }
+    // A safety or crisis hit in what the microphone heard never waits: not on its own separation, nor behind an earlier line's.
+    const urgent = safetyRank(input.text) > 0;
+    if (urgent) { urgentLines += 1; input.hurry?.(); }
+    if (state.reason === "ambient") { forgetWakerSample(robotDeviceId); return off("ambient"); }
+    const room = busyRoomFor(robotDeviceId);
+    if (!state.on) return off("quiet");
+    askToInstallSeparation();
+    if (urgent) { token("sep:kept:safety"); return null; }
+    token(`sep:on:${state.reason}`);
+    const urgentBefore = urgentLines;
+    const sampled = separator.hasSample();
+    return separator.run(input.clip, input.text, { atCap: input.atCap }).then((outcome) => {
+      if (sampled && outcome.reason !== "strong") mixedClips.add(input.clip);
+      if (outcome.secondVoice !== null) room.afterTurn({ secondVoice: outcome.secondVoice }, Date.now());
+      if (outcome.reason === "not_installed") askToInstallSeparation();
+      // The name heard only in the microphone's own audio means the separated words are somebody else's.
+      const named = (line: string) => calledByName(line, robotNames());
+      const kept = !outcome.used ? outcome.reason : urgentLines !== urgentBefore ? "safety" : named(input.text) && !named(outcome.text) ? "name" : null;
+      token(kept === null ? "sep:used" : `sep:kept:${kept}`);
+      token(`sep_ms:${Math.max(0, Math.round(outcome.ms))}`);
+      noteSeparationUse(robotDeviceId, kept === null);
+      return kept === null ? outcome.text : input.text;
+    });
+  }
   /** The body table's name for this robot, so a real Reachy answers to "Reachy" whatever it is stored as (plan C5). */
   const bodyName = (): string | undefined => (robotDeviceId ? bodyOfDevice(robotDeviceId)?.device_name : undefined);
   const name = () => partnerNameFor(actor, bodyName() ?? robot?.name);
@@ -467,13 +523,36 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
    *  line the gate did not allow, expires, and is replaced by "unknown" when two lines with the same words overlap. */
   type Who = ReturnType<typeof homeSpeakerEvidence>;
   const WHO_HOLD_MS = 30_000;
-  const whoByLine = new Map<string, { who: Who; memory: HeardMemoryDecision; at: number }>();
+  /** Lets an answered person line into the waker sample when it is one voice. Runs after the answer is under way: the turn never waits. */
+  async function joinSample(clip: Float32Array, voice: Promise<number[] | null>): Promise<void> {
+    const print = await voice;
+    if (!print || !robotDeviceId || !maySeparate()) return;
+    const sample = wakerSampleFor(robotDeviceId);
+    const held = sample.vectors().length;
+    if (held > 0 && !sample.matches(print)) return; // another voice
+    if (held >= BUSY_ROOM.SAMPLE_ENOUGH) { sample.touch(); return; }
+    // A household member's enrolled or met voice is known: a minor's or a guest's never joins, whoever's bot this is.
+    const known = nameVoice(print) ?? metSpeakerFor(print, actor, robotCompanionOf(robotDeviceId)?.id ?? null);
+    const knownId = known ? ("personId" in known ? known.personId : known.id) : null;
+    const speaker = knownId ? db.select().from(people).where(eq(people.id, knownId)).get() : null;
+    if (speaker && (isGuestRole(speaker.role) || speakerAgeBand(speaker, new Date()) !== "adult")) return;
+    if (!(await separationInstalled())) return;
+    // The print is of the microphone's own audio: with a second voice in it, it would teach the sample the wrong one.
+    // Listening may have been turned off, or the bot removed, while the Stack was asked.
+    if ((await isOneVoice(clip)) && getDeviceById(robotDeviceId) && maySeparate()) wakerSampleFor(robotDeviceId).add(print);
+  }
+  /** A wake (wake word, antenna or a held look) whose first accepted line has not come yet: only that line may teach the waker sample. */
+  let wakeUnused = false;
+  const whoByLine = new Map<string, { who: Who; memory: HeardMemoryDecision; at: number; /** The line's audio and voice print, for the waker sample, used only once the line is answered. */ waker?: { clip: Float32Array; voice: Promise<number[] | null> } }>();
   const UNKNOWN_WHO: Who = { speakerEvidence: { person: null, basis: "unknown", level: "unknown" }, present: [] };
   async function safetyFirstGate(input: Parameters<typeof safetyFirstGateInner>[0]): Promise<GateResult> {
     const key = input.text.trim();
-    const mine: { who: Who | null; memory: HeardMemoryDecision; inFloor?: boolean; sleep?: boolean } = { who: null, memory: NO_EVIDENCE };
+    const mine: { who: Who | null; memory: HeardMemoryDecision; source?: string; voice?: Awaited<ReturnType<typeof computeVoiceVerdict>>; inFloor?: boolean; sleep?: boolean } = { who: null, memory: NO_EVIDENCE };
     // A kept clip touches this table only when it is answered: a dropped clip leaves a live line's entry (even one with the same words) alone.
     if (!input.overheard) whoByLine.delete(key); // nothing from an earlier line with the same words survives into this one, whatever happens next
+    // Read before the gate, which ends the wake when it decides the line; taken at once, so a line beside this one cannot take it too.
+    const wakeLine = !input.overheard && wakeUnused && addressed?.wokePending() === true;
+    if (wakeLine) wakeUnused = false;
     let out: GateResult;
     try {
       out = await safetyFirstGateInner(input, mine);
@@ -490,12 +569,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // Every kept clip leaves one line with its outcome (tokens only, no words): a clip dropped before the addressed decision left none.
     if (input.overheard) console.info(`[robot-clip] result=${allowed ? "allow" : "drop"} reason=${typeof out === "object" && typeof out.reason === "string" ? out.reason : "none"} chars=${input.text.length} named=${calledByName(input.text, robotNames())} woke=${input.overheard.woke ?? "look"}`);
     const now = Date.now();
+    if (wakeLine && !allowed) wakeUnused = true; // a line not accepted leaves the wake for the next
+    else if (allowed) wakeUnused = false;
     if (robotDeviceId) {
       const floor = floorFor(robotDeviceId);
       // A line that calls the robot opens the floor (a kept clip too, once it is answered); a line taken inside it keeps it open until its answer ends.
       // A request to sleep closes it: the goodbye is the last thing said.
       if (mine.sleep === true) floor.close("sleep");
-      else if (allowed && calledByName(input.text, robotNames())) floor.wake();
+      else if (allowed && [input.text, input.heardText ?? input.text].some((line) => calledByName(line, robotNames()))) floor.wake();
       if (allowed) floor.lineTaken();
       // Inside the floor nothing but the robot's own voice may be set aside. This counter must stay 0 (hub-diag shows it).
       else if (mine.inFloor === true && out !== "calibrated" && !(typeof out === "object" && out.reason === "source_own_voice")) {
@@ -507,10 +588,16 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (!input.overheard) for (const [line, entry] of whoByLine) if (now - entry.at > WHO_HOLD_MS) whoByLine.delete(line);
     if (!allowed || !mine.who) { if (!input.overheard) whoByLine.delete(key); return out; }
     const overlap = whoByLine.has(key); // two lines with the same words: neither the speaker nor the memory verdict of one may pass to the other
-    whoByLine.set(key, { who: overlap ? UNKNOWN_WHO : mine.who, memory: overlap ? NO_EVIDENCE : mine.memory, at: now });
+    // The waker sample comes from a live person's accepted line only (never a screen, the bot's own voice or an unknown source); joinSample
+    // takes it only when it is one voice and matches the sample already held.
+    const wakers = wakeLine && !overlap && mine.source === "person" && !mixedClips.has(input.clip) && mine.voice !== "disagree" && maySeparate();
+    whoByLine.set(key, { who: overlap ? UNKNOWN_WHO : mine.who, memory: overlap ? NO_EVIDENCE : mine.memory, at: now, ...(wakers ? { waker: { clip: input.clip, voice: embedClip(input.clip) } } : {}) });
     return out;
   }
-  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number }, out: { who: Who | null; memory: HeardMemoryDecision; inFloor?: boolean; sleep?: boolean }): Promise<GateResult> {
+  async function safetyFirstGateInner(input: { evidenceAgeS?: number[];  text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[]; traceId?: string | null; overheard?: { secondsBeforeLook: number; woke?: "soft_word" }; saidAgoMs?: number; heardText?: string }, out: { who: Who | null; memory: HeardMemoryDecision; source?: string; voice?: Awaited<ReturnType<typeof computeVoiceVerdict>>; inFloor?: boolean; sleep?: boolean }): Promise<GateResult> {
+    // With voice separation, `text` is what the turn uses and `heardText` what the microphone's own audio was heard to say.
+    const heardText = input.heardText ?? input.text;
+    const named = !input.overheard && [input.text, heardText].some((line) => nameUse(line, robotNames()) === "address");
     let heardSpeakerId: string | null = null;
     const heardIn = languageHeardDetail(input.text);
     const spokenBefore = spoken;
@@ -530,14 +617,18 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE }, {
       embed: async () => { const data = await embeddingData(input.clip); if (!data) throw new Error("no speaker embedding"); return data; },
     });
+    out.voice = voice;
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const faces = input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     out.who = homeSpeakerEvidence({ voice, faces, lookedRecently: lookedRecently(input.evidence, input.evidenceAgeS), actorId: actor.id, actorRole: actor.role });
-    // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
-    if (!inFloor && peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
     // What the line came from, read without changing anything: a line that stops here is applied here, a line that goes on is labeled by the gate.
     const source = sourceLabelerFor(robotDeviceId).label({ directionRad: input.directionRad, ...(faces ? { evidence: faces } : {}), wakeOpen: addressed?.wokePending() === true, readOnly: true });
-    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, addressedByName: inFloor || calledByName(input.text, robotNames()), ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
+    out.source = source.source;
+    // Sound from a mapped screen is one strong sign of a busy room: separation is on from the next line.
+    if (source.source === "screen") busyRoomFor(robotDeviceId).note({ talkShare: null, talkThroughWake: null, directions: null, screenSound: true, backgroundDbfs: null }, Date.now());
+    // HP1 on the two-way socket: with the robot's people gate on, a line is answered only when a live face sat at the voice. No evidence is not a person.
+    if (!inFloor && peopleGateOn(robotDeviceId) && !isOpenToEveryone(robotDeviceId) && faces?.faceAtVoice !== true) { console.info("[robot-people-gate] dropped=1"); return "drop"; }
+    const tvArgs = { source, speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: safetyRank(input.text) > safetyRank(heardText) ? input.text : heardText, actor, robotTalking: true, conversationId, addressedByName: inFloor || [input.text, heardText].some((line) => calledByName(line, robotNames())), ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) } as const;
     // The addressed judge (its own engine slot) starts now, beside the TV judge and the speaker embedding, on a live line the checks above have
     // not dropped. It only reads: nothing is decided, recorded or stored until the decision below, and a TV drop cancels the call.
     let cancelJudge: (() => void) | undefined;
@@ -562,7 +653,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     const voicePlace = voiceFacePlace(input.evidence) ?? undefined;
     // The memory rule for heard speech (heardMemoryGate): one verdict for this line, from evidence other than its words. The steps below that
     // would save something this line said, and the turn that answers it, all follow this verdict. The line is still answered either way.
-    const memory = await heardMemoryFor({ source: source.source, faceAtVoice: faces?.faceAtVoice === true, nameAddressed: nameUse(input.text, robotNames()) === "address", knownVoice: voice === "agree", wakeDirection: source.evidence.includes("wake_direction") }, robotDeviceId);
+    const memory = await heardMemoryFor({ source: source.source, faceAtVoice: faces?.faceAtVoice === true, nameAddressed: named || (!!input.overheard && nameUse(input.text, robotNames()) === "address"), knownVoice: voice === "agree", wakeDirection: source.evidence.includes("wake_direction") }, robotDeviceId);
     out.memory = memory;
     traceHeardMemory(input.traceId, memory);
     const effects = async (): Promise<void> => {
@@ -657,7 +748,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
         if (verdict.verdict === "answer") learnLater = content.apply;
       }
       // The reply model may decline a line that does not call the robot by name. Nothing is committed, said or kept when it does.
-      if (verdict.verdict === "answer" && !calledByName(input.text, robotNames()) && !carriesCrisisSignal(evaluateSafety(input.text, speakerAgeBand(actor, new Date())))) {
+      if (verdict.verdict === "answer" && ![input.text, heardText].some((line) => calledByName(line, robotNames())) && !carriesCrisisSignal(evaluateSafety(input.text, speakerAgeBand(actor, new Date())))) {
         const declined = await (opts.decline ?? modelDeclinesOverheard)({ text: input.text, names: robotNames() }).catch(() => false);
         if (declined) return "drop";
       }
@@ -828,10 +919,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       }
       return pending;
     }
+    let answered: { clip: Float32Array; voice: Promise<number[] | null> } | undefined;
     try {
       const entry = whoByLine.get(text.trim());
       whoByLine.delete(text.trim());
       const who = entry && Date.now() - entry.at <= WHO_HOLD_MS ? entry.who : undefined;
+      answered = entry?.waker;
       // No verdict for this line (the gate did not run, or its entry is gone) is no evidence: the turn saves nothing.
       const heardMemory = entry && Date.now() - entry.at <= WHO_HOLD_MS ? entry.memory : NO_EVIDENCE;
       const visualSeek = !!robotDeviceId && isVisualSeekRequest(text);
@@ -932,6 +1025,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       stopListening();
       stopHolding();
       if (addressed) addressed.robotReplied(spoken);
+      if (answered) void joinSample(answered.clip, answered.voice).catch(() => undefined);
     }
   }
 
@@ -974,9 +1068,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warmHolding,
     utteranceGate,
     safetyFirstGate,
+    separate,
     snapshot: () => ({ gate: addressed?.snapshot() ?? null, spoken, floor: JSON.stringify(languageFloor) }),
     onSpeech: noteVoiceActivity,
-    ...(addressed ? { woke: (directionRad?: number) => { addressed.woke(directionRad); } } : {}),
+    ...(addressed ? { woke: (directionRad?: number) => { addressed.woke(directionRad); wakeUnused = true; } } : {}),
     // OVERHEARD-01: a clip the robot kept before a look starts a turn only with the switch on, inside the window, and an addressed judgement to read it.
     ...(robotDeviceId && addressed ? { overheard: { accept: (clip: { startedMsAgo: number; endedMsAgo: number }, woke?: "soft_word") => {
       // SOFT-WORD-01: a clip that woke the robot for its name needs robot.wake.soft_word on, not the look-wake switch.
@@ -986,13 +1081,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     } } } : {}),
     // Look to wake: a held look is a wake only while an admin has it on and the camera is allowed.
     ...(addressed && robotDeviceId ? { stareWoke: () => {
-      if (robotLookToWake(robotDeviceId) && robotVisionMode(robotDeviceId) !== "none") addressed.woke();
+      if (robotLookToWake(robotDeviceId) && robotVisionMode(robotDeviceId) !== "none") { addressed.woke(); wakeUnused = true; }
     } } : {}),
     edge: (text: string, directionRad?: number, heard?: EdgeHeard) => { addressed?.prefetch(text, directionRad); startHeld(text, heard); },
     // Every robot session is asked for its source evidence (a face at the voice, the direction, its own voice). The heard-memory rule
     // reads it for every line, so asking only while "answer when addressed" was on meant a robot with that switch off could never
     // learn a name, a voice or a fact it heard: every line came back "no_evidence".
     wantEvidence: () => robotDeviceId !== undefined,
+    ...(robotDeviceId ? { wantsRoom: maySeparate, roomReading: (sample: unknown) => noteRoomReading(robotDeviceId, actor, sample) } : {}),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(searchTarget ? { searchTarget, isPersonSearch: (text: string) => robotDeviceId !== undefined && parsePersonSearch(text, searchablePeople(robotDeviceId)) !== null, setGeometry: (value: Geometry) => { geometry = value; if (robotDeviceId) rememberGeometry(robotDeviceId, value); } } : {}),
     ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId), muted: () => robotMuted(robotDeviceId) } : {}),

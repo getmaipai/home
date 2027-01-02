@@ -151,7 +151,7 @@ describe("the rail's apps", () => {
     expect(home.puts.some((put) => put.key === "ui.pinned_apps")).toBe(false);
   });
 
-  test("caps eight genuine pins in the rail while All apps pin actions save the complete list", async () => {
+  test("every app starred in All apps shows in the rail, past six", async () => {
     rows = Array.from({ length: 8 }, (_, i) => ({ ...notes, package: `custom${i}`, label: `Custom ${i}`, to: `/apps/custom${i}` }));
     start(["/activity"]);
     const view = open();
@@ -161,7 +161,7 @@ describe("the rail's apps", () => {
       await act(async () => { fireEvent.click(await view.findByRole("button", { name: `Add Custom ${i} to favorites` })); });
     }
     await waitFor(() => expect(JSON.parse(String(home.puts.at(-1)?.value))).toHaveLength(9));
-    expect(rail(view).getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/apps/")).length).toBe(5);
+    expect(rail(view).getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/apps/")).length).toBe(8);
     expect(JSON.parse(String(home.puts.at(-1)?.value))).toEqual(["/activity", ...rows.map((row) => row.to)]);
   });
 

@@ -70,28 +70,6 @@
           "max_length": 300
         }
       ]
-    },
-    {
-      "type": "action_bar",
-      "primary": {
-        "label": "Create playlist",
-        "action": {
-          "call": {
-            "target": "/api/plugins/video/playlists/new",
-            "args": {
-              "title": "YouTube playlist"
-            },
-            "then": {
-              "navigate": {
-                "to": "/apps/video/youtube-playlist",
-                "state": {
-                  "id": "{id}"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   ]
 }

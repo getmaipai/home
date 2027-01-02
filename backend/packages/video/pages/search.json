@@ -42,44 +42,50 @@
       }
     },
     {
-      "type": "creation_header",
-      "variant": "display",
-      "bind": {
-        "source": "package",
-        "path": "channels",
-        "params": {
-          "scope": "youtube-search-title",
-          "q": "$state.q"
+      "type": "section",
+      "condition": "q",
+      "children": [
+    {
+          "type": "creation_header",
+          "variant": "display",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-search-title",
+              "q": "$state.q"
+            }
+          },
+          "share_change": {
+            "add": {
+              "call": {
+                "target": "/api/plugins/video/actions/share-add",
+                "args": {
+                  "id": "{id}",
+                  "person_id": "{person_id}"
+                }
+              }
+            },
+            "remove": {
+              "call": {
+                "target": "/api/plugins/video/actions/share-remove",
+                "args": {
+                  "id": "{id}",
+                  "person_id": "{person_id}"
+                }
+              }
+            },
+            "make_private": {
+              "call": {
+                "target": "/api/plugins/video/actions/share-private",
+                "args": {
+                  "id": "{id}"
+                }
+              }
+            }
+          }
         }
-      },
-      "share_change": {
-        "add": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-add",
-            "args": {
-              "id": "{id}",
-              "person_id": "{person_id}"
-            }
-          }
-        },
-        "remove": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-remove",
-            "args": {
-              "id": "{id}",
-              "person_id": "{person_id}"
-            }
-          }
-        },
-        "make_private": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-private",
-            "args": {
-              "id": "{id}"
-            }
-          }
-        }
-      }
+      ]
     },
     {
       "type": "media_shelf",
@@ -184,6 +190,7 @@
     },
     {
       "type": "media_shelf",
+      "card_radius": "soft",
       "fallback_art": "icon",
       "heading": "Spoken moments",
       "bind": {
@@ -227,6 +234,7 @@
               "body": [
                 {
                   "type": "media_shelf",
+                  "card_radius": "soft",
                   "heading": "Channels",
                   "bind": {
                     "source": "package",
@@ -257,6 +265,7 @@
                 },
                 {
                   "type": "media_shelf",
+                  "card_radius": "soft",
                   "heading": "Videos",
                   "bind": {
                     "source": "package",
@@ -294,6 +303,7 @@
                 },
                 {
                   "type": "media_shelf",
+                  "card_radius": "soft",
                   "heading": "Playlists",
                   "bind": {
                     "source": "package",
@@ -337,6 +347,7 @@
               "body": [
                 {
                   "type": "media_shelf",
+                  "card_radius": "soft",
                   "heading": "Videos",
                   "bind": {
                     "source": "package",
@@ -384,6 +395,7 @@
               "body": [
                 {
                   "type": "media_shelf",
+                  "card_radius": "soft",
                   "heading": "Shorts",
                   "bind": {
                     "source": "package",
@@ -432,6 +444,7 @@
               "body": [
                 {
                   "type": "media_shelf",
+                  "card_radius": "soft",
                   "heading": "Channels",
                   "bind": {
                     "source": "package",
@@ -468,6 +481,7 @@
               "body": [
                 {
                   "type": "media_shelf",
+                  "card_radius": "soft",
                   "heading": "Playlists",
                   "bind": {
                     "source": "package",

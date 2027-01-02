@@ -41,10 +41,6 @@
           }
         }
       }
-    },
-    {
-      "type": "action_bar",
-      "primary": { "label": "Hidden channels and words", "action": { "navigate": { "to": "/settings/video" } } }
     }
   ]
 }

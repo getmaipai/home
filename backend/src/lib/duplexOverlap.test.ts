@@ -11,6 +11,7 @@ type TranscriptEvent =
 type SentMsg =
   | { type: "listen"; reason: "reply_expected"; seconds: number }
   | { type: "trace"; on: boolean; id?: string }
+  | { type: "hearing_help"; on: boolean; reason: string }
   | Uint8Array
   | { type: "audio"; generation: number }
   | { type: "flush"; generation: number; fade_ms: number }

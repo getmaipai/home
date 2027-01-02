@@ -3,6 +3,7 @@
 import type { PersonRow } from "@/types";
 import { setYouTubeChoice, youtubeChoice } from "@/lib/media/youtubeBrowse";
 import { generated, parseJson } from "./generate";
+import { worthRows } from "./mediaInsights";
 
 const MODE_KEY = "media.promotion.mode";
 export type PromotionMode = "label" | "lower" | "hide";
@@ -72,4 +73,36 @@ export async function promotionCheck(input: { person: PersonRow; source: { title
   }
   if (!reasons.length) return null;
   return { product, label: product ? `Promotes ${product}` : "Contains promotion", reasons };
+}
+
+// Which items a person has seen promoted, bounded per person so a long session never grows without limit.
+const PROMOTED_LIMIT = 500;
+const promoted = new Map<string, Set<string>>();
+
+export function __resetPromotionForTests(): void { promoted.clear(); }
+
+function rememberPromoted(personId: string, itemKey: string): void {
+  let seen = promoted.get(personId);
+  if (!seen) { seen = new Set(); promoted.set(personId, seen); }
+  seen.add(itemKey);
+  while (seen.size > PROMOTED_LIMIT) seen.delete(seen.values().next().value as string);
+}
+
+/** Worth rows for the watch page, plus one promotion row when the check finds a signal. */
+export async function worthWithPromotion(person: PersonRow, itemKey: string, source: { title: string; description?: string | null; duration: number; cues: Cue[] }, extra?: { paidDisclosure?: boolean; segments?: Array<{ kind: string; start_s: number; end_s: number }> }): Promise<Array<{ id: string; title: string; text: string }>> {
+  const rows = await worthRows(person, source);
+  const check = await promotionCheck({ person, source, ...(extra?.paidDisclosure !== undefined ? { paidDisclosure: extra.paidDisclosure } : {}), ...(extra?.segments ? { segments: extra.segments } : {}) });
+  if (!check) return rows;
+  rememberPromoted(person.id, itemKey);
+  return [...rows, { id: "promotion", title: check.label, text: check.reasons.join(" ") }];
+}
+
+/** Applies the person's promotion choice to a list of rows: label keeps order, lower moves promoted rows last, hide drops them. */
+export function applyPromotionChoice<T extends { id: string }>(person: PersonRow, rows: T[], keyOf: (row: T) => string): T[] {
+  const mode = promotionChoice(person.id);
+  if (mode === "label") return rows;
+  const seen = promoted.get(person.id) ?? new Set<string>();
+  const isPromoted = (row: T): boolean => seen.has(keyOf(row));
+  if (mode === "hide") return rows.filter((row) => !isPromoted(row));
+  return [...rows.filter((row) => !isPromoted(row)), ...rows.filter(isPromoted)];
 }

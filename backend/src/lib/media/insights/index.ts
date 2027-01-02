@@ -9,8 +9,8 @@
 //     lists every promotion signal it finds and names the product; promotionChoice/setPromotionChoice hold each person's
 //     choice of how strongly to treat it.
 export { safe, generated, parseJson } from "./generate";
-export { cleanItemText, cleanDescription, __resetTextCleanupForTests } from "./textCleanup";
-export { promotionCheck, promotionChoice, setPromotionChoice } from "./promotion";
+export { cleanItemText, cleanDescription, splitCaption, __resetTextCleanupForTests } from "./textCleanup";
+export { promotionCheck, promotionChoice, setPromotionChoice, worthWithPromotion, applyPromotionChoice, __resetPromotionForTests } from "./promotion";
 export type { PromotionMode, PromotionCheck } from "./promotion";
 export { INSIGHT_KINDS, mediaInsight, worthRows, studyRows, clipsRows } from "./mediaInsights";
 export type { InsightKind, InsightSource } from "./mediaInsights";

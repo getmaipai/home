@@ -358,6 +358,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotCards.tsx` | fetchFamilyBots, familyBotsQueryKey, RobotCards |
 | `frontend/src/apps/settings/RobotCompanionChoices.tsx` | RobotCompanionChoices |
 | `frontend/src/apps/settings/RobotDevTools.tsx` | RobotDevTools |
+| `frontend/src/apps/settings/RobotHearingHelp.tsx` | hearingHelpLine, lastLineUse, RobotHearingHelp |
 | `frontend/src/apps/settings/RobotHouseAccess.tsx` | RobotHouseAccess |
 | `frontend/src/apps/settings/RobotPasswordSection.tsx` | RobotPasswordRow |
 | `frontend/src/apps/settings/RobotPasswordShown.tsx` | robotPasswordShownDialog, ShowRobotPassword |
@@ -828,6 +829,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/browserTelemetry.ts` | sanitizeTelemetry, BrowserTelemetryLog, RelayCounters, kindOfFrame |
 | `backend/src/lib/bundledPackages.ts` | hashPackageDir, isDirectory |
 | `backend/src/lib/bundledSynthsMigration.ts` | recordLastBundledRun, readLastBundledRun, seedBundledSynths |
+| `backend/src/lib/busyRoom.ts` | busyRoomFor, __resetBusyRoomsForTests |
+| `backend/src/lib/busyRoomThresholds.ts` | BUSY_ROOM |
 | `backend/src/lib/calendar/ics.ts` | CALENDAR_READ_DEFAULT_ENABLED, CALENDAR_TAINT_MARKER, parseIcs, eventsInRange, readCalendar |
 | `backend/src/lib/calendarBusy.ts` | __setCalendarBusyForTests, inMeetingNow |
 | `backend/src/lib/canary/checks.ts` | SEARCH_PHRASES, LOOPBACK_PHRASE, WEATHER_PHRASE, GPU_CAUSE, GPU_FIX, wordMatch |
@@ -1283,6 +1286,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/hearSampler.ts` | createHearSampler, attachHearSampler, __resetHearSamplerCapForTests |
 | `backend/src/lib/hearStack.ts` | classifyWindow |
 | `backend/src/lib/heardMemoryGate.ts` | NO_EVIDENCE, decideHeardMemory, contentIdentifiedFor, heardMemoryFor, heardMemoryForRequest, noteHeardMemory |
+| `backend/src/lib/hearingHelp.ts` | robotListens, hearingHelp, noteRoomReading, noteSeparationUse, hearingHelpPage, __resetHearingHelpForTests |
 | `backend/src/lib/heldBack.ts` | heldBackView |
 | `backend/src/lib/helperThread.ts` | HELPER_POST_PLUGIN_ID, HELPER_THREAD_TITLE, HELPER_ANSWER_ACK, canUseHelperThread, helperThreadLink, helperThreadId |
 | `backend/src/lib/hiddenChars.ts` | STRIPPED_CHARS, hasHiddenChars, showHiddenChars, askTexts |
@@ -1529,8 +1533,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/ingest.ts` | fingerprintOf, isSpokenGenre, bookPathHints, draftsForDirectory, folderFingerprint |
 | `backend/src/lib/media/insights/generate.ts` | safe, generated, parseJson |
 | `backend/src/lib/media/insights/mediaInsights.ts` | INSIGHT_KINDS, worthRows, studyRows, clipsRows, mediaInsight |
-| `backend/src/lib/media/insights/promotion.ts` | promotionChoice, setPromotionChoice, promotionCheck |
-| `backend/src/lib/media/insights/textCleanup.ts` | __resetTextCleanupForTests, cleanDescription, cleanItemText |
+| `backend/src/lib/media/insights/promotion.ts` | promotionChoice, setPromotionChoice, promotionCheck, __resetPromotionForTests, worthWithPromotion, applyPromotionChoice |
+| `backend/src/lib/media/insights/textCleanup.ts` | __resetTextCleanupForTests, cleanDescription, splitCaption, cleanItemText |
 | `backend/src/lib/media/items.ts` | KINDS, visibleSourceIds, listItems, linkedItems, itemDetail, listGroups |
 | `backend/src/lib/media/kinds.ts` | VIDEO_TYPES, AUDIO_TYPES, BOOK_TYPES, IMAGE_TYPES, classOfExtension, mediaTypeOfExtension |
 | `backend/src/lib/media/lyricsAction.ts` | lookupLyricsFor |
@@ -2532,6 +2536,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceResolve.ts` | voiceMatchesLanguage, voiceMatchesStored, voicePresetName, resolveVoice, getOfferedVoices, peekOfferedVoices |
 | `backend/src/lib/voiceSampleRank.ts` | rankVoiceSamples, bestVoiceSpan, analyseVoiceSamples, cutVoiceSpan |
 | `backend/src/lib/voiceSamples.ts` | __enhanceForTests, ECHO_FALLBACK_NOTICE, removeEcho, __isolateForTests, isolateVoice, cleanFilter |
+| `backend/src/lib/voiceSeparate.ts` | isOneVoice, makeVoiceSeparator |
+| `backend/src/lib/voiceSeparateInstallAsk.ts` | separationInstalled, noteSeparationMissing, saysNotInstalled, askToInstallSeparation, __resetInstallAskForTests |
 | `backend/src/lib/voiceShift.ts` | INSPIRED_LEVELS, INSPIRED_SEMITONES, PREVIEW_SECONDS, isInspiredLevel, decodeWavClip, encodeWavClip |
 | `backend/src/lib/voiceSources/index.ts` | voiceSources, clipUrl, compareEntries, listVoiceLibrary, findVoiceEntry, voiceLibraryClip |
 | `backend/src/lib/voiceSources/packSource.ts` | packEntries, verifyVoicePack, packVoiceSources |
@@ -2545,6 +2551,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceover.ts` | voicesFor, makeVoiceover, speakToBytes, speakAndStore |
 | `backend/src/lib/waitedFor.ts` | waitedFor, waitingLine |
 | `backend/src/lib/waitingCard.ts` | waitingCard |
+| `backend/src/lib/wakerSample.ts` | makeWakerSample, wakerSampleFor, forgetWakerSample, __resetWakerSamplesForTests |
 | `backend/src/lib/wakewordAssets.ts` | WAKEWORD_SHARED_ASSETS, WAKEWORD_STOCK_DETECTOR, WAKEWORD_ALL_ASSETS, wakewordAssetPath, isWakewordAssetInstalled, areWakewordAssetsInstalled |
 | `backend/src/lib/wallClock.ts` | wallClockParts, wallClockMinutes, validTimeZone, instantAtLocal |
 | `backend/src/lib/watchDraft.ts` | WATCH_SOURCES, DEFAULT_EVERY_HOURS, DEFAULT_DAILY_CAP, watchFields, parseWatchDraft, draftWatch |

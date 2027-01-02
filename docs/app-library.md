@@ -36,12 +36,12 @@ is on, an app whose manifest says `incognito: "blocked"` is left out. An app tha
 ## Package apps in the left rail (LEFTNAV-APPS-01)
 
 Package apps the hub lists for the person (`GET /api/apps`: role, age band, surface and Incognito already applied) reach the
-rail two ways. A pinned app is a named icon link below Home, Chat, Library and People, at most six, the open one highlighted. A
+rail two ways. A pinned app is a named icon link below Home, Chat, Library and People, every pin drawn in pin order (the rail scrolls), the open one highlighted. A
 grid button at the foot of the rail ("All apps", a link) opens the All apps page at `/all-apps` (`AllAppsPage`, built on the kit's
 `AppDirectory`, APPS-DIRECTORY-01). It scales to dozens of apps: a search box focused on open that filters as you type across name,
 description, category and keywords; Favorites first (the person's pins, in order), then one section per category, then "Built in"
 (the core apps, which open but have no star); a star on each tile that saves `ui.pinned_apps`, the same list the rail draws and the
-app page's own star edits (held with a reason while six are pinned); arrow keys, Home and End between tiles; an empty state with
+app page's own star edits; arrow keys, Home and End between tiles; an empty state with
 Clear search. The phone keeps the same 56px rail, so the grid button is the same.
 
 Defaults come from the app's manifest, never from Home: the index page's `pinned_by_default` and `pin_order` (`@maipai/spec`

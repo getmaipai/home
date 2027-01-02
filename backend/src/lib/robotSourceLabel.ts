@@ -56,6 +56,8 @@ export interface SourceLabeler {
   noteDirection(directionRad: number, nowMs?: number): void;
   /** Where to aim the head for a picture of the screen, or null when nothing says where one is. */
   screenToLookAt(nowMs?: number): ScreenLook | null;
+  /** Whether a screen this bot knows of stands at a bearing (degrees from its front, left positive). */
+  hasScreenAt(bearingDeg: number, nowMs?: number): boolean;
   /** A bearing (degrees) that kept talking with no map screen behind it and is due one look, or null. Asking marks it as looked at. */
   freshLookDue(nowMs?: number): number | null;
   /** A look just showed a screen at this yaw (degrees from the bot's front, left positive). Kept in memory, so a bot with no room map
@@ -159,6 +161,7 @@ function makeSourceLabeler(deviceId: string): SourceLabeler {
   };
 
   return {
+    hasScreenAt: (bearingDeg, nowMs = Date.now()) => mapScreens(nowMs)?.some((one) => degGap(one.bearingDeg, bearingDeg) <= MAP_SCREEN_DEG) ?? false,
     woke(directionRad, nowMs = Date.now()) { wake = { rad: directionRad, at: nowMs }; },
     answered(directionRad, nowMs = Date.now()) { if (directionRad !== undefined && Number.isFinite(directionRad)) answeredAt = { rad: directionRad, at: nowMs }; },
     label(input) {

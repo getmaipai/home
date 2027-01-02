@@ -30,6 +30,7 @@ import { RobotWifi } from "@/apps/settings/RobotWifi";
 import { RobotDevTools } from "@/apps/settings/RobotDevTools";
 import { RobotStatusHistory } from "@/apps/settings/RobotStatusHistory";
 import { RobotToldToday } from "@/apps/settings/RobotToldToday";
+import { RobotHearingHelp } from "@/apps/settings/RobotHearingHelp";
 import { linkLine, linkStateLine } from "@/apps/settings/robotLink";
 import { RobotCompanionChoices } from "@/apps/settings/RobotCompanionChoices";
 import { playableVoices, voiceFriendlyName } from "@/lib/voice/voiceBrowserRows";
@@ -210,6 +211,7 @@ function RobotDetail({ device, tab, role, onClose }: { device: DeviceInfo; tab?:
         {role && isOwnerOrAdminRole(role) && safeDashboardHref(device.dashboard_url) ? <div><Button variant="outline" asChild><a href={safeDashboardHref(device.dashboard_url)!} target="_blank" rel="noopener noreferrer">{i18n._({ id: "Open dashboard", message: "Open dashboard" })}</a></Button></div> : null}
         <RobotSelfTests device={device} />
         <RobotActions device={device} />
+        {role && isOwnerOrAdminRole(role) ? <RobotHearingHelp deviceId={device.id} /> : null}
         {role && isOwnerOrAdminRole(role) ? <RobotToldToday deviceId={device.id} /> : null}
         {role && isOwnerOrAdminRole(role) ? <RobotStatusHistory deviceId={device.id} /> : null}
         {role && isOwnerOrAdminRole(role) ? <RobotWifi deviceId={device.id} checkin={softwareQuery.data?.checkin} /> : null}

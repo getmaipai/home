@@ -105,6 +105,7 @@ describe("the package documents", () => {
   test("home shelves carry the byline and a card menu of Watch later, Save to playlist and Share; made-at-home, the channel strip and the Clips shelf stay plain", () => {
     const shelves = pageOf("index").body.filter((n: { type: string }) => n.type === "media_shelf");
     for (const shelf of shelves) {
+      if (shelf.bind.params?.scope === "youtube-shorts") continue; // the home's Shorts row is a YouTube shelf with its own card menu
       if (shelf.bind.path === "made-at-home" || shelf.bind.path === "channels" || shelf.bind.params?.scope === "short") { expect(shelf.row_actions).toBeUndefined(); continue; }
       expect(shelf.item_subtitle_field).toBe("{byline}");
       expect(shelf.row_actions.map((a: { label: string }) => a.label)).toEqual(["Watch later", "Save to playlist", "Share"]);

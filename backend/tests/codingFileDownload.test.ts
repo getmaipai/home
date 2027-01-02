@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { codingComputers, codingSessions, people } from "@/db/schema";
 import { __setWorkspaceRootForTests, codingWorkspace } from "@/lib/codingShare";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { sessionFile } from "@/lib/codingWorkspaceView";
@@ -58,6 +58,26 @@ describe("download a session file", () => {
     expect((await client.get(url("src/read me.md", "csess-nothere"))).status).toBe(404);
     setHouseholdSettingValue("coding.enabled", false);
     expect((await client.get(url("src/read me.md"))).status).toBe(403);
+  });
+});
+
+describe("git's own records", () => {
+  test("neither the view nor the download reads .git, whatever the case or the route to it", async () => {
+    mkdirSync(join(ws, ".git")); writeFileSync(join(ws, ".git", "config"), "[remote \"origin\"]\n"); symlinkSync(join(ws, ".git"), join(ws, "records"));
+    for (const path of [".git/config", ".GIT/config", "src/../.git/config", "records/config"]) {
+      const res = await client.get(url(path));
+      expect([path, res.status]).toEqual([path, 400]);
+      await expect(sessionFile(actor, id, path)).rejects.toThrow("git's own records");
+    }
+  });
+});
+
+describe("a session on a paired computer", () => {
+  test("has no download on this hub", async () => {
+    db.insert(codingComputers).values({ id: "pcindigo01", pairedByPersonId: actor.id, keyId: "key-indigo", name: "Indigo Studio", platform: "macos", createdAt: new Date().toISOString(), provenance: "test", hlc: "1:0:fixture01", updatedAt: new Date().toISOString() }).run();
+    db.update(codingSessions).set({ environmentId: "cenv-pcindigo01" }).where(eq(codingSessions.id, id)).run();
+    const res = await client.get(url("src/read me.md"));
+    expect(res.status).toBe(409);
   });
 });
 

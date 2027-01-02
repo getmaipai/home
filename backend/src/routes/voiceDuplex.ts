@@ -75,6 +75,8 @@ export function createDuplexSocket(
   };
 
   let softWoke = false;
+  /** Room readings are read only from a bot this socket asked for them. */
+  let roomAsked = false;
 
   /** REPLY-EXPECTED-01: a line the robot said by itself. The gate hears of it; when it asks a question the robot is told to keep listening. */
   const robotSaid = (said: string): void => {
@@ -121,7 +123,8 @@ export function createDuplexSocket(
         if (parsed === null || typeof parsed !== "object") return;
         const record = parsed as Record<string, unknown>;
         if (record.type === "hello") {
-          sendJson({ type: "session_start", accepts: ["source_evidence_v2"] });
+          roomAsked = deps.wantsRoom?.() === true;
+          sendJson({ type: "session_start", accepts: ["source_evidence_v2", ...(roomAsked ? ["source_evidence_room"] : [])] });
           // The floor: its state now (with how long Home may take to answer a quiet wake), then every change, so the robot's listening
           // signs show exactly when a line will be answered. A robot that does not know the message ignores it.
           if (deps.robotFloor && !stopFloor) {
@@ -196,7 +199,10 @@ export function createDuplexSocket(
         if (record.type === "evidence") {
           // One sample per frame; an oversized frame is dropped whole.
           if (data.length > EVIDENCE_MAX_CHARS) return;
-          if (record.source !== null && typeof record.source === "object") ensureSession().evidence(record.source);
+          if (record.source !== null && typeof record.source === "object") {
+            if (roomAsked) deps.roomReading?.(record.source);
+            ensureSession().evidence(record.source);
+          }
           return;
         }
       } catch (error) {

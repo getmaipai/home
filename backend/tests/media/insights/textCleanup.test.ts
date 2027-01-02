@@ -13,7 +13,7 @@ test("cleans any item, keeps the original, and asks the model once per item", as
   const { adult } = await setupVideoPeople();
   const model = reply({ title: "A talk about gardens", description: "Real talk." });
   const first = await cleanItemText(adult, item);
-  expect(first).toEqual({ title: "A talk about gardens", description: "Real talk.", original: { title: item.title, description: item.description }, rewritten: true });
+  expect(first).toEqual({ title: "A talk about gardens", description: "Real talk.", original: { title: item.title, description: item.description }, rewritten: true, hashtags: [], mentions: [] });
   expect(await cleanItemText(adult, item)).toEqual(first);
   expect(model).toHaveBeenCalledTimes(1);
   await cleanItemText(adult, { ...item, title: "Changed" });
