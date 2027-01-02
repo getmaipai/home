@@ -132,6 +132,10 @@ The row says **Connected** when it is done, and **Disconnect** removes the sign-
 
 You can pay Anthropic for each use instead of using a Claude plan. Make a key in the Anthropic console. Open **Settings**, **Account**, **Agent accounts**, type the key under **Claude API**, and tap **Save key**. Home stores it locked and shows only its first letters. Tap **Remove key** to delete it. Claude API work runs on your home's computer, but your messages and project files go to Anthropic.
 
+## See what was sent out
+
+Open **Settings**, **Account**, **Agent usage**. **Sent to outside agents** lists your last 20 messages that left this home, with the time and size. It does not keep the words. Owners and admins also see a count per day under **Settings**, **Connections**, **Who is connected**, with no names.
+
 ## Pick Claude in a chat
 
 If you manage Home, connecting Claude Code turns it on for you. The Claude API, and anyone who does not manage Home, needs it turned on first: **Settings**, **AI and media**, **Coding**, **Outside agents**. In a chat, open the menu left of the send button and pick **Claude** or **Claude API**. Each new chat starts on the local coder again.

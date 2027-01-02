@@ -8,6 +8,7 @@ import type { Roster } from "@/lib/api";
 import { formatTime } from "@/lib/format";
 import { agentName, useAccountStatus, whereLabel } from "@/apps/settings/AgentAccounts";
 import { Stack } from "@/apps/code/layout";
+import { OutsideSends } from "@/apps/settings/OutsideTrail";
 import { AGENT_ACCOUNTS } from "@/apps/settings/agentList";
 import { codingAccountsApi, type AccountLimits, type UsageSummary } from "@/apps/settings/codingAccountsApi";
 
@@ -110,6 +111,7 @@ export function AgentUsageSettings({ person }: { person: Pick<Roster, "id" | "di
             </Card>
           );
         }) : null}
+      <OutsideSends />
     </Stack>
   );
 }
