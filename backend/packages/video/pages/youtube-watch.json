@@ -135,7 +135,8 @@
                 "to": "/apps/video/youtube-watch",
                 "state": {
                   "id": "{id}",
-                  "height": "{value}"
+                  "height": "{value}",
+                  "t": "{position_s}"
                 }
               }
             }
