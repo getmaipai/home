@@ -30,7 +30,9 @@ registerMediaAppData("video", (person, dataId, params) => {
   }
   if (params.scope === "youtube-problems") {
     return listFollows(person).filter(({ row }) => !row.paused && (row.lastStatus === "failed" || row.lastStatus === "quiet"))
-      .map(({ row }) => ({ id: row.id, title: followName(row), meta: followStateText(row) }));
+      
+      // A source that never loaded has only its address for a name: say what it is instead of showing an id.
+      .map(({ row }) => ({ id: row.id, title: followName(row) === (row.url ?? "").split(/[/=]/).pop() ? (row.kind === "channel" ? "A channel that could not be checked" : "A video that could not be saved") : followName(row), meta: followStateText(row) }));
   }
   if (params.scope === "youtube-targets") {
     // The typed link travels with each row, so the row's button sends both the link and the person.
