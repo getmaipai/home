@@ -7,31 +7,42 @@ import { mediaItems, mediaSources, settingsValues } from "@/db/schema";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 
-export const FAMILY_IN_FEED_KEY = "video.family_in_feed";
+const FAMILY_OFF_KEY = "video.family_left_out";
 const EXCLUDED_KEY = "video.sources_excluded";
 /** The household's own videos as one creator. A channel name cannot collide with it. */
 export const FAMILY_CREATOR = "maipai:family";
 
-export interface VideoSource { id: string; name: string; /** The household setting that switches it; null is locked off. */ setting: string | null }
+export interface VideoSource { id: string; name: string; /** False is locked off: no adapter exists and nothing can turn it on. */ switchable: boolean }
 
 export const VIDEO_SOURCES: readonly VideoSource[] = [
-  { id: "family", name: "Family", setting: FAMILY_IN_FEED_KEY },
-  { id: "youtube", name: "YouTube", setting: "youtube.enabled" },
-  { id: "peertube", name: "PeerTube", setting: null },
-  { id: "nasa", name: "NASA", setting: null },
-  { id: "internet-archive", name: "Internet Archive", setting: null },
-  { id: "vimeo", name: "Vimeo", setting: null },
-  { id: "dailymotion", name: "Dailymotion", setting: null },
-  { id: "twitch", name: "Twitch", setting: null },
-  { id: "tiktok", name: "TikTok", setting: null },
-  { id: "podcasts", name: "Video podcasts", setting: null },
+  { id: "family", name: "Family", switchable: true },
+  { id: "youtube", name: "YouTube", switchable: true },
+  { id: "peertube", name: "PeerTube", switchable: false },
+  { id: "nasa", name: "NASA", switchable: false },
+  { id: "internet-archive", name: "Internet Archive", switchable: false },
+  { id: "vimeo", name: "Vimeo", switchable: false },
+  { id: "dailymotion", name: "Dailymotion", switchable: false },
+  { id: "twitch", name: "Twitch", switchable: false },
+  { id: "tiktok", name: "TikTok", switchable: false },
+  { id: "podcasts", name: "Video podcasts", switchable: false },
 ];
 
 export const videoSource = (id: string): VideoSource | undefined => VIDEO_SOURCES.find((source) => source.id === id);
 
+/** YouTube keeps its own registered switch. Family's is on unless an owner or admin left it out. */
 export function sourceOn(id: string): boolean {
-  const key = videoSource(id)?.setting;
-  return !!key && getHouseholdSettingValue(key) === true;
+  if (id === "youtube") return getHouseholdSettingValue("youtube.enabled") === true;
+  if (id !== "family") return false;
+  return db.select().from(settingsValues).where(and(eq(settingsValues.scope, "household"), eq(settingsValues.key, FAMILY_OFF_KEY))).get()?.value !== "true";
+}
+
+export const setFamilyInHousehold = (on: boolean): void => write("household", FAMILY_OFF_KEY, !on);
+
+function write(scope: string, key: string, stored: unknown): void {
+  const value = JSON.stringify(stored);
+  const updatedAt = new Date().toISOString();
+  db.insert(settingsValues).values({ scope, key, value, hlc: "0", source: "home", updatedAt })
+    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt } }).run();
 }
 
 export function excludedSources(personId: string): string[] {
@@ -41,10 +52,7 @@ export function excludedSources(personId: string): string[] {
 
 export function setSourceIncluded(personId: string, id: string, on: boolean): void {
   const rest = excludedSources(personId).filter((entry) => entry !== id);
-  const value = JSON.stringify(on ? rest : [...rest, id]);
-  const updatedAt = new Date().toISOString();
-  db.insert(settingsValues).values({ scope: `person:${personId}`, key: EXCLUDED_KEY, value, hlc: "0", source: "home", updatedAt })
-    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt } }).run();
+  write(`person:${personId}`, EXCLUDED_KEY, on ? rest : [...rest, id]);
 }
 
 /** Whether this person's feed draws from `id`. A saved YouTube video stays watchable with browsing off, as before: only the person's own

@@ -149,6 +149,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/playlists.json` | video | Playlists |
 | `backend/packages/video/pages/search.json` | video | Search |
 | `backend/packages/video/pages/settings.json` | video | Settings |
+| `backend/packages/video/pages/sources.json` | video | Video sources |
 | `backend/packages/video/pages/studio.json` | video | Studio |
 | `backend/packages/video/pages/swap.json` | video | Swap character |
 | `backend/packages/video/pages/talking-avatar.json` | video | Talking avatar |
@@ -1618,6 +1619,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/videoQueue.ts` | queueVideo |
+| `backend/src/lib/media/videoSourceRoutes.ts` | registerVideoSourceRoutes |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
 | `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, knownAltered, rememberAltered, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong |
@@ -2525,6 +2527,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/rerun.ts` | prepareVideoRerun |
 | `backend/src/lib/videos/slotBody.ts` | qualityOfSlotModel, videoBodyForSlot |
 | `backend/src/lib/videos/soundStampBackfill.ts` | backfillSoundOnlyClips |
+| `backend/src/lib/videos/sources.ts` | FAMILY_CREATOR, VIDEO_SOURCES, videoSource, sourceOn, setFamilyInHousehold, excludedSources |
 | `backend/src/lib/videos/spatialStart.ts` | startSpatialSound |
 | `backend/src/lib/videos/stack.ts` | StackVideoError, __setVideosFetchForTests, START_PICTURE_MAX_SIDE, START_PICTURE_MAX_BYTES, pictureNeedsFit, fitPictureForStack |
 | `backend/src/lib/videos/stackClipCheck.ts` | checkClipFile |

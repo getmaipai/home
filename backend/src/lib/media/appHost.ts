@@ -723,11 +723,11 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       return appId === "video" ? madeFiles(person, "video").slice(0, params.limit ? limit : 16).map((file) => madeVideoRow(person, file)) : null;
     case "featured": {
       // A billboard wants pictures: the newest items that have one, else the newest.
-      const items = queryItems(person, appId, { limit: 12 });
+      const items = queryItems(person, appId, { limit: params.limit ?? 12 });
       const pictured = items.filter((item) => item.artwork);
       // Video: a home with no catalog items still has what it made; the billboard shows the newest made clips instead of vanishing.
-      if (items.length === 0 && appId === "video") return madeFiles(person, "video").slice(0, 3).map((file) => { const row = madeVideoRow(person, file) as Record<string, unknown>; return { ...row, backdrop: row.thumbnail, summary: row.subtitle ?? "", channel: "your home" }; }) as never;
-      return rowsOf(person, (pictured.length > 0 ? pictured : items).slice(0, 5));
+      if (items.length === 0 && appId === "video") return madeFiles(person, "video").slice(0, params.limit ?? 3).map((file) => { const row = madeVideoRow(person, file) as Record<string, unknown>; return { ...row, backdrop: row.thumbnail, summary: row.subtitle ?? "", channel: "your home" }; }) as never;
+      return rowsOf(person, (pictured.length > 0 ? pictured : items).slice(0, params.limit ?? 5));
     }
     case "continue": {
       const ids: string[] = [];
@@ -736,7 +736,7 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       return rowsOf(person, items).filter((row) => row.progress === undefined || row.progress < 1);
     }
     case "new": {
-      const items = queryItems(person, appId, { followedOnly: true, limit: 40 });
+      const items = queryItems(person, appId, { followedOnly: true, limit: Math.max(limit, 40) });
       const published = (item: MediaItem) => item.external?.published_at ?? item.added_at;
       const context = contextFor(person, items);
       return items.sort((a, b) => published(b).localeCompare(published(a))).filter((item) => !context.progressById.get(item.id)?.completed).slice(0, limit).map((item) => rowOf(item, context));

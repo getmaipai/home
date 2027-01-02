@@ -46,14 +46,14 @@ const feed = { feed: "home" };
 
 describe("the registry", () => {
   test("only Family and YouTube can be switched; no entry names a host", () => {
-    expect(VIDEO_SOURCES.filter((s) => s.setting).map((s) => s.id)).toEqual(["family", "youtube"]);
-    for (const source of VIDEO_SOURCES.filter((s) => !s.setting)) expect(sourceOn(source.id)).toBe(false);
+    expect(VIDEO_SOURCES.filter((s) => s.switchable).map((s) => s.id)).toEqual(["family", "youtube"]);
+    for (const source of VIDEO_SOURCES.filter((s) => !s.switchable)) expect(sourceOn(source.id)).toBe(false);
     for (const source of VIDEO_SOURCES) expect(isLiveVideoName(source.id)).toBe(false);
   });
 
   test("a locked source cannot be turned on, and only an owner or admin switches one", async () => {
     const { owner, adult, child, act, data } = await house();
-    for (const source of VIDEO_SOURCES.filter((s) => !s.setting)) {
+    for (const source of VIDEO_SOURCES.filter((s) => !s.switchable)) {
       expect((await act(owner, "video-source-house", { id: source.id, on: true })).status).toBe(409);
       expect((await act(owner, "video-source", { id: source.id, on: true })).status).toBe(400);
     }

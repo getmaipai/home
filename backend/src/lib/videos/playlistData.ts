@@ -76,8 +76,8 @@ function familyTile(person: PersonRow): Array<MediaRow & Record<string, unknown>
 function sourceRows(person: PersonRow, scope: string): unknown[] {
   if (scope === "video-sources") return VIDEO_SOURCES.filter((s) => sourceOn(s.id)).map((s) => { const on = inFeed(person, s.id); return { id: s.id, title: s.name, meta: on ? "In your feed" : "Left out of your feed", next: String(!on) }; });
   if (person.role !== "owner" && person.role !== "admin") return [];
-  if (scope === "video-sources-locked") return VIDEO_SOURCES.filter((s) => !s.setting).map((s) => ({ id: s.id, title: s.name, meta: "Off. Not available yet." }));
-  return VIDEO_SOURCES.filter((s) => s.setting).map((s) => ({ id: s.id, title: s.name, meta: sourceOn(s.id) ? "On for everyone at home" : "Off for everyone at home", next: String(!sourceOn(s.id)) }));
+  if (scope === "video-sources-locked") return VIDEO_SOURCES.filter((s) => !s.switchable).map((s) => ({ id: s.id, title: s.name, meta: "Off. Not available yet." }));
+  return VIDEO_SOURCES.filter((s) => s.switchable).map((s) => ({ id: s.id, title: s.name, meta: sourceOn(s.id) ? "On for everyone at home" : "Off for everyone at home", next: String(!sourceOn(s.id)) }));
 }
 
 /** The household's channels as avatar tiles: the name, how many videos, and the newest video's picture as the avatar. */
