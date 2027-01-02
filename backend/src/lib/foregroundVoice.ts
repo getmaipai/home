@@ -31,6 +31,8 @@ export const WAKE_LISTEN_S = 12;
 const PEAK_MIN_S = 0.4;
 const PEAK_OFF = 0.5;
 const PEAK_STRONG = 0.65;
+/** The wake word was said about this long before the robot was sure of it. */
+const WAKE_LEAD_S = 1.5;
 
 export class ForegroundVoice {
   private clock = 0;
@@ -48,11 +50,18 @@ export class ForegroundVoice {
   private peak = 0;
   private peakSamples = 0;
   private againstBackground = false;
+  private wakeMark = 0;
 
   constructor(private readonly sampleRate: number) {}
 
-  /** A person just woke the robot: what they say next may come with no background learned yet. */
-  wake(): void { this.wakeUntil = this.clock + WAKE_LISTEN_S * this.sampleRate; }
+  /** A person just woke the robot: what they say next may come with no background learned yet. `lineSamples` is how much of a line was
+   * already kept when the wake came (0 when none is open): that sound was there before the person called, so with no background known the
+   * line's level is measured from here, and its words start shortly before here (the call itself came just before the wake was sure). */
+  wake(lineSamples = 0): void {
+    this.wakeUntil = this.clock + WAKE_LISTEN_S * this.sampleRate;
+    this.peak = 0; this.peakSamples = 0; this.underPeak = false;
+    this.wakeMark = Math.max(0, lineSamples - WAKE_LEAD_S * this.sampleRate);
+  }
 
   private ongoing(): boolean {
     if (this.background <= 0) return false;
@@ -112,7 +121,11 @@ export class ForegroundVoice {
   }
 
   /** Where the foreground voice began in the current line, in samples of the line, or null when the line had none. */
-  startInLine(): number | null { return this.againstBackground ? this.start : this.underPeak ? 0 : null; }
+  startInLine(): number | null {
+    // A wake in the middle of a line: whatever the line held before the call was not said to the robot, whichever way the voice is found.
+    if (this.againstBackground) return Math.max(this.start ?? 0, this.wakeMark);
+    return this.underPeak || this.wakeMark > 0 ? this.wakeMark : null;
+  }
 
   /** Where the foreground voice was last clearly heard in the current line, in samples of the line, or null when the line had none. */
   endInLine(): number | null { return this.againstBackground || this.underPeak ? this.strongEnd : null; }
@@ -121,6 +134,6 @@ export class ForegroundVoice {
   lineEnded(): void {
     // The line the person said after the wake is over: from here on the sound teaches the background as usual.
     if (this.peakSamples >= PEAK_MIN_S * this.sampleRate) this.wakeUntil = -1;
-    this.underPeak = false; this.start = null; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false;
+    this.underPeak = false; this.start = null; this.wakeMark = 0; this.strongEnd = null; this.above = 0; this.peak = 0; this.peakSamples = 0; this.againstBackground = false;
   }
 }

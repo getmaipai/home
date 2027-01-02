@@ -65,6 +65,30 @@ test("after the woken line is over, a follow-up over the television is found aga
   expect(feed(voice, 0.05, 1.2, tv)).toBeGreaterThan((0.6 * RATE) / FRAME);
 });
 
+// Spoken replay, 2027-01-02 (432a1338af): a wake in the middle of a television line kept the television's words from before the wake.
+test("a wake in the middle of a line, before a background is known: the words start at the call, not at the line's start", () => {
+  const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
+  feed(voice, 0.05, 1, line); // one second of television: too little to be a background
+  feed(voice, 0.12, 0.8, line); // "Hey Rivet"
+  const woke = line.samples;
+  voice.wake(line.samples);
+  feed(voice, 0.12, 1.5, line); // the request
+  const stopped = line.samples;
+  expect(feed(voice, 0.05, 1.2, line)).toBeGreaterThan((0.6 * RATE) / FRAME);
+  expect(voice.startInLine()).toBe(Math.max(0, woke - 1.5 * RATE));
+  expect(Math.abs(voice.endInLine()! - stopped)).toBeLessThan(0.2 * RATE);
+});
+
+test("a wake in the middle of a television line, with a background known: the television's words before the call are left out", () => {
+  const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
+  feed(voice, 0.05, 6, line); // a long television line, no voice above it
+  voice.wake(line.samples);
+  expect(voice.startInLine()).toBe(line.samples - 1.5 * RATE);
+  const began = line.samples;
+  feed(voice, 0.12, 1.5, line); // the request
+  expect(Math.abs(voice.startInLine()! - began)).toBeLessThan(0.3 * RATE);
+});
+
 test("with no wake and no background, the same sound is never cut", () => {
   const voice = new ForegroundVoice(RATE); const line = { samples: 0 };
   feed(voice, 0.12, 2, line);

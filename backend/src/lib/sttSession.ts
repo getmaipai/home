@@ -642,7 +642,7 @@ export class SttSession {
   }
 
   /** A person just woke the robot: the request that follows may come with no background speech learned yet (lib/foregroundVoice.ts). */
-  wake(): void { this.chain = this.chain.then(() => { this.foreground?.wake(); }).catch(() => {}); }
+  wake(): void { this.chain = this.chain.then(() => { this.foreground?.wake(this.speaking ? this.speechLen : 0); }).catch(() => {}); }
 
   private reset(): void {
     this.finishReplyPause();
