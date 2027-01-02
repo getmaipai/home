@@ -59,7 +59,11 @@ describe("full-duplex robot identity", () => {
       return { ok: false } as never;
     }) as never);
     await collect(deps.reply("Hi", []));
-    expect(calls[0]?.[3]).toEqual({ spoken: true, conversationId: undefined });
+    // The turn options carry other fields too (what may be saved from what was heard); this test pins only that no robot identity is passed.
+    const options = calls[0]?.[3] as Record<string, unknown>;
+    expect(options).toMatchObject({ spoken: true });
+    expect(options.deviceId).toBeUndefined();
+    expect(options.robotName).toBeUndefined();
     const frames = await deps.synthesize("Hello.") as AsyncIterable<Int16Array>;
     try { await frames[Symbol.asyncIterator]().next(); } catch { /* unavailable fake result */ }
     expect(synthVoice).toBeUndefined();
