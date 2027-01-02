@@ -1583,6 +1583,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoByline.ts` | ageLabel, withVideoByline |
 | `backend/src/lib/media/videoCreateApp.ts` | videoTierSegment, createLengthOptions, VIDEO_STATUS_WARM_MS, VIDEO_TIME_WORDS, videoEngineLine, videoTimeLine |
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
+| `backend/src/lib/media/videoInsights.ts` | INSIGHT_KINDS, videoInsight |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
 | `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, knownAltered, rememberAltered, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong |
@@ -1591,7 +1592,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
 | `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, __forgetYouTubeBrowseForTests, wasShownChannel, markShownChannel, rememberSubscribers |
 | `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
-| `backend/src/lib/media/youtubeExtras.ts` | noSkipChannels, setNoSkipChannel, youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters |
+| `backend/src/lib/media/youtubeExtras.ts` | noSkipChannels, setNoSkipChannel, youtubeSkipRanges, parseDescriptionChapters, validChapters, safe |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
 | `backend/src/lib/media/youtubeMusic.ts` | blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations |

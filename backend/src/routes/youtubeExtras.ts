@@ -10,7 +10,8 @@ import { itemFromRow } from "@/lib/media/model";
 import { getStamp } from "@/lib/filter/stamps";
 import { getProgress } from "@/lib/media/progress";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
-import { videoChapters, askAboutVideo, rewrittenVideoTitles } from "@/lib/media/youtubeExtras";
+import { videoChapters, askAboutVideo, rewrittenVideoTitles, transcriptFor } from "@/lib/media/youtubeExtras";
+import { videoInsight, INSIGHT_KINDS } from "@/lib/media/videoInsights";
 import { requireAuth, requireRole } from "@/middleware/auth";
 import { webVideoGuard, type WebVideo, type WebVideoEnv } from "@/lib/media/webWatch";
 
@@ -49,14 +50,22 @@ youtubeExtrasRoutes.openapi(chapterRoute, async (c) => {
   return c.json(result, 200);
 });
 
-const askBody = z.object({ question: z.string().trim().min(1).max(2000) }).strict();
-const askRoute = createRoute({ method: "post", path: "/{videoId}/ask", tags: ["YouTube"], summary: "Ask about a saved video", ...common, request: { params, body: { content: { "application/json": { schema: askBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ summary: z.string().nullable(), answer: z.string().nullable(), moments: z.array(z.object({ seconds: z.number(), text: z.string() })), recap: z.string().nullable() }) } }, description: "Answer based on the video transcript." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached", 404: "Video unavailable", 422: "Invalid question" }) } });
+const askBody = z.object({ question: z.string().trim().min(1).max(2000).optional(), insight: z.enum(INSIGHT_KINDS).optional() }).strict()
+  .refine((body) => Boolean(body.question) !== Boolean(body.insight), "Send exactly one of question or insight.");
+const askRoute = createRoute({ method: "post", path: "/{videoId}/ask", tags: ["YouTube"], summary: "Ask about a saved video", ...common, request: { params, body: { content: { "application/json": { schema: askBody } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ summary: z.string().nullable(), answer: z.string().nullable(), moments: z.array(z.object({ seconds: z.number(), text: z.string() })), recap: z.string().nullable(), insight: z.unknown().nullable() }) } }, description: "Answer based on the video transcript." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached", 404: "Video unavailable", 422: "Invalid question" }) } });
 youtubeExtrasRoutes.openapi(askRoute, async (c) => {
+  const person = c.get("person");
   const video = (c as unknown as Context<WebVideoEnv>).var.webVideo;
-  const item = readableSavedItem(video.videoId, c.get("person"));
-  const progress = item ? getProgress(c.get("person").id, item.id) : null;
+  const body = c.req.valid("json");
+  if (body.insight) {
+    const fetched = await transcriptFor(person, video);
+    const insight = fetched ? await videoInsight({ person, source: { title: video.title, description: video.description ?? undefined, duration: fetched.duration, cues: fetched.cues }, kind: body.insight }) : null;
+    return c.json({ summary: null, answer: null, moments: [], recap: null, insight }, 200);
+  }
+  const item = readableSavedItem(video.videoId, person);
+  const progress = item ? getProgress(person.id, item.id) : null;
   const position = progress && "seconds" in progress.position ? progress.position.seconds : 0;
-  return c.json(await askAboutVideo({ person: c.get("person"), video, question: c.req.valid("json").question, position_s: position }), 200);
+  return c.json({ ...(await askAboutVideo({ person, video, question: body.question, position_s: position })), insight: null }, 200);
 });
 
 const titleRoute = createRoute({ method: "get", path: "/{videoId}/titles", tags: ["YouTube"], summary: "Get a cleaned saved video title", ...common, request: { params }, responses: { 200: { content: { "application/json": { schema: z.object({ title: z.string(), original: z.string(), description: z.string(), rewritten: z.boolean() }) } }, description: "Cleaned title and description." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached", 404: "Video unavailable" }) } });
