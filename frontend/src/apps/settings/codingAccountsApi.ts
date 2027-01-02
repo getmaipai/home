@@ -5,7 +5,7 @@ import { request } from "@/lib/api";
 const base = "/api/code/accounts";
 
 export type AgentState = "ready" | "not_set_up" | "not_installed" | "not_checked";
-export interface AccountStatus { allowed: boolean; agents: { id: "claude_code" | "codex" | "claude_api" | "openai_api"; kind: "login" | "api_key"; state: AgentState; hint?: string }[] }
+export interface AccountStatus { allowed: boolean; agents: { id: "claude_code" | "codex" | "claude_api" | "openai_api"; kind: "login" | "api_key"; state: AgentState; hint?: string; turned_off?: boolean }[] }
 export interface UsageSum { input_tokens: number; output_tokens: number; cached_tokens: number; cost_usd: number | null }
 export interface UsageSummary { totals: UsageSum; agents: (UsageSum & { agent: string })[] }
 interface LimitWindow { used_percent: number; resets_at: string | null }

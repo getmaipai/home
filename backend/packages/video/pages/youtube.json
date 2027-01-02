@@ -225,16 +225,13 @@
                 }
               },
               "row_action": {
-                "icon": "trash-2",
-                "label": "Unfollow",
+                "icon": "settings",
+                "label": "Settings",
                 "action": {
-                  "confirm": {
-                    "prompt": "Stop following {label}?",
-                    "on_confirm": {
-                      "call": {
-                        "target": "/api/plugins/video/follows/{id}",
-                        "method": "DELETE"
-                      }
+                  "navigate": {
+                    "to": "/apps/video/youtube-channel-settings",
+                    "state": {
+                      "follow": "{id}"
                     }
                   }
                 }
@@ -243,118 +240,6 @@
                 "type": "empty_state",
                 "icon": "plus",
                 "text": "Nothing saved or followed yet."
-              }
-            },
-            {
-              "type": "list",
-              "hide_when_empty": true,
-              "bind": {
-                "source": "package",
-                "path": "channels",
-                "params": {
-                  "scope": "youtube-channels"
-                }
-              },
-              "item_key_field": "id",
-              "item_label_field": "label",
-              "item_subtitle_field": "{keep_line}",
-              "row_toggle": {
-                "field": "latest_only",
-                "on_label": "On",
-                "off_label": "Off",
-                "action": {
-                  "call": {
-                    "target": "/api/plugins/video/follows/{id}",
-                    "method": "PATCH",
-                    "args": {
-                      "latest_only": "{on}"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "type": "list",
-              "hide_when_empty": true,
-              "bind": {
-                "source": "package",
-                "path": "channels",
-                "params": {
-                  "scope": "youtube-channels"
-                }
-              },
-              "item_key_field": "id",
-              "item_label_field": "label",
-              "item_subtitle_field": "{watched_line}",
-              "row_toggle": {
-                "field": "remove_watched",
-                "on_label": "On",
-                "off_label": "Off",
-                "action": {
-                  "call": {
-                    "target": "/api/plugins/video/follows/{id}",
-                    "method": "PATCH",
-                    "args": {
-                      "remove_watched": "{on}"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "type": "list",
-              "hide_when_empty": true,
-              "bind": {
-                "source": "package",
-                "path": "channels",
-                "params": {
-                  "scope": "youtube-channels"
-                }
-              },
-              "item_key_field": "id",
-              "item_label_field": "label",
-              "item_subtitle_field": "{home_line}",
-              "row_toggle": {
-                "field": "home_shown",
-                "on_label": "On",
-                "off_label": "Off",
-                "action": {
-                  "call": {
-                    "target": "/api/plugins/video/follows/{id}",
-                    "method": "PATCH",
-                    "args": {
-                      "home_shown": "{on}"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "type": "list",
-              "hide_when_empty": true,
-              "bind": {
-                "source": "package",
-                "path": "channels",
-                "params": {
-                  "scope": "youtube-channels"
-                }
-              },
-              "item_key_field": "id",
-              "item_label_field": "label",
-              "item_subtitle_field": "{newest_line}",
-              "row_toggle": {
-                "field": "home_newest",
-                "on_label": "On",
-                "off_label": "Off",
-                "action": {
-                  "call": {
-                    "target": "/api/plugins/video/follows/{id}",
-                    "method": "PATCH",
-                    "args": {
-                      "home_newest": "{on}"
-                    }
-                  }
-                }
               }
             }
           ]
@@ -496,7 +381,7 @@
           "body": [
             {
               "type": "media_shelf",
-      "fallback_art": "icon",
+              "fallback_art": "icon",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -690,8 +575,7 @@
       "item_media_field": "thumbnail",
       "aspect": "square",
       "orientation": "vertical",
-      "layout": "grid",
-      "fallback_art": "icon"
+      "layout": "grid"
     },
     {
       "type": "action_bar",
@@ -808,13 +692,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         },

@@ -52,6 +52,7 @@
 // other real method here already follows. See spec/llm/README.md and
 // docs/dev.md's Package Host section for everything else deferred and
 // why.
+import { isLiveVideoName } from "@/lib/liveVideoHosts";
 import { createRepeatingReminder } from "@/lib/repeatReminders";
 import { toolWriteEvidence } from "./memoryEvidence";
 import { nameTheSpeaker } from "@/lib/memoryWording";
@@ -399,6 +400,8 @@ async function attemptHttpFetch(
     let currentBody = body;
     for (let hop = 0; ; hop++) {
       if (controller.signal.aborted) throw new DOMException("request aborted", "AbortError");
+      // RULES V2: a package never fetches a live video host, on the first address or a redirect.
+      if (isLiveVideoName(new URL(currentUrl).hostname)) return { ok: false, networkFailure: false, error: new HostError("network_unreachable", "Home does not fetch that video site itself. Open it from the Videos or YouTube pages.") };
       const connectTimer = options.connectTimeoutMs === undefined ? undefined : setTimeout(() => controller.abort(), options.connectTimeoutMs);
       let response: Response;
       try {
@@ -1717,6 +1720,8 @@ async function attachSearchPages(found: SearxngSearchResult, args: unknown, mino
     } catch {
       continue;
     }
+    // A video page is never read: Home may not fetch a live video host, and it holds no article.
+    if (isLiveVideoName(host)) continue;
     if (hosts.has(host)) continue;
     // RESEARCH-TIER-01: a research run shares one page budget across its searches (40 pages, 4 per site, a refusing site skipped).
     // Social and video hosts are never candidates of a research run (they refuse bots and hold no article).

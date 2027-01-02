@@ -8,16 +8,17 @@ import { audienceBand, isAdultBand } from "@/lib/audience";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
+import { transcriptRowForItem } from "@/lib/transcripts/store";
 import { discoveryAllowed, readableItem } from "./access";
 import { queryItems, type DataParams } from "./appHost";
 import { percentOf, recentProgress } from "./progress";
-import { filterWebVideos, layeredWebSetting, onSharedScreen, webCollectionAllowed, webVideoSearchMode, type WebVideo } from "./webWatch";
+import { filterWebVideos, knownAltered, layeredWebSetting, onSharedScreen, webCollectionAllowed, webVideoSearchMode, type WebVideo } from "./webWatch";
 import { listFollows } from "./youtubeSaved";
 import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from "./youtubeSearchChannel";
 
 export const BROWSE_SCOPES = new Set([
-  "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist",
-  "youtube-video", "youtube-comments", "youtube-comment-count", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
+  "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist", "youtube-queue",
+  "youtube-video", "youtube-comments", "youtube-comment-count", "youtube-suggest", "youtube-moments", "youtube-popular", "youtube-trending", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -27,9 +28,11 @@ const TABS = ["videos", "shorts", "playlists", "live"] as const;
 const FILTERS = ["all", "video", "short", "playlist", "channel"] as const;
 const MAX_KNOWN = 2000;
 const HOME_ROWS = 20;
+/** "Latest" is the long row: the page draws it twenty at a time. */
+const LATEST_ROWS = 60;
 
 type StackRow = Record<string, unknown>;
-export type BrowseRow = { id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string; url?: string; media_id?: string };
+export type BrowseRow = { t?: string; id: string; title: string; type: string; page: string; author: string; duration: string; thumbnail: string; label: string; channel_avatar?: string; meta?: string; badge?: string; progress?: number; views?: number | string; url?: string; media_id?: string };
 
 /** What the server itself was told about a video. Never built from anything a client sent. */
 const knownVideos = new Map<string, WebVideo>();
@@ -84,6 +87,12 @@ function readList(personId: string, key: string): string[] {
 }
 
 const NOT_INTERESTED_KEY = "youtube.not_interested";
+/** "Fewer from this channel": hidden until a date, then shown again by itself. */
+const SNOOZED_KEY = "youtube.snoozed_channels";
+const SNOOZE_MS = 30 * 86_400_000;
+let snoozeClock: (() => number) | null = null;
+export function __setYouTubeClockForTests(value: (() => number) | null): void { snoozeClock = value; }
+const nowMs = () => snoozeClock?.() ?? Date.now();
 const TITLE_MODE_KEY = "youtube.titles.mode";
 const HIDDEN_CHANNELS_KEY = "youtube.hidden_channels";
 const HIDDEN_WORDS_KEY = "youtube.hidden_keywords";
@@ -131,23 +140,58 @@ function hiddenFor(person: PersonRow, row: WebVideo): boolean {
   const haystack = `${row.title} ${row.channelTitle ?? ""} ${row.description ?? ""}`.toLowerCase();
   return channels.some((v) => channel.includes(v)) || words.some((v) => haystack.includes(v));
 }
+type Snooze = { channel: string; name: string; until: string };
+function snoozes(personId: string): Snooze[] {
+  const raw = youtubeChoice<unknown>(personId, SNOOZED_KEY, []);
+  return (Array.isArray(raw) ? raw as Snooze[] : []).filter((entry) => typeof entry?.channel === "string" && Date.parse(entry.until) > nowMs());
+}
+const snoozedChannels = (personId: string) => new Set(snoozes(personId).map((entry) => entry.channel));
 function personallyVisible(person: PersonRow, row: WebVideo): boolean {
-  return !readList(person.id, NOT_INTERESTED_KEY).includes(row.videoId) && !hiddenFor(person, row);
+  return !readList(person.id, NOT_INTERESTED_KEY).includes(row.videoId) && !hiddenFor(person, row) && !(row.channelId && snoozedChannels(person.id).has(row.channelId));
 }
 
-/** "Not interested" for one person. Only a video this person may see can be named. */
-export function markNotInterested(person: PersonRow, videoId: string, shared: boolean): boolean {
+function saveChoice(personId: string, key: string, value: string): void {
+  const updatedAt = new Date().toISOString();
+  db.insert(settingsValues).values({ scope: `person:${personId}`, key, value, hlc: "0", source: "home", updatedAt })
+    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt } }).run();
+}
+
+/** "Not interested" for one person, and its undo. Only a video this person may see can be named. */
+export function markNotInterested(person: PersonRow, videoId: string, shared: boolean, undo = false): boolean {
+  if (undo) {
+    saveChoice(person.id, NOT_INTERESTED_KEY, JSON.stringify(readList(person.id, NOT_INTERESTED_KEY).filter((id) => id !== videoId)));
+    return true;
+  }
   const known = knownWebVideo(videoId);
   if (!known || !filterWebVideos({ person, shared }, [known]).length) return false;
-  const value = JSON.stringify([...new Set([...readList(person.id, NOT_INTERESTED_KEY), videoId])].slice(-500));
-  const updatedAt = new Date().toISOString();
-  db.insert(settingsValues).values({ scope: `person:${person.id}`, key: NOT_INTERESTED_KEY, value, hlc: "0", source: "home", updatedAt })
-    .onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value, updatedAt } }).run();
+  saveChoice(person.id, NOT_INTERESTED_KEY, JSON.stringify([...new Set([...readList(person.id, NOT_INTERESTED_KEY), videoId])].slice(-500)));
   return true;
 }
 
+/** Hide a channel for 30 days, named by one of its videos; undo names the channel itself. */
+export function snoozeChannel(person: PersonRow, id: string, shared: boolean, undo = false): boolean {
+  const rest = snoozes(person.id);
+  if (undo) {
+    saveChoice(person.id, SNOOZED_KEY, JSON.stringify(rest.filter((entry) => entry.channel !== id)));
+    return true;
+  }
+  const known = knownWebVideo(id);
+  if (!known?.channelId || !filterWebVideos({ person, shared }, [known]).length) return false;
+  const entry: Snooze = { channel: known.channelId, name: known.channelTitle ?? "this channel", until: new Date(nowMs() + SNOOZE_MS).toISOString() };
+  saveChoice(person.id, SNOOZED_KEY, JSON.stringify([...rest.filter((item) => item.channel !== entry.channel), entry].slice(-200)));
+  return true;
+}
+
+/** What this person has hidden, so each can be taken back. */
+export function hiddenRows(person: PersonRow): Array<{ id: string; label: string; channel: boolean }> {
+  return [
+    ...snoozes(person.id).map((entry) => ({ id: entry.channel, label: `${entry.name}: fewer until ${entry.until.slice(0, 10)}`, channel: true })),
+    ...readList(person.id, NOT_INTERESTED_KEY).reverse().map((id) => ({ id, label: knownWebVideo(id)?.title ?? "A video you hid", channel: false })),
+  ];
+}
+
 function videoRow(id: string, title: string, author: string, duration = ""): BrowseRow {
-  return { id, title, label: title, type: "video", page: "youtube-watch", author, duration, thumbnail: thumbOf(id) };
+  return { id, title, label: title, type: "video", page: "youtube-watch", author, duration, thumbnail: thumbOf(id), ...(knownAltered(id) === true ? { badge: "Altered or synthetic content" } : {}) };
 }
 
 /** " · Pinned · 3 likes · 1 reply": only what this comment really has, so the line is "text" alone when it has none. */
@@ -189,6 +233,7 @@ function cardProgress(person: PersonRow, videoId: string): number {
 function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[] {
   const dropShorts = noShorts(person);
   const hidden = new Set(readList(person.id, NOT_INTERESTED_KEY));
+  const snoozed = snoozedChannels(person.id);
   const viewer = { person, shared };
   const out: BrowseRow[] = [];
   for (const row of rows) {
@@ -197,7 +242,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
     const author = text(row.author);
     const channelId = text(row.channel_id) || (row.type === "channel" ? id : "") || null;
     if (row.type === "video") {
-      if (!VIDEO_ID.test(id) || hidden.has(id) || (dropShorts && row.short === true)) continue;
+      if (!VIDEO_ID.test(id) || hidden.has(id) || (dropShorts && row.short === true) || (channelId && snoozed.has(channelId))) continue;
       const video: WebVideo = { videoId: id, channelId, title, channelTitle: author || null, durationS: typeof row.duration_s === "number" ? row.duration_s : undefined, short: row.short === true };
       if (!filterWebVideos(viewer, [video]).length || !personallyVisible(person, video)) continue;
       knownVideos.delete(id);
@@ -211,6 +256,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
       card.url = `https://www.youtube.com/watch?v=${id}`;
       card.badge = [text(row.quality), row.short === true ? "Short" : ""].filter(Boolean).join(" · ");
       card.progress = cardProgress(person, id);
+      if (!minor(person)) card.media_id = `yt:${id}`;
       const views = row.view_count ?? row.views;
       if (typeof views === "number" || typeof views === "string") card.views = views;
       out.push(card);
@@ -237,6 +283,15 @@ function pastedVideoId(query: string): string | null {
   const parts = url.pathname.split("/").filter(Boolean);
   const id = host === "youtu.be" ? parts[0] : parts[0] === "watch" ? url.searchParams.get("v") : parts[0] === "shorts" || parts[0] === "live" ? parts[1] : null;
   return id && VIDEO_ID.test(id) ? id : null;
+}
+
+/** The start time a pasted link names ("90", "90s", "1h2m3s") in whole seconds, or "" so the watch page keeps its own resume. */
+function pastedStart(query: string): string {
+  let raw = "";
+  try { const url = new URL(query); raw = url.searchParams.get("t") ?? url.searchParams.get("start") ?? ""; } catch { return ""; }
+  const match = /^(?:(\d{1,3})h)?(?:(\d{1,4})m)?(?:(\d{1,6})s?)?$/.exec(raw);
+  const total = match ? Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0) : 0;
+  return total > 0 ? String(total) : "";
 }
 
 const notice = (title: string): BrowseRow[] => [{ id: "notice", title, label: title, type: "notice", page: "youtube-home", author: "", duration: "", thumbnail: "" }];
@@ -306,12 +361,21 @@ function savedVideo(person: PersonRow, mediaId: string): Saved | null {
   if (!item || external?.extractor !== "youtube") return null;
   if (external.channel_id && CHANNEL_ID.test(external.channel_id)) markShownChannel(person.id, external.channel_id);
   const storedThumbnail = item.artwork?.thumbnail;
-  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
+  const row: BrowseRow = { media_id: item.id, id: item.id, title: item.title, label: item.title, type: "saved", page: "watch", author: external.channel_name ?? "", duration: durationLabel(item.duration_s), thumbnail: typeof storedThumbnail === "string" && storedThumbnail.startsWith("/") && !storedThumbnail.startsWith("//") ? storedThumbnail : VIDEO_ID.test(external.id ?? "") ? thumbOf(external.id!) : "", channel_avatar: external.channel_id && CHANNEL_ID.test(external.channel_id) ? artOf(external.channel_id) : "", meta: [external.channel_name, ageLabel(external.published_at ?? item.added_at)].filter(Boolean).join(" · "), badge: "", progress: cardProgress(person, external.id ?? "") };
   return { row, sourceId: item.source_id, published: external.published_at ?? item.added_at };
 }
 
 function continueWatching(person: PersonRow): BrowseRow[] {
   return recentProgress(person.id, 200).filter((p) => !p.completed).flatMap((p) => savedVideo(person, p.media_id)?.row ?? []).slice(0, HOME_ROWS);
+}
+
+/** Rows already newest first, dealt out a channel at a time: one from each, then the next from each. */
+export function interleaveByChannel<T extends { sourceId: string }>(rows: T[]): T[] {
+  const queues = new Map<string, T[]>();
+  for (const row of rows) queues.set(row.sourceId, [...(queues.get(row.sourceId) ?? []), row]);
+  const out: T[] = [];
+  for (let turn = 0; out.length < rows.length; turn++) for (const queue of queues.values()) if (queue[turn]) out.push(queue[turn]!);
+  return out;
 }
 
 /** Saved videos of followed channels, newest first. The follow levels filter before the page is cut. */
@@ -322,13 +386,14 @@ function subscriptions(person: PersonRow, latestOnly = false): BrowseRow[] {
   const saved = db.select({ id: mediaItems.id }).from(mediaItems).where(inArray(mediaItems.sourceId, [...follows])).all().flatMap(({ id }) => savedVideo(person, id) ?? []);
   saved.sort((a, b) => b.published.localeCompare(a.published));
   const taken = new Set<string>();
-  return saved.filter(({ sourceId }) => {
+  const kept = saved.filter(({ sourceId }) => {
     const level = levels[sourceId];
     if (level?.hidden) return false;
-    if ((latestOnly || level?.newest) && taken.has(sourceId)) return false;
+    if (level?.newest && taken.has(sourceId)) return false;
     taken.add(sourceId);
     return true;
-  }).slice(0, HOME_ROWS).map((s) => s.row);
+  });
+  return (latestOnly ? interleaveByChannel(kept) : kept).slice(0, latestOnly ? LATEST_ROWS : HOME_ROWS).map((s) => s.row);
 }
 
 function channelRail(person: PersonRow): BrowseRow[] {
@@ -355,18 +420,118 @@ async function recommended(person: PersonRow, shared: boolean): Promise<BrowseRo
   return [];
 }
 
+// ---- the saved library when YouTube cannot be reached, and moments spoken in it ----
+
+const OFFLINE_LINE = "Saved videos only: YouTube cannot be reached";
+
+/** Saved YouTube videos this viewer may see, newest first, matching the words or a channel. */
+function savedMatches(person: PersonRow, shared: boolean, match: { query?: string; channelId?: string }): BrowseRow[] {
+  const words = (match.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return queryItems(person, "video").flatMap((item) => {
+    const external = item.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null } | null | undefined;
+    if (external?.extractor !== "youtube" || item.playable !== "original" || !VIDEO_ID.test(external.id ?? "")) return [];
+    if (match.channelId && external.channel_id !== match.channelId) return [];
+    const haystack = `${item.title} ${external.channel_name ?? ""}`.toLowerCase();
+    if (!words.every((word) => haystack.includes(word))) return [];
+    const video: WebVideo = { videoId: external.id!, channelId: external.channel_id ?? null, title: item.title, channelTitle: external.channel_name ?? null };
+    if (!filterWebVideos({ person, shared }, [video]).length || !personallyVisible(person, video)) return [];
+    return savedVideo(person, item.id)?.row ?? [];
+  }).slice(0, HOME_ROWS);
+}
+
+/** A list that could not be read becomes the saved videos that fit it, under one line saying why. */
+function orSaved(rows: BrowseRow[], person: PersonRow, shared: boolean, match: { query?: string; channelId?: string }): BrowseRow[] {
+  if (rows.length !== 1 || rows[0]!.type !== "notice") return rows;
+  const saved = savedMatches(person, shared, match);
+  return saved.length ? [...notice(OFFLINE_LINE), ...saved] : rows;
+}
+
+const SUGGEST_MIN = 2;
+const suggestions = new Map<string, string[]>();
+
+/** What YouTube suggests for the words typed so far. Adults only, and a word the person hid is not suggested. */
+async function suggest(person: PersonRow, query: string): Promise<Array<{ key: string; label: string }>> {
+  const typed = query.trim().toLowerCase().slice(0, 100);
+  if (minor(person) || typed.length < SUGGEST_MIN) return [];
+  const key = `${person.id}:${typed}`;
+  let found = suggestions.get(key);
+  if (!found) {
+    try {
+      const result = await getStackClient().youtubeSuggest?.({ query: typed, audience: "adult" });
+      found = (result?.suggestions ?? []).filter((value): value is string => typeof value === "string" && !!value);
+    } catch { return []; }
+    keep(suggestions, key, found);
+  }
+  return found.filter((label) => !hiddenFor(person, { videoId: "", channelId: null, title: label, channelTitle: null })).slice(0, 8).map((label) => ({ key: label, label }));
+}
+
+const clock = (seconds: number) => durationLabel(seconds) || "0:00";
+
+/** Where saved videos say these words: one row per spoken line, opening the video at that second. */
+function moments(person: PersonRow, shared: boolean, query: string): unknown[] {
+  const needle = query.trim().toLowerCase();
+  if (needle.length < SUGGEST_MIN || audienceBand(person) === "child") return [];
+  const found: unknown[] = [];
+  for (const item of queryItems(person, "video")) {
+    const external = item.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null } | null | undefined;
+    if (external?.extractor !== "youtube" || !VIDEO_ID.test(external.id ?? "")) continue;
+    const video: WebVideo = { videoId: external.id!, channelId: external.channel_id ?? null, title: item.title, channelTitle: external.channel_name ?? null };
+    if (!filterWebVideos({ person, shared }, [video]).length || !personallyVisible(person, video)) continue;
+    let lines: Array<{ start: number; text: string }>;
+    try { lines = transcriptRowForItem(person, item.id)?.segments ?? []; } catch { continue; }
+    for (const line of lines.filter((entry) => entry.text.toLowerCase().includes(needle)).slice(0, 3)) {
+      const t = Math.floor(line.start);
+      found.push({ id: `${external.id}:${t}`, video_id: external.id, t, title: item.title, meta: `${clock(t)} · ${line.text}`, thumbnail: thumbOf(external.id!) });
+      if (found.length >= HOME_ROWS) return found;
+    }
+  }
+  return found;
+}
+
+/** What is popular this week or today. Discovery: adults who allow it, one read when the person opens the page, and an empty row otherwise. */
+async function discover(person: PersonRow, shared: boolean, kind: "popular" | "trending"): Promise<BrowseRow[]> {
+  if (minor(person) || !discoveryAllowed(person)) return [];
+  const rows = await read(() => getStackClient().youtubeDiscover?.({ kind, audience: "adult" }), person, shared);
+  return rows.filter((row) => row.type !== "notice");
+}
+
 /** The rows of one browse scope. An off household switch, or a shared screen, gets nothing. */
+const QUEUE_PAGES = 5;
+
+/** A public playlist in order, up to a few pages, through the same gates as its own screen. */
+async function playlistRows(person: PersonRow, list: string, deviceId?: string): Promise<Array<BrowseRow & { list?: string; cursor?: string }>> {
+  const all: Array<BrowseRow & { list?: string; cursor?: string }> = [];
+  if (!PLAYLIST_ID.test(list)) return all;
+  let after: string | undefined;
+  for (let page = 0; page < QUEUE_PAGES; page++) {
+    const rows = await youtubeBrowseRows(person, { scope: "youtube-playlist", id: list, after }, deviceId) as Array<BrowseRow & { cursor?: string }>;
+    all.push(...rows);
+    after = rows[0]?.cursor;
+    if (!after) break;
+  }
+  return all;
+}
+
+/** The video after this one in the playlist, or null at the end or outside it. */
+export async function playlistNext(person: PersonRow, list: string, videoId: string, deviceId?: string): Promise<unknown | null> {
+  const all = await playlistRows(person, list, deviceId);
+  const at = all.findIndex((row) => row.id === videoId);
+  return at < 0 ? null : all[at + 1] ?? null;
+}
+
 export async function youtubeBrowseRows(person: PersonRow, params: DataParams, deviceId?: string): Promise<unknown[]> {
   const scope = params.scope ?? "";
   if (["youtube-search-title", "youtube-channel-header", "youtube-channel-saved"].includes(scope)) return await youtubeSearchChannelData(person, params, deviceId) as never;
   const shared = onSharedScreen(deviceId);
   if (!youtubeEnabled() || shared) return [];
   const who = audience(person);
-  const query = params.query?.trim() ?? "";
+  let query = params.query?.trim() ?? "";
   if (scope === "youtube-search" || scope === "youtube-topics" || scope === "youtube-shorts") {
     const asked = FILTERS.find((f) => f === params.filter) ?? "all";
     const filter = scope === "youtube-shorts" ? "short" : asked;
     // "none" is the topic chips' resting value: nothing is asked until the person taps a topic.
+    // The home page's Shorts row has no search: an adult who allows discovery gets the newest Shorts.
+    if (!query && scope === "youtube-shorts" && !minor(person) && discoveryAllowed(person)) query = "shorts";
     if (!query || query === "none" || (filter === "short" && (noShorts(person) || minor(person)))) return [];
     if (scope === "youtube-search") {
       const pasted = pastedVideoId(query);
@@ -374,13 +539,18 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
         const known = knownVideos.get(pasted);
         const video: WebVideo = { videoId: pasted, channelId: null, title: known?.title ?? "Open this video", channelTitle: known?.channelTitle ?? null };
         if (!filterWebVideos({ person, shared }, [video]).length || !personallyVisible(person, video)) return [];
-        return [{ ...videoRow(pasted, video.title, video.channelTitle ?? ""), url: `https://www.youtube.com/watch?v=${pasted}` }];
+        return [{ ...videoRow(pasted, video.title, video.channelTitle ?? ""), url: `https://www.youtube.com/watch?v=${pasted}`, t: pastedStart(query) }];
       }
     }
     const safe = webVideoSearchMode({ person, shared });
     const rows = await readPage((more) => sharedSearchCall(person, `search:${filter}:${safe}:${query}:${more.continuation ?? ""}`, () => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more })), `search:${filter}:${safe}:${query}`, params.after, person, shared);
     const group = ["video", "channel", "playlist"].includes(params.group ?? "") ? params.group : undefined;
-    return group ? rows.filter((row) => row.type === group) : rows;
+    const answer = scope === "youtube-search" && !params.after ? orSaved(rows, person, shared, { query }) : rows;
+    // The card hands `t` to the watch page; empty means "where I left off".
+    const timed = (list: BrowseRow[]) => list.map((row) => ({ ...row, t: "" }));
+    // Offline, the saved videos and the line over them stand in for the "Videos" group.
+    if (group === "video" && answer !== rows) return timed(answer);
+    return timed(group ? answer.filter((row) => row.type === group) : answer);
   }
   if (scope === "youtube-shorts-feed") {
     if (noShorts(person) || minor(person)) return [];
@@ -398,7 +568,8 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const tab = TABS.find((t) => t === params.filter) ?? "videos";
     if (!CHANNEL_ID.test(id) || (tab === "shorts" && (noShorts(person) || minor(person)))) return [];
     let header: StackRow | undefined;
-    const rows = await readPage((more) => sharedChannelRead(person, id, tab, more.continuation).then((page) => { header = page?.header; return page; }), `channel:${id}:${tab}`, params.after, person, shared);
+    const read = await readPage((more) => sharedChannelRead(person, id, tab, more.continuation).then((page) => { header = page?.header; return page; }), `channel:${id}:${tab}`, params.after, person, shared);
+    const rows = tab === "videos" && !params.after ? orSaved(read, person, shared, { channelId: id }) : read;
     // A channel's own list often leaves the channel off each row: its cards still carry the name and picture.
     if (tab !== "videos" && tab !== "shorts") return rows;
     const name = text(header?.title);
@@ -406,7 +577,14 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
   }
   if (scope === "youtube-playlist") {
     const id = params.id ?? "";
-    return PLAYLIST_ID.test(id) ? readPage((more) => getStackClient().youtubePlaylist?.({ id, audience: who, ...more }), `playlist:${id}`, params.after, person, shared) : [];
+    if (!PLAYLIST_ID.test(id)) return [];
+    const page = await readPage((more) => getStackClient().youtubePlaylist?.({ id, audience: who, ...more }), `playlist:${id}`, params.after, person, shared);
+    return page.map((row) => ({ ...row, list: id }));
+  }
+  if (scope === "youtube-queue") {
+    const all = await playlistRows(person, params.list ?? "", deviceId);
+    const at = all.findIndex((row) => row.id === params.id);
+    return at < 0 ? [] : all.map((row, index) => ({ ...row, cursor: "", meta: `${index === at ? "Playing now, " : ""}${index + 1} of ${all.length}` }));
   }
   if (scope === "youtube-video" || scope === "youtube-comments" || scope === "youtube-comment-count") {
     const id = params.id ?? "";
@@ -434,6 +612,9 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
       return scope === "youtube-comment-count" ? [] : notice(UNAVAILABLE);
     }
   }
+  if (scope === "youtube-popular" || scope === "youtube-trending") return discover(person, shared, scope === "youtube-popular" ? "popular" : "trending");
+  if (scope === "youtube-suggest") return suggest(person, query);
+  if (scope === "youtube-moments") return moments(person, shared, query);
   if (scope === "youtube-continue") return continueWatching(person);
   if (scope === "youtube-subscriptions") return subscriptions(person);
   if (scope === "youtube-latest") return subscriptions(person, true);

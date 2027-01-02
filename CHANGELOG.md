@@ -8,6 +8,7 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 ## [Unreleased]
 
 ### Added
+- YouTube playback: live streams can be watched (the ceiling and daily watch time apply), the uploader's own audio is chosen over an automatic dub, a video with several languages has an Audio language choice remembered per channel, members-only, paid and premiere videos say why they will not play, and a re-read watch page no longer asks for related videos again.
 - Robots: a grown-up the robot knows by voice can say "open to everyone" to let it chat with anyone for three hours. Guests get chat and general facts only.
 - Robots: anyone can ask for a household member's birthday (month and day only) or ask the robot to find a household member by face.
 - Robots: a robot has its own smart home lists. It locks after a spoken yes and unlocks only with its own spoken code, which an admin sets.

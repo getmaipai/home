@@ -23,8 +23,9 @@ beforeEach(() => {
 afterEach(() => { __setStackClientForTests(null); setHouseholdSettingValue(TURN_TRACE_KEY, false); __resetTurnTraceForTests(); });
 
 test("a television line and a person's line each leave their source, cues and verdict on the turn record, and no bearing", async () => {
-  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [[NEWS, TV], [ASK, PERSON]] });
-  expect(turns).toEqual([ASK]);
+  // The floor is closed, so each line is judged by where it came from; the person calls the bot by name.
+  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, floorClosed: true, lines: [[NEWS, TV], [`Rivet, ${ASK}`, PERSON]] });
+  expect(turns).toEqual([`Rivet, ${ASK}`]);
 
   const rows = turnTraces();
   const reasons = (row: (typeof rows)[number], stage: string) => row.stages.filter((s) => s.stage === stage).map((s) => s.reason);
@@ -43,21 +44,21 @@ test("a television line and a person's line each leave their source, cues and ve
 }, 30_000);
 
 test("the wake phrase and the bare name are both answered from the screen's direction", async () => {
-  const woke = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Hey Rivet, what is the weather today", TV]] });
+  const woke = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, floorClosed: true, lines: [["Hey Rivet, what is the weather today", TV]] });
   expect(woke.turns).toEqual(["Hey Rivet, what is the weather today"]);
   const answered = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "addressed").map((s) => s.reason));
   expect(answered).toContain("name_address");
   expect(answered).toContain("src:screen");
 
   __resetTurnTraceForTests();
-  const bare = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [["Rivet, get over here", TV]] });
+  const bare = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, floorClosed: true, lines: [["Rivet, get over here", TV]] });
   expect(bare.turns).toEqual(["Rivet, get over here"]);
 }, 60_000);
 
 // The owner's failing turn, 2027-01-02 (tr-476b42938d): name:address, src:screen, cue:map_screen, no face, set aside as name_no_face.
 test("the wake phrase is answered from a screen's direction even after television words, and only the request after it is answered", async () => {
   const said = "and now the weather for tonight hey rivet what is the weather today";
-  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [[said, TV]] });
+  const { turns } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, floorClosed: true, lines: [[said, TV]] });
   expect(turns).toEqual(["hey rivet what is the weather today"]);
   const answered = turnTraces().flatMap((row) => row.stages.filter((s) => s.stage === "addressed").map((s) => s.reason));
   expect(answered).toContain("name_address");

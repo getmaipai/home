@@ -40,6 +40,7 @@ import { useLike } from "./musicLike";
 import { useLyricsFollow } from "./useLyricsFollow";
 import { EQ_PRESETS, playerAudioAvailable } from "@/lib/media/audioGraph";
 import { applyEqSettings, boundedBandGains, EQ_FREQUENCIES, loadEqSettings, saveEqSettings, type EqSettings } from "./musicEq";
+import { skipAtTime, type SkipRange } from "./youtubeMusicSkips";
 
 const icon = (name: string, className?: string) => { const One = getIcon(name); return <One aria-hidden="true" {...(className ? { className } : {})} />; };
 
@@ -240,6 +241,26 @@ export function MusicPlayerBar() {
   const held = dock.current;
   const track = snap.track;
   const nextTrack = snap.index >= 0 ? snap.queue[snap.index + 1] : undefined;
+  // Skip ranges are asked for once a YouTube Music song is really playing, never for a queued or prepared one.
+  const [started, setStarted] = useState("");
+  useEffect(() => { if (snap.playing && track) setStarted(track.key); }, [snap.playing, track?.key]);
+  useEffect(() => {
+    const videoId = track && started === track.key && track.mediaId?.startsWith("ytm:") ? track.mediaId.slice(4) : "";
+    if (!videoId) return;
+    const completed = new Set<number>();
+    let stopped = false;
+    let detach = () => {};
+    void request<SkipRange[]>(`/api/plugins/audio/youtube-music/skips/${encodeURIComponent(videoId)}`).then((ranges) => {
+      if (stopped || !Array.isArray(ranges) || !ranges.length) return;
+      const element = musicPlayer.element();
+      const check = () => { const target = skipAtTime(element.currentTime, ranges, completed); if (target !== null) element.currentTime = target; };
+      element.addEventListener("timeupdate", check);
+      detach = () => element.removeEventListener("timeupdate", check);
+      // The lookup resolves after playback can already have entered a segment.
+      check();
+    }).catch(() => undefined);
+    return () => { stopped = true; detach(); };
+  }, [started, track?.key, track?.mediaId]);
   // Only a song that will be streamed is prepared; an offline copy needs nothing.
   const nextVideoId = nextTrack?.mediaId?.startsWith("ytm:") && nextTrack.url.includes("/youtube-music/stream/") ? nextTrack.mediaId.slice(4) : null;
   useEffect(() => {

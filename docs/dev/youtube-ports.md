@@ -1,0 +1,31 @@
+# YouTube ports: channel and library housekeeping
+
+This note lists the next channel, library and safety improvements to the Videos app, and the ideas set aside with the reason for each.
+
+Every item keeps the standing rules: no cookies, every upstream request through the one limiter, no new requests to YouTube from these features, the child and permission gates unchanged, and shipped kit parts only.
+
+## Build
+
+| Row | What |
+|---|---|
+| YTPORT-01 | A test walks every YouTube read a child can reach, including the list scopes, and checks the child is refused |
+| YTPORT-02 | Following shows one entry per channel, and its settings (including skip Shorts, shortest and longest length, start date) in one place |
+| YTPORT-03 | "Not interested" can be undone, and "Fewer from this channel" hides a channel for 30 days, also with undo |
+| YTPORT-04 | A pasted link that carries a start time opens at that time |
+| YTPORT-05 | A followed channel can be set to never skip segments, to support it |
+| YTPORT-06 | A saved copy keeps its description and picture after the original is gone |
+| YTPORT-07 | Removing a saved copy can be undone for a while |
+
+## Not building, and why
+
+| Idea | Why not |
+|---|---|
+| Music skips, blocking, AI labels, upload notifications, word-by-word lyrics | Another build covers them |
+| Live playback, SABR, audio language and fetch behavior (including downloader version checks) | Another build covers them |
+| Play next and Add to queue on video cards (YTPORT-08, open) | Videos have no queue yet; it belongs with the playlist queue work in progress |
+| Bulk select and bulk actions | Needs a new shelf prop in the shared kit, a large change for little use |
+| Speed lock on hold | Needs a shared player change |
+| Apple TV work | No Apple TV client exists yet |
+| Scrobbling to an outside music service | A new outgoing connection that needs its own privacy row, for low value |
+| Volume per output device, skip silence, most-replayed jump, radio mood and decade filters, a separate simple view | Low value or they need a design decision of their own |
+| Download list waiting time and retry | Part of the offline page work already in progress |

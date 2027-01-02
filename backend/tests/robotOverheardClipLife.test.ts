@@ -132,3 +132,20 @@ describe("a dropped clip's text is kept nowhere, and an offer for a clip lapses"
     expect(offerStateFor(DEVICE).pending()).toBeNull();
   });
 });
+
+// A robot, 2027-01-02: "Reachy, what are we watching" to a sleeping robot with the television on. Every quiet wake's record stopped at
+// "Home heard someone start to speak" and the robot gave up after 6 s.
+describe("a kept clip is a finished recording", () => {
+  test("its line is ended as soon as the clip and its pad are in, before any live sound", async () => {
+    const deps = makeDuplexDeps(owner, (() => Promise.resolve({ ok: false })) as never, DEVICE, undefined, { judge: aboutJudge });
+    let frame = 0;
+    const endedAt: number[] = [];
+    deps.transcribe = { push: () => { frame += 1; return []; }, end: () => { endedAt.push(frame); } };
+    const s = createDuplexSession(deps, () => undefined);
+    s.overheard({ startedMsAgo: 3000, endedMsAgo: 1000 }, "soft_word"); // 2000 ms: 100 frames of 320 samples
+    for (let i = 0; i < 130; i += 1) s.audio(new Int16Array(320).fill(4000));
+    s.close();
+    // 100 clip frames, then 0.8 s of pad (40 frames), then the end; the 30 live frames come after it.
+    expect(endedAt).toEqual([140]);
+  });
+});

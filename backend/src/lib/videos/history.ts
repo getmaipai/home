@@ -33,7 +33,7 @@ export function youtubeHistory(person: PersonRow | null, query = "", shared = fa
   const visible = new Set(filterWebVideos({ person, shared }, candidates.map((entry) => entry.web)).map((v) => v.videoId));
   const entries = candidates.filter(({ web, item }) => visible.has(web.videoId) && (!q || `${item.title} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(q)))
     .sort((a, b) => b.progress.updatedAt.localeCompare(a.progress.updatedAt)).map(({ progress, item, web }) => ({
-      id: progress.id, mediaId: item.id, videoId: web.videoId, title: item.title, channel: item.subtitle, position: Number((JSON.parse(progress.position) as { seconds?: number }).seconds ?? 0),
+      id: progress.id, mediaId: item.id, videoId: web.videoId, thumbnail: `/api/media/youtube/thumb/${web.videoId}`, title: item.title, channel: item.subtitle, position: Number((JSON.parse(progress.position) as { seconds?: number }).seconds ?? 0),
       percent: progress.durationS && progress.durationS > 0 ? Math.min(100, Math.round((Number((JSON.parse(progress.position) as { seconds?: number }).seconds ?? 0) / progress.durationS) * 100)) : 0,
       updatedAt: progress.updatedAt,
     }));

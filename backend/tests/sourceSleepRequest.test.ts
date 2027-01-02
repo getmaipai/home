@@ -28,12 +28,12 @@ const reasons = () => turnTraces().flatMap((row) => row.stages.map((stage) => st
 
 test("no map, no directions, a television talking: \"go to sleep\" still reaches the bot", async () => {
   const { turns, sent } = await room({ hello: { woke: "wake_word" }, surveyed: false, lines: [[ASK, null], [NEWS, null], [SPORTS, null], [SLEEP, null]] });
-  // A sleep request is answered with the bot's own goodbye, not a model turn: only the question ran one.
-  expect(turns).toEqual([ASK]);
+  // A sleep request is answered with the bot's own goodbye, not a model turn. Inside the floor the television's lines are answered too (accepted, 2027-01-02).
+  expect(turns).toEqual([ASK, NEWS, SPORTS]);
   const stages = turnTraces().flatMap((row) => row.stages);
   expect(stages.find((stage) => stage.reason === "sleep_request")?.stage).toBe("addressed");
-  // The two television lines before it were set aside, and the sleep line was not.
-  expect(stages.filter((stage) => stage.stage === "not_addressed" && stage.reason?.startsWith("judge")).length).toBe(2);
+  // Nothing was set aside inside the floor, and the sleep line was taken as the request it is.
+  expect(stages.filter((stage) => stage.stage === "not_addressed").length).toBe(0);
   // The bot says its goodbye: a reply starts for the sleep line.
   expect(sent.filter((m) => typeof m === "string" && m.includes('"role":"assistant"')).length).toBeGreaterThanOrEqual(2);
 }, 30_000);

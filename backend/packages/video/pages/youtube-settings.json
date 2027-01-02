@@ -10,7 +10,7 @@
       "item_label_field": "title",
       "item_subtitle_field": "{value}",
       "row_action": {
-        "icon": "arrow-left-right",
+        "icon": "repeat",
         "label": "Change",
         "action": {
           "call": {
@@ -22,6 +22,25 @@
         }
       },
       "empty_state": { "type": "empty_state", "icon": "settings", "text": "YouTube settings are unavailable." }
+    },
+    {
+      "type": "list",
+      "hide_when_empty": true,
+      "bind": { "source": "package", "path": "channels", "params": { "scope": "youtube-hidden" } },
+      "item_key_field": "id",
+      "item_label_field": "label",
+      "row_action": {
+        "icon": "undo-2",
+        "label": "Show again",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/not-interested",
+            "method": "POST",
+            "args": { "id": "{id}", "undo": true, "channel": "{channel}" },
+            "success_label": "Shown again"
+          }
+        }
+      }
     },
     {
       "type": "action_bar",

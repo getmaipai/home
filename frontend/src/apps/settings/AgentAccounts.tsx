@@ -103,6 +103,7 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
           const codexOff = account.id === "codex" && !on;
           const claudeOff = account.id === "claude-code" && !on;
           const apiKey = account.id === "claude-api";
+          const switchedOff = on && status.data?.agents.find((a) => a.id === account.statusId)?.turned_off === true;
           return (
             <Fragment key={account.id}>
               {index > 0 ? <ItemSeparator variant="inset" /> : null}
@@ -115,7 +116,7 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
                   {apiKey && on && keyHint ? <ItemDescription clamp={false}>{t("Saved key: {hint}", { hint: keyHint })}</ItemDescription> : null}
                 </ItemContent>
                 <ItemActions>
-                  {(account.id !== "codex" && !claudeOff) || on ? <Badge variant={account.statusId && on ? "secondary" : "outline"} tone={account.statusId && on ? "success" : "default"}>{statusLabel(account, state)}</Badge> : null}
+                  {(account.id !== "codex" && !claudeOff) || on ? <Badge variant={account.statusId && on && !switchedOff ? "secondary" : "outline"} tone={account.statusId && on && !switchedOff ? "success" : "default"}>{switchedOff ? t("Turned off") : statusLabel(account, state)}</Badge> : null}
                   {apiKey && on ? <Button variant="outline" size="sm" disabled={removeKey.isPending} onClick={() => removeKey.mutate()}>{t("Remove key")}</Button> : null}
                   {account.id === "codex" && on ? <Button variant="outline" size="sm" disabled={signIn.disconnect.isPending} onClick={() => signIn.disconnect.mutate()}>{t("Disconnect")}</Button> : null}
                   {account.id === "claude-code" && on ? <Button variant="outline" size="sm" disabled={claude.disconnect.isPending} onClick={() => claude.disconnect.mutate()}>{t("Disconnect")}</Button> : null}
@@ -124,6 +125,7 @@ export function AgentAccountsSettings({ person }: { person: Pick<Roster, "id" | 
                   {claudeOff && !claudeOpen && state !== "checking" ? <Button variant="outline" size="sm" disabled={claude.connect.isPending} onClick={() => claude.connect.mutate()}>{claude.connect.isPending ? t("Connecting.") : t("Connect")}</Button> : null}
                   {claudeOff && claudeOpen ? <Button variant="outline" size="sm" disabled={claude.cancel.isPending} onClick={() => claude.cancel.mutate()}>{t("Cancel")}</Button> : null}
                 </ItemActions>
+                {switchedOff ? <ItemFooter><ItemDescription clamp={false} role="status">{t("Turn it on under AI and media, Coding, Outside agents.")}</ItemDescription></ItemFooter> : null}
                 {codexOff && (waitingFor || signIn.message) ? (
                   <ItemFooter>
                     <Item variant="muted" size="sm" data-slot="agent-sign-in">

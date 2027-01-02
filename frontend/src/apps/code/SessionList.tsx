@@ -10,6 +10,7 @@ import { Toggle } from "@maipai/ui/src/ui/toggle";
 import { codeApi, type CodeSession } from "./codeApi";
 import { arrangeSessions } from "./codeList";
 import { SessionRow } from "./SessionRow";
+import { computerOf, useCodeComputers } from "./codeComputers";
 import { useSessionActions } from "./sessionActions";
 import { chatColumnShortcutLabel, type useChatColumn } from "@/shell/pages/ChatColumn";
 import { CODE_SESSIONS_KEY } from "./NewSession";
@@ -36,6 +37,7 @@ export interface FilteredColumn {
 export function CodeSidebar({ sessions, currentId, column, mobile = false, filtered }: { sessions: readonly CodeSession[]; currentId: string | undefined; column: ReturnType<typeof useChatColumn>; mobile?: boolean; filtered?: FilteredColumn }) {
   const navigate = useNavigate();
   const actions = useSessionActions(currentId);
+  const computers = useCodeComputers(true);
   const [showArchivedLocal, setShowArchivedLocal] = useState(false);
   const showArchived = filtered ? filtered.showArchived : showArchivedLocal;
   const setShowArchived = (next: (on: boolean) => boolean) => { const value = next(showArchived); if (filtered) filtered.onShowArchived(value); else setShowArchivedLocal(value); };
@@ -65,7 +67,7 @@ export function CodeSidebar({ sessions, currentId, column, mobile = false, filte
     </div> : null}
     {groups.map((group) => <div key={group.id} data-slot="code-session-group" data-group={group.id} role="group" aria-label={group.label} className="flex flex-col">
       <div data-slot="code-session-group-label" className={mobile ? "px-3 py-1 text-supporting text-settings-helper" : "px-2 pb-1 pt-4 text-supporting font-medium text-muted-foreground first:pt-2"}>{group.label}</div>
-      {group.rows.map((row) => <SessionRow key={row.id} session={row} currentId={currentId} actions={actions} onOpen={open} mobile={mobile} />)}
+      {group.rows.map((row) => <SessionRow key={row.id} session={row} computer={computerOf(row.environment_id, computers)?.name} currentId={currentId} actions={actions} onOpen={open} mobile={mobile} />)}
     </div>)}
     {empty ? <p data-slot="code-column-empty" className={mobile ? "px-3 py-2 text-body text-muted-foreground" : "px-2.5 py-2 text-body text-muted-foreground"}>{empty}</p> : null}
     {filtered?.hasMore ? <Button type="button" variant="ghost" size="sm" data-slot="code-more-sessions" disabled={filtered.loadingMore} onClick={filtered.loadMore}>{i18n._({ id: "Show more sessions", message: "Show more sessions" })}</Button> : null}

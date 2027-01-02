@@ -1,0 +1,42 @@
+{
+  "type": "page",
+  "id": "youtube-save",
+  "title": "Save offline",
+  "body": [
+    {
+      "type": "list",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-save-options",
+          "value": "$state.url"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "row_action": {
+        "icon": "download",
+        "label": "Save",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/follows",
+            "method": "POST",
+            "args": {
+              "url": "{url}",
+              "kind": "link",
+              "choice": "{choice}"
+            },
+            "success_label": "Saving it now"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "download",
+        "text": "Open this from a video's Save offline button."
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { mayHaveExternalCredential } from "@/lib/codingAccounts";
+import { mediaAppAllowed } from "@/lib/media/appHost";
 import { NoLinkInProgress, pollYouTubeLink, startYouTubeLink, forgetYouTubeAccount, youtubeAccountStatus } from "@/lib/youtubeAccount";
 import { enqueueYouTubePush, PUSH_ACTIONS, syncYouTubeAccount, youtubeSyncStatus } from "@/lib/youtubeSync";
 
@@ -13,6 +14,7 @@ const Poll = z.object({ status: z.enum(["pending", "slow_down", "expired", "deni
 const ok = (schema: z.ZodTypeAny, description: string) => ({ 200: { content: { "application/json": { schema } }, description } });
 const refuseMessage = "Only an adult profile can link a YouTube account. Switch to your own adult profile or ask the person who manages Home to help.";
 const refuse = (c: Context) => c.json({ error: refuseMessage }, 403);
+const noApp = (c: Context) => c.json({ error: "The Videos app is off for your profile. Ask the person who manages Home to turn it on." }, 403);
 
 const statusRoute = createRoute({ method: "get", path: "/", tags: ["YouTube"], summary: "My YouTube account link status (never returns a token)", middleware: [requireAuth] as const, responses: { ...ok(State, "Only linked state; no credential is returned."), ...errorResponses({ 401: "Not signed in", 403: "Adult profile required" }) } });
 youtubeAccountRoutes.openapi(statusRoute, (c) => {
@@ -52,6 +54,7 @@ youtubeAccountRoutes.openapi(unlinkRoute, async (c) => {
 const syncRoute = createRoute({ method: "post", path: "/sync", tags: ["YouTube"], summary: "Synchronize my linked video account", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({}).strict() } } } }, responses: { ...ok(z.record(z.string(), z.unknown()), "Per-list completeness and sync result."), ...errorResponses({ 401: "Not signed in", 403: "Adult profile required", 503: "Account service unavailable" }) } });
 youtubeAccountRoutes.openapi(syncRoute, async (c) => {
   const person = c.get("person"); if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  if (!mediaAppAllowed(person, "video")) return noApp(c) as never;
   c.header("cache-control", "no-store");
   return c.json(await syncYouTubeAccount(person), 200);
 });
@@ -59,12 +62,14 @@ youtubeAccountRoutes.openapi(syncRoute, async (c) => {
 const statusSyncRoute = createRoute({ method: "get", path: "/sync", tags: ["YouTube"], summary: "Read my account sync result and pending pushes", middleware: [requireAuth] as const, responses: { ...ok(z.record(z.string(), z.unknown()), "Completeness, push state and filtered video records."), ...errorResponses({ 401: "Not signed in", 403: "Adult profile required" }) } });
 youtubeAccountRoutes.openapi(statusSyncRoute, (c) => {
   const person = c.get("person"); if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  if (!mediaAppAllowed(person, "video")) return noApp(c) as never;
   c.header("cache-control", "no-store"); return c.json(youtubeSyncStatus(person), 200);
 });
 
 const pushRoute = createRoute({ method: "post", path: "/push", tags: ["YouTube"], summary: "Queue an account change", middleware: [requireAuth] as const, request: { body: { content: { "application/json": { schema: z.object({ action: z.enum(PUSH_ACTIONS), id: z.string().min(1).max(200) }).strict() } } } }, responses: { ...ok(z.object({ queued: z.literal(true) }), "The action is stored in the push outbox."), ...errorResponses({ 400: "Invalid action", 401: "Not signed in", 403: "Adult profile required" }) } });
 youtubeAccountRoutes.openapi(pushRoute, async (c) => {
   const person = c.get("person"); if (!mayHaveExternalCredential(person)) return refuse(c) as never;
+  if (!mediaAppAllowed(person, "video")) return noApp(c) as never;
   await enqueueYouTubePush(person, c.req.valid("json").action, c.req.valid("json").id);
   c.header("cache-control", "no-store"); return c.json({ queued: true as const }, 200);
 });

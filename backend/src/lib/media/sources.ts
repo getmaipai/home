@@ -97,6 +97,13 @@ export function listSourcesFor(visible: (source: MediaSource) => boolean): Media
 }
 
 /** "Deleted stays gone": remember a path a person deleted so a re-scan never brings it back. */
+export function unarchivePath(sourceId: string, path: string): void {
+  const row = db.select().from(mediaSources).where(eq(mediaSources.id, sourceId)).get();
+  if (!row) return;
+  const archive = (JSON.parse(row.archive) as string[]).filter((entry) => entry !== path);
+  db.update(mediaSources).set({ archive: JSON.stringify(archive), hlc: nextHlc() }).where(eq(mediaSources.id, sourceId)).run();
+}
+
 export function archivePath(sourceId: string, path: string): void {
   const row = db.select().from(mediaSources).where(eq(mediaSources.id, sourceId)).get();
   if (!row) return;

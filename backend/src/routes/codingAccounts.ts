@@ -1,6 +1,6 @@
 // /api/code/accounts: a person's own Code accounts (P2-T6). Own data only; no route returns a key or a login token, only states, public hints and numbers.
 // Adults only: a child, a teen and a child-controlled guest get 403 on every route here.
-import { allowOwnOutsideWorker } from "@/lib/codingOutsideAdmin";
+import { allowOwnOutsideWorker, outsideWorkerAllowed } from "@/lib/codingOutsideAdmin";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -16,7 +16,7 @@ export const codingAccountsRoutes = apiRouter();
 const NO = "Coding with Claude or OpenAI accounts is for adults. Ask the person who manages Home.";
 const refuse = (c: Context) => c.json({ error: NO }, 403);
 
-const Agent = z.object({ id: z.enum(["claude_code", "codex", "claude_api", "openai_api"]), kind: z.enum(["login", "api_key"]), state: z.enum(["ready", "not_set_up", "not_installed", "not_checked"]), hint: z.string().optional() });
+const Agent = z.object({ id: z.enum(["claude_code", "codex", "claude_api", "openai_api"]), kind: z.enum(["login", "api_key"]), state: z.enum(["ready", "not_set_up", "not_installed", "not_checked"]), hint: z.string().optional(), turned_off: z.boolean().optional() });
 const Status = z.object({ allowed: z.boolean(), agents: z.array(Agent) });
 import { LocalUsageSummarySchema, localUsageSummary } from "@/lib/codingLocalUsage";
 const Sum = z.object({ input_tokens: z.number(), output_tokens: z.number(), cached_tokens: z.number(), cost_usd: z.number().nullable() });
@@ -33,6 +33,13 @@ const Limits = z.object({
 });
 const ok = (schema: z.ZodTypeAny, description: string) => ({ 200: { content: { "application/json": { schema } }, description } });
 
+/** A saved key or sign-in whose switch is off is not offered in chat, so the page must not call it connected. */
+const SWITCH_OF = { claude_code: "claude-code", codex: "codex", claude_api: "claude-api" } as const;
+const withSwitch = (personId: string, status: ReturnType<typeof credentialStatus>) => ({
+  ...status,
+  agents: status.agents.map((a) => (a.id !== "openai_api" && a.state === "ready" && !outsideWorkerAllowed(personId, SWITCH_OF[a.id]) ? { ...a, turned_off: true } : a)),
+});
+
 const statusR = createRoute({ method: "get", path: "/", tags: ["Code"], summary: "My Code accounts: which agents are ready (never a key or token)", middleware: [requireAuth] as const,
   responses: { ...ok(Status, "Account states."), ...errorResponses({ 401: "Not signed in", 403: "Adults only" }) } });
 codingAccountsRoutes.openapi(statusR, async (c) => {
@@ -40,7 +47,7 @@ codingAccountsRoutes.openapi(statusR, async (c) => {
   if (!mayHaveExternalCredential(person)) return refuse(c) as never;
   await Promise.all(LOGIN_AGENTS.map((a) => detectLogin(person, a)));
   c.header("cache-control", "no-store");
-  return c.json(credentialStatus(person), 200);
+  return c.json(withSwitch(person.id, credentialStatus(person)), 200);
 });
 
 const keyR = createRoute({ method: "put", path: "/{provider}/key", tags: ["Code"], summary: "Save my API key for a provider (stored encrypted, shown back only as a hint)", middleware: [requireAuth] as const,

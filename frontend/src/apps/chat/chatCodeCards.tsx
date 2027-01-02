@@ -1,6 +1,8 @@
 // PC-CHATCODE-01 (docs/plans/chat-code-2026-12-16.md): the six `code-*` data parts, each drawn by one shipped kit Element or nothing (rule 9b).
 // Every part carries only the session id; the data is the Code app's own routes, read only while a card shows the session, and every button calls the
 // same Code route the Code screen calls with the person's own browser session. The chat model has no way to press any of them.
+import { safeQuestion } from "@/apps/code/hiddenAsk";
+import { showHiddenChars } from "@maipai/home-backend/src/lib/hiddenChars";
 import { i18n } from "@lingui/core";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -76,7 +78,7 @@ export const CodeRequestRender: DataMessagePartComponent<CodeSessionPart> = ({ d
   const words = approvalWords(held.effect);
   return <ApprovalCard key={held.requestId} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={approval.where ? computerWords(approval.where) : words.subtitle} {...(approval.detail ? { detail: approval.detail } : {})} {...(approval.change ? { change: approval.change } : {})} numbered
     scopes={approval.session_scope === true && !approval.where ? ["once", "session"] : ["once"]}
-    {...approvalAnswer(data.session_id, held.requestId, refresh, failed)} />;
+    {...approvalAnswer(data.session_id, held.requestId, refresh, failed, approval)} />;
 };
 
 export const CodeQuestionRender: DataMessagePartComponent<CodeSessionPart> = ({ data }) => {
@@ -87,11 +89,12 @@ export const CodeQuestionRender: DataMessagePartComponent<CodeSessionPart> = ({ 
   const questions = parts(messages.data).filter((p) => p.type === "question");
   const open = questions.find((p) => p.type === "question" && p.answered === undefined) ?? questions[questions.length - 1];
   if (open?.type !== "question") return null;
-  const choices = questionChoices(open.options, open.suggested);
+  const safe = safeQuestion(open.question, open.options);
+  const choices = questionChoices(safe.options, open.suggested);
   const answered = open.answered;
-  if (answered !== undefined && !choices.some((c) => c.label === answered)) choices.push({ id: "own", label: answered });
-  const receipt = answered === undefined ? undefined : { [open.request_id]: [choices.find((c) => c.label === answered)?.id ?? "own"] };
-  return <QuestionFlow steps={[{ id: open.request_id, question: open.question, options: choices }]} numbered {...(receipt ? { choice: receipt } : {})}
+  if (answered !== undefined && !choices.some((c) => c.label === showHiddenChars(answered))) choices.push({ id: "own", label: showHiddenChars(answered) });
+  const receipt = answered === undefined ? undefined : { [open.request_id]: [choices.find((c) => c.label === showHiddenChars(answered))?.id ?? "own"] };
+  return <QuestionFlow steps={[{ id: open.request_id, question: safe.question, ...(safe.hidden ? { description: safe.hidden } : {}), options: choices }]} numbered {...(receipt ? { choice: receipt } : {})}
     onComplete={(answers) => {
       const picked = answers[open.request_id]?.[0];
       void codeApi.answerQuestion(data.session_id, open.request_id, choices[Number(picked)]?.label ?? choices[0]?.label ?? open.question).then(refresh, failed);
@@ -151,11 +154,13 @@ export const CodeHelpersRender: DataMessagePartComponent<CodeSessionPart> = ({ d
     if (part?.type !== "approval") return undefined;
     const words = approvalWords(part.effect);
     return <ApprovalCard key={part.request_id} state="request" icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={part.where ? computerWords(part.where) : words.subtitle} {...(part.detail ? { detail: part.detail } : {})} {...(part.change ? { change: part.change } : {})} numbered scopes={["once"]}
-      {...approvalAnswer(id, part.request_id, () => Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-sessions-list"] })]), failed)} />;
+      {...approvalAnswer(id, part.request_id, () => Promise.all([client.invalidateQueries({ queryKey: ["code-session", id] }), client.invalidateQueries({ queryKey: ["code-chat-messages", id] }), client.invalidateQueries({ queryKey: ["code-sessions-list"] })]), failed, part)} />;
   };
   return <HelpersList cards={helpers.map((h) => ({
     helper: { id: h.id, title: h.title, state: h.state, worker: workerWords(h.agent_kind), model: h.model, effort: h.effort, branch: h.repo.work_branch },
     onOpen: () => openSession(h.id),
+    // The same condition as the session's own Stop: only a helper that is still running can be stopped, and only that one is.
+    ...(isBusy(h.state) ? { onStop: () => { void codeApi.stop(h.id).then(() => client.invalidateQueries({ queryKey: ["code-sessions-list"] }), failed); } } : {}),
     request: requestOf(h.id),
   }))} />;
 };

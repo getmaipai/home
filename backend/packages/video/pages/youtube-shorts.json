@@ -27,11 +27,30 @@
       "actions": {
         "like": {
           "call": {
-            "target": "/api/plugins/video/actions/youtube-push/{id}",
+            "target": "/api/plugins/video/actions/youtube-keep/{id}",
             "method": "POST",
             "args": {
-              "action": "like",
+              "list": "liked",
               "on": "{liked}"
+            }
+          }
+        },
+        "save": {
+          "call": {
+            "target": "/api/plugins/video/actions/youtube-keep/{id}",
+            "method": "POST",
+            "args": {
+              "list": "watch_later"
+            }
+          }
+        },
+        "autoplay": {
+          "call": {
+            "target": "/api/plugins/video/actions/personal-video-setting",
+            "method": "POST",
+            "args": {
+              "key": "youtube.shorts_autoplay",
+              "value": "{autoplay}"
             }
           }
         }
@@ -132,13 +151,11 @@
           "label": "Save offline",
           "show_when_field": "url",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/follows",
-              "args": {
-                "url": "{url}",
-                "kind": "link"
-              },
-              "success_label": "Saving it now"
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
             }
           }
         }

@@ -49,7 +49,7 @@ function Marker({ session, currentId }: { session: CodeSession; currentId: strin
   return <span aria-hidden data-slot="code-row-dot" className="size-2 shrink-0 rounded-full" style={{ background: session.state === "done" ? "var(--status-ok)" : "var(--muted-foreground)", opacity: session.state === "done" ? 1 : 0.5 }} />;
 }
 
-export function SessionRow({ session, currentId, actions, onOpen, mobile = false }: { session: CodeSession; currentId: string | undefined; actions: ReturnType<typeof useSessionActions>; onOpen: (id: string) => void; mobile?: boolean }) {
+export function SessionRow({ session, currentId, actions, onOpen, mobile = false, computer }: { computer?: string | undefined; session: CodeSession; currentId: string | undefined; actions: ReturnType<typeof useSessionActions>; onOpen: (id: string) => void; mobile?: boolean }) {
   const navigate = useNavigate();
   const active = session.id === currentId;
   const pinned = Boolean(session.pinned_at);
@@ -59,7 +59,7 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
   const failedLine = session.state === "failed" || session.state === "blocked" ? (session.failure ?? null) : null;
   // W2-H: a session waiting on you says why in one plain supporting line under its title.
   const waitingLine = session.state === "needs_you" ? (session.waiting_reason ?? null) : null;
-  const where = whereWords(session.repo);
+  const where = [whereWords(session.repo), computer].filter(Boolean).join(" · ");
   const state = stateLine(session);
   // A session that is working or waiting for you is not archived (the hub refuses it too): the item is off, not hidden.
   const mayArchive = archived || !["queued", "starting", "working", "needs_you"].includes(session.state);

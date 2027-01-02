@@ -6,22 +6,24 @@ import { MemoryRouter } from "react-router-dom";
 import type { ComponentType } from "react";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { DATA_BINDINGS } from "@/apps/chat/elementBindings";
-import { CodeActionsRender, CodeChangesRender, CodePlanRender, CodeQuestionRender, CodeRequestRender, CodeTaskRender } from "./chatCodeCards";
+import { CodeActionsRender, CodeChangesRender, CodeHelpersRender, CodePlanRender, CodeQuestionRender, CodeRequestRender, CodeTaskRender } from "./chatCodeCards";
 import { codeSessionParts } from "./chatCodeParts";
 
 const realFetch = globalThis.fetch;
 const base = "/api/code/sessions/csess-abc123";
 const session = { id: "csess-abc123", title: "Fix the thermostat", repo: { kind: "none", base_branch: "main", work_branch: "w" }, mode: "ask", state: "needs_you", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-12-16T10:00:00.000Z" };
+let sessions: unknown[] = [];
 let requests: { request_id: string; effect: string }[] = [];
 let parts: unknown[] = [];
 let status = 200;
 let posts: { url: string; body: unknown }[] = [];
 
 beforeEach(() => {
-  requests = []; parts = []; status = 200; posts = [];
+  sessions = []; requests = []; parts = []; status = 200; posts = [];
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (init?.method === "POST" || init?.method === "PUT") { posts.push({ url, body: init.body ? JSON.parse(String(init.body)) : null }); return Promise.resolve(Response.json({ ok: true })); }
+    if (url.endsWith("/api/code/sessions")) return Promise.resolve(Response.json(sessions));
     if (status !== 200) return Promise.resolve(Response.json({ error: "That session was not found." }, { status }));
     if (url.endsWith("/messages")) return Promise.resolve(Response.json([{ id: "m1", seq: 1, role: "agent", parts, created_at: "2026-12-16T10:00:00.000Z" }]));
     return Promise.resolve(Response.json({ session, requests, coding_notice: null, waiting: null, queued: [], queued_messages: [], runs_on: { computer: "Study Mac", branch: null } }));
@@ -82,5 +84,16 @@ describe("the chat's code cards", () => {
     fireEvent.click(ui.getByRole("button", { name: "Stop" }));
     await waitFor(() => expect(posts.map((p) => p.url).sort()).toEqual([`${base}/mode`, `${base}/stop`]));
     expect(posts.find((p) => p.url === `${base}/mode`)?.body).toEqual({ mode: "auto_edit", confirm: "allow" });
+  });
+
+  test("a helper that is still running has its own Stop, which stops that helper only; a finished one has none", async () => {
+    const helper = (id: string, title: string, state: string) => ({ ...session, id, title, state, parent_session_id: "csess-abc123" });
+    sessions = [helper("csess-run111", "Search the logs", "working"), helper("csess-ask222", "Write the note", "needs_you"), helper("csess-done33", "Read the docs", "idle")];
+    const view = draw(CodeHelpersRender as never);
+    const ui = within(view.container);
+    await waitFor(() => ui.getByText("Search the logs"));
+    expect(ui.getAllByRole("button", { name: /^Stop/ }).map((b) => b.getAttribute("aria-label"))).toEqual(["Stop Search the logs", "Stop Write the note"]);
+    fireEvent.click(ui.getByRole("button", { name: "Stop Search the logs" }));
+    await waitFor(() => expect(posts.map((p) => p.url)).toEqual(["/api/code/sessions/csess-run111/stop"]));
   });
 });

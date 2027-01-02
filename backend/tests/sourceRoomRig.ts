@@ -11,6 +11,7 @@ import type { TranscriptEvent } from "@/lib/duplexSession";
 import { setRobotBearingOffset } from "@/lib/findAim";
 import { createPlace, recordSighting, robotSourceId, type SurveyView } from "@/lib/placeMemory";
 import { noteFinishedSurvey } from "@/lib/placeRoom";
+import { floorFor } from "@/lib/robotFloor";
 import { setValue } from "@/lib/settings";
 import { createDuplexSocket } from "@/routes/voiceDuplex";
 import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
@@ -41,7 +42,7 @@ export function surveyRoom(deviceId: string, withTv = true): void {
 }
 
 /** Says each line over the real duplex socket from its direction and returns the lines that reached the turn. */
-export async function room(options: { hello: Record<string, unknown>; surveyed: boolean; withTv?: boolean; lines: Array<[string, number | null]>; setup?: (bot: { actor: PersonRow; deviceId: string }) => void }): Promise<{ turns: string[]; deviceId: string; actor: PersonRow; sent: unknown[] }> {
+export async function room(options: { hello: Record<string, unknown>; surveyed: boolean; withTv?: boolean; lines: Array<[string, number | null]>; /** The wake's floor is closed before the first line: the lines are judged as lines nobody woke the bot for. */ floorClosed?: boolean; setup?: (bot: { actor: PersonRow; deviceId: string }) => void }): Promise<{ turns: string[]; deviceId: string; actor: PersonRow; sent: unknown[] }> {
   const bot = await pairedBot();
   if (options.surveyed) surveyRoom(bot.deviceId, options.withTv ?? true);
   options.setup?.(bot);
@@ -57,6 +58,7 @@ export async function room(options: { hello: Record<string, unknown>; surveyed: 
   const sent: unknown[] = [];
   const socket = createDuplexSocket(deps, { send: (data) => sent.push(data) });
   socket.message(JSON.stringify({ type: "hello", endpoint: "local", device: "Rivet", ...options.hello }));
+  if (options.floorClosed) floorFor(bot.deviceId).close("closed");
   const finals = () => sent.filter((m) => typeof m === "string" && m.includes('"transcript"') && m.includes('"role":"user"')).length;
   for (const [index, [text, direction]] of options.lines.entries()) {
     if (direction !== null) socket.message(JSON.stringify({ type: "direction", rad: direction })); // null: the bot sent no direction for this line

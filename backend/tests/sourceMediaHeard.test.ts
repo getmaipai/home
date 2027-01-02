@@ -22,7 +22,7 @@ afterEach(() => __setStackClientForTests(null));
 
 test("the bot follows reactions: a line from the map's television marks media heard, with no sound classifier saying so", async () => {
   const { deviceId, turns } = await room({
-    hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [[NEWS, TV]],
+    hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, floorClosed: true, lines: [[NEWS, TV]],
     setup: ({ actor, deviceId: id }) => {
       expect(setValue(actor, `device:${id}`, "device.ambient", "continual").ok).toBe(true);
       expect(setValue(actor, `device:${id}`, ROBOT_FOLLOW_REACTIONS_KEY, true).ok).toBe(true);
@@ -46,7 +46,7 @@ test("a person's line marks nothing", async () => {
 
 test("following reactions is off: the television line is still dropped and nothing is marked", async () => {
   const { deviceId, turns } = await room({
-    hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: [[NEWS, TV]],
+    hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, floorClosed: true, lines: [[NEWS, TV]],
     setup: ({ actor, deviceId: id }) => { expect(setValue(actor, `device:${id}`, ROBOT_FOLLOW_REACTIONS_KEY, false).ok).toBe(true); },
   });
   expect(turns).toEqual([]);

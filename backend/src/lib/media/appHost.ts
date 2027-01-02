@@ -3,6 +3,8 @@
 // (access.ts, progress.ts, collections.ts) so no app keeps a store of its own. Rows are shaped for the kit's `media_shelf`, `billboard`
 // and `player` nodes (docs/dev/media-library.md, "Media apps"). Every read goes through the person's band and each source's `visible_to`;
 // a child is allowlist-only (design section 11): the household's library plus channels an adult followed for them, and no discovery rows.
+import { isGrantActive, listGrants } from "@/lib/grants";
+import { registerMediaAppGate, titleAppAllowed } from "./appGate";
 import { chaptersForMadeClip } from "@/lib/videos/chapters";
 import { videoScopedData, withChannelAvatars } from "@/lib/videos/playlistData";
 import { librarySortFor } from "@/lib/videos/librarySort";
@@ -177,6 +179,7 @@ export interface ItemFilter {
 
 /** Items of the app's kinds this person may read, filtered by the stored stamp and the stored band (no word check runs here), in the given order. */
 export function queryItems(person: PersonRow, appId: MediaAppId, filter: ItemFilter = {}): MediaItem[] {
+  if (!titleAppAllowed(person, MEDIA_APPS[appId].kinds[0]!)) return [];
   let sources = allowedSources(person);
   // A song only played from YouTube Music is in history, not in the library.
   if (appId === "audio") sources = sources.filter((source) => source.kind === "root" && source.provenance !== "youtube-music-heard");
@@ -407,6 +410,8 @@ export interface DataParams {
   /** HANDOFF-01: the screen asking, so `continue-here` never offers it what it is itself playing. */
   screen?: string;
   id?: string;
+  /** The playlist the watch page is playing through. */
+  list?: string;
   /** What `id` names, for a data id that serves more than one page (Audio's `header`: album, artist or playlist). */
   scope?: string;
   channel?: string;
@@ -1655,3 +1660,12 @@ export function startMusicQueue(person: PersonRow, args: Record<string, unknown>
   setItems(resolveCollection(person.id, "queue")!, tracks.map((item, position) => ({ media_id: item.id, position, added_at: now, status: null, votes: [] })), 0);
   return { ok: true, value: { id: tracks[0]!.id } };
 }
+
+registerMediaAppGate((person, kind) => {
+  const app = MEDIA_APP_IDS.find((id) => (MEDIA_APPS[id].kinds as readonly string[]).includes(kind));
+  // A kind no app owns (a sound) has no grant to ask.
+  if (app === undefined) return true;
+  // A guest sits below the apps' role floor but still reads the household library; an explicit deny closes it like anyone's.
+  if (person.role !== "guest") return mediaAppAllowed(person, app);
+  return !listGrants(person.id).some((grant) => grant.effect === "deny" && grant.action === `use:${app}` && isGrantActive({ validFrom: grant.valid_from, validTo: grant.valid_to }, new Date().toISOString()));
+});

@@ -183,6 +183,37 @@
       "item_avatar_field": "channel_avatar"
     },
     {
+      "type": "media_shelf",
+      "fallback_art": "icon",
+      "heading": "Spoken moments",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-moments",
+          "query": "$state.q"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "variant": "plain",
+      "orientation": "vertical",
+      "hide_when_empty": true,
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/youtube-watch",
+          "state": {
+            "id": "{video_id}",
+            "t": "{t}"
+          }
+        }
+      },
+      "card_radius": "soft"
+    },
+    {
       "type": "section",
       "condition": "q",
       "children": [
@@ -221,7 +252,8 @@
                         "id": "{id}"
                       }
                     }
-                  }
+                  },
+                  "card_radius": "soft"
                 },
                 {
                   "type": "media_shelf",
@@ -257,7 +289,8 @@
                       }
                     }
                   },
-                  "hide_when_empty": true
+                  "hide_when_empty": true,
+                  "card_radius": "soft"
                 },
                 {
                   "type": "media_shelf",
@@ -293,7 +326,8 @@
                       }
                     }
                   },
-                  "hide_when_empty": true
+                  "hide_when_empty": true,
+                  "card_radius": "soft"
                 }
               ]
             },
@@ -339,7 +373,8 @@
                     "type": "empty_state",
                     "icon": "film",
                     "text": "Nothing found."
-                  }
+                  },
+                  "card_radius": "soft"
                 }
               ]
             },
@@ -386,7 +421,8 @@
                     "type": "empty_state",
                     "icon": "film",
                     "text": "Nothing found."
-                  }
+                  },
+                  "card_radius": "soft"
                 }
               ]
             },
@@ -421,7 +457,8 @@
                         "id": "{id}"
                       }
                     }
-                  }
+                  },
+                  "card_radius": "soft"
                 }
               ]
             },
@@ -467,7 +504,8 @@
                     "type": "empty_state",
                     "icon": "film",
                     "text": "Nothing found."
-                  }
+                  },
+                  "card_radius": "soft"
                 }
               ]
             }

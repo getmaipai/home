@@ -3,19 +3,47 @@ import { queryItems, registerMediaAppData } from "./appHost";
 import { accountRows } from "@/lib/linkedVideoScreen";
 import { filterWebVideos } from "./webWatch";
 import { webVideoLookup } from "./youtubeLookup";
-import { homeLevels, markShownChannel } from "./youtubeBrowse";
+import { hiddenRows, homeLevels, markShownChannel } from "./youtubeBrowse";
 import { activeYouTubeDownloads, followName, followStateText, followTargets, listFollows } from "./youtubeSaved";
+import { noSkipChannels } from "./youtubeExtras";
 import { youtubeHistory } from "@/lib/videos/history";
 import { db } from "@/db";
+import { trashedWebVideos } from "./items";
+import { isGuestRole } from "@/lib/audience";
 import { mediaSources } from "@/db/schema";
 
 registerMediaAppData("video", (person, dataId, params) => {
   if (dataId !== "channels") return null;
+  if (params.scope === "youtube-save-options") {
+    const url = (params as { value?: string }).value;
+    if (!url) return [];
+    const quality = (choice: string) => ({ id: choice, choice, url, title: `Video up to ${choice}p`, meta: choice === "1080" ? "Best picture" : "Smaller file" });
+    return [...["1080", "720", "480", "360"].map(quality), { id: "audio", choice: "audio", url, title: "Sound only", meta: "Smallest file, for listening" }];
+  }
   if (params.scope === "youtube-history") return youtubeHistory(person, params.query ?? "", false);
   if (params.scope?.startsWith("youtube-account-")) return accountRows(person, params.scope);
+  if (params.scope === "youtube-hidden") return hiddenRows(person);
   if (params.scope === "youtube-targets") {
     // The typed link travels with each row, so the row's button sends both the link and the person.
     return followTargets(person).map((target) => ({ id: target.id, label: target.id === person.id ? "Save for me" : `Save for ${target.displayName}`, url: params.query ?? "" }));
+  }
+  if (params.scope === "youtube-follow-switches" || params.scope === "youtube-follow-settings") {
+    const found = listFollows(person).find(({ row }) => row.id === params.query && row.kind === "channel");
+    if (!found) return [];
+    const auto = JSON.parse(found.row.auto) as { keep_latest?: number | null; remove_watched?: boolean; skip_shorts?: boolean; min_duration_s?: number | null; max_duration_s?: number | null; cutoff_date?: string | null };
+    const level = homeLevels(person.id)[found.row.id];
+    const name = followName(found.row);
+    if (params.scope === "youtube-follow-settings") return [{ id: found.row.id, label: name, state: followStateText(found.row), skip_shorts: auto.skip_shorts === true, min_minutes: Math.round((auto.min_duration_s ?? 0) / 60), max_minutes: Math.round((auto.max_duration_s ?? 0) / 60), cutoff_date: auto.cutoff_date ?? null }];
+    const on: Record<string, [string, boolean]> = {
+      checking: ["Check for new videos", !found.row.paused],
+      remove_watched: ["Remove videos once they are watched", auto.remove_watched === true],
+      latest_only: ["Keep only the newest 5", auto.keep_latest != null],
+      skip_shorts: ["Skip Shorts", auto.skip_shorts === true],
+      no_skip: ["Never skip segments for me", noSkipChannels(person.id).includes(found.row.url?.split("/channel/")[1] ?? "")],
+      home_shown: ["Show on YouTube Home", !level?.hidden],
+      home_newest: ["Only the newest video on YouTube Home", level?.newest === true],
+    };
+    return Object.entries(on).map(([id, [label, value]]) => ({ id, follow: found.row.id, label, on: value }));
   }
   if (params.scope !== "youtube-follows" && params.scope !== "youtube-channels") return null;
   const levels = homeLevels(person.id);
@@ -56,9 +84,15 @@ registerMediaAppData("video", (person, dataId, params) => {
   return filterWebVideos({ person }, videos).slice(0, 60).map((video) => ({ id: video.videoId, title: video.title, ...card(person, video) }));
 });
 
+registerMediaAppData("video", (person, dataId, params) => {
+  if (dataId !== "channels" || params.scope !== "youtube-offline-removed") return null;
+  if (isGuestRole(person.role)) return [];
+  return trashedWebVideos(person).map(({ item, videoId }) => ({ id: videoId, title: item.title, thumbnail: `/api/media/youtube/thumb/${videoId}`, meta: `${item.subtitle ?? "YouTube"} · kept until ${item.trash_until?.slice(0, 10)}` }));
+});
+
 // The offline shelf is a saved-copy list. Keep the origin and on-disk size beside each row so its controls can be decided in place.
 registerMediaAppData("video", (person, dataId, params) => {
-  if (dataId !== "channels" || !params.scope?.startsWith("youtube-offline")) return null;
+  if (dataId !== "channels" || !params.scope?.startsWith("youtube-offline") || params.scope === "youtube-offline-removed") return null;
   const saved = queryItems(person, "video").filter((item) => item.external?.extractor === "youtube" && item.location.file_id);
   const sourceRows = new Map(db.select().from(mediaSources).all().map((source) => [source.id, source]));
   return saved.map((item) => {

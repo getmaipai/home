@@ -19,6 +19,8 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { WaitingLine } from "./WaitingLine";
 import { ApprovalCard, type ApprovalChange } from "@maipai/ui/src/elements/approval-card";
 import { APPROVAL_ARM_MS } from "./approvalAnswer";
+import { hiddenAsk, safeQuestion } from "./hiddenAsk";
+import { showHiddenChars } from "@maipai/home-backend/src/lib/hiddenChars";
 import { approvalSocketQuery, useSpokenTurn } from "./spokenTurn";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -32,6 +34,8 @@ import { useComposerDraftRestore } from "@/apps/chat/composerDraftRestore";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
+import { ComposerQuotePreview, SelectionToolbar } from "@maipai/ui/src/elements/quote.aui";
+import { withQuote } from "@/apps/chat/quoteText";
 import { codeAttachmentAdapter, uploadedPath } from "./codeAttachments";
 import { rememberSentFiles, sentFor, storedAttachments, subscribeSentFiles, withSentFiles } from "./codeSentFiles";
 import { codeApi, type CodeAttachment, type CodeContext, type CodeState, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
@@ -226,16 +230,18 @@ function NumberedQuestion({ requestId, question, options, suggested, answered, f
     return () => observer.disconnect();
   }, []);
   // AV3: the option the agent suggested wears the kit's tag; every other option stays plain.
-  const choices = questionChoices(options, suggested);
-  if (answered !== undefined && !choices.some((choice) => choice.label === answered)) choices.push({ id: "own", label: answered });
-  const receipt = answered === undefined ? undefined : { [requestId]: [choices.find((choice) => choice.label === answered)?.id ?? "own"] };
+  const safe = safeQuestion(question, options);
+  const choices = questionChoices(safe.options, suggested);
+  const shownAnswer = answered === undefined ? undefined : showHiddenChars(answered);
+  if (shownAnswer !== undefined && !choices.some((choice) => choice.label === shownAnswer)) choices.push({ id: "own", label: shownAnswer });
+  const receipt = shownAnswer === undefined ? undefined : { [requestId]: [choices.find((choice) => choice.label === shownAnswer)?.id ?? "own"] };
   return <>
     <QuestionFlow
       ref={nodeRef}
       {...(answered === undefined ? { tone: "attention" as const } : {})}
-      steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
+      steps={[{ id: requestId, question: safe.question, description: safe.hidden ?? i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
       numbered
-      {...(fill ? { width: "fill" as const, ...(phone ? {} : { layout: "inline" as const }) } : {})}
+      {...(fill ? { width: "fill" as const, ...(phone || safe.hidden ? {} : { layout: "inline" as const }) } : {})}
       {...((workerWords(s.session.agent_kind) ?? s.speaker?.name) ? { askedBy: (workerWords(s.session.agent_kind) ?? s.speaker?.name)! } : {})}
       collapsed={!seen && !forced && answered === undefined}
       onExpand={() => setForced(true)}
@@ -299,10 +305,14 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       // W2-G: the hub says when "for this session" would actually hold (a command or file write, nothing from outside the house); otherwise it is not offered.
       const scopes: readonly ("once" | "session")[] = args.sessionScope === true ? ["once", "session"] : ["once"];
       const where = args.where as { computer: string; level: string; folder: string } | undefined;
+      const hidden = hiddenAsk({ detail, ...(args.change ? { change: args.change as ApprovalChange } : {}) });
       const card = <ApprovalCard key={String(args.request_id)} {...(args.change ? { change: args.change as ApprovalChange } : {})} {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} {...(status === "pending" ? { tone: "attention" as const } : {})} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
         {...(detail ? { detail } : {})} numbered markLookalikes
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: typeof args.instead === "string" ? i18n._({ id: "You asked for something else: {words}", message: "You asked for something else: {words}", values: { words: args.instead } }) : status === "timed_out" || args.answer === "timed_out" ? timedOutWords() : status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
-        {...(status === "pending" ? { scopes, armMs: APPROVAL_ARM_MS, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope), onInstead: (words: string) => s.onAnswer(String(args.request_id), "deny", "once", words), ...(where ? { reason: words.subtitle } : {}), ...(s.onShowScreen ? { onShowScreen: s.onShowScreen } : {}) } : {})} />;
+        {...(status === "pending" ? { scopes, armMs: APPROVAL_ARM_MS, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope), onInstead: (words: string) => s.onAnswer(String(args.request_id), "deny", "once", words), ...(where ? { reason: words.subtitle } : {}), ...(s.onShowScreen ? { onShowScreen: s.onShowScreen } : {}) } : {})}
+        {...hidden}
+        // A settled card keeps the codes and drops the line about allowing; a waiting one answers with no onDecide.
+        {...(!hidden ? {} : status === "pending" ? { onDecide: undefined, onDeny: () => void s.onAnswer(String(args.request_id), "deny", "once") } : { reason: undefined })} />;
       // CODE-NOTIFY-01: a held request is a waiting card, so the screen that opens from the alert can bring it to the middle.
       return status === "pending" ? <div data-waiting="true"><WaitingLine since={s.session.last_activity_at} />{card}</div> : card;
     }
@@ -448,7 +458,7 @@ export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
   });
 }
 
-const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS_ALL = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, composerControls: THREAD_SLOTS.composerControls, userBubble: THREAD_SLOTS.userBubble, ToolFallback: CodeToolFallback, ungroupedTools: [...CODE_UNGROUPED, "rewind"], ToolGroup: CodeToolGroup, MessageBefore: AuthorMarkSlot, UserMoreItems: RewindItemsSlot, AssistantMessageFooterExtra: MessageFooter, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, composerSuggestion: "only" as const, SelectionToolbar, ComposerQuotePreview, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, followLimit: "reply-start" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 /** Embedded in the chat page, the status footer below the composer is the one place for the model's name and the context figure, so the composer row keeps only what a person acts on (the mode and the level). */
 /** The phone's composer keeps the placeholder of the current mode but no mode pill, level chip or facts: the meta row below owns them. */
 export function phoneComposerModes<T extends { modes: readonly { id: string; label?: string }[] }>(data: T, mode: string): T {
@@ -571,7 +581,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   const suggestion = running ? null : next.data?.suggestion;
   const send = async (message: AppendMessage) => {
     const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
-    const sent = sendPayload(text, (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
+    const sent = sendPayload(text && withQuote(message.metadata?.custom?.quote, text), (message.attachments ?? []).map((a) => ({ id: uploadedPath(a), name: a.name })));
     if (!sent) return;
     // The picture is kept before the send so the new row finds it the moment the hub lists the message.
     rememberSentFiles(sessionId, sent.text, (message.attachments ?? []).filter((a) => a.file && a.contentType?.startsWith("image/")).map((a) => ({ name: a.name, contentType: a.contentType ?? "", src: URL.createObjectURL(a.file!) })));

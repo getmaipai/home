@@ -13,6 +13,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/audio/pages/artist.json` | audio | Artist |
 | `backend/packages/audio/pages/artists.json` | audio | Artists |
 | `backend/packages/audio/pages/bands.json` | audio | Bands |
+| `backend/packages/audio/pages/blocked.json` | audio | Blocked YouTube Music |
 | `backend/packages/audio/pages/create.json` | audio | Create |
 | `backend/packages/audio/pages/creations.json` | audio | My creations |
 | `backend/packages/audio/pages/downloads.json` | audio | Downloads |
@@ -153,6 +154,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/watch-later.json` | video | Watch later |
 | `backend/packages/video/pages/watch.json` | video | Watch |
 | `backend/packages/video/pages/youtube-ask.json` | video | Ask about this video |
+| `backend/packages/video/pages/youtube-channel-settings.json` | video | Channel settings |
 | `backend/packages/video/pages/youtube-channel.json` | video | Channel |
 | `backend/packages/video/pages/youtube-history.json` | video | YouTube history |
 | `backend/packages/video/pages/youtube-home.json` | video | YouTube |
@@ -160,6 +162,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/youtube-playlist.json` | video | Playlist |
 | `backend/packages/video/pages/youtube-playlists.json` | video | YouTube playlists |
 | `backend/packages/video/pages/youtube-public-playlist.json` | video | Playlist |
+| `backend/packages/video/pages/youtube-save.json` | video | Save offline |
 | `backend/packages/video/pages/youtube-settings.json` | video | Personal YouTube settings |
 | `backend/packages/video/pages/youtube-shorts.json` | video | Shorts |
 | `backend/packages/video/pages/youtube-subscriptions.json` | video | Subscriptions |
@@ -639,6 +642,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/reader/SearchResults.tsx` | SearchResults |
 | `frontend/src/shell/sessionLockContext.tsx` | useSessionLocked, SessionLockGate |
 | `frontend/src/shell/sheetCoordinator.tsx` | SheetCoordinator, useSheetCoordinator |
+| `frontend/src/shell/sidebar/SidebarComputers.tsx` | SidebarComputers |
 | `frontend/src/shell/sidebar/SidebarUsage.tsx` | SidebarUsage |
 | `frontend/src/shell/skip/AdDetailsSheet.tsx` | OPEN_AD_DETAILS, openAdDetails, adRangesOf, AdDetailsHost, adMarkOf, AdMark |
 | `frontend/src/shell/skip/ScanBadge.tsx` | scanWord, ScanBadge |
@@ -744,7 +748,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityItemsFor |
 | `backend/src/lib/addModelRecord.ts` | addedModelId, recordFor |
 | `backend/src/lib/addedModels.ts` | listAddedModels, saveAddedModel, removeAddedModel |
-| `backend/src/lib/addressFallback.ts` | ADDRESS_ATTEMPT_MS, ipv4First, isConnectFailure, fetchTryingEachAddress |
+| `backend/src/lib/addressFallback.ts` | ADDRESS_ATTEMPT_MS, ipv4First, isConnectFailure, LiveVideoRefusedError, fetchTryingEachAddress |
 | `backend/src/lib/adultLock.ts` | PROOF_IDLE_MS, PROOF_ABSOLUTE_MS, TICKET_MS, PROOF_HEADER, LOCKED_WRITERS, __setAdultLockClockForTests |
 | `backend/src/lib/adultLockCleanup.ts` | scanAutoLocks, clearAutoLocks, applyClearAutoLocks, revertClearAutoLocks, undoCleanup, latestCleanup |
 | `backend/src/lib/adultMarkRoute.ts` | adultMarkJobBody |
@@ -1278,6 +1282,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/heardMemoryGate.ts` | NO_EVIDENCE, decideHeardMemory, contentIdentifiedFor, heardMemoryFor, heardMemoryForRequest, noteHeardMemory |
 | `backend/src/lib/heldBack.ts` | heldBackView |
 | `backend/src/lib/helperThread.ts` | HELPER_POST_PLUGIN_ID, HELPER_THREAD_TITLE, HELPER_ANSWER_ACK, canUseHelperThread, helperThreadLink, helperThreadId |
+| `backend/src/lib/hiddenChars.ts` | STRIPPED_CHARS, hasHiddenChars, showHiddenChars, askTexts |
 | `backend/src/lib/hlc.ts` | nextHlc, seedHlc, __resetHlcForTests, HLC_BEARING_TABLES, seedHlcFromDatabase |
 | `backend/src/lib/holdMode.ts` | HOLD_RESTART_CODE, HOLD_FILE, missingClasses, relinkByVolume, holdResponse, clearHoldNote |
 | `backend/src/lib/holdNotice.ts` | reportStorageWait |
@@ -1445,7 +1450,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/listResolver.ts` | similarity, fuzzy, visibleListById, resolveList, resolveItems, isListPronoun |
 | `backend/src/lib/lists.ts` | canSeeList, listLists, getList, shareList, createList, findOrCreateStandingList |
 | `backend/src/lib/liveDataGuard.ts` | liveDataRefusal |
-| `backend/src/lib/liveVideoHosts.ts` | isYouTubeHost, isLiveVideoHost |
+| `backend/src/lib/liveVideoHosts.ts` | isYouTubeHost, isLiveVideoName, isLiveVideoHost |
 | `backend/src/lib/liveView.ts` | LIVE_VIEW_MAX_MS, LIVE_VIEW_ATTACH_GRACE_MS, LIVE_VIEW_MAX_FRAME_BYTES, liveViewAdmits, getLiveView, startLiveView |
 | `backend/src/lib/llm.ts` | PERSON_TURN_BUDGET, EPHEMERAL_TURN_BUDGET, personWithinTurnBudget, personWithinEphemeralBudget, toToolDefinition, toolDefinitionsFor |
 | `backend/src/lib/llmSampling.ts` | chatSamplingOf |
@@ -1492,6 +1497,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/access.ts` | isMediaAdmin, discoveryAllowed, allowlistMode, noDiscovery, sourceVisibleTo, liveSourceById |
 | `backend/src/lib/media/albumCoverStore.ts` | ALBUM_ART_KEY, COVER_PATH_PREFIX, COVER_TYPES, albumArtEnabled, coverDir, albumCoverFile |
 | `backend/src/lib/media/albumCovers.ts` | coverArtArchiveFetch, runAlbumCoverPass, kickAlbumCovers |
+| `backend/src/lib/media/appGate.ts` | registerMediaAppGate, titleAppAllowed, deniedTitleKinds |
 | `backend/src/lib/media/appHost.ts` | registerProductionSourceGate, MEDIA_APPS, MEDIA_APP_IDS, laterKindOf, mediaAppAllowed, allowlistOnly |
 | `backend/src/lib/media/artistProfiles.ts` | ARTIST_WIKIMEDIA_KEY, artistWikimediaEnabled, wikimediaFetchPhoto, shortBio, lookupArtistProfile, mostCommon |
 | `backend/src/lib/media/band.ts` | trips, bandOkAtIngest, mediaBandOf, allowedBandsFor, bandAllows, wordsAllowFor |
@@ -1579,18 +1585,18 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/videoFilters.ts` | VIDEO_FILTERED_IDS, SHORT_BELOW_S, LONG_FROM_S, videoFilterOf, videoSortOf, wantsVideoRules |
 | `backend/src/lib/media/watchTime.ts` | MEDIA_KID_COPY, TIME_UP_LINE, WRITE_INTERVAL_S, WRITE_SLACK_S, FORWARD_CAP_S, SESSION_ROW_TTL_MS |
 | `backend/src/lib/media/webVideos.ts` | sourceChannelId, webVideoOf, webItemGate, webFileAllowed, webVideoOfItem, lookupWebVideo |
-| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, layeredWebSetting, watchFlags, webVideoJudge, filterWebVideos, webCollectionAllowed |
+| `backend/src/lib/media/webWatch.ts` | WEB_VIDEO_GONE, knownAltered, rememberAltered, markExplicitSong, forgetExplicitSongsForTests, isExplicitSong |
 | `backend/src/lib/media/writeFor.ts` | writeFor |
 | `backend/src/lib/media/writePromptTool.ts` | WRITE_PROMPT_TOOL_ID, writePromptToolSpec, runWritePromptTool |
 | `backend/src/lib/media/youtubeBody.ts` | SHARED_SCREEN_LINE, FollowBody, FollowPatch, FollowCountBody, FollowPauseBody |
 | `backend/src/lib/media/youtubeBrowse.ts` | BROWSE_SCOPES, knownWebVideo, __forgetYouTubeBrowseForTests, wasShownChannel, markShownChannel, rememberSubscribers |
 | `backend/src/lib/media/youtubeExport.ts` | youtubeExportPlan, writeYouTubeExport, cleanupYouTubeExport, runYouTubeExport |
-| `backend/src/lib/media/youtubeExtras.ts` | youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters, askAboutVideo, rewrittenVideoTitles |
+| `backend/src/lib/media/youtubeExtras.ts` | noSkipChannels, setNoSkipChannel, youtubeSkipRanges, parseDescriptionChapters, validChapters, videoChapters |
 | `backend/src/lib/media/youtubeLookup.ts` | webVideoLookup |
 | `backend/src/lib/media/youtubeLoudness.ts` | youtubePlayerGain |
-| `backend/src/lib/media/youtubeMusic.ts` | youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs |
-| `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, youtubePictureBytes |
-| `backend/src/lib/media/youtubePlaylists.ts` | allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
+| `backend/src/lib/media/youtubeMusic.ts` | blockYouTubeMusic, unblockYouTubeMusic, blockedYouTubeMusic, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations |
+| `backend/src/lib/media/youtubePictures.ts` | PICTURE_MAX_AGE_S, keepYouTubePicture, youtubePictureBytes |
+| `backend/src/lib/media/youtubePlaylists.ts` | trackOfSegment, allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
 | `backend/src/lib/media/youtubeSearchChannel.ts` | sharedSearchCall, sharedChannelRead, youtubeSearchChannelData |
@@ -2056,6 +2062,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotDemoMode.ts` | parseDemoCommand, demoModeOn, setDemoMode, noteRobotActivity, runDemoCommand, __resetDemoModeForTests |
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
 | `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, searchablePeople, locatePerson |
+| `backend/src/lib/robotFloor.ts` | FLOOR_AFTER_WAKE_MS, FLOOR_CAP_MS, FLOOR_SECONDS, QUIET_WAKE_WAIT_S, floorFor, anyFloorOpen |
 | `backend/src/lib/robotGeometry.ts` | DEFAULT_ROBOT_GEOMETRY, rememberGeometry, geometryOf, __resetRobotGeometryForTests |
 | `backend/src/lib/robotHandling.ts` | HANDLING_EVENTS, poolClips, refreshHandlingPool, liveHandlingLine, __resetHandlingForTests |
 | `backend/src/lib/robotHealth.ts` | __resetRobotHealthForTests, noteRobotHealth, robotHealthLine, robotHealthStatus |
@@ -2459,7 +2466,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/make.ts` | MAX_TAKES, MINOR_MAKE_LINE, makeAudienceOf, readMakeBody, makeVideoFor, bodyOfVideoJob |
 | `backend/src/lib/videos/messagesCopy.ts` | videoFileName, animatedFileName, videoTitle, hasAudioTrack, messagesCopyOf, __resetMessagesCopiesForTests |
 | `backend/src/lib/videos/minorClip.ts` | MINOR_CLIP_KEYS, MINOR_DESCRIPTION_MAX, minorRatingOf, minorClipRequestFor, minorDoorWouldTake |
-| `backend/src/lib/videos/moments.ts` | MOMENT_PREFIX, MOMENT_GONE_PREFIX, MOMENT_CAP, momentsOf, addMoment, noteLastMoment |
+| `backend/src/lib/videos/moments.ts` | MOMENT_PREFIX, MOMENT_GONE_PREFIX, MOMENT_CAP, momentsOf, keptMediaId, keptVideo |
 | `backend/src/lib/videos/musicBed.ts` | __setMusicBedPollMsForTests, startMusicBed, whenMusicDone, setPendingMix, takePendingMix |
 | `backend/src/lib/videos/nleExport.ts` | writeEdl, writeFcpxml, writeZip |
 | `backend/src/lib/videos/phaseLabel.ts` | REFERENCE_PHASE, FIRST_FRAME_PHASE, SWAP_PHASE, phaseLabel |

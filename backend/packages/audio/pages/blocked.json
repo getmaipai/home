@@ -1,0 +1,48 @@
+{
+  "type": "page",
+  "id": "blocked",
+  "title": "Blocked YouTube Music",
+  "body": [
+    {
+      "type": "media_shelf",
+      "heading": "Blocked songs and artists",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-blocked"
+        }
+      },
+      "item_key_field": "index",
+      "item_label_field": "title",
+      "item_subtitle_field": "{detail}",
+      "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "title",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "vertical",
+      "density": "compact",
+      "row_actions": [
+        {
+          "icon": "rotate-ccw",
+          "label": "Unblock",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/blocked",
+              "args": {
+                "index": "{index}"
+              },
+              "success_label": "Unblocked"
+            }
+          }
+        }
+      ],
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "music",
+        "text": "You have not blocked any YouTube Music songs or artists."
+      }
+    }
+  ]
+}

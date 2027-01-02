@@ -96,19 +96,20 @@ describe("a follow-up right after a reply", () => {
     expect(await say({ woke: "wake_word" }, three)).toEqual(three);
   });
 
-  test("is judged as usual when it comes from another place", async () => {
-    expect(await say({ woke: "wake_word" }, talk, [1.0, 4.0])).toEqual([talk[0]!]);
+  // The floor (owner, 2027-01-02): after a wake no who-is-speaking rule refuses a line, so these three are answered.
+  test("is answered from another place while the floor is open", async () => {
+    expect(await say({ woke: "wake_word" }, talk, [1.0, 4.0])).toEqual(talk);
   });
 
-  test("a wake word said straight ahead: a television to the side does not take the floor, the person's line does", async () => {
+  test("a wake word said straight ahead: inside the floor a television line to the side is answered too, and so is the person's", async () => {
     const lines = ["Tonight the council voted to close the old bridge for repairs", "what is the weather today"];
     const front = Math.PI / 2;
-    expect(await say({ woke: "wake_word", wake_rad: front }, lines, [front + 0.6, front + 0.05])).toEqual([lines[1]!]);
+    expect(await say({ woke: "wake_word", wake_rad: front }, lines, [front + 0.6, front + 0.05])).toEqual(lines);
   });
 
-  test("is not handed to a long remark", async () => {
+  test("a long remark inside the floor is answered", async () => {
     const long = "so then she told me that the whole meeting had been moved again to some other day";
-    expect(await say({ woke: "wake_word" }, [talk[0]!, long])).toEqual([talk[0]!]);
+    expect(await say({ woke: "wake_word" }, [talk[0]!, long])).toEqual([talk[0]!, long]);
   });
 });
 

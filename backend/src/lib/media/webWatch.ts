@@ -6,12 +6,12 @@
 // Nothing here is stored or written by the viewer. The approved list is the channel and link sources an adult named this person on
 // (lib/media/access.ts). The limits are `youtube.restriction` and `youtube.allow_unrated` per person, `youtube.guest_restriction`
 // for every guest, and the `content.*` and screen-time settings, none of which a child or teen can write.
-import { and, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, like } from "drizzle-orm";
 import { Hono, type Handler } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { ContentRating } from "@maipai/spec/ratings/ts/contentRating";
 import { db } from "@/db";
-import { mediaSources } from "@/db/schema";
+import { mediaItems, mediaSources, settingsValues } from "@/db/schema";
 import { requireAuth } from "@/middleware/auth";
 import { audienceBand, isAdultBand, isGuestRole, stricterBand, type AgeBand } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
@@ -19,6 +19,7 @@ import { passForPerson, type Pass } from "@/lib/filter/pass";
 import { stampAllowed } from "@/lib/filter/stampCompare";
 import { resolveLayeredScalar } from "@/lib/layeredScalar";
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { getStackClient } from "@/lib/stackEngine";
 import { getRegistryKey } from "@/lib/settingsRegistry";
 import type { AppEnv, PersonRow } from "@/types";
 import { sourceVisibleTo } from "./access";
@@ -39,6 +40,7 @@ export interface WebVideo {
   rating?: ContentRating | null;
   durationS?: number | null;
   short?: boolean;
+  altered?: boolean;
 }
 
 /** Who is looking. `person` null is an unknown speaker; `surfaceBand` is the turn's or screen's own band, which can only tighten. */
@@ -58,6 +60,19 @@ function personFor(viewer: WebViewer): PersonRow | null {
 }
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const ALTERED_KEY = "youtube.altered_verdicts";
+function alteredVerdicts(): Record<string, boolean> {
+  const row = db.select().from(settingsValues).where(and(eq(settingsValues.scope, "household"), eq(settingsValues.key, ALTERED_KEY))).get();
+  try { const parsed = JSON.parse(row?.value ?? "{}"); return parsed && typeof parsed === "object" ? parsed as Record<string, boolean> : {}; } catch { return {}; }
+}
+export function knownAltered(videoId: string): boolean | undefined { const value = alteredVerdicts()[videoId]; return typeof value === "boolean" ? value : undefined; }
+export function rememberAltered(videoId: string, value: boolean) {
+  if (!VIDEO_ID.test(videoId)) return;
+  const rows = alteredVerdicts(); delete rows[videoId]; rows[videoId] = value;
+  const entries = Object.entries(rows).slice(-2000);
+  const updatedAt = new Date().toISOString();
+  db.insert(settingsValues).values({ scope: "household", key: ALTERED_KEY, value: JSON.stringify(Object.fromEntries(entries)), hlc: "0", source: "home", updatedAt }).onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value: JSON.stringify(Object.fromEntries(entries)), updatedAt } }).run();
+}
 const HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
 
 /** The video or channel id an approved source's address names, or null. A handle address names neither, so it approves nothing. */
@@ -91,6 +106,22 @@ function approvedFor(person: PersonRow): { channels: Set<string>; videos: Set<st
   return { channels, videos };
 }
 
+const markedExplicit = new Set<string>();
+/** Call when YouTube Music marks a song explicit; the mark outlives the record a route later looks the id up by. */
+export function markExplicitSong(videoId: string): void { markedExplicit.add(videoId); }
+export function forgetExplicitSongsForTests(): void { markedExplicit.clear(); }
+/** Marked since start, or stored on a saved copy (removed ones too) or a saved station. */
+export function isExplicitSong(videoId: string): boolean {
+  if (markedExplicit.has(videoId)) return true;
+  if (db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.externalId, videoId), eq(mediaItems.advisoryExplicit, true))).limit(1).get()) return true;
+  return db.select({ station: mediaSources.station }).from(mediaSources).where(and(eq(mediaSources.kind, "station"), like(mediaSources.station, `%${videoId}%`))).all().some((row) => {
+    try {
+      const held = JSON.parse(row.station ?? "{}") as { seed?: string; explicit?: boolean };
+      return held.explicit === true && held.seed === videoId;
+    } catch { return false; } // a row that no longer parses names no song
+  });
+}
+
 type Restriction = "approved" | "strict" | "unfiltered";
 const asRestriction = (value: unknown): Restriction => (value === "strict" || value === "unfiltered" ? value : "approved");
 
@@ -114,6 +145,7 @@ function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   const ceiling = pass.ceiling.web;
   const unratedAllowed = pass.unrated.has("web") || (!isGuestRole(person.role) && layeredWebSetting("youtube.allow_unrated", person, pass) === true);
   const minor = !isAdultBand(pass.band);
+  const hideAltered = minor && getHouseholdSettingValue("youtube.hide_altered_for_minors") !== false;
   const approvedOnly = restrictionOf(person, pass) === "approved";
   const approved = approvedOnly ? approvedFor(person) : null;
   const hiddenChannels = textList(layeredWebSetting("youtube.hidden_channels", person, pass));
@@ -122,6 +154,9 @@ function judgeFor(viewer: WebViewer): (video: WebVideo) => boolean {
   return (video) => {
     // The stored rating applies to everyone: Prohibited is over every ceiling. At X this is the only question (C2).
     if (!stampAllowed(video.rating ?? null, ceiling, unratedAllowed)) return false;
+    if (hideAltered && (video.altered === true || knownAltered(video.videoId) === true)) return false;
+    // A child or teen never gets an explicit song: not through an approval, an unrated allowance or an older stamp.
+    if (minor && isExplicitSong(video.videoId)) return false;
     if (approved && !approved.videos.has(video.videoId) && !(video.channelId && approved.channels.has(video.channelId))) return false;
     if ((video.channelId && hiddenChannels.has(normalize(video.channelId))) || (video.channelTitle && hiddenChannels.has(normalize(video.channelTitle)))) return false;
     if (hiddenKeywords.some((word) => phraseIn([video.title, video.channelTitle, video.description].filter(Boolean).join(" "), word))) return false;
@@ -211,8 +246,16 @@ export function webVideoGuard(lookup: WebVideoLookup, appId: WebVideoUse = "vide
     if (!viewer || (!known && !isAdultBand(audienceBand(viewer)))) return c.json({ error: WEB_VIDEO_GONE }, 404);
     const video: WebVideo = known ?? { videoId, channelId: null, title: "" };
     // With no record there is nothing to rate: an adult's id still passes the approved list (a link source names it) and the ceiling.
-    const allowed = judgeFor({ person })(video);
-    if (!allowed) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    if (!judgeFor({ person })(video)) return c.json({ error: WEB_VIDEO_GONE }, 404);
+    // Asked only for a video every other rule allows. A minor plays nothing Home cannot check.
+    if (!isAdultBand(passForPerson(viewer).band) && getHouseholdSettingValue("youtube.hide_altered_for_minors") !== false && knownAltered(videoId) === undefined) {
+      try {
+        const related = await getStackClient().youtubeRelated?.({ video: videoId, audience: "child" });
+        if (typeof related?.altered !== "boolean") return c.json({ error: WEB_VIDEO_GONE }, 404);
+        rememberAltered(videoId, related.altered);
+        if (related.altered) return c.json({ error: WEB_VIDEO_GONE }, 404);
+      } catch { return c.json({ error: WEB_VIDEO_GONE }, 404); }
+    }
     const timeUp = mediaTimeUpRefusal(person);
     if (timeUp) return c.json(timeUp, 403);
     c.set("webVideo", video);

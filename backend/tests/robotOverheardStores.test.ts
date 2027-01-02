@@ -1,5 +1,6 @@
 // Rule: overheard speech not addressed to the robot is dropped and nothing is stored (SOFT-WORD-01 review, 2026-12-25). A kept clip's words, memory,
 // heard facts, speaker links and voice learning wait for the addressed decision; an addressed clip stores as a live line does.
+import { __resetFloorsForTests } from "@/lib/robotFloor";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { db } from "@/db";
@@ -37,6 +38,7 @@ const settle = () => new Promise<void>((r) => setTimeout(r, 30));
 
 beforeEach(() => {
   __resetTurnTraceForTests();
+  __resetFloorsForTests(); // an answered clip that calls the robot opens its floor; each test starts outside it
   setHouseholdSettingValue(TURN_TRACE_KEY, true);
   setHouseholdSettingValue(LEARN_AT_HOME_KEY, true);
   for (const [key, value] of [[ROBOT_ADDRESSED_KEY, true], ["robot.wake.soft_word", true], ["robot.controls", "adult"]] as const) expect(setValue(owner, `device:${DEVICE}`, key, value as never).ok).toBe(true);

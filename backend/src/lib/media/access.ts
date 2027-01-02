@@ -6,6 +6,7 @@ import { mediaItems, mediaSources } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { passFor } from "@/lib/filter/pass";
 import { MEDIA_ALLOWLIST_KEY } from "@/settings/mediaKeys";
+import { titleAppAllowed } from "./appGate";
 import { bandAllows, mediaBandOf } from "./band";
 import { filterWebVideos } from "./webWatch";
 import { webVideoOfItem } from "./webVideos";
@@ -71,6 +72,8 @@ export function readableItem(actor: PersonRow, id: string, stamps?: ReadonlyMap<
   try {
     const item = itemFromRow(row);
     if (!bandAllows(actor, item) || mediaItemLocked(actor, item)) return null;
+    // A denied app (Videos, Audio, ...) closes its titles on the generic routes too, not only on its own pages.
+    if (!titleAppAllowed(actor, item.kind)) return null;
     // YT-GATE-01: a saved web video also has an item id; the generic routes answer it only when the web video gate would.
     const web = webVideoOfItem(item);
     if (web && filterWebVideos({ person: actor }, [web]).length === 0) return null;

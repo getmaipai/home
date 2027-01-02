@@ -2,12 +2,13 @@
 // service itself: every request is a Stack job or a Stack read, and only a Stack that has the household service wall is used
 // (RULES.md V2). One follow is one `media_sources` row per follower, so each follower has their own save rules. Nothing is retried:
 // a quiet answer rests every follow until the Stack's own time. Serving stays with lib/media/access.ts (YT-GATE-01).
+import { keepYouTubePicture } from "./youtubePictures";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import serviceWall from "@maipai/spec/vocab/service-wall.json";
 import { MediaSource as MediaSourceSchema } from "@maipai/spec/gen/ts/media-source.js";
 import type { StackJob } from "@maipai/spec/stack/ts/stack-job.js";
 import { db } from "@/db";
-import { mediaItems, mediaSources, people } from "@/db/schema";
+import { mediaItems, mediaSources, people, settingsValues } from "@/db/schema";
 import { audienceBand, isAdultBand, isGuestRole } from "@/lib/audience";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { nextHlc } from "@/lib/hlc";
@@ -24,6 +25,9 @@ import { removeItem } from "./items";
 import { archivePath } from "./sources";
 import { itemFromRow, itemToRow, MediaItem, sourceFromRow, type MediaSource } from "./model";
 import { getProgress } from "./progress";
+import { trigger } from "@/lib/notifications";
+import { filterWebVideos } from "./webWatch";
+import { webVideoLookup } from "./youtubeLookup";
 
 type SourceRow = typeof mediaSources.$inferSelect;
 type Fail = { ok: false; status: 400 | 403 | 404; error: string };
@@ -334,7 +338,7 @@ export async function mediaFetchResponse(input: Record<string, unknown>, makeRes
   return new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
-interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; duration_s?: number | null; path?: string; ext?: string }
+interface FetchedEntry { id?: string; title?: string; channel_id?: string; channel?: string; upload_date?: string; duration_s?: number | null; path?: string; ext?: string; description?: string | null; thumbnail_path?: string | null }
 
 // ---- what Home already holds ----
 
@@ -370,13 +374,15 @@ async function ingest(source: SourceRow, follower: PersonRow, entry: FetchedEntr
   if (!file.ok) throw new Error(file.error);
   const title = entry.title?.trim() || "Saved video";
   const item = MediaItem.parse({
-    id: newMediaItemId(), kind: "video", title, subtitle: entry.channel ?? null, source_id: source.id, location: { file_id: file.value.id },
+    id: newMediaItemId(), kind: "video", title, subtitle: entry.channel ?? null, description: entry.description?.slice(0, 5000) || null, source_id: source.id, location: { file_id: file.value.id },
     media_type: file.value.media_type, size: file.value.size, duration_s: entry.duration_s && entry.duration_s > 0 ? entry.duration_s : null, playable: "original", locator_kind: "none",
     external: { extractor: "youtube", id: entry.id, url: videoUrl(entry.id), channel_id: entry.channel_id ?? null, channel_name: entry.channel ?? null, published_at: isoDate(entry.upload_date) },
     advisory: { explicit: false, source: "platform" }, band_ok: bandOkAtIngest({ explicit: false, title, also: [entry.channel ?? ""] }).band,
     added_at: now(), created_at: now(), hlc: nextHlc(), provenance: source.provenance,
   });
   db.insert(mediaItems).values(itemToRow(item)).run();
+  // Kept with the saved copy, not in the picture cache, so it survives the video being removed upstream.
+  await keepYouTubePicture(entry.id, entry.thumbnail_path);
   enqueue(() => autoTranscript(follower, item.id));
   nameFor(source, follower, source.kind === "channel" ? entry.channel : title);
 }
@@ -401,7 +407,7 @@ function restingUntil(): string | null {
 
 // ---- checks ----
 
-type Listing = { ids: Array<{ id: string; published: string | null }>; channelId: string | null; title: string | null };
+type Listing = { ids: Array<{ id: string; title?: string; published: string | null }>; channelId: string | null; title: string | null };
 type Rules = { save: "none" | "video" | "audio"; max_per_check: number; cutoff_date: string | null; quality_max_height: number | null; min_duration_s: number | null; max_duration_s: number | null; skip_shorts: boolean; keep_latest: number | null; remove_watched: boolean };
 
 const rulesOf = (source: SourceRow): Rules => MediaSourceSchema.shape.auto.parse({ ...autoDefaults, ...(JSON.parse(source.auto) as object) }) as unknown as Rules;
@@ -503,7 +509,7 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
     try {
       if (!personInitiated) countBackgroundRequest();
       const feed = await client.youtubeFeed({ channel: address.url, ...(personInitiated ? {} : { background: true }) });
-      listing = { ids: feed.items.map((item) => ({ id: item.id, published: item.published })), channelId: feed.channel_id, title: feed.channel_title };
+      listing = { ids: feed.items.map((item) => ({ id: item.id, title: item.title, published: item.published })), channelId: feed.channel_id, title: feed.channel_title };
     } catch (error) {
       let code: string | undefined;
       if (error instanceof StackError) {
@@ -539,6 +545,7 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
   listings.set(address.url, listing);
   nameSource(source, undefined, listing.channelId);
   nameFor(source, follower, listing.title);
+  await notifyNewUploads(source, follower, listing);
   if (rules.save === "none") return;
   const wanted = listing.ids.filter((item) => VIDEO_ID.test(item.id) && (!rules.cutoff_date || !item.published || item.published.slice(0, 10) >= rules.cutoff_date)).slice(0, rules.max_per_check);
   // The feed does not say which videos are Shorts, so skipping them is a floor of a minute.
@@ -566,6 +573,28 @@ async function checkChannel(source: SourceRow, follower: PersonRow, personInitia
     }
   }
   if (failure) throw failure;
+}
+
+async function notifyNewUploads(source: SourceRow, follower: PersonRow, listing: Listing): Promise<void> {
+  const key = `youtube.upload_seen.${source.id}`;
+  const row = db.select().from(settingsValues).where(and(eq(settingsValues.scope, `person:${follower.id}`), eq(settingsValues.key, key))).get();
+  const current = [...new Set(listing.ids.map((item) => item.id).filter((id) => VIDEO_ID.test(id)))];
+  if (!row) {
+    const updatedAt = new Date().toISOString();
+    db.insert(settingsValues).values({ scope: `person:${follower.id}`, key, value: JSON.stringify(current.slice(0, 500)), hlc: "0", source: "home", updatedAt }).run();
+    return;
+  }
+  let seen = new Set<string>(); try { const parsed = JSON.parse(row.value); if (Array.isArray(parsed)) seen = new Set(parsed.filter((id): id is string => typeof id === "string")); } catch { /* malformed state resets without notifying */ }
+  const fresh = current.filter((id) => !seen.has(id));
+  const updatedAt = new Date().toISOString();
+  const kept = JSON.stringify([...new Set([...seen, ...current])].slice(-500));
+  db.insert(settingsValues).values({ scope: `person:${follower.id}`, key, value: kept, hlc: "0", source: "home", updatedAt }).onConflictDoUpdate({ target: [settingsValues.scope, settingsValues.key], set: { value: kept, updatedAt } }).run();
+  if (!fresh.length) return;
+  const videos = fresh.map((id) => webVideoLookup(id) ?? { videoId: id, channelId: listing.channelId, title: listing.ids.find((item) => item.id === id)?.title ?? "" });
+  const allowed = new Set(filterWebVideos({ person: follower }, videos).map((video) => video.videoId));
+  const titles = listing.ids.filter((item) => allowed.has(item.id) && fresh.includes(item.id)).map((item) => item.title).filter(Boolean);
+  if (!titles.length) return;
+  await trigger("youtube.channel_uploads", { channel: listing.title || source.label || "A followed channel", titles: titles.length > 3 ? `${titles.slice(0, 3).join(", ")} and ${titles.length - 3} more` : titles.join(", ") }, { recipientId: follower.id, repeatKey: `${source.id}:${current.join(",")}` });
 }
 
 /** This follower's "remove watched" and "keep latest N", to Trash. Trashed ids are archived so they never come back. */

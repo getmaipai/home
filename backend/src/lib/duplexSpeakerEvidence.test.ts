@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 
 import { db } from "@/db";
+import { __resetFloorsForTests } from "@/lib/robotFloor";
 import { devices, people } from "@/db/schema";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { setValue } from "@/lib/settings";
@@ -21,7 +22,8 @@ db.insert(devices).values({ id: DEVICE, kind: "robot", name: "Rivet", area: null
 const faceAt = (bearing: number) => ({ v: 1, t_ns: 1, speech: true, voice_bearing_deg: 10, align_ms: 20, looked: true, faces: [{ bearing_deg: bearing, width_px: 80, age_ms: 100 }] });
 const twoSamples = [faceAt(12), faceAt(8)];
 const spies: Array<{ mockRestore(): void }> = [];
-afterEach(() => spies.splice(0).forEach((s) => s.mockRestore()));
+// A line that calls the robot opens its floor (lib/robotFloor.ts); each test starts outside it.
+afterEach(() => { spies.splice(0).forEach((s) => s.mockRestore()); __resetFloorsForTests(); });
 
 describe("homeSpeakerEvidence", () => {
   test("a matching voice with a face at the voice is a confirmed speaker, alone when no other face shows", () => {

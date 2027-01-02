@@ -807,6 +807,25 @@ describe("SttSession - RMS fallback VAD (no Silero model installed in tests)", (
       session.close();
     }
   });
+  // A kept clip is a finished recording followed at once by live room sound. With the end-of-turn model saying "not finished", a line needs
+  // 1.2 s of quiet to end, the clip's pad is 0.8 s, and a television gives no quiet after it: the line ran to the limit and a sleeping
+  // robot gave up first (a robot, 2027-01-02). end() closes the line where the recording ends.
+  test("end() closes a line inside the hold, where the pause alone would not before more sound arrives", async () => {
+    for (const ended of [true, false]) {
+      scriptTranscript("the clip's words");
+      const events: SttTestEvent[] = [];
+      const session = new SttSession({ ...config({ silenceTimeoutS: 0.4 }), endpointing: { endpointer: { isComplete: async () => false }, holdS: 0.8 } }, (e) => events.push(e));
+      for (let i = 0; i < (2 * SAMPLE_RATE) / FRAME; i++) session.pushPcm(loudFrame());
+      for (let i = 0; i < (0.8 * SAMPLE_RATE) / FRAME; i++) session.pushPcm(new Float32Array(FRAME));
+      if (ended) session.end();
+      await flush();
+      for (let i = 0; i < (2 * SAMPLE_RATE) / FRAME; i++) { session.pushPcm(loudFrame()); if (i % 100 === 99) await flush(); }
+      await flush();
+      await flush();
+      expect(events.some((e) => e.t === "final" && e.v === "the clip's words")).toBe(ended);
+      session.close();
+    }
+  });
   test("the robot call asks for a 12 second line limit, with or without the end-of-turn model", async () => {
     const { DUPLEX_STT_CONFIG, duplexSttConfig } = await import("@/lib/duplexSpeech");
     expect(DUPLEX_STT_CONFIG.maxSpeechS).toBe(12);

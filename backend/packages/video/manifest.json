@@ -504,6 +504,14 @@
         "module": "youtube-playlist"
       },
       {
+        "id": "youtube-save",
+        "label": "Save offline",
+        "icon": "download",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-save"
+      },
+      {
         "id": "youtube-public-playlist",
         "label": "YouTube playlist",
         "icon": "list-video",
@@ -583,6 +591,15 @@
         "nav": false,
         "kind": "schema",
         "module": "youtube-settings"
+      },
+      {
+        "id": "youtube-channel-settings",
+        "label": "Channel settings",
+        "icon": "settings",
+        "min_role": "adult",
+        "nav": false,
+        "kind": "schema",
+        "module": "youtube-channel-settings"
       },
       {
         "id": "playlist-edit",

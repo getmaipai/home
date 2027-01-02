@@ -1,10 +1,14 @@
 // YT-HLS-01 / YT-HEVC-01: every address in a Stack playlist is rewritten to a signed Home address, or its line is dropped.
 export type PlaylistSession = { tracks: { id: string; kind: string; height?: number }[]; height: number };
 
+/** A live stream's parts are `live-N_sSEQUENCE`; every rule about a part is its track's. */
+export const trackOfSegment = (id: string): string => /^(live-\d+)_s\d+$/.exec(id)?.[1] ?? id;
+
 export function allowedTrack(
   s: PlaylistSession,
-  id: string,
+  part: string,
 ): boolean {
+  const id = trackOfSegment(part);
   return s.tracks.some((track) =>
     track.id === id &&
     (track.kind !== "video" || !track.height || track.height <= s.height)
@@ -68,8 +72,11 @@ export function rewriteMediaPlaylist(
   text: string,
   s: PlaylistSession,
   signedUrl: (id: string) => string,
+  onSegment?: (id: string, seconds: number) => void,
 ): string {
+  let seconds = 0;
   return text.split(/\r?\n/).map((line) => {
+    if (line.startsWith("#EXTINF:")) seconds = Number.parseFloat(line.slice(8)) || 0;
     if (line.startsWith("#EXT-X-MAP:")) {
       const uri = /URI="([^"]+)"/.exec(line)?.[1];
       const match = uri ? /^\.\.\/tracks\/([A-Za-z0-9_-]+)$/.exec(uri) : null;
@@ -80,7 +87,9 @@ export function rewriteMediaPlaylist(
     if (line.startsWith("#") && line.includes("URI=")) return "";
     if (line.startsWith("#") || !line.trim()) return line;
     const match = /^\.\.\/tracks\/([A-Za-z0-9_-]+)$/.exec(line.trim());
-    return match && allowedTrack(s, match[1]!) ? signedUrl(match[1]!) : "";
+    if (!match || !allowedTrack(s, match[1]!)) return "";
+    onSegment?.(match[1]!, seconds);
+    return signedUrl(match[1]!);
   }).join("\n");
 }
 

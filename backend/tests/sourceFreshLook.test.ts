@@ -40,7 +40,7 @@ const aimer = (deviceId: string) => { rememberGeometry(deviceId, DEFAULT_ROBOT_G
 const looks = () => sent.filter((message) => message.hold_s > 0);
 
 test("three unexplained lines from one bearing: one look is taken there, and the map learns the television", async () => {
-  const { deviceId } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, withTv: false, lines: LINES, setup: ({ deviceId: id }) => { aimer(id); } });
+  const { deviceId } = await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, withTv: false, floorClosed: true, lines: LINES, setup: ({ deviceId: id }) => { aimer(id); } });
   expect(looks()).toHaveLength(1); // the fourth line does not earn a second look
   expect(Math.abs((looks()[0]!.yaw_deg as number) + 60)).toBeLessThan(4);
   await new Promise((resolve) => setTimeout(resolve, 50));

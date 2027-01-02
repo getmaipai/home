@@ -18,7 +18,7 @@ beforeEach(() => {
   resetDb();
   __resetYouTubeRelayForTests();
   forgetYouTubeMusicForTests();
-  __setStackClientForTests(null);
+  __setStackClientForTests({ youtubeRelated: async () => ({ items: [], altered: false }) } as never);
   __setYouTubeFetchForTests(relay);
 });
 

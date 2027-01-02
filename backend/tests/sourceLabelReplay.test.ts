@@ -21,24 +21,31 @@ beforeEach(() => {
 afterEach(() => __setStackClientForTests(null));
 
 describe("a person straight ahead and a television to the right", () => {
-  const lines: Array<[string, number]> = [[NEWS, TV], [ASK, PERSON], [SPORTS, TV + 0.05], [MORE, PERSON + 0.05]];
+  // With the floor closed (nobody woke the bot for these lines), a line is answered only when it calls the bot, and the television's never are.
+  const NAMED = `Rivet, ${ASK}`;
+  const lines: Array<[string, number]> = [[NEWS, TV], [SPORTS, TV + 0.05], [NAMED, PERSON]];
+
+  test("inside the floor every line is answered, the television's too (accepted with the floor, 2027-01-02)", async () => {
+    const open: Array<[string, number]> = [[NEWS, TV], [ASK, PERSON], [SPORTS, TV + 0.05], [MORE, PERSON + 0.05]];
+    expect((await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines: open })).turns).toEqual([NEWS, ASK, SPORTS, MORE]);
+  });
 
   test("surveyed room, robot reports where the wake word was said: the television talks first and over the person, only the person is answered", async () => {
-    expect((await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, lines })).turns).toEqual([ASK, MORE]);
+    expect((await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: true, floorClosed: true, lines })).turns).toEqual([NAMED]);
   });
 
   test("surveyed room, older robot that does not say where the wake word was: the map alone keeps the television off the floor", async () => {
-    expect((await room({ hello: { woke: "wake_word" }, surveyed: true, lines })).turns).toEqual([ASK, MORE]);
+    expect((await room({ hello: { woke: "wake_word" }, surveyed: true, floorClosed: true, lines })).turns).toEqual([NAMED]);
   });
 
   test("the hub restarted after the survey: the room comes back from its records, and the map still keeps the television off the floor", async () => {
     // What a restart does: everything held in memory is gone, the stored place records stay.
     const restart = () => { __resetRoomsForTests(); __resetSourceLabelsForTests(); };
-    expect((await room({ hello: { woke: "wake_word" }, surveyed: true, lines, setup: restart })).turns).toEqual([ASK, MORE]);
+    expect((await room({ hello: { woke: "wake_word" }, surveyed: true, floorClosed: true, lines, setup: restart })).turns).toEqual([NAMED]);
   });
 
   test("room not surveyed: the wake direction still keeps the television off the floor", async () => {
-    expect((await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: false, lines })).turns).toEqual([ASK, MORE]);
+    expect((await room({ hello: { woke: "wake_word", wake_rad: PERSON }, surveyed: false, floorClosed: true, lines })).turns).toEqual([NAMED]);
   });
 
   test("the person sits in line with the television: the wake word came from there, so their line is answered", async () => {

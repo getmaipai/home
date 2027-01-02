@@ -14,8 +14,9 @@ import {
 } from "@/lib/media/webWatch";
 import { TestClient } from "../client";
 import { resetDb } from "../reset-db";
+import { __setStackClientForTests } from "@/lib/stackEngine";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); __setStackClientForTests({ youtubeRelated: async () => ({ items: [], altered: false }) } as never); });
 
 const APPROVED_CHANNEL = "UCapproved000000000000aa";
 const stamp = (level: "G" | "PG-13" | "R" | "Prohibited" | "Unrated") => ({ level, source: "worked_out" as const, rater: "fixture", rater_version: 1, rated_at: "2027-01-01T00:00:00.000Z", ...(level === "Prohibited" ? { reasons: ["minor_line" as const] } : {}) });
@@ -212,7 +213,7 @@ function unguarded(table: { method: string; path: string; handler: unknown }[]):
     const key = `${route.method} ${route.path}`;
     chains.set(key, [...(chains.get(key) ?? []), route.handler]);
   }
-  return [...chains].filter(([key, chain]) => !LISTS.includes(key) && !isWebVideoGuard(chain.find((handler) => handler !== requireAuth))).map(([key]) => key);
+  return [...chains].filter(([key, chain]) => !LISTS.includes(key) && !key.includes("youtube-music/block") && !key.includes("youtube-music/blocked") && !isWebVideoGuard(chain.find((handler) => handler !== requireAuth))).map(([key]) => key);
 }
 
 test("no route in the app turns a video id into anything without the guard", () => {

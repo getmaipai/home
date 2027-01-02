@@ -9,6 +9,31 @@
       "aside_label": "Up next and more",
       "main": [
         {
+          "type": "media_shelf",
+          "fallback_art": "icon",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-starting",
+              "id": "$state.id",
+              "t": "$state.t",
+              "height": "$state.height"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_media_field": "thumbnail",
+          "aspect": "wide",
+          "variant": "plain",
+          "layout": "grid",
+          "hide_when_empty": true,
+          "poll_while": {
+            "field": "state",
+            "values": ["starting"]
+          }
+        },
+        {
           "type": "list",
           "bind": {
             "source": "package",
@@ -17,7 +42,8 @@
               "scope": "youtube-watch-problem",
               "id": "$state.id",
               "t": "$state.t",
-              "height": "$state.height"
+              "height": "$state.height",
+              "audio": "$state.audio"
             }
           },
           "item_key_field": "id",
@@ -40,7 +66,7 @@
           "item_subtitle_field": "{text}",
           "hide_when_empty": true,
           "row_action": {
-            "icon": "circle",
+            "icon": "radio",
             "label": "Record",
             "action": {
               "call": {
@@ -86,7 +112,9 @@
               "scope": "youtube-watch",
               "id": "$state.id",
               "t": "$state.t",
-              "height": "$state.height"
+              "height": "$state.height",
+              "audio": "$state.audio",
+              "list": "$state.list"
             }
           },
           "kind": "video",
@@ -126,7 +154,8 @@
               "scope": "youtube-watch",
               "id": "$state.id",
               "t": "$state.t",
-              "height": "$state.height"
+              "height": "$state.height",
+              "audio": "$state.audio"
             }
           },
           "on_progress": {
@@ -171,7 +200,8 @@
             "navigate": {
               "to": "/apps/video/youtube-watch",
               "state": {
-                "id": "{id}"
+                "id": "{id}",
+                "list": "{list}"
               }
             }
           },
@@ -303,6 +333,26 @@
           ]
         },
         {
+          "type": "picker",
+          "state": "audio",
+          "label": "Audio language",
+          "placeholder": "Original audio",
+          "bind": {
+            "source": "package",
+            "path": "channels",
+            "params": {
+              "scope": "youtube-watch-audio",
+              "id": "$state.id",
+              "t": "$state.t",
+              "height": "$state.height",
+              "audio": "$state.audio"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "label",
+          "hide_when_empty": true
+        },
+        {
           "type": "action_bar",
           "bind": {
             "source": "package",
@@ -332,6 +382,37 @@
               "id": "next",
               "label": "Up next",
               "body": [
+                {
+                  "type": "media_shelf",
+                  "fallback_art": "icon",
+                  "heading": "Playlist",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-queue",
+                      "id": "$state.id",
+                      "list": "$state.list"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{meta}",
+                  "item_media_field": "thumbnail",
+                  "aspect": "wide",
+                  "variant": "plain",
+                  "layout": "grid",
+                  "hide_when_empty": true,
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-watch",
+                      "state": {
+                        "id": "{id}",
+                        "list": "{list}"
+                      }
+                    }
+                  }
+                },
                 {
                   "type": "media_shelf",
       "fallback_art": "icon",

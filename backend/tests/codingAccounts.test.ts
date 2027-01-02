@@ -208,6 +208,13 @@ describe("routes", () => {
     expect(outsideWorkerAllowed(actor.id, "claude-api")).toBe(true);
     expect(outsideWorkerAllowed(actor.id, "claude-code")).toBe(false);
   });
+  test("a saved key whose switch is off reads as turned off, not just ready", async () => {
+    const turnedOff = async () => ((await (await client.get("/api/code/accounts")).json()) as { agents: { id: string; turned_off?: boolean }[] }).agents.find((a) => a.id === "claude_api")!.turned_off;
+    setApiKey(db.select().from(people).where(eq(people.id, actor.id)).get()! as never, "anthropic", ANT);
+    expect(await turnedOff()).toBe(true);
+    await client.put("/api/code/accounts/anthropic/key", { key: ANT });
+    expect(await turnedOff()).toBeUndefined();
+  });
   test("so does any other adult who may use coding", async () => {
     setRole("adult");
     expect((await client.put("/api/code/accounts/anthropic/key", { key: ANT })).status).toBe(200);
