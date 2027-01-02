@@ -15,7 +15,7 @@ test("the served Video index uses tight shelf corners and grids for short shelve
   expect(shelves.every((shelf) => shelf.card_radius !== "soft")).toBe(true);
   expect(shelves.length).toBeGreaterThan(0);
   expect(shelves.every((shelf) => shelf.title_position === "below")).toBe(true);
-  expect(billboard?.size).toBe("cinema"); // fable-review.md 1.3
+  expect(billboard?.size).toBe("banner"); // a full-height hero pushed every video off a phone screen
   for (const heading of ["Made at home", "Clips", "Watch again"]) {
     expect(shelves.find((shelf) => shelf.heading === heading)?.layout).toBe("grid");
   }
@@ -28,4 +28,14 @@ test("the source chip row is above the billboard", async () => {
   const billboard = page.body.findIndex((node) => node.type === "billboard");
   expect(chips).toBeGreaterThanOrEqual(0);
   expect(chips).toBeLessThan(billboard);
+});
+
+test("YouTube videos lead the Video page and search finds them", async () => {
+  const { client } = await owner();
+  const read = async (id: string) => ((await (await client.get(`/api/plugins/video/pages/${id}`)).json()) as { body: Array<Record<string, any>> }).body;
+  const index = await read("index");
+  const firstShelf = index.find((node) => node.type === "media_shelf");
+  expect(firstShelf?.bind.params.scope).toBe("youtube-latest");
+  expect(index.findIndex((node) => node === firstShelf)).toBeLessThan(index.findIndex((node) => node.type === "billboard"));
+  expect((await read("search")).some((node) => node.bind?.params?.scope === "youtube-search")).toBe(true);
 });

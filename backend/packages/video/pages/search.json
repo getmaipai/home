@@ -7,7 +7,7 @@
       "type": "search",
       "state": "q",
       "label": "Search Video",
-      "placeholder": "Search Video",
+      "placeholder": "Search or paste a YouTube link",
       "type_chips": {
         "state": "kind",
         "label": "Result type",
@@ -40,6 +40,160 @@
         "max": 8,
         "min_chars": 2
       }
+    },
+    {
+      "type": "media_shelf",
+      "fallback_art": "icon",
+      "heading": "On YouTube",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-search",
+          "query": "$state.q",
+          "q": "$state.q"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{meta}",
+      "item_media_field": "thumbnail",
+      "item_avatar_field": "channel_avatar",
+      "item_meta_field": "duration",
+      "item_badge_field": "badge",
+      "item_progress_field": "progress",
+      "aspect": "wide",
+      "caption_lines": 2,
+      "variant": "plain",
+      "layout": "grid",
+      "paging": {
+        "page_size": 20
+      },
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/{page}",
+          "state": {
+            "id": "{id}",
+            "t": "{t}"
+          }
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "list-start",
+          "label": "Play next",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "play_next"
+              },
+              "success_label": "Playing next"
+            }
+          }
+        },
+        {
+          "icon": "clock",
+          "label": "Watch later",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/watch-later",
+              "args": {
+                "media_id": "{media_id}",
+                "on": true
+              },
+              "success_label": "Saved for later"
+            }
+          }
+        },
+        {
+          "icon": "list-plus",
+          "label": "Save to playlist",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/playlists/save",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Saved to the playlist"
+            }
+          }
+        },
+        {
+          "icon": "download",
+          "label": "Download",
+          "show_when_field": "url",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/youtube-save",
+              "state": {
+                "url": "{url}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Not interested",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "users",
+          "label": "Add to Family Picks",
+          "show_when_field": "media_id",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/picks/add",
+              "args": {
+                "media_id": "{media_id}"
+              },
+              "success_label": "Added to Family Picks"
+            }
+          }
+        },
+        {
+          "icon": "eye-off",
+          "label": "Fewer from this channel",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/not-interested",
+              "args": {
+                "id": "{id}",
+                "channel": true
+              },
+              "success_label": "Hidden for 30 days"
+            }
+          }
+        },
+        {
+          "icon": "list-end",
+          "label": "Add to queue",
+          "action": {
+            "call": {
+              "target": "/api/plugins/video/queue",
+              "args": {
+                "media_id": "{id}",
+                "op": "add"
+              },
+              "success_label": "Added to the queue"
+            }
+          }
+        }
+      ],
+      "item_avatar_name_field": "author",
+      "eager_count": 8,
+      "card_radius": "soft"
     },
     {
       "type": "media_shelf",
