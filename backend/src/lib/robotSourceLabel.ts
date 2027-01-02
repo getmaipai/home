@@ -107,6 +107,10 @@ function decide(cues: SourceCue[], base: { bearingDeg?: number; screen?: { thing
   const whereThePersonIs = has("wake_direction") || has("answered_direction");
   // The wake word was said from here, or Home is talking with someone here: a screen on the same bearing does not make them a screen,
   // unless the bot looked and saw nobody.
+  // Home answered a line from here a moment ago: the follow-up from the same place is that person, even when the bot then looked and saw
+  // nobody. A person on a screen's bearing whose face the camera never holds (on a couch, off to the side) is the usual case, and one empty
+  // look after an answer would otherwise set their next line aside as the screen (a robot, 2027-01-02).
+  if (has("answered_direction") && place.length > 0) return { source: "person", confidence: 0.55, evidence: inLine(), ...where };
   if (whereThePersonIs && place.length > 0 && !sawNobody) return { source: "person", confidence: 0.55, evidence: inLine(), ...where };
   if (place.length > 0) {
     const count = place.length + (has("looked_empty") ? 1 : 0);

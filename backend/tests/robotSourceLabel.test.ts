@@ -138,3 +138,16 @@ test("what to look at for a screen: the screen that last spoke, else the map's t
   expect(labeler.screenToLookAt(NOW + 30)).toMatchObject({ why: "screen_spoke", yawDeg: 70 });
   expect(labeler.screenToLookAt(NOW + 30 + 120_000)).toMatchObject({ why: "map_screen", yawDeg: -60 });
 });
+
+// A robot on 2027-01-02 (turn tr-8d72609652): the owner sits on the television's bearing and the camera never holds his face. Home answered
+// him, the head looked and saw nobody, and his next line ("turn it back on") was set aside as a screen.
+test("the place Home just answered stays a person for the follow-up, even after the robot looked there and saw nobody", () => {
+  surveyedRoom();
+  const labeler = sourceLabelerFor(D);
+  labeler.answered(TV, NOW);
+  const followUp = labeler.label({ directionRad: TV, evidence: empty, nowMs: NOW + 20_000 });
+  expect(followUp).toMatchObject({ source: "person", confidence: 0.55 });
+  expect(followUp.evidence).toEqual(expect.arrayContaining(["answered_direction", "looked_empty", "screen_in_line"]));
+  // Once the answer is older than the keep window the map decides again.
+  expect(labeler.label({ directionRad: TV, evidence: empty, nowMs: NOW + 130_000 }).source).toBe("screen");
+});
