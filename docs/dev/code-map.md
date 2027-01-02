@@ -100,6 +100,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/podcasts/pages/episodes.json` | podcasts | Episodes |
 | `backend/packages/podcasts/pages/filters.json` | podcasts | Filters |
 | `backend/packages/podcasts/pages/history.json` | podcasts | History |
+| `backend/packages/podcasts/pages/import.json` | podcasts | Bring in shows |
 | `backend/packages/podcasts/pages/index.json` | podcasts | Podcasts |
 | `backend/packages/podcasts/pages/make-podcast.json` | podcasts | Make a podcast |
 | `backend/packages/podcasts/pages/new-episodes.json` | podcasts | New episodes |
@@ -555,6 +556,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PodcastFiltersPage.tsx` | PodcastFiltersPage |
 | `frontend/src/shell/pages/PodcastSegmentsPage.tsx` | PodcastSegmentsPage |
 | `frontend/src/shell/pages/PodcastShowHeader.tsx` | PodcastShowHeader |
+| `frontend/src/shell/pages/PodcastShowPlayback.tsx` | PodcastShowPlayback |
 | `frontend/src/shell/pages/PodcastShowToolbar.tsx` | PodcastShowToolbar |
 | `frontend/src/shell/pages/PodcastSkipSettingsPage.tsx` | PodcastSkipSettingsPage, PodcastShowSkipSettingsAction |
 | `frontend/src/shell/pages/PodcastTimeSaved.tsx` | adTime, PodcastTimeSaved |
