@@ -2,7 +2,7 @@
 // and the open file as source or rendered markdown with Copy, Download and Ask about this file. Reading only: nothing here writes.
 // Kit parts as they ship, laid out by this page (rule 9).
 import { i18n } from "@lingui/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CodeView } from "@maipai/ui/src/elements/code-view";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
@@ -19,12 +19,13 @@ import { codeErrorLine } from "./codeShared";
 import { fileTreeOf, languageOf, type SessionActivity } from "./codeTranscript";
 import { askAboutFile } from "./composerMention";
 import { FilePreview } from "./FilePreview";
+import { takeFileRequest, useFileRequest } from "./openFile";
 import { useFileSearch } from "./useFileSearch";
 import { changedNodes, filterNodes, leavesFolder, previewKind } from "./filesView";
 import { Stack } from "./layout";
 
 type Which = "all" | "changed";
-interface Opened { paths: string[]; active: string | null }
+interface Opened { paths: string[]; active: string | null; lines?: Record<string, number | undefined> }
 
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const isMarkdown = (path: string) => /\.(md|markdown)$/i.test(path);
@@ -35,6 +36,13 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
   const openKey = ["code-open-files", session.id];
   const [opened, setOpened] = useState<Opened>(() => queryClient.getQueryData<Opened>(openKey) ?? { paths: [], active: null });
   const keep = (next: Opened) => { setOpened(next); queryClient.setQueryData(openKey, next); };
+  // A file named in the thread: open it, at its line when one was named.
+  const asked = useFileRequest(session.id);
+  useEffect(() => {
+    if (!asked) return;
+    takeFileRequest(asked);
+    keep({ paths: opened.paths.includes(asked.path) ? opened.paths : [...opened.paths, asked.path], active: asked.path, lines: { ...opened.lines, [asked.path]: asked.line } });
+  }, [asked]);
   const [which, setWhich] = useState<Which>("all");
   const [query, setQuery] = useState("");
   const tree = useQuery({ queryKey: ["code-tree", session.id, session.last_activity_at], queryFn: () => codeApi.tree(session.id), retry: false });
@@ -51,12 +59,12 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
 
   const open = (path: string) => {
     if ((searchAll ? shown : nodes).find((node) => node.path === path)?.kind !== "file" && nodes.find((node) => node.path === path)?.kind !== "file") return;
-    keep({ paths: opened.paths.includes(path) ? opened.paths : [...opened.paths, path], active: path });
+    keep({ ...opened, paths: opened.paths.includes(path) ? opened.paths : [...opened.paths, path], active: path });
   };
   const close = (path: string) => {
     const at = opened.paths.indexOf(path);
     const paths = opened.paths.filter((p) => p !== path);
-    keep({ paths, active: paths[Math.min(at, paths.length - 1)] ?? null });
+    keep({ ...opened, paths, active: paths[Math.min(at, paths.length - 1)] ?? null });
   };
   const tabName = (path: string) => opened.paths.some((other) => other !== path && baseName(other) === baseName(path)) ? path : baseName(path);
 
@@ -80,15 +88,15 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
         </TabsList>
       </div>
       <TabsContent value={opened.active}>
-        <OpenFile key={opened.active} session={session} path={opened.active} onClose={() => close(opened.active!)} />
+        <OpenFile key={`${opened.active}:${opened.lines?.[opened.active] ?? ""}`} session={session} path={opened.active} line={opened.lines?.[opened.active]} onClose={() => close(opened.active!)} />
       </TabsContent>
     </Tabs> : null}
   </Stack>;
 }
 
-function OpenFile({ session, path, onClose }: { session: CodeSession; path: string; onClose: () => void }) {
+function OpenFile({ session, path, line, onClose }: { session: CodeSession; path: string; line?: number; onClose: () => void }) {
   const outside = leavesFolder(path);
-  const [view, setView] = useState<"rendered" | "source">("rendered");
+  const [view, setView] = useState<"rendered" | "source">(line ? "source" : "rendered");
   const [asked, setAsked] = useState<"added" | "nowhere" | null>(null);
   const [noClipboard, setNoClipboard] = useState(false);
   const { isCopied, copyToClipboard } = useCopyToClipboard();
@@ -121,6 +129,6 @@ function OpenFile({ session, path, onClose }: { session: CodeSession; path: stri
     {asked ? <p role="status" className="text-supporting text-muted-foreground">{asked === "added" ? i18n._({ id: "Added to your message.", message: "Added to your message." }) : i18n._({ id: "No message box is open for this session. Open the session, then try again.", message: "No message box is open for this session. Open the session, then try again." })}</p> : null}
     {file.isError ? <ErrorState title={codeErrorLine(file.error, i18n._({ id: "Could not open that file. Pick it again, or open another file.", message: "Could not open that file. Pick it again, or open another file." }))} retrying={file.isFetching} onRetry={() => void file.refetch()} layout="inline" /> : null}
     {drawn ? <FilePreview key={path} session={session} path={path} kind={kind} name={baseName(path)} onClose={onClose} /> : null}
-    {file.data && !drawn ? (rendered ? <div data-slot="code-file-rendered"><MarkdownDocument text={file.data.content} /></div> : <CodeView code={file.data.content} language={languageOf(path)} filename={baseName(path)} />) : null}
+    {file.data && !drawn ? (rendered ? <div data-slot="code-file-rendered"><MarkdownDocument text={file.data.content} /></div> : <CodeView code={file.data.content} language={languageOf(path)} filename={baseName(path)} {...(line ? { targetLine: line } : {})} />) : null}
   </Stack>;
 }
