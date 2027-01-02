@@ -29,6 +29,7 @@ export interface PackageAppHeaderState {
   mode?: string;
   onMode?: (id: string) => void;
   searchTo?: string;
+  searchQuery?: string;
   detail?: boolean;
   /** A detail page on a phone: the app address its Back button returns to (drawn in the header row, before the title). */
   back?: string;
@@ -42,7 +43,7 @@ let current: PackageAppHeaderState | null = null;
 const listeners = new Set<() => void>();
 
 export function publishPackageAppHeader(next: PackageAppHeaderState | null): void {
-  const same = current === next || (current !== null && next !== null && current.to === next.to && current.label === next.label && current.title === next.title && current.settingsArea === next.settingsArea && current.header === next.header && current.mode === next.mode && current.onMode === next.onMode && current.searchTo === next.searchTo && current.detail === next.detail && current.back === next.back && current.phoneSearchTo === next.phoneSearchTo && current.availableTours === next.availableTours && current.replayTour === next.replayTour);
+  const same = current === next || (current !== null && next !== null && current.to === next.to && current.label === next.label && current.title === next.title && current.settingsArea === next.settingsArea && current.header === next.header && current.mode === next.mode && current.onMode === next.onMode && current.searchTo === next.searchTo && current.searchQuery === next.searchQuery && current.detail === next.detail && current.back === next.back && current.phoneSearchTo === next.phoneSearchTo && current.availableTours === next.availableTours && current.replayTour === next.replayTour);
   if (same) return;
   current = next;
   for (const listener of listeners) listener();
@@ -106,7 +107,15 @@ const MoreIcon = getIcon("more-horizontal");
 const SearchIcon = getIcon("search");
 
 /** The app's own search: the palette lists the app's matching songs in place, with a last row to the app's full search page. */
-function AppSearch({ label, appTo }: { label: string; appTo: string }) {
+export function packageSearchQuery(urlSearch: string, pageState: Record<string, unknown>): string {
+  const urlQuery = new URLSearchParams(urlSearch).get("q");
+  return urlQuery ?? (typeof pageState.q === "string" ? pageState.q : "");
+}
+export function packageSearchScope(label: string, query: string) {
+  return { label, query };
+}
+
+function AppSearch({ label, appTo, query }: { label: string; appTo: string; query?: string }) {
   const remote = useMemo(() => {
     const pkg = appTo.split("/")[2] ?? "";
     const spec = APP_SEARCH_DATA[pkg];
@@ -126,7 +135,8 @@ function AppSearch({ label, appTo }: { label: string; appTo: string }) {
       return appSearchGroups({ to: appTo, label }, q, Array.isArray(rows) ? rows : [], spec?.playPage);
     };
   }, [appTo, label]);
-  return <HeaderSearch scope={{ label }} remote={remote} />;
+  const scope = packageSearchScope(label, query ?? "");
+  return <HeaderSearch scope={scope} remote={remote} />;
 }
 
 /** The app's search and mode switch, centred on the whole header row (the sticky header is its positioning parent), so it sits over the
@@ -138,7 +148,7 @@ function PackageAppHeaderCenter() {
   const modes = header?.modes ?? [];
   return (
     <div className={`flex shrink-0 items-center gap-2 max-md:-ms-4 md:absolute md:left-1/2 md:top-1/2 md:w-max md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:justify-center md:gap-3${state.detail ? " max-sm:hidden" : ""}`} data-testid="app-header-center">
-      {header?.search && state.searchTo ? <div className="hidden sm:block"><AppSearch label={state.label} appTo={state.to} /></div> : null}
+      {header?.search && state.searchTo ? <div className="hidden sm:block"><AppSearch label={state.label} appTo={state.to} query={state.searchQuery} /></div> : null}
       {modes.length > 1 && state.mode ? (
         <Tabs className="max-md:hidden" value={state.mode} onValueChange={(value) => state.onMode?.(String(value))}>
           <TabsList variant="ink" aria-label={`${state.label} mode`}>

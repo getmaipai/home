@@ -585,7 +585,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/dashboard/MakeShelf.tsx` | MAKE_TILES, visibleMakeTiles, MakeShelf |
 | `frontend/src/shell/pages/dashboard/TodaySection.tsx` | TODAY_CARD_BUDGET, todaySlots, isCardOld, TodaySection |
 | `frontend/src/shell/pages/musicSongStatus.tsx` | songLine, songSteps, songStatusCard |
-| `frontend/src/shell/pages/packageAppHeaderBar.tsx` | publishPackageAppHeader, PackageHeaderTourPrompt, packageHeaderTourData, PackageAppHeaderLeft, PackageAppHeaderActions, sectionsBarEntries |
+| `frontend/src/shell/pages/packageAppHeaderBar.tsx` | publishPackageAppHeader, PackageHeaderTourPrompt, packageHeaderTourData, packageSearchQuery, packageSearchScope, PackageAppHeaderLeft |
 | `frontend/src/shell/pages/performance/DiskHardwareBody.tsx` | DiskHardwareBody |
 | `frontend/src/shell/pages/performance/EnginesHealthBody.tsx` | EnginesHealthBody |
 | `frontend/src/shell/pages/performance/LabelsBody.tsx` | LabelsBody |
@@ -1589,6 +1589,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/youtubePlaylists.ts` | allowedTrack, rewriteMasterPlaylist, rewriteMediaPlaylist, rewriteHevc |
 | `backend/src/lib/media/youtubePortability.ts` | importFollows, exportFollows |
 | `backend/src/lib/media/youtubeSaved.ts` | youtubeUrl, managesFollows, followTargets, followName, followStateText, listFollows |
+| `backend/src/lib/media/youtubeSearchChannel.ts` | sharedSearchCall, sharedChannelRead, youtubeSearchChannelData |
 | `backend/src/lib/media/youtubeUpNext.ts` | upNextRows |
 | `backend/src/lib/mediaClaims.ts` | asksForMedia, claimsMedia, MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, MEDIA_REASK_INSTRUCTION |
 | `backend/src/lib/mediaOps/chatSchema.ts` | editPictureSpec, generateImageSchema |

@@ -122,6 +122,8 @@ function paramsOf(body: Body): DataParams {
     within: typeof body.within === "string" ? body.within : undefined,
     show: typeof body.show === "string" ? body.show : undefined,
     filter: typeof body.filter === "string" && body.filter !== "" ? body.filter : undefined,
+    group: typeof body.group === "string" && body.group !== "" ? body.group : undefined,
+    order: typeof body.order === "string" && body.order !== "" ? body.order : undefined,
     year: coerceNumber(body.year),
     view: typeof body.view === "string" && body.view !== "" ? body.view : undefined,
     type: typeof body.type === "string" && body.type !== "" ? body.type : undefined,
@@ -462,6 +464,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     let value = appId === "video" && c.req.param("dataId") === "channels" && BROWSE_SCOPES.has(dataParams.scope ?? "")
       ? await youtubeBrowseRows(person, dataParams, c.get("deviceId"))
       : mediaAppData(person, appId, c.req.param("dataId"), dataParams);
+    if (value === null && appId === "video" && c.req.param("dataId") === "channels" && ["youtube-search-title", "youtube-channel-header"].includes(dataParams.scope ?? "")) return c.json(null as never, 200);
     if (appId === "video" && dataParams.scope === "youtube-shorts-feed" && Array.isArray(value)) {
       const { youtubeWatchData } = await import("@/routes/youtube");
       value = (await Promise.all(value.slice(0, 8).map(async (row): Promise<Record<string, unknown> | null> => {

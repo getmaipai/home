@@ -3,11 +3,18 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@maipai/ui/src/queryClient";
-import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, sectionsBarEntries } from "./packageAppHeaderBar";
+import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, packageSearchQuery, packageSearchScope, sectionsBarEntries } from "./packageAppHeaderBar";
 import { api } from "@/lib/api";
 import { mock, spyOn } from "bun:test";
 
 afterEach(() => { cleanup(); publishPackageAppHeader(null); mock.restore(); }); // a spy left on `api` leaks into every later file
+
+test("package search keeps its URL query, then its arrived page state", () => {
+  expect(packageSearchQuery("?q=seed+catalog", { q: "older" })).toBe("seed catalog");
+  expect(packageSearchQuery("", { q: "channel search" })).toBe("channel search");
+  expect(packageSearchQuery("", {})).toBe("");
+  expect(packageSearchScope("Video", "channel search")).toEqual({ label: "Video", query: "channel search" });
+});
 
 test("create tour prompt displays once and persists dismissal for the person", async () => {
   const settings = spyOn(api, "settingsValues").mockResolvedValue([] as never);

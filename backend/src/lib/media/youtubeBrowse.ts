@@ -13,9 +13,10 @@ import { queryItems, type DataParams } from "./appHost";
 import { percentOf, recentProgress } from "./progress";
 import { filterWebVideos, layeredWebSetting, onSharedScreen, webCollectionAllowed, webVideoSearchMode, type WebVideo } from "./webWatch";
 import { listFollows } from "./youtubeSaved";
+import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from "./youtubeSearchChannel";
 
 export const BROWSE_SCOPES = new Set([
-  "youtube-search", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist",
+  "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist",
   "youtube-video", "youtube-comments", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
@@ -161,9 +162,7 @@ function gate(person: PersonRow, shared: boolean, rows: StackRow[]): BrowseRow[]
       out.push({ id, title, label: title, type: row.type, page: `youtube-${row.type}`, author, duration: "", thumbnail: art, meta: row.type === "channel" ? "Channel" : "Playlist" });
     } else continue;
     if (channelId && CHANNEL_ID.test(channelId)) {
-      const seen = shownChannels.get(person.id) ?? new Set<string>();
-      seen.add(channelId);
-      shownChannels.set(person.id, seen);
+      markShownChannel(person.id, channelId);
     }
   }
   return out;
@@ -173,7 +172,7 @@ const notice = (title: string): BrowseRow[] => [{ id: "notice", title, label: ti
 const UNAVAILABLE = "YouTube browsing is not available. Update the AI engine in Settings, then try again.";
 
 /** One Stack read. A Stack without the route, or one that refused, becomes one plain line. */
-async function read(call: () => Promise<{ items: StackRow[] }> | undefined, person: PersonRow, shared: boolean): Promise<BrowseRow[]> {
+async function read(call: () => Promise<{ items: StackRow[] } | undefined> | undefined, person: PersonRow, shared: boolean): Promise<BrowseRow[]> {
   try {
     const result = await call();
     return result ? gate(person, shared, result.items) : notice(UNAVAILABLE);
@@ -187,7 +186,7 @@ const nextPages = new Map<string, Map<string, string>>();
 
 /** One page of a long list. Each row carries the token for the page after it (the list block sends the last row's back as `after`). */
 async function readPage(
-  call: (more: { continuation?: string }) => Promise<{ items: StackRow[]; continuation?: string }> | undefined,
+  call: (more: { continuation?: string }) => Promise<{ items: StackRow[]; continuation?: string } | undefined> | undefined,
   list: string, after: string | undefined, person: PersonRow, shared: boolean,
 ): Promise<BrowseRow[]> {
   const issued = nextPages.get(person.id) ?? new Map<string, string>();
@@ -195,6 +194,7 @@ async function readPage(
   let next = "";
   const rows = await read(async () => {
     const result = await call(after ? { continuation: after } : {})!;
+    if (!result) return undefined;
     next = text(result.continuation);
     return result;
   }, person, shared);
@@ -263,9 +263,7 @@ function channelRail(person: PersonRow): BrowseRow[] {
   return listFollows(person).filter(({ row }) => row.kind === "channel" && !levels[row.id]?.hidden).flatMap(({ row }) => {
     const id = row.url?.split("/channel/")[1] ?? "";
     if (!CHANNEL_ID.test(id)) return [];
-    const seen = shownChannels.get(person.id) ?? new Set<string>();
-    seen.add(id);
-    shownChannels.set(person.id, seen);
+    markShownChannel(person.id, id);
     const title = row.label;
     return [{ id, title, label: title, type: "channel", page: "youtube-channel", author: "", duration: "", thumbnail: artOf(id) }];
   });
@@ -287,6 +285,7 @@ async function recommended(person: PersonRow, shared: boolean): Promise<BrowseRo
 /** The rows of one browse scope. An off household switch, or a shared screen, gets nothing. */
 export async function youtubeBrowseRows(person: PersonRow, params: DataParams, deviceId?: string): Promise<unknown[]> {
   const scope = params.scope ?? "";
+  if (["youtube-search-title", "youtube-channel-header", "youtube-channel-saved"].includes(scope)) return await youtubeSearchChannelData(person, params, deviceId) as never;
   const shared = onSharedScreen(deviceId);
   if (!youtubeEnabled() || shared) return [];
   const who = audience(person);
@@ -297,7 +296,9 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     // "none" is the topic chips' resting value: nothing is asked until the person taps a topic.
     if (!query || query === "none" || (filter === "short" && (noShorts(person) || minor(person)))) return [];
     const safe = webVideoSearchMode({ person, shared });
-    return readPage((more) => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more }), `search:${filter}:${safe}:${query}`, params.after, person, shared);
+    const rows = await readPage((more) => sharedSearchCall(person, `search:${filter}:${safe}:${query}:${more.continuation ?? ""}`, () => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more })), `search:${filter}:${safe}:${query}`, params.after, person, shared);
+    const group = ["video", "channel", "playlist"].includes(params.group ?? "") ? params.group : undefined;
+    return group ? rows.filter((row) => row.type === group) : rows;
   }
   if (scope === "youtube-shorts-feed") {
     if (noShorts(person) || minor(person)) return [];
@@ -314,7 +315,12 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const id = params.id ?? "";
     const tab = TABS.find((t) => t === params.filter) ?? "videos";
     if (!CHANNEL_ID.test(id) || (tab === "shorts" && (noShorts(person) || minor(person)))) return [];
-    return readPage((more) => getStackClient().youtubeChannel?.({ id, tab, audience: who, ...more }), `channel:${id}:${tab}`, params.after, person, shared);
+    let header: StackRow | undefined;
+    const rows = await readPage((more) => sharedChannelRead(person, id, tab, more.continuation).then((page) => { header = page?.header; return page; }), `channel:${id}:${tab}`, params.after, person, shared);
+    // A channel's own list often leaves the channel off each row: its cards still carry the name and picture.
+    if (tab !== "videos" && tab !== "shorts") return rows;
+    const name = text(header?.title);
+    return rows.map((row) => (row.type === "video" && !row.author ? { ...row, author: name, meta: [name, row.meta].filter(Boolean).join(" · "), channel_avatar: artOf(id) } : row));
   }
   if (scope === "youtube-playlist") {
     const id = params.id ?? "";

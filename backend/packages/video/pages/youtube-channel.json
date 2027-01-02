@@ -4,6 +4,64 @@
   "title": "Channel",
   "body": [
     {
+      "type": "creation_header",
+      "variant": "studio",
+      "bind": {
+        "source": "package",
+        "path": "channels",
+        "params": {
+          "scope": "youtube-channel-header",
+          "id": "$state.id"
+        }
+      },
+      "primary": {
+        "label": "Subscribe",
+        "icon": "plus",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/follows",
+            "args": {
+              "url": "{url}",
+              "kind": "channel",
+              "person_id": "{person_id}"
+            },
+            "success_label": "Following now"
+          }
+        }
+      },
+      "share_change": {
+        "add": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-add",
+            "args": {
+              "id": "{id}",
+              "person_id": "{person_id}"
+            }
+          }
+        },
+        "remove": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-remove",
+            "args": {
+              "id": "{id}",
+              "person_id": "{person_id}"
+            }
+          }
+        },
+        "make_private": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-private",
+            "args": {
+              "id": "{id}"
+            }
+          }
+        }
+      },
+      "fields": {
+        "facts": "facts"
+      }
+    },
+    {
       "type": "tabs",
       "state": "tab",
       "tabs": [
@@ -13,7 +71,6 @@
           "body": [
             {
               "type": "media_shelf",
-              "heading": "Videos",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -25,10 +82,24 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "{author}",
+              "item_subtitle_field": "{meta}",
               "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_meta_field": "duration",
+              "item_badge_field": "badge",
+              "item_progress_field": "progress",
               "aspect": "wide",
               "variant": "plain",
+              "layout": "grid",
+              "search": {
+                "placeholder": "Search this channel",
+                "fields": [
+                  "title"
+                ]
+              },
+              "paging": {
+                "page_size": 20
+              },
               "on_select": {
                 "navigate": {
                   "to": "/apps/video/{page}",
@@ -41,11 +112,7 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
-              },
-              "paging": {
-                "page_size": 10
-              },
-              "layout": "grid"
+              }
             }
           ]
         },
@@ -55,7 +122,6 @@
           "body": [
             {
               "type": "media_shelf",
-              "heading": "Shorts",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -67,10 +133,24 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "{author}",
+              "item_subtitle_field": "{meta}",
               "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_meta_field": "duration",
+              "item_badge_field": "badge",
+              "item_progress_field": "progress",
               "aspect": "wide",
               "variant": "plain",
+              "layout": "grid",
+              "search": {
+                "placeholder": "Search this channel",
+                "fields": [
+                  "title"
+                ]
+              },
+              "paging": {
+                "page_size": 20
+              },
               "on_select": {
                 "navigate": {
                   "to": "/apps/video/{page}",
@@ -83,11 +163,7 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
-              },
-              "paging": {
-                "page_size": 10
-              },
-              "layout": "grid"
+              }
             }
           ]
         },
@@ -97,7 +173,6 @@
           "body": [
             {
               "type": "media_shelf",
-              "heading": "Live",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -109,10 +184,24 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "{author}",
+              "item_subtitle_field": "{meta}",
               "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_meta_field": "duration",
+              "item_badge_field": "badge",
+              "item_progress_field": "progress",
               "aspect": "wide",
               "variant": "plain",
+              "layout": "grid",
+              "search": {
+                "placeholder": "Search this channel",
+                "fields": [
+                  "title"
+                ]
+              },
+              "paging": {
+                "page_size": 20
+              },
               "on_select": {
                 "navigate": {
                   "to": "/apps/video/{page}",
@@ -125,11 +214,7 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
-              },
-              "paging": {
-                "page_size": 10
-              },
-              "layout": "grid"
+              }
             }
           ]
         },
@@ -139,7 +224,6 @@
           "body": [
             {
               "type": "media_shelf",
-              "heading": "Playlists",
               "bind": {
                 "source": "package",
                 "path": "channels",
@@ -151,10 +235,24 @@
               },
               "item_key_field": "id",
               "item_label_field": "title",
-              "item_subtitle_field": "{author}",
+              "item_subtitle_field": "{meta}",
               "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_meta_field": "duration",
+              "item_badge_field": "badge",
+              "item_progress_field": "progress",
               "aspect": "wide",
               "variant": "plain",
+              "layout": "grid",
+              "search": {
+                "placeholder": "Search this channel",
+                "fields": [
+                  "title"
+                ]
+              },
+              "paging": {
+                "page_size": 20
+              },
               "on_select": {
                 "navigate": {
                   "to": "/apps/video/{page}",
@@ -167,11 +265,77 @@
                 "type": "empty_state",
                 "icon": "film",
                 "text": "Nothing to show here."
+              }
+            }
+          ]
+        },
+        {
+          "id": "saved",
+          "label": "Saved",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "channels",
+                "params": {
+                  "scope": "youtube-channel-saved",
+                  "id": "$state.id",
+                  "order": "$state.order"
+                }
               },
-              "paging": {
-                "page_size": 10
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{meta}",
+              "item_media_field": "thumbnail",
+              "item_avatar_field": "channel_avatar",
+              "item_meta_field": "duration",
+              "item_badge_field": "badge",
+              "item_progress_field": "progress",
+              "aspect": "wide",
+              "variant": "plain",
+              "layout": "grid",
+              "search": {
+                "placeholder": "Search this channel",
+                "fields": [
+                  "title"
+                ]
               },
-              "layout": "grid"
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/{page}",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "Nothing saved from this channel yet."
+              },
+              "sort": {
+                "state": "order",
+                "label": "Sort",
+                "options": [
+                  {
+                    "value": "newest",
+                    "label": "Newest"
+                  },
+                  {
+                    "value": "oldest",
+                    "label": "Oldest"
+                  },
+                  {
+                    "value": "longest",
+                    "label": "Longest"
+                  },
+                  {
+                    "value": "title",
+                    "label": "Title"
+                  }
+                ]
+              }
             }
           ]
         }

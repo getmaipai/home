@@ -28,7 +28,7 @@ import { navigateOf, useAppSidebar } from "@/shell/useAppSidebar";
 import { rememberMode, rememberedMode, resolveMode, sidebarInMode } from "@/shell/appHeaderModes";
 import { MediaHubFrame } from "@/shell/MediaHubFrame";
 import { useMediaHubActive } from "@/shell/mediaHubSession";
-import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, packageHeaderTourData } from "@/shell/pages/packageAppHeaderBar";
+import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, packageHeaderTourData, packageSearchQuery } from "@/shell/pages/packageAppHeaderBar";
 import type { useTourRunner } from "@/shell/useTourRunner";
 import { MusicStudioPage, isStudioPage } from "@/shell/pages/MusicStudioPages";
 import { formatDate, formatTime } from "@/lib/format";
@@ -292,6 +292,11 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
     navigate(target.page === "index" ? app.to : `${app.to}/${target.page}`);
   }, [app, person.id, packageId, navigate]);
   const arrivedState = (location.state as { pageState?: Record<string, unknown> } | null)?.pageState ?? {};
+  // The kit drops a typed query from the address once it writes its other choices there, so the header remembers it while this page is open.
+  const askedQuery = useRef("");
+  if (pageId !== "search") askedQuery.current = "";
+  else askedQuery.current = packageSearchQuery(location.search, arrivedState) || askedQuery.current;
+  const searchQuery = pageId === "search" ? askedQuery.current : undefined;
   const sidebarFull = useAppSidebar(app, sidebar, pageId, arrivedState, person.id);
   const audioMake = packageId === "audio" && pageId === "create" ? new URLSearchParams(location.search).get("make") : null;
   const audioActivePage = audioSidebarActivePage(pageId, location.search);
@@ -310,10 +315,10 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
   const categoryTitle = packageId === "podcasts" && pageId === "search" && typeof arrivedState.category === "string" ? arrivedState.category : undefined;
   const contextTitle = categoryTitle ?? (sidebarProps ? contextTitleFor(activeLabel, pageDoc?.title) : undefined);
   useEffect(() => {
-    const headerState = app ? { to: app.to, label: app.label, detail, ...(shouldShowPackageBack(packageId, pageId, location.search, detail, controlsRow) ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}) } : null;
+    const headerState = app ? { to: app.to, label: app.label, detail, ...(shouldShowPackageBack(packageId, pageId, location.search, detail, controlsRow) ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}), ...(searchQuery !== undefined ? { searchQuery } : {}) } : null;
     publishPackageAppHeader(headerState ? { ...headerState, ...packageHeaderTourData(headerState, location.pathname, tourRunner) } : null);
     return () => publishPackageAppHeader(null);
-  }, [app?.to, app?.label, app?.settings_area?.id, app?.header, contextTitle, mode, onMode, searchTo, detail, controlsRow, phoneSearchTo, packageId, pageId, location.search, location.pathname, tourRunner.availableTours, tourRunner.replay]); // eslint-disable-line react-hooks/exhaustive-deps -- app is read through its own fields
+  }, [app?.to, app?.label, app?.settings_area?.id, app?.header, contextTitle, mode, onMode, searchTo, detail, controlsRow, phoneSearchTo, packageId, pageId, location.search, location.pathname, searchQuery, tourRunner.availableTours, tourRunner.replay]); // eslint-disable-line react-hooks/exhaustive-deps -- app is read through its own fields
 
   if (packageId === "" || (page.error instanceof ApiError && page.error.status === 404)) return <NotFoundPage />;
 
