@@ -46,7 +46,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/audio/pages/styles.json` | audio | Styles |
 | `backend/packages/audio/pages/voice-library.json` | audio | Voices |
 | `backend/packages/audio/pages/voices.json` | audio | Speech |
-| `backend/packages/audio/pages/youtube-collection.json` | audio | $state.value |
+| `backend/packages/audio/pages/youtube-collection.json` | audio | YouTube Music |
 | `backend/packages/books/pages/audiobooks.json` | books | Audiobooks |
 | `backend/packages/books/pages/books.json` | books | Books |
 | `backend/packages/books/pages/detail.json` | books | Book detail |
