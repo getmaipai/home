@@ -12,6 +12,7 @@ import { getProgress } from "@/lib/media/progress";
 import { runYouTubeExport } from "@/lib/media/youtubeExport";
 import { videoChapters, askAboutVideo, rewrittenVideoTitles, transcriptFor } from "@/lib/media/youtubeExtras";
 import { videoInsight, INSIGHT_KINDS } from "@/lib/media/videoInsights";
+import { descriptionLinks } from "@/lib/media/descriptionLinks";
 import { requireAuth, requireRole } from "@/middleware/auth";
 import { webVideoGuard, type WebVideo, type WebVideoEnv } from "@/lib/media/webWatch";
 
@@ -68,8 +69,9 @@ youtubeExtrasRoutes.openapi(askRoute, async (c) => {
   return c.json({ ...(await askAboutVideo({ person, video, question: body.question, position_s: position })), insight: null }, 200);
 });
 
-const titleRoute = createRoute({ method: "get", path: "/{videoId}/titles", tags: ["YouTube"], summary: "Get a cleaned saved video title", ...common, request: { params }, responses: { 200: { content: { "application/json": { schema: z.object({ title: z.string(), original: z.string(), description: z.string(), rewritten: z.boolean() }) } }, description: "Cleaned title and description." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached", 404: "Video unavailable" }) } });
+const titleRoute = createRoute({ method: "get", path: "/{videoId}/titles", tags: ["YouTube"], summary: "Get a cleaned saved video title", ...common, request: { params }, responses: { 200: { content: { "application/json": { schema: z.object({ title: z.string(), original: z.string(), description: z.string(), rewritten: z.boolean(), links: z.array(z.object({ label: z.string(), url: z.string() })) }) } }, description: "Cleaned title and description." }, ...errorResponses({ 401: "Not signed in", 403: "Screen time limit reached", 404: "Video unavailable" }) } });
 youtubeExtrasRoutes.openapi(titleRoute, async (c) => {
+  const person = c.get("person");
   const video = (c as unknown as Context<WebVideoEnv>).var.webVideo;
-  return c.json(await rewrittenVideoTitles({ person: c.get("person"), video, description: video.description ?? undefined }), 200);
+  return c.json({ ...(await rewrittenVideoTitles({ person, video, description: video.description ?? undefined })), links: descriptionLinks(person, video.description ?? "") }, 200);
 });

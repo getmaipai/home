@@ -19,6 +19,38 @@ const filler = z.object({ ranges: z.array(z.object({ start_s: z.number(), end_s:
 
 const KIND_SCHEMA: Record<InsightKind, z.ZodTypeAny> = { worth_it: worthIt, study_notes: studyNotes, clips, facts, related_topics: relatedTopics, filler };
 
+const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
+
+/** Rows for the watch page's Worth it? tab: one row from the worth_it read. */
+export async function worthRows(person: PersonRow, source: InsightSource): Promise<Array<{ id: string; title: string; text: string }>> {
+  const result = await videoInsight({ person, source, kind: "worth_it" });
+  if (!result || typeof result !== "object") return [];
+  const { verdict, reason } = result as { verdict: string; reason: string };
+  return [{ id: "worth", title: verdict, text: reason }];
+}
+
+/** Rows for the Study tab: one per note, then one per related topic. */
+export async function studyRows(person: PersonRow, source: InsightSource): Promise<Array<{ id: string; title: string; text: string }>> {
+  const [notes, topics] = await Promise.all([videoInsight({ person, source, kind: "study_notes" }), videoInsight({ person, source, kind: "related_topics" })]);
+  const noteList = notes && typeof notes === "object" && Array.isArray((notes as { notes?: unknown }).notes) ? (notes as { notes: string[] }).notes : [];
+  const topicList = topics && typeof topics === "object" && Array.isArray((topics as { topics?: unknown }).topics) ? (topics as { topics: string[] }).topics : [];
+  return [
+    ...noteList.map((note, index) => ({ id: `note-${index}`, title: "Note", text: note })),
+    ...topicList.map((topic, index) => ({ id: `topic-${index}`, title: "Topic to explore", text: topic })),
+  ];
+}
+
+/** Rows for the Clips tab: the clips first, then the stated facts, each titled with its second. */
+export async function clipsRows(person: PersonRow, source: InsightSource): Promise<Array<{ id: string; title: string; seconds: number }>> {
+  const [clipResult, factResult] = await Promise.all([videoInsight({ person, source, kind: "clips" }), videoInsight({ person, source, kind: "facts" })]);
+  const clipList = clipResult && typeof clipResult === "object" && Array.isArray((clipResult as { clips?: unknown }).clips) ? (clipResult as { clips: Array<{ start_s: number; end_s: number; title: string }> }).clips : [];
+  const factList = factResult && typeof factResult === "object" && Array.isArray((factResult as { facts?: unknown }).facts) ? (factResult as { facts: Array<{ seconds: number; text: string }> }).facts : [];
+  return [
+    ...clipList.map((clip, index) => ({ id: `clip-${index}`, title: `${clock(clip.start_s)} ${clip.title}`, seconds: clip.start_s })),
+    ...factList.map((fact, index) => ({ id: `fact-${index}`, title: `${clock(fact.seconds)} ${fact.text}`, seconds: fact.seconds })),
+  ];
+}
+
 const INSTRUCTION: Record<InsightKind, string> = {
   worth_it: "Say whether this video is worth watching and why. Return JSON {verdict, reason}.",
   study_notes: "Write short study notes from this video. Return JSON {notes: [string]}.",

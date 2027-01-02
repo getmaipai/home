@@ -30,7 +30,9 @@
           "hide_when_empty": true,
           "poll_while": {
             "field": "state",
-            "values": ["starting"]
+            "values": [
+              "starting"
+            ]
           }
         },
         {
@@ -71,7 +73,9 @@
             "action": {
               "call": {
                 "target": "/api/plugins/video/live/{video}/recording",
-                "args": { "max_height": 1080 },
+                "args": {
+                  "max_height": 1080
+                },
                 "success_label": "Recording started"
               }
             }
@@ -415,7 +419,7 @@
                 },
                 {
                   "type": "media_shelf",
-      "fallback_art": "icon",
+                  "fallback_art": "icon",
                   "bind": {
                     "source": "package",
                     "path": "library",
@@ -473,6 +477,76 @@
                     "icon": "sparkles",
                     "text": "No summary for this video."
                   }
+                },
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-worth",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{text}",
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "sparkles",
+                    "text": "Nothing to show for this video."
+                  }
+                },
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-study",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{text}",
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "sparkles",
+                    "text": "Nothing to show for this video."
+                  }
+                },
+                {
+                  "type": "media_shelf",
+                  "fallback_art": "icon",
+                  "bind": {
+                    "source": "package",
+                    "path": "channels",
+                    "params": {
+                      "scope": "youtube-clips",
+                      "id": "$state.id"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_media_field": "thumbnail",
+                  "variant": "plain",
+                  "orientation": "vertical",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/video/youtube-watch",
+                      "state": {
+                        "id": "$state.id",
+                        "t": "{seconds}"
+                      }
+                    }
+                  },
+                  "hide_when_empty": true,
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "film",
+                    "text": "Nothing to show for this video."
+                  }
                 }
               ]
             },
@@ -520,7 +594,7 @@
                 },
                 {
                   "type": "media_shelf",
-      "fallback_art": "icon",
+                  "fallback_art": "icon",
                   "bind": {
                     "source": "package",
                     "path": "channels",
@@ -571,7 +645,7 @@
                 },
                 {
                   "type": "media_shelf",
-      "fallback_art": "icon",
+                  "fallback_art": "icon",
                   "bind": {
                     "source": "package",
                     "path": "channels",
