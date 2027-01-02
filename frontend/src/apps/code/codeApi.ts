@@ -137,6 +137,7 @@ export interface ComputerOverview {
 export const computersApi = {
   list: () => request<(PairedComputer & { person_id: string })[]>("/api/code/computers"),
   pairingCode: () => request<{ code: string; expires_at: string }>("/api/code/computers/pairing", { method: "POST" }),
+  rename: (id: string, name: string) => request<{ ok: true }>(`/api/code/computers/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }),
   unpair: (id: string) => request<{ ok: true }>(`/api/code/computers/${id}`, { method: "DELETE" }),
   /** Admins only, as are the four below. */
   listForAdmin: () => request<AdminComputer[]>("/api/code/computers"),

@@ -263,3 +263,22 @@ describe("desktop control is for an adult's own computer (RULES D1)", () => {
     await expect(give(a.id, p, guest)).rejects.toThrow(/may not work on a computer/);
   });
 });
+
+describe("renaming a computer", () => {
+  const patch = (id: string, name: unknown, personId: string) => app.request(`/api/code/computers/${id}`, { method: "PATCH", headers: { cookie: cookieFor(personId), "content-type": "application/json" }, body: JSON.stringify({ name }) });
+  test("whoever paired it renames it, and every list says the new name", async () => {
+    const { p, id } = pair();
+    const before = computerById(id)!;
+    expect((await patch(id, "  Office Mac  ", p.id)).status).toBe(200);
+    const after = computerById(id)!;
+    expect(after.name).toBe("Office Mac");
+    expect(after.hlc).not.toBe(before.hlc);
+  });
+  test("an empty or very long name is refused, and another adult cannot rename it", async () => {
+    const { p, id } = pair();
+    expect((await patch(id, "   ", p.id)).status).toBe(400);
+    expect((await patch(id, "x".repeat(61), p.id)).status).toBe(400);
+    expect((await patch(id, "Mine now", person("adult").id)).status).toBe(404);
+    expect(computerById(id)!.name).toBe("Studio");
+  });
+});

@@ -89,6 +89,14 @@ export function reportComputer(id: string, said: { folders: string[]; ceiling?: 
   db.update(codingComputers).set({ offeredFolders: said.folders, ceiling: isLevel(said.ceiling) ? said.ceiling : "folders", hubHost: said.hubHost, lastSeenAt: new Date().toISOString() }).where(eq(codingComputers.id, id)).run();
 }
 
+/** The name shown for a computer. Its own record is the one place it is kept; pairing set it once and the computer never sends it again. */
+export function renameComputer(id: string, name: string): boolean {
+  const row = computerById(id);
+  if (!row || row.revokedAt) return false;
+  db.update(codingComputers).set({ name, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(codingComputers.id, id)).run();
+  return true;
+}
+
 /** Revoke: the key dies and the channel closes at once (P5). */
 export function revokeComputer(id: string): boolean {
   const row = computerById(id);

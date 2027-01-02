@@ -170,6 +170,7 @@ const ROUTES: Record<string, Route> = {
   "POST /api/code/computers/pair": own("a code pairs only to the person who made it"),
   "GET /api/code/computers": own("lists"),
   "DELETE /api/code/computers/:id": own("unpairing"),
+  "PATCH /api/code/computers/:id": own("renaming: only whoever paired it or an admin, anyone else gets 404"),
   "GET /api/code/computers/desktop": own("answers for the helper key's own person; takes no id"),
   "GET /api/code/computers/channel": own("another computer's frames are ignored"),
   "GET /api/code/import/browse": own("each person has a projects folder of their own"),

@@ -17,7 +17,7 @@ import { isOwnerOrAdmin } from "@/lib/access";
 import { isOutsideAgentAudience } from "@/lib/audience";
 import {
   canPair, computerById, computerByKey, createPairingCode, dropChannel, isFolderName, listAllComputers, listOwnComputers, openChannel, pairComputer, PAIRING_REFUSAL,
-  revokeComputer, SHUT_REASON, reportComputer, type Channel, type ShutCode,
+  renameComputer, revokeComputer, SHUT_REASON, reportComputer, type Channel, type ShutCode,
 } from "@/lib/codingComputers";
 import { endRunsWithoutAccess } from "@/lib/codingComputerAgent";
 import { folderResult } from "@/lib/codingComputerHistory";
@@ -76,6 +76,18 @@ const listR = createRoute({
 codingComputersRoutes.openapi(listR, (c) => {
   const person = c.get("person");
   return c.json(isOwnerOrAdmin(person) ? listAllComputers(person.id) : listOwnComputers(person.id), 200);
+});
+
+const renameR = createRoute({
+  method: "patch", path: "/{id}", tags: ["Code"], summary: "Rename a computer (whoever paired it, or an admin)", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: z.string().regex(/^pc[a-z0-9]{6,}$/) }), body: { content: { "application/json": { schema: z.object({ name: z.string().trim().min(1).max(60) }).strict() } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Renamed." }, ...errorResponses({ 400: "Not valid", 401: "Not signed in", 404: "Not found" }) },
+});
+codingComputersRoutes.openapi(renameR, (c) => {
+  const person = c.get("person"); const { id } = c.req.valid("param");
+  const row = computerById(id);
+  if (!row || (row.pairedByPersonId !== person.id && !isOwnerOrAdmin(person)) || !renameComputer(id, c.req.valid("json").name)) return c.json({ error: "That computer is not paired. Reload the page to see the current list." }, 404);
+  return c.json({ ok: true as const }, 200);
 });
 
 const revokeR = createRoute({

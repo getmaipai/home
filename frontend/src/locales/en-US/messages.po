@@ -7065,7 +7065,8 @@ msgstr "Can use it now"
 #: src/apps/settings/AssistantKeysSettings.tsx:103
 #: src/apps/settings/AutoLocksSection.tsx:83
 #: src/apps/settings/CameraAlertsSettings.tsx:68
-#: src/apps/settings/CodingComputers.tsx:37
+#: src/apps/settings/CodingComputers.tsx:52
+#: src/apps/settings/CodingComputers.tsx:55
 #: src/apps/settings/CodingSettings.tsx:53
 #: src/apps/settings/CodingSettings.tsx:152
 #: src/apps/settings/CodingSettings.tsx:154
@@ -9844,6 +9845,11 @@ msgid "Computer hardware"
 msgstr "Computer hardware"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CodingComputers.tsx:51
+msgid "Computer name"
+msgstr "Computer name"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:3212
 msgid "area.Computer updates"
 msgstr "Computer updates"
@@ -9859,7 +9865,7 @@ msgid "area.Computers"
 msgstr "Computers"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:25
+#: src/apps/settings/CodingComputers.tsx:36
 msgid "Computers the agent may work on for you. An admin pairs a computer and gives access. The folders are chosen on that computer."
 msgstr "Computers the agent may work on for you. An admin pairs a computer and gives access. The folders are chosen on that computer."
 
@@ -9947,7 +9953,7 @@ msgstr "Connect your smart home to pick devices."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/accountsApi.ts:109
-#: src/apps/settings/CodingComputers.tsx:31
+#: src/apps/settings/CodingComputers.tsx:42
 msgid "Connected"
 msgstr "Connected"
 
@@ -11277,7 +11283,7 @@ msgid "Could not load your budgets. Check your connection and try again."
 msgstr "Could not load your budgets. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:29
+#: src/apps/settings/CodingComputers.tsx:40
 msgid "Could not load your computers."
 msgstr "Could not load your computers."
 
@@ -18384,7 +18390,7 @@ msgid "Home could not do that. Check that Home is running, then try again."
 msgstr "Home could not do that. Check that Home is running, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:22
+#: src/apps/settings/CodingComputers.tsx:26
 #: src/apps/settings/ComputersAdmin.tsx:61
 msgid "Home could not do that. Try again."
 msgstr "Home could not do that. Try again."
@@ -20606,7 +20612,7 @@ msgid "setting.robot.proactive.wake_to_speak.option.never"
 msgstr "It stays asleep and waits until it wakes for another reason."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:37
+#: src/apps/settings/CodingComputers.tsx:55
 msgid "It stops at once and needs a new code to connect again."
 msgstr "It stops at once and needs a new code to connect again."
 
@@ -23368,7 +23374,7 @@ msgid "Loading your cast"
 msgstr "Loading your cast"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:29
+#: src/apps/settings/CodingComputers.tsx:40
 msgid "Loading your computers"
 msgstr "Loading your computers"
 
@@ -27963,7 +27969,7 @@ msgid "Not confirmed right now"
 msgstr "Not confirmed right now"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:31
+#: src/apps/settings/CodingComputers.tsx:42
 #: src/apps/settings/ComputersAdmin.tsx:94
 #: src/shell/pages/StorageLocationsSection.tsx:38
 msgid "Not connected"
@@ -30275,7 +30281,7 @@ msgid "Pair"
 msgstr "Pair"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:27
+#: src/apps/settings/CodingComputers.tsx:38
 msgid "Pair a computer"
 msgstr "Pair a computer"
 
@@ -33417,6 +33423,7 @@ msgstr "Removing…"
 #: src/apps/clock/TimersTab.tsx:164
 #: src/apps/code/SessionRow.tsx:118
 #: src/apps/reminders/ListMenu.tsx:50
+#: src/apps/settings/CodingComputers.tsx:43
 #: src/apps/settings/CodingSettings.tsx:145
 #: src/apps/settings/PlacesSection.tsx:147
 #: src/apps/settings/VoiceManagerSection.tsx:127
@@ -33468,6 +33475,11 @@ msgstr "Rename quick timer"
 #: src/shell/ChatWorkspaceControls.tsx:55
 msgid "Rename session"
 msgstr "Rename session"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/CodingComputers.tsx:49
+msgid "Rename this computer"
+msgstr "Rename this computer"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:486
@@ -35818,6 +35830,7 @@ msgstr "Saturday"
 #: src/apps/reminders/ListMenu.tsx:86
 #: src/apps/scheduled/PersonalWatchRows.tsx:67
 #: src/apps/settings/AiLevelAccess.tsx:68
+#: src/apps/settings/CodingComputers.tsx:52
 #: src/apps/settings/CodingSettings.tsx:154
 #: src/apps/settings/ComputersAdmin.tsx:155
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
@@ -41735,7 +41748,7 @@ msgstr "That did not send. Try again."
 #: src/apps/settings/AwaySessionsSection.tsx:39
 #: src/apps/settings/BackupsSection.tsx:96
 #: src/apps/settings/BackupsSection.tsx:211
-#: src/apps/settings/CodingComputers.tsx:35
+#: src/apps/settings/CodingComputers.tsx:46
 #: src/apps/settings/CodingSettings.tsx:50
 #: src/apps/settings/CodingSettings.tsx:51
 #: src/apps/settings/CodingSettings.tsx:96
@@ -45976,7 +45989,7 @@ msgid "Type the word and how to say it."
 msgstr "Type the word and how to say it."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:28
+#: src/apps/settings/CodingComputers.tsx:39
 msgid "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}."
 msgstr "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}."
 
@@ -46251,13 +46264,13 @@ msgid "Unmute microphone"
 msgstr "Unmute microphone"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:32
-#: src/apps/settings/CodingComputers.tsx:37
+#: src/apps/settings/CodingComputers.tsx:43
+#: src/apps/settings/CodingComputers.tsx:55
 msgid "Unpair"
 msgstr "Unpair"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:37
+#: src/apps/settings/CodingComputers.tsx:55
 msgid "Unpair this computer?"
 msgstr "Unpair this computer?"
 
@@ -49761,7 +49774,7 @@ msgid "You have no Coding keys yet."
 msgstr "You have no Coding keys yet."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:30
+#: src/apps/settings/CodingComputers.tsx:41
 msgid "You have no computers yet. Ask an admin to give you one."
 msgstr "You have no computers yet. Ask an admin to give you one."
 
@@ -50073,8 +50086,8 @@ msgid "setting.companions.enabled.label"
 msgstr "Your companions"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:25
-#: src/apps/settings/CodingComputers.tsx:30
+#: src/apps/settings/CodingComputers.tsx:36
+#: src/apps/settings/CodingComputers.tsx:41
 msgid "Your computers"
 msgstr "Your computers"
 
