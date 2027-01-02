@@ -18,7 +18,7 @@ import * as playing from "@/lib/perception/whatIsPlaying";
 import { runSongNameTool } from "@/lib/songNameTool";
 import { setValue } from "@/lib/settings";
 import { ROBOT_FOLLOW_REACTIONS_KEY, ROBOT_JUST_NOW_KEY } from "@/settings/robotJustNowKeys";
-import { glanceAtTelevision } from "@/lib/robotSourceFollow";
+import { __setGlanceClockForTests, glanceAtTelevision } from "@/lib/robotSourceFollow";
 import { __resetSourceLabelsForTests } from "@/lib/robotSourceLabel";
 import { __resetTurnTraceForTests, beginTurnTrace, turnTraces } from "@/lib/robotTurnTrace";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -44,6 +44,7 @@ beforeEach(() => {
   __resetMediaDialogueForTests();
   __resetHeardSongsForTests();
   __resetTurnTraceForTests();
+  __setGlanceClockForTests(null);
   setHouseholdSettingValue(TURN_TRACE_KEY, true);
   useDefaultScriptedStack();
 });
@@ -173,4 +174,24 @@ test("the song tool marks a title it took from a screen or heard, never one from
   noteNowPlaying(given.deviceId, { title: "Harbor Song" });
   await name("turn-home");
   expect(takeScreenTurn("turn-home")).toBeNull();
+});
+
+test("what only rides along with a turn turns the head at most once in two minutes; a tool result about the screen always does", async () => {
+  let now = 1_800_000_000_000;
+  __setGlanceClockForTests(() => now);
+  const given = await bot();
+  holdMediaTitle(given.deviceId, "The Long Harbor", "title");
+  await ask(given);
+  expect(given.sent).toHaveLength(1);
+  now += 30_000;
+  await chat?.stop();
+  await ask(given, "Rivet, what is two plus two"); // the title still rides along with this unrelated reply
+  expect(given.sent).toHaveLength(1);
+  noteScreenTurn("turn-tool", "used"); // what song_name, investigate_screen and media note
+  glanceAtTelevision(given.deviceId, "turn-tool");
+  expect(given.sent).toHaveLength(2);
+  now += 120_000; // two minutes after that glance
+  noteScreenTurn("turn-passive", "context");
+  glanceAtTelevision(given.deviceId, "turn-passive");
+  expect(given.sent).toHaveLength(3);
 });

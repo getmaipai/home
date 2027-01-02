@@ -44,14 +44,26 @@ export function afterSourceLine(deviceId: string, label: SourceLabel, answered: 
   } catch { /* what follows a label never delays or fails the line */ }
 }
 
-/** Called as a robot's spoken answer starts. An answer that had the screen to hand (the identified title, or a lookup that did not turn
- * the head) gets what a person asked about it does: one short look at the television the room map remembers. Nothing for a bot with no
- * head, no current room or no television, or whose camera is off (every aim takes a picture). */
+/** What only rides along with a turn (a title, heard words, a player's line) would turn the head on every unrelated reply while a
+ * television is on, so it does so at most once in this long. A tool result about the screen is not held back. */
+const PASSIVE_GLANCE_EVERY_MS = 120_000;
+const lastGlance = new Map<string, number>();
+let glanceClock: () => number = Date.now;
+export function __setGlanceClockForTests(clock: (() => number) | null): void { glanceClock = clock ?? Date.now; }
+
+/** Called as a robot's spoken answer starts. An answer that had the screen to hand (a tool result about it, or less often what rode
+ * along with the turn) gets what a person asked about it does: one short look at the television the room map remembers. Nothing after
+ * an aimed picture, for a bot with no head, no current room or no television, or whose camera is off (every aim takes a picture). */
 export function glanceAtTelevision(deviceId: string, turnId: string): void {
   try {
-    if (takeScreenTurn(turnId) !== "used") return;
+    const how = takeScreenTurn(turnId);
+    if (how !== "used" && how !== "context") return;
+    const now = glanceClock();
+    if (how === "context" && now - (lastGlance.get(deviceId) ?? -Infinity) < PASSIVE_GLANCE_EVERY_MS) return;
     if (!geometryOf(deviceId) || !currentPlace(deviceId) || robotVisionMode(deviceId) === "none") return;
     const yawDeg = sourceLabelerFor(deviceId).televisionBearing();
-    if (yawDeg !== null && glanceAim(deviceId, yawDeg)) noteDeviceTurnStage(deviceId, "robot_action", { reason: "aim:glance" });
+    if (yawDeg === null || !glanceAim(deviceId, yawDeg)) return;
+    lastGlance.set(deviceId, now);
+    noteDeviceTurnStage(deviceId, "robot_action", { reason: "aim:glance" });
   } catch { /* a look never delays or fails the answer */ }
 }

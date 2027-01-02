@@ -58,18 +58,21 @@ export function dropMediaWords(deviceId: string): void {
   words.delete(deviceId);
 }
 
-/** Turns whose answer had the screen to hand ("used"), or that already turned the head to it ("aimed"). The robot glances at the
- * television for the first and never for the second (robotSourceFollow.ts). */
-const screenTurns = new Map<string, "used" | "aimed">();
+/** What a turn did with the screen: "context" when it only rode along with the prompt, "used" when a tool's result this turn is about it,
+ * "aimed" when the head already turned to it. The robot's glance follows from which (robotSourceFollow.ts). The strongest note wins. */
+export type ScreenTurn = "context" | "used" | "aimed";
+const STRENGTH: Record<ScreenTurn, number> = { context: 0, used: 1, aimed: 2 };
+const screenTurns = new Map<string, ScreenTurn>();
 
-export function noteScreenTurn(turnId: string, how: "used" | "aimed"): void {
-  if (screenTurns.get(turnId) === "aimed") return;
+export function noteScreenTurn(turnId: string, how: ScreenTurn): void {
+  const held = screenTurns.get(turnId);
+  if (held && STRENGTH[held] >= STRENGTH[how]) return;
   screenTurns.set(turnId, how);
   if (screenTurns.size > MARKED_TURNS) screenTurns.delete(screenTurns.keys().next().value!);
 }
 
-/** What a turn did with the screen, once: asking forgets it, so one turn glances at most once. */
-export function takeScreenTurn(turnId: string): "used" | "aimed" | null {
+/** The note of a turn, once: asking forgets it, so one turn glances at most once. */
+export function takeScreenTurn(turnId: string): ScreenTurn | null {
   const how = screenTurns.get(turnId) ?? null;
   screenTurns.delete(turnId);
   return how;

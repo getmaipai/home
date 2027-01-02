@@ -2130,7 +2130,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSoftWord.ts` | SOFT_WORD_KEY, SOFT_WORD_SENSITIVITY_KEY, SOFT_WORD_WOKE, softWordOn, softWordLevel, decideSoftWord |
 | `backend/src/lib/robotSoftware.ts` | compareSemver, robotSoftwareStatus, getRobotSoftware |
 | `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
-| `backend/src/lib/robotSourceFollow.ts` | freshLookAllowed, afterSourceLine, glanceAtTelevision |
+| `backend/src/lib/robotSourceFollow.ts` | freshLookAllowed, afterSourceLine, __setGlanceClockForTests, glanceAtTelevision |
 | `backend/src/lib/robotSourceLabel.ts` | WAKE_DIRECTION_RAD, ANSWERED_DIRECTION_RAD, MAP_SCREEN_DEG, yawDegOf, sourceLabelerFor, __resetSourceLabelsForTests |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotStatusHistory.ts` | ROBOT_HISTORY_KEEP_DAYS, ROBOT_HISTORY_SAMPLE_MS, ROBOT_HISTORY_ONLINE_MS, ROBOT_HISTORY_MAX_ROWS, PULSE_KEEPALIVE_MS, PULSE_OFFLINE_MS |
