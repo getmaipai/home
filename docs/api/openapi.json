@@ -104370,6 +104370,9 @@
                           },
                           "hint": {
                             "type": "string"
+                          },
+                          "turned_off": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -104494,6 +104497,9 @@
                           },
                           "hint": {
                             "type": "string"
+                          },
+                          "turned_off": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -104606,6 +104612,9 @@
                           },
                           "hint": {
                             "type": "string"
+                          },
+                          "turned_off": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -104702,6 +104711,9 @@
                     },
                     "hint": {
                       "type": "string"
+                    },
+                    "turned_off": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -104981,6 +104993,9 @@
                     },
                     "hint": {
                       "type": "string"
+                    },
+                    "turned_off": {
+                      "type": "boolean"
                     }
                   },
                   "required": [

@@ -70,6 +70,15 @@ describe("Accounts page (states from the hub, no credentials)", () => {
     expect(within(agentRow(view, "claude-api")).getByText("Work goes to Anthropic")).toBeTruthy();
   });
 
+  test("a saved key whose switch is off says so, not Connected", async () => {
+    globalThis.fetch = mock(() => Promise.resolve(Response.json({ allowed: true, agents: [{ id: "claude_api", kind: "api_key", state: "ready", turned_off: true }] }))) as unknown as typeof fetch;
+    const view = open(<AgentAccountsSettings person={sage} />);
+    await waitFor(() => expect(within(agentRow(view, "claude-api")).getByText("Turned off")).toBeTruthy());
+    expect(within(agentRow(view, "claude-api")).queryByText("Connected")).toBeNull();
+    expect(within(agentRow(view, "claude-api")).getByText("Turn it on under AI and media, Coding, Outside agents.")).toBeTruthy();
+    expect(within(agentRow(view, "claude-api")).getByRole("button", { name: "Remove key" })).toBeTruthy();
+  });
+
   test("no brand marks: only generic glyphs and written names", () => {
     const view = open(<AgentAccountsSettings person={sage} />);
     expect(view.container.querySelector("img")).toBeNull();
