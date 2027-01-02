@@ -21,13 +21,104 @@ const seconds = (value?: string): number | null => (typeof value === "string" &&
 const videoIdOf = (id: string) => (id.startsWith("ytm:") ? id.slice(4) : id);
 const records = new Map<string, WebVideo>();
 const searches = new Map<string, { query: string; rows: Row[] }>();
+type RadioPage = { items: Song[]; continuation?: string };
+const radioSessions = new Map<string, { seed: string; continuation?: string; seen: Set<string>; tailArtist: string; busy: boolean }>();
+const junkPhrase = /\b(type ?beat|sound ?effects?|sound ?fx|sfx|foley|backing track|jam track|practice track|play[- ]?along|drumless|guitar backing|karaoke|made famous by|in the style of|originally performed|tribute to|cover band|lullaby version|white noise|brown noise|nature sounds?|rain sounds?|ocean sounds?|asmr|full album|mega ?mix|continuous mix|dj mix|mixtape mix|chart hits|best selling|top \d{2,}|\d+\s*hours?\b|ringtone|no copyright|royalty[- ]free|\bncs\b|\bbgm\b|\bplaylist\b)/i;
+const generic = new Set("lofi beats chill chillhop hits jazz music sounds playlist mix study relax vibes instrumental lounge ambient cafe radio top best classic smooth focus sleep piano soft mood today collection anthems".split(" "));
+function junkSong(song: Song) {
+  const title = song.title?.trim() ?? "", artist = song.artist?.trim() ?? "";
+  if (!title || junkPhrase.test(`${title} ${artist}`)) return true;
+  const vibe = (s: string) => { const words = s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); return words.length >= 2 && words.every((word) => generic.has(word) || /^\d+$/.test(word) || word.length === 1); };
+  return vibe(title) || vibe(artist);
+}
+function radioSessionKey(person: PersonRow, seed: string) { return `${person.id}:${seed}`; }
+export async function youtubeMusicRadioPage(person: PersonRow, deviceId: string | undefined, seed: string, continuation?: string): Promise<{ items: Row[]; continuation?: string }> {
+  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return { items: [] };
+  if (!ID.test(seed)) return { items: [] };
+  const client = stack();
+  if (!client?.youtubeMusicRadio) throw new Error(oldStack);
+  const key = radioSessionKey(person, seed);
+  let session = radioSessions.get(key);
+  // No continuation means the station is being started (again): nothing has been heard yet.
+  if (!session || continuation === undefined) {
+    session = { seed, seen: new Set([seed]), tailArtist: "", busy: false };
+    radioSessions.set(key, session);
+  }
+  if (session.busy) return { items: [] };
+  session.busy = true;
+  try {
+    const reply: RadioPage = await client.youtubeMusicRadio({ video_id: seed, audience: band(person), ...(continuation ? { continuation } : {}) });
+    const songs = (reply.items ?? []).filter((song) => ID.test(song.id) && !junkSong(song) && (band(person) === "adult" || !song.explicit));
+    const fresh = songs.filter((song) => !session!.seen.has(song.id));
+    fresh.forEach((song) => session!.seen.add(song.id));
+    const reordered: Song[] = [];
+    let prior = session.tailArtist.toLowerCase();
+    for (const song of fresh) {
+      const artist = song.artist?.toLowerCase() ?? "";
+      if (artist && artist === prior) {
+        const other = fresh.find((candidate) => candidate.artist?.toLowerCase() !== prior && !reordered.includes(candidate));
+        if (other) { reordered.push(other); prior = other.artist?.toLowerCase() ?? ""; }
+      }
+      if (!reordered.includes(song)) { reordered.push(song); prior = artist; }
+    }
+    session.tailArtist = prior;
+    session.continuation = reply.continuation;
+    const cleaned = clean(reordered, person, false);
+    return { items: cleaned, ...(reply.continuation ? { continuation: reply.continuation } : {}) };
+  } finally { session.busy = false; }
+}
+export function saveYouTubeMusicStation(person: PersonRow, name: string, seed: string, deviceId?: string) {
+  const known = knownYouTubeMusic(seed);
+  if (!known || !name.trim() || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio") || !filterWebVideos({ person }, [known]).length) return null;
+  const duplicate = db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).all().find((row) => { try { return (JSON.parse(row.station ?? "{}") as { seed?: string }).seed === seed; } catch { return false; } });
+  if (duplicate) return duplicate.id;
+  const id = newMediaSourceId(), now = new Date().toISOString();
+  db.insert(mediaSources).values({ id, kind: "station", scope: "person", ownerPersonId: person.id, label: name.trim().slice(0, 100), url: `https://music.youtube.com/watch?v=${seed}`, station: JSON.stringify({ live: true, seed, provenance: "youtube-music", title: known.title, artist: known.channelTitle ?? null }), createdAt: now, hlc: nextHlc(), provenance: "youtube-music-radio", visibleTo: JSON.stringify([person.id]) }).run();
+  return id;
+}
+export function savedYouTubeMusicStations(person: PersonRow, deviceId?: string) {
+  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return [];
+  return db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).all().flatMap((row) => {
+    let seed = ""; try { seed = (JSON.parse(row.station ?? "{}") as { seed?: string }).seed ?? ""; } catch { return []; }
+    const known = knownYouTubeMusic(seed);
+    if (!known || !filterWebVideos({ person }, [known]).length) return [];
+    return [{ id: row.id, title: row.label, seed, thumbnail: `/api/plugins/audio/youtube-music/art/${seed}` }];
+  });
+}
+export function removeYouTubeMusicStation(person: PersonRow, id: string) {
+  const row = db.select().from(mediaSources).where(and(eq(mediaSources.id, id), eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).get();
+  if (!row) return false;
+  db.update(mediaSources).set({ deletedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaSources.id, id)).run(); return true;
+}
+/** A saved station remembers its seed song, so the station still plays after a restart. */
+function stationSeed(id: string): WebVideo | null {
+  for (const row of db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).all()) {
+    try {
+      const held = JSON.parse(row.station ?? "{}") as { seed?: string; title?: string; artist?: string | null };
+      if (held.seed === id && held.title) return { videoId: id, channelId: null, title: held.title, channelTitle: held.artist ?? null, durationS: null, rating: null };
+    } catch { /* a row that no longer parses names no song */ }
+  }
+  return null;
+}
+
+/** This person's saved YouTube Music songs, as shelf rows. */
+export function savedYouTubeMusicSongs(person: PersonRow, deviceId?: string): Row[] {
+  if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return [];
+  return db.select().from(mediaItems).where(and(eq(mediaItems.provenance, "youtube-music"), isNull(mediaItems.deletedAt))).all().flatMap((item) => {
+    const owner = db.select({ id: mediaSources.ownerPersonId }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get()?.id;
+    const video = owner === person.id && item.externalId ? knownYouTubeMusic(item.externalId) : null;
+    if (!video || !filterWebVideos({ person }, [video]).length) return [];
+    return [{ id: `ytm:${video.videoId}`, title: item.title, artist: item.subtitle ?? undefined, explicit: false, thumbnail: `/api/plugins/audio/youtube-music/art/${video.videoId}` }];
+  });
+}
+
 export const knownYouTubeMusic = (id: string): WebVideo | null => {
   const cached = records.get(id);
   if (cached) return cached;
   const item = db.select().from(mediaItems).where(and(eq(mediaItems.externalId, id), isNull(mediaItems.deletedAt))).all().find((row) => {
     return db.select({ provenance: mediaSources.provenance }).from(mediaSources).where(eq(mediaSources.id, row.sourceId)).get()?.provenance === "youtube-music";
   });
-  if (!item) return null;
+  if (!item) return stationSeed(id);
   const known: WebVideo = { videoId: id, channelId: null, title: item.title, channelTitle: item.subtitle ?? null, durationS: item.durationS ?? null, rating: getStamps("media_item", [item.id]).get(item.id) ?? null };
   records.set(id, known);
   return known;
@@ -60,7 +151,7 @@ export async function searchYouTubeMusic(person: PersonRow, deviceId: string | u
   try { const reply = await client.youtubeMusicSearch({ query: q, audience: band(person) }); const items = clean(reply.items ?? [], person, false); searches.set(person.id, { query: q, rows: items }); return items; }
   catch (error) { if ((error as { status?: number }).status === 404) throw new Error(oldStack); throw error; }
 }
-export function forgetYouTubeMusicForTests() { records.clear(); searches.clear(); streams.clear(); }
+export function forgetYouTubeMusicForTests() { records.clear(); searches.clear(); streams.clear(); radioSessions.clear(); }
 /** The last submitted search's rows, only for the same words, judged again on every read. */
 export function youtubeMusicSearchRows(person: PersonRow, deviceId: string | undefined, query: string): Row[] {
   const held = searches.get(person.id);

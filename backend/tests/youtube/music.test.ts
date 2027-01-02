@@ -94,3 +94,56 @@ test("save creates a person-owned external track and a later content read starts
   expect((await owner.post("/api/plugins/audio/youtube-music/remove", { id: "ytm:aaaaaaaaaaa" })).status).toBe(200);
   expect((await owner.request(`/api/media/items/${id}/content`)).status).toBe(404);
 });
+
+test("radio refill is on demand, filtered, and does not repeat ids", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: [rows[0]!] }), youtubeMusicRadio: async (body: { video_id: string; audience: string; continuation?: string }) => {
+    expect(body.video_id).toBe("aaaaaaaaaaa");
+    return body.continuation ? { items: [rows[0]!, { id: "ccccccccccc", title: "Rain Sounds", artist: "Fixture Artist", explicit: false }, { id: "ddddddddddd", title: "Second Song", artist: "Another Artist", explicit: false }], continuation: "page-2" } : { items: [{ id: "eeeeeeeeeee", title: "First Song", artist: "Fixture Artist", explicit: false }], continuation: "page-1" };
+  } } as never);
+  await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  const start = await owner.post("/api/plugins/audio/youtube-music/search", { radio: true, video_id: "aaaaaaaaaaa" });
+  expect((await start.json() as { items: Array<{ id: string }> }).items.map((x) => x.id)).toEqual(["ytm:eeeeeeeeeee"]);
+  const refill = await owner.post("/api/plugins/audio/youtube-music/search", { radio: true, video_id: "aaaaaaaaaaa", continuation: "page-1" });
+  expect((await refill.json() as { items: Array<{ id: string }> }).items.map((x) => x.id)).toEqual(["ytm:ddddddddddd"]);
+});
+
+test("saved station replay is person-owned and the off switch blocks radio and station list", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: [rows[0]!] }), youtubeMusicRadio: async () => ({ items: [{ id: "eeeeeeeeeee", title: "First Song", artist: "Fixture Artist", explicit: false }] }) } as never);
+  await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  const saved = await owner.post("/api/plugins/audio/youtube-music/save", { station: true, id: "ytm:aaaaaaaaaaa", name: "Garden radio" });
+  expect(saved.status).toBe(200);
+  const savedBody = await saved.json() as { id: string };
+  const listed = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-stations" });
+  expect((await listed.json() as Array<{ id: string; title: string; seed: string; thumbnail: string }>)).toEqual([{ id: expect.any(String), title: "Garden radio", seed: "aaaaaaaaaaa", thumbnail: "/api/plugins/audio/youtube-music/art/aaaaaaaaaaa" }]);
+  expect((await owner.post("/api/plugins/audio/youtube-music/remove", { station: true, id: savedBody.id })).status).toBe(200);
+  setHouseholdSettingValue("youtube.enabled", false);
+  expect((await owner.post("/api/plugins/audio/youtube-music/search", { radio: true, video_id: "aaaaaaaaaaa" })).status).toBe(200);
+  expect(await (await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-stations" })).json()).toEqual([]);
+});
+
+test("a child radio request uses child audience and removes explicit items", async () => {
+  const { child } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  let audience = "";
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: [rows[0]!] }), youtubeMusicRadio: async (body: { audience: string }) => { audience = body.audience; return { items: [rows[0]!, rows[1]!] }; } } as never);
+  await child.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  const result = await child.post("/api/plugins/audio/youtube-music/search", { radio: true, video_id: "aaaaaaaaaaa" });
+  expect(audience).toBe("child");
+  expect((await result.json() as { items: Array<{ id: string }> }).items.map((x) => x.id)).not.toContain("ytm:bbbbbbbbbbb");
+});
+
+test("a saved station and a saved song are listed again after a restart, and replay starts the station over", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: [rows[0]!] }), youtubeMusicRadio: async () => ({ items: [{ id: "eeeeeeeeeee", title: "First Song", artist: "Fixture Artist", explicit: false }], continuation: "page-1" }) } as never);
+  await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  await owner.post("/api/plugins/audio/youtube-music/save", { station: true, id: "ytm:aaaaaaaaaaa", name: "Garden radio" });
+  await owner.post("/api/plugins/audio/youtube-music/save", { id: "ytm:aaaaaaaaaaa" });
+  const radio = async () => (await (await owner.post("/api/plugins/audio/youtube-music/search", { radio: true, video_id: "aaaaaaaaaaa" })).json() as { items: unknown[] }).items;
+  expect(await radio()).toHaveLength(1);
+  expect(await radio()).toHaveLength(1);
+  forgetYouTubeMusicForTests();
+  const list = async (scope: string) => (await (await owner.post("/api/plugins/audio/data/songs", { scope })).json()) as unknown[];
+  expect(await list("youtube-music-stations")).toHaveLength(1);
+  expect(await list("youtube-music-saved")).toHaveLength(1);
+});

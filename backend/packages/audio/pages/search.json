@@ -436,6 +436,15 @@
       "hide_when_empty": true,
       "row_actions": [
         {
+          "icon": "radio",
+          "label": "Start radio",
+          "action": {
+            "play": {
+              "media_id": "ytm-radio:{id}"
+            }
+          }
+        },
+        {
           "icon": "bookmark",
           "label": "Save to library",
           "action": {
@@ -449,6 +458,58 @@
           }
         },
         {
+          "icon": "pin",
+          "label": "Save station",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/save",
+              "args": {
+                "station": true,
+                "id": "{id}",
+                "name": "{title}"
+              },
+              "success_label": "Station saved"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Saved from YouTube Music",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-saved"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{artist}",
+      "item_media_field": "thumbnail",
+      "item_meta_field": "duration",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "vertical",
+      "density": "compact",
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "radio",
+          "label": "Start radio",
+          "action": {
+            "play": {
+              "media_id": "ytm-radio:{id}"
+            }
+          }
+        },
+        {
           "icon": "trash",
           "label": "Remove from library",
           "action": {
@@ -458,6 +519,46 @@
                 "id": "{id}"
               },
               "success_label": "Removed from your library"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Your stations",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": {
+          "scope": "youtube-music-stations"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "vertical",
+      "density": "compact",
+      "hide_when_empty": true,
+      "on_select": {
+        "play": {
+          "media_id": "ytm-radio:{seed}"
+        }
+      },
+      "row_actions": [
+        {
+          "icon": "trash",
+          "label": "Remove station",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/remove",
+              "args": {
+                "station": true,
+                "id": "{id}"
+              },
+              "success_label": "Station removed"
             }
           }
         }
