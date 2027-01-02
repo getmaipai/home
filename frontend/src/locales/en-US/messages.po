@@ -895,7 +895,7 @@ msgid "{label} clip"
 msgstr "{label} clip"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:352
+#: src/shell/pages/PackageAppPage.tsx:357
 msgid "{label} did not load. Check your connection, then try again."
 msgstr "{label} did not load. Check your connection, then try again."
 
@@ -1467,6 +1467,16 @@ msgid "{name}, you"
 msgstr "{name}, you"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:46
+msgid "{name}: healthy; today {count}"
+msgstr "{name}: healthy; today {count}"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:47
+msgid "{name}: resting until {until}; today {count}"
+msgstr "{name}: resting until {until}; today {count}"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/SiteBlocksSection.tsx:76
 msgid "{name}'s changes"
 msgstr "{name}'s changes"
@@ -1585,17 +1595,17 @@ msgid "{pictures} and {videos}"
 msgstr "{pictures} and {videos}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:369
+#: src/shell/pages/PackageAppPage.tsx:374
 msgid "{place} is already in your list."
 msgstr "{place} is already in your list."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:380
+#: src/shell/pages/PackageAppPage.tsx:385
 msgid "{place} is your home place. Change it in Settings, System."
 msgstr "{place} is your home place. Change it in Settings, System."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:387
+#: src/shell/pages/PackageAppPage.tsx:392
 msgid "{place} removed from your list."
 msgstr "{place} removed from your list."
 
@@ -3217,7 +3227,7 @@ msgstr "Add a project"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:100
-#: src/shell/pages/settings/settingsViews.tsx:164
+#: src/shell/pages/settings/settingsViews.tsx:165
 msgid "Add a robot"
 msgstr "Add a robot"
 
@@ -4600,7 +4610,7 @@ msgid "An encyclopedia written for children."
 msgstr "An encyclopedia written for children."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:476
+#: src/shell/mediaHost.tsx:477
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr "An episode you asked for is ready. Use Play without ads when you want to listen."
 
@@ -5659,6 +5669,7 @@ msgstr "Auto, for example C major"
 #: src/apps/settings/AiFeatureModes.tsx:80
 #: src/apps/settings/CloseAppsSettings.tsx:96
 #: src/apps/settings/CloseAppsSettings.tsx:97
+#: src/apps/settings/YouTubeConnections.tsx:52
 #: src/apps/setup/CloseAppsStep.tsx:74
 #: src/apps/setup/CloseAppsStep.tsx:74
 #: src/shell/pages/PodcastSegmentsPage.tsx:12
@@ -5749,8 +5760,8 @@ msgstr "Baby"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:175
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:38
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:315
-#: src/shell/pages/packageAppHeaderBar.tsx:158
-#: src/shell/pages/PackageAppPage.tsx:326
+#: src/shell/pages/packageAppHeaderBar.tsx:168
+#: src/shell/pages/PackageAppPage.tsx:331
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
 #: src/shell/pages/SignInPage.tsx:192
@@ -7901,6 +7912,12 @@ msgid "Check that the engine computer is online, then choose Try again."
 msgstr "Check that the engine computer is online, then choose Try again."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:24
+#: src/apps/settings/YouTubeConnections.tsx:28
+msgid "Check that the engine is running, then reload this page."
+msgstr "Check that the engine is running, then reload this page."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:406
 msgid "failure.advice.unreachable.next_step"
 msgstr "Check that the MaiPai Stack is running in Repairs."
@@ -7999,6 +8016,11 @@ msgstr "Checked-off items"
 #: src/shell/pages/status/StatusComponents.tsx:159
 msgid "Checking"
 msgstr "Checking"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:14
+msgid "Checking channels"
+msgstr "Checking channels"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/EnginesPage.tsx:124
@@ -8218,7 +8240,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr "Chit Chat"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:701
+#: src/shell/mediaHost.tsx:702
 msgid "Choose a clip"
 msgstr "Choose a clip"
 
@@ -8502,7 +8524,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Choose one computer, or add a bigger one for the AI."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:702
+#: src/shell/mediaHost.tsx:703
 msgid "Choose one of your own pictures, or add a new one."
 msgstr "Choose one of your own pictures, or add a new one."
 
@@ -11351,7 +11373,7 @@ msgid "Could not open the pull request. Try again."
 msgstr "Could not open the pull request. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:333
+#: src/shell/pages/PackageAppPage.tsx:338
 msgid "Could not open this app. Check your connection and try again."
 msgstr "Could not open this app. Check your connection and try again."
 
@@ -11495,7 +11517,7 @@ msgid "Could not remove the watch."
 msgstr "Could not remove the watch."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:388
+#: src/shell/pages/PackageAppPage.tsx:393
 msgid "Could not remove this place."
 msgstr "Could not remove this place."
 
@@ -18116,6 +18138,12 @@ msgid "Home computer"
 msgstr "Home computer"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:44
+#: src/apps/settings/YouTubeConnections.tsx:52
+msgid "Home connection"
+msgstr "Home connection"
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:45
 msgid "api.error.house_controls_off"
 msgstr "Home controls are turned off for this household. Change the House control setting to continue."
@@ -19122,7 +19150,7 @@ msgid "How it was made"
 msgstr "How it was made"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/packageAppHeaderBar.tsx:172
+#: src/shell/pages/packageAppHeaderBar.tsx:182
 msgid "How it works"
 msgstr "How it works"
 
@@ -20929,7 +20957,7 @@ msgid "Keep things as they are"
 msgstr "Keep things as they are"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:229
+#: src/shell/pages/settings/settingsViews.tsx:230
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Keep this app in the sidebar so it is one tap away."
 
@@ -21321,7 +21349,7 @@ msgstr "Lan"
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:107
 #: src/shell/pages/CompanionsPage.tsx:386
-#: src/shell/pages/settings/settingsViews.tsx:103
+#: src/shell/pages/settings/settingsViews.tsx:104
 msgid "Language"
 msgstr "Language"
 
@@ -21567,6 +21595,11 @@ msgstr "Last used"
 #: src/apps/settings/AssistantKeysSettings.tsx:97
 msgid "Lasts"
 msgstr "Lasts"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:47
+msgid "later"
+msgstr "later"
 
 #. js-lingui-explicit-id
 #: src/apps/calendar/CalendarPage.tsx:47
@@ -22993,6 +23026,11 @@ msgid "Loading rooms"
 msgstr "Loading rooms"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:42
+msgid "Loading routes…"
+msgstr "Loading routes…"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RoutingStatsSection.tsx:35
 msgid "Loading routing stats"
 msgstr "Loading routing stats"
@@ -23139,7 +23177,7 @@ msgid "Loading voices"
 msgstr "Loading voices"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:362
+#: src/shell/pages/PackageAppPage.tsx:367
 msgid "Loading weather"
 msgstr "Loading weather"
 
@@ -26661,7 +26699,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:481
+#: src/shell/mediaHost.tsx:482
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr "No ads were found in this episode. Playing it as it is."
 
@@ -27794,7 +27832,7 @@ msgstr "Not installed on this hub yet"
 #: src/apps/setup/SetupWizard.tsx:486
 #: src/shell/IncomingCall.tsx:35
 #: src/shell/pages/dashboard/GettingStarted.tsx:32
-#: src/shell/pages/packageAppHeaderBar.tsx:93
+#: src/shell/pages/packageAppHeaderBar.tsx:94
 msgid "Not now"
 msgstr "Not now"
 
@@ -27998,6 +28036,11 @@ msgstr "Notes folders"
 #: src/apps/settings/AssistantKeysSettings.tsx:70
 msgid "Notes key. "
 msgstr "Notes key. "
+
+#. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:51
+msgid "nothing available"
+msgstr "nothing available"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/RoutineDraftView.tsx:82
@@ -28293,6 +28336,11 @@ msgstr "Now"
 #: src/shell/music/MusicPlayerBar.tsx:352
 msgid "Now playing"
 msgstr "Now playing"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:52
+msgid "Now using {current}"
+msgstr "Now using {current}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HostTuneSettings.tsx:47
@@ -29700,7 +29748,7 @@ msgid "Opening that version…"
 msgstr "Opening that version…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:334
+#: src/shell/pages/PackageAppPage.tsx:339
 msgid "Opening the app"
 msgstr "Opening the app"
 
@@ -30012,7 +30060,7 @@ msgid "Pair a computer"
 msgstr "Pair a computer"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:164
+#: src/shell/pages/settings/settingsViews.tsx:165
 msgid "Pair a robot with this home."
 msgstr "Pair a robot with this home."
 
@@ -30130,7 +30178,7 @@ msgstr "Passed"
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:216
 #: src/shell/pages/settings/SettingsAreaPage.tsx:194
-#: src/shell/pages/settings/settingsViews.tsx:82
+#: src/shell/pages/settings/settingsViews.tsx:83
 #: src/shell/pages/SignInPage.tsx:111
 msgid "Password"
 msgstr "Password"
@@ -30694,7 +30742,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr "Pick one and it goes into the bar above."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:702
+#: src/shell/mediaHost.tsx:703
 msgid "Pick one of your own clips to put after this one."
 msgstr "Pick one of your own clips to put after this one."
 
@@ -31023,7 +31071,7 @@ msgstr "Pin"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:194
-#: src/shell/pages/settings/settingsViews.tsx:81
+#: src/shell/pages/settings/settingsViews.tsx:82
 msgid "PIN"
 msgstr "PIN"
 
@@ -31044,7 +31092,7 @@ msgstr "Pin example: {phrase}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:107
+#: src/shell/pages/settings/settingsViews.tsx:108
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr "PIN or password"
@@ -31105,7 +31153,7 @@ msgstr "Pitch {value}"
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:49
 #: src/shell/MediaPickerDialog.tsx:76
-#: src/shell/pages/PackageAppPage.tsx:387
+#: src/shell/pages/PackageAppPage.tsx:392
 msgid "Place"
 msgstr "Place"
 
@@ -31749,7 +31797,7 @@ msgstr "Professional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:93
+#: src/shell/pages/settings/settingsViews.tsx:94
 msgid "Profile"
 msgstr "Profile"
 
@@ -35835,6 +35883,11 @@ msgid "Saving sample…"
 msgstr "Saving sample…"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:14
+msgid "Saving videos"
+msgstr "Saving videos"
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:762
 msgid "Saving your face samples…"
 msgstr "Saving your face samples…"
@@ -36139,8 +36192,8 @@ msgid "area.Search"
 msgstr "Search"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/packageAppHeaderBar.tsx:173
-#: src/shell/pages/PackageAppPage.tsx:326
+#: src/shell/pages/packageAppHeaderBar.tsx:183
+#: src/shell/pages/PackageAppPage.tsx:331
 msgid "Search {name}"
 msgstr "Search {name}"
 
@@ -36449,9 +36502,9 @@ msgid "setting.robot.attentive.cooldown_seconds.help"
 msgstr "Seconds the robot stays quiet after it speaks, so it does not jump in again by itself. Your reply right after it talks is still heard, for as long as the follow-up time allows."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:433
-#: src/shell/pages/PackageAppPage.tsx:451
-#: src/shell/pages/PackageAppPage.tsx:466
+#: src/shell/pages/PackageAppPage.tsx:438
+#: src/shell/pages/PackageAppPage.tsx:456
+#: src/shell/pages/PackageAppPage.tsx:471
 msgid "Sections"
 msgstr "Sections"
 
@@ -37672,8 +37725,8 @@ msgid "Show in Library"
 msgstr "Show in Library"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:228
-#: src/shell/pages/settings/settingsViews.tsx:231
+#: src/shell/pages/settings/settingsViews.tsx:229
+#: src/shell/pages/settings/settingsViews.tsx:232
 msgid "Show in the sidebar"
 msgstr "Show in the sidebar"
 
@@ -37985,7 +38038,7 @@ msgstr "Side chat"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:224
+#: src/shell/pages/settings/settingsViews.tsx:225
 msgid "Sidebar"
 msgstr "Sidebar"
 
@@ -38058,7 +38111,7 @@ msgstr "Signed in. The list is up to date."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsAreaPage.tsx:194
-#: src/shell/pages/settings/settingsViews.tsx:84
+#: src/shell/pages/settings/settingsViews.tsx:85
 msgid "Signed-in devices"
 msgstr "Signed-in devices"
 
@@ -39536,7 +39589,7 @@ msgstr "Star an app to keep it here."
 #: src/apps/clock/TimersTab.tsx:124
 #: src/apps/code/NewSessionChoices.tsx:92
 #: src/shell/pages/EnginesPage.tsx:192
-#: src/shell/pages/packageAppHeaderBar.tsx:92
+#: src/shell/pages/packageAppHeaderBar.tsx:93
 #: src/shell/pages/status/StatusComponents.tsx:136
 msgid "Start"
 msgstr "Start"
@@ -40693,8 +40746,8 @@ msgid "Take {number}"
 msgstr "Take {number}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/packageAppHeaderBar.tsx:90
 #: src/shell/pages/packageAppHeaderBar.tsx:91
+#: src/shell/pages/packageAppHeaderBar.tsx:92
 msgid "Take a quick tour"
 msgstr "Take a quick tour"
 
@@ -41439,6 +41492,7 @@ msgstr "That did not send. Try again."
 #: src/apps/settings/VoiceLibraryBrowser.tsx:249
 #: src/apps/settings/VoiceManagerSection.tsx:102
 #: src/apps/settings/VoiceManagerSection.tsx:103
+#: src/apps/settings/YouTubeConnections.tsx:41
 #: src/apps/trackers/TrackerList.tsx:91
 #: src/apps/trackers/TrackerPage.tsx:85
 #: src/shell/AmbientCompanionPane.tsx:205
@@ -41484,7 +41538,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/MusicStudioView.tsx:170
 #: src/shell/pages/MusicStudioView.tsx:173
 #: src/shell/pages/NotesFoldersSection.tsx:38
-#: src/shell/pages/PackageAppPage.tsx:361
+#: src/shell/pages/PackageAppPage.tsx:366
 #: src/shell/pages/ProjectsPage.tsx:142
 #: src/shell/pages/RepairsPage.tsx:125
 #: src/shell/pages/settings/RuntimeSkillHistory.tsx:43
@@ -42476,6 +42530,11 @@ msgid "setting.coding.person.outside_max_mode.help"
 msgstr "The highest permission mode this person may give an outside agent. A session can use this mode or any below it."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:51
+msgid "the home connection"
+msgstr "the home connection"
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:97
 msgid "api.error.share_person_missing"
 msgstr "The household does not have that person. Choose someone from the list."
@@ -43268,6 +43327,11 @@ msgid "setting.reason.stricter_robot.admin.line"
 msgstr "The robot's setting is stricter here."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:38
+msgid "The route was not saved. Check that the engine is running, then try again."
+msgstr "The route was not saved. Check that the engine is running, then try again."
+
+#. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:31
 msgid "The run stopped"
 msgstr "The run stopped"
@@ -44006,12 +44070,12 @@ msgid "This device's camera"
 msgstr "This device's camera"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:485
+#: src/shell/mediaHost.tsx:486
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr "This episode could not be made ready for ad skipping. It still plays, with its ads."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:478
+#: src/shell/mediaHost.tsx:479
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr "This episode is ready. Press Play to listen without ads."
 
@@ -44201,7 +44265,7 @@ msgid "This picture becomes the element. Use the name with @ in chat or on Creat
 msgstr "This picture becomes the element. Use the name with @ in chat or on Create."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:380
+#: src/shell/pages/PackageAppPage.tsx:385
 msgid "This place"
 msgstr "This place"
 
@@ -44392,8 +44456,8 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr "This song is locked. Unlock it from the Library to open it."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:375
-#: src/shell/mediaHost.tsx:413
+#: src/shell/mediaHost.tsx:376
+#: src/shell/mediaHost.tsx:414
 msgid "This song is not available. Go back to Music and choose another."
 msgstr "This song is not available. Go back to Music and choose another."
 
@@ -45102,7 +45166,7 @@ msgstr "Try a phrase"
 #: src/shell/pages/FilesPage.tsx:371
 #: src/shell/pages/MusicLibrary.tsx:203
 #: src/shell/pages/musicSongStatus.tsx:44
-#: src/shell/pages/PackageAppPage.tsx:352
+#: src/shell/pages/PackageAppPage.tsx:357
 #: src/shell/pages/settings/WebSearchSettings.tsx:104
 #: src/shell/skip/AdDetailsSheet.tsx:96
 #: src/shell/skip/SkipPrepStatus.tsx:33
@@ -45499,7 +45563,7 @@ msgid "notification.calendar.clash"
 msgstr "Two things on your calendar overlap."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:114
+#: src/shell/pages/settings/settingsViews.tsx:115
 msgid "Two-step sign-in"
 msgstr "Two-step sign-in"
 
@@ -46948,7 +47012,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:263
 #: src/shell/pages/CompanionsPage.tsx:387
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:245
+#: src/shell/pages/settings/settingsViews.tsx:246
 #: src/shell/pages/status/StatusComponents.tsx:30
 #: src/shell/sidebar/sidebarRows.ts:123
 msgid "Voice"
@@ -47099,7 +47163,7 @@ msgstr "Voiceover"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:107
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:134
+#: src/shell/pages/settings/settingsViews.tsx:135
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -47390,6 +47454,11 @@ msgstr "Watch price"
 #: src/shell/workStateWords.ts:27
 msgid "Watching"
 msgstr "Watching"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:14
+msgid "Watching and searching"
+msgstr "Watching and searching"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:84
@@ -49506,7 +49575,7 @@ msgid "Your apps"
 msgstr "Your apps"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:99
+#: src/shell/pages/settings/settingsViews.tsx:100
 msgid "Your assistant"
 msgstr "Your assistant"
 
@@ -50193,6 +50262,11 @@ msgstr "Yours, from {name}"
 #: src/lib/settingCopy.generated.ts:3067
 msgid "setting.youtube.enabled.label"
 msgstr "YouTube"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/YouTubeConnections.tsx:40
+msgid "YouTube connections"
+msgstr "YouTube connections"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:3070
