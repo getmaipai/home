@@ -85,7 +85,7 @@ import { FollowBody, FollowCountBody, FollowPatch, FollowPauseBody, SHARED_SCREE
 import { filterWebVideos, onSharedScreen, watchFlags, webVideoExportRoute, webVideoGuard, type WebVideoEnv, webWatchEntry } from "@/lib/media/webWatch";
 import { storedWebVideo, lookupWebVideo } from "@/lib/media/webVideos";
 import { webVideoLookup } from "@/lib/media/youtubeLookup";
-import { knownYouTubeMusic, searchYouTubeMusic, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs } from "@/lib/media/youtubeMusic";
+import { knownYouTubeMusic, searchYouTubeMusic, saveYouTubeMusic, removeYouTubeMusic, youtubeMusicArt, youtubeMusicSearchRows, youtubeMusicStreamUrl, youtubeMusicRadioPage, saveYouTubeMusicStation, savedYouTubeMusicStations, removeYouTubeMusicStation, savedYouTubeMusicSongs, offlineYouTubeMusicSongs, saveYouTubeMusicOffline, saveYouTubeMusicStationOffline } from "@/lib/media/youtubeMusic";
 import { serveBytes } from "@/lib/media/serve";
 import { isAdultBand, audienceBand, isGuestRole } from "@/lib/audience";
 import { lookupWebVideoItem } from "@/lib/media/webVideos";
@@ -343,7 +343,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     });
     // The one route that turns a song's video id into bytes: the shared web gate first (a stored video record, with its rating, wins).
     routes.get("/youtube-music/stream/:videoId", requireAuth, webVideoGuard((id) => webVideoLookup(id) ?? knownYouTubeMusic(id), "audio"), async (c) => {
-      const url = getHouseholdSettingValue("youtube.enabled") === true && !onSharedScreen(c.get("deviceId")) ? await youtubeMusicStreamUrl(c.get("person"), c.get("deviceId"), c.req.param("videoId")!) : null;
+      if (getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(c.get("deviceId"))) return c.json({ error: "That song is not available." }, 404);
+      const url = await youtubeMusicStreamUrl(c.get("person"), c.get("deviceId"), c.req.param("videoId")!);
       return url ? c.redirect(url, 307) : c.json({ error: "That song could not be started. Try again in a moment." }, 502);
     });
     routes.post("/youtube-music/search", requireAuth, async (c) => {
@@ -365,6 +366,15 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       const body = await jsonBody(c), id = typeof body.id === "string" ? body.id : "";
       if (body.station === true) return removeYouTubeMusicStation(c.get("person"), id) ? c.json({ removed: true }, 200) : c.json({ error: "That station is not in your list." }, 404);
       return removeYouTubeMusic(c.get("person"), id) ? c.json({ removed: true }, 200) : c.json({ error: "That song is not in your library." }, 404);
+    });
+    routes.post("/youtube-music/offline/:videoId", requireAuth, webVideoGuard((id) => knownYouTubeMusic(id), "audio"), async (c) => {
+      const body = await jsonBody(c), id = c.req.param("videoId")!;
+      if (body.station === true) {
+        const result = await saveYouTubeMusicStationOffline(c.get("person"), id.replace(/^ytm:/, ""), c.get("deviceId"));
+        return c.json(result, result.error ? 503 : 200);
+      }
+      const result = await saveYouTubeMusicOffline(c.get("person"), id, c.get("deviceId"));
+      return c.json(result, result.ok ? 200 : result.quiet ? 503 : 404);
     });
     const radio = radioRoutes();
     radio.get("/art", requireAuth, async (c, next) => {
@@ -453,6 +463,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-search") return c.json(youtubeMusicSearchRows(person, c.get("deviceId"), typeof dataParams.query === "string" ? dataParams.query : "") as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-stations") return c.json(savedYouTubeMusicStations(person, c.get("deviceId")) as never, 200);
     if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-saved") return c.json(savedYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);
+    if (appId === "audio" && c.req.param("dataId") === "songs" && dataParams.scope === "youtube-music-offline") return c.json(offlineYouTubeMusicSongs(person, c.get("deviceId")) as never, 200);
     // A previewed episode (id `<feed address>#<position>`) is read from the held preview; when that has expired but the show is still a directory result, read the feed again first.
     if (appId === "podcasts" && c.req.param("dataId") === "item" && typeof dataParams.id === "string" && dataParams.id.includes("#") && !previewEpisodeView(person, dataParams.id)) {
       const cut = dataParams.id.lastIndexOf("#");

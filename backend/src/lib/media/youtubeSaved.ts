@@ -242,7 +242,7 @@ class FetchFailed extends Error {
 }
 
 class Quiet extends Error {
-  constructor(readonly until: string | null) { super("YouTube asked us to slow down. Home will try again later."); }
+  constructor(readonly until: string | null) { super(until ? `YouTube asked us to slow down. Try again after ${until}.` : "YouTube asked us to slow down. Try again later."); }
 }
 
 function quietFrom(error: unknown): Quiet | null {
@@ -263,6 +263,7 @@ async function stackRefusal(): Promise<string | null> {
     return "The AI engine is not answering. Check that it is running, then try again.";
   }
 }
+export const youtubeMediaFetchRefusal = stackRefusal;
 
 /** One media.fetch job, its result handed to `use`, and its output folder released whatever happens. */
 export async function mediaFetch(input: Record<string, unknown>, use: (entries: FetchedEntry[]) => Promise<void>, sourceId = typeof input.archive_key === "string" ? input.archive_key : null): Promise<void> {

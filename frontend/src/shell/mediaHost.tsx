@@ -370,8 +370,9 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
           activeYouTubeRadio = null;
           const q = (location.state as { pageState?: Record<string, unknown> } | null)?.pageState?.asked ?? new URLSearchParams(location.search).get("asked") ?? "";
           const rows = await api.appData<Array<Record<string, unknown>>>("audio", "songs", { scope: "youtube-music-search", q: String(q) });
+          // A saved song names its own address (`media_url`), so its offline copy plays.
           const queue = youtubeMusicTracks(Array.isArray(rows) ? rows : []);
-          const target = queue.find((track) => track.key === mediaId) ?? youtubeMusicTracks([{ ...item, id: mediaId }])[0];
+          const target = (typeof item.media_url === "string" ? undefined : queue.find((track) => track.key === mediaId)) ?? youtubeMusicTracks([{ ...item, id: mediaId }])[0];
           if (!target) throw new Error(i18n._({ id: "This song is not available. Go back to Music and choose another.", message: "This song is not available. Go back to Music and choose another." }));
           musicPlayer.toggle(target, queue.includes(target) ? queue : [target], null);
           return;

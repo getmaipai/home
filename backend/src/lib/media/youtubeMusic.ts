@@ -9,17 +9,20 @@ import type { PersonRow } from "@/types";
 import { nextHlc } from "@/lib/hlc";
 import { getStamps } from "@/lib/filter/stamps";
 import { newMediaItemId, newMediaSourceId } from "@/lib/id";
-import { MediaItem, itemToRow } from "./model";
+import { MediaItem, itemFromRow, itemToRow } from "./model";
 import { mediaAppAllowed } from "./appHost";
+import { mediaFetch, youtubeMediaFetchRefusal } from "./youtubeSaved";
+import { createFetchedFileFromPath, removeFetchedFile } from "./fetchedFiles";
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const oldStack = "The AI engine needs an update before Home can search YouTube Music. Update it in Settings, then try again.";
 type Song = { id: string; title: string; artist?: string; album?: string; duration?: string; thumbnails?: unknown; explicit: boolean };
-type Row = Omit<Song, "id"> & { id: string; thumbnail: string };
+type Row = Omit<Song, "id"> & { id: string; thumbnail: string; video_id?: string; media_url?: string };
 /** The Stack sends "m:ss" or "h:mm:ss". */
 const seconds = (value?: string): number | null => (typeof value === "string" && /^\d+(:\d\d){0,2}$/.test(value) ? value.split(":").reduce((sum, part) => sum * 60 + Number(part), 0) : null);
 const videoIdOf = (id: string) => (id.startsWith("ytm:") ? id.slice(4) : id);
 const records = new Map<string, WebVideo>();
+const explicitIds = new Set<string>();
 const searches = new Map<string, { query: string; rows: Row[] }>();
 type RadioPage = { items: Song[]; continuation?: string };
 const radioSessions = new Map<string, { seed: string; continuation?: string; seen: Set<string>; tailArtist: string; busy: boolean }>();
@@ -63,7 +66,9 @@ export async function youtubeMusicRadioPage(person: PersonRow, deviceId: string 
     }
     session.tailArtist = prior;
     session.continuation = reply.continuation;
-    const cleaned = clean(reordered, person, false);
+    // A song already in this person's library plays from there (its offline copy when it has one).
+    const mine = new Map(savedYouTubeMusicSongs(person, deviceId).map((row) => [row.id, row.media_url]));
+    const cleaned = clean(reordered, person, false).map((row) => (mine.has(row.id) ? { ...row, media_url: mine.get(row.id) } : row));
     return { items: cleaned, ...(reply.continuation ? { continuation: reply.continuation } : {}) };
   } finally { session.busy = false; }
 }
@@ -108,7 +113,17 @@ export function savedYouTubeMusicSongs(person: PersonRow, deviceId?: string): Ro
     const owner = db.select({ id: mediaSources.ownerPersonId }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get()?.id;
     const video = owner === person.id && item.externalId ? knownYouTubeMusic(item.externalId) : null;
     if (!video || !filterWebVideos({ person }, [video]).length) return [];
-    return [{ id: `ytm:${video.videoId}`, title: item.title, artist: item.subtitle ?? undefined, explicit: false, thumbnail: `/api/plugins/audio/youtube-music/art/${video.videoId}` }];
+    // `media_url` answers with the offline copy when there is one, and with the stream when there is not.
+    return [{ id: `ytm:${video.videoId}`, video_id: video.videoId, media_url: `/api/media/items/${item.id}/content`, title: item.title, artist: item.subtitle ?? undefined, explicit: false, thumbnail: `/api/plugins/audio/youtube-music/art/${video.videoId}` }];
+  });
+}
+
+/** Audio's Downloads page: only person-owned copies whose file record still exists. */
+export function offlineYouTubeMusicSongs(person: PersonRow, deviceId?: string): Row[] {
+  return savedYouTubeMusicSongs(person, deviceId).filter((song) => {
+    const id = videoIdOf(song.id);
+    const item = db.select().from(mediaItems).where(and(eq(mediaItems.externalId, id), eq(mediaItems.provenance, "youtube-music"), isNull(mediaItems.deletedAt))).all().find((candidate) => db.select({ owner: mediaSources.ownerPersonId }).from(mediaSources).where(eq(mediaSources.id, candidate.sourceId)).get()?.owner === person.id);
+    return !!item?.locFileId;
   });
 }
 
@@ -132,6 +147,7 @@ const clean = (items: Song[], viewer: PersonRow, shared: boolean) => {
   for (const item of items) {
     if (!item || !ID.test(item.id) || !item.title?.trim() || seen.has(item.id)) continue;
     seen.add(item.id);
+    if (item.explicit) explicitIds.add(item.id);
     const video: WebVideo = { videoId: item.id, channelId: null, title: item.title, channelTitle: item.artist ?? null, durationS: seconds(item.duration) };
     rows.push(video);
     if (band(viewer) !== "adult" && item.explicit) continue;
@@ -151,7 +167,7 @@ export async function searchYouTubeMusic(person: PersonRow, deviceId: string | u
   try { const reply = await client.youtubeMusicSearch({ query: q, audience: band(person) }); const items = clean(reply.items ?? [], person, false); searches.set(person.id, { query: q, rows: items }); return items; }
   catch (error) { if ((error as { status?: number }).status === 404) throw new Error(oldStack); throw error; }
 }
-export function forgetYouTubeMusicForTests() { records.clear(); searches.clear(); streams.clear(); radioSessions.clear(); }
+export function forgetYouTubeMusicForTests() { records.clear(); explicitIds.clear(); searches.clear(); streams.clear(); radioSessions.clear(); }
 /** The last submitted search's rows, only for the same words, judged again on every read. */
 export function youtubeMusicSearchRows(person: PersonRow, deviceId: string | undefined, query: string): Row[] {
   const held = searches.get(person.id);
@@ -184,7 +200,7 @@ export async function youtubeMusicArt(id: string, person: PersonRow, deviceId?: 
 export function saveYouTubeMusic(person: PersonRow, rowId: string) {
   const id = videoIdOf(rowId);
   const known = knownYouTubeMusic(id);
-  if (!known || getHouseholdSettingValue("youtube.enabled") !== true || !mediaAppAllowed(person, "audio") || !filterWebVideos({ person, shared: false }, [known]).length) return null;
+  if (!known || (band(person) !== "adult" && explicitIds.has(id)) || getHouseholdSettingValue("youtube.enabled") !== true || !mediaAppAllowed(person, "audio") || !filterWebVideos({ person, shared: false }, [known]).length) return null;
   let source = db.select().from(mediaSources).where(and(eq(mediaSources.kind, "root"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music"), isNull(mediaSources.deletedAt))).get();
   if (!source) {
     const now = new Date().toISOString();
@@ -209,6 +225,69 @@ export function removeYouTubeMusic(person: PersonRow, id: string): boolean {
   if (!row) return false;
   const source = db.select().from(mediaSources).where(eq(mediaSources.id, row.sourceId)).get();
   if (!source || source.provenance !== "youtube-music" || source.scope !== "person" || source.ownerPersonId !== person.id) return false;
+  const fileId = row.locFileId;
   db.update(mediaItems).set({ deletedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaItems.id, row.id)).run();
+  if (fileId) removeFetchedFile(fileId);
   return true;
+}
+
+/** Fetch one person-requested audio copy through the Stack media limiter and store it as a normal Audio file. */
+export async function saveYouTubeMusicOffline(person: PersonRow, rowId: string, deviceId?: string): Promise<{ ok: true; id: string } | { ok: false; error: string; quiet?: boolean }> {
+  const id = videoIdOf(rowId);
+  const known = knownYouTubeMusic(id);
+  if (!known || (band(person) !== "adult" && explicitIds.has(id)) || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio") || !filterWebVideos({ person, shared: false }, [known]).length) return { ok: false, error: "That song is not available." };
+  const existing = db.select().from(mediaItems).where(and(eq(mediaItems.externalId, id), eq(mediaItems.provenance, "youtube-music"), isNull(mediaItems.deletedAt))).all().find((candidate) => db.select({ owner: mediaSources.ownerPersonId }).from(mediaSources).where(eq(mediaSources.id, candidate.sourceId)).get()?.owner === person.id);
+  const libraryId = existing?.id ?? saveYouTubeMusic(person, rowId);
+  const item = libraryId ? db.select().from(mediaItems).where(eq(mediaItems.id, libraryId)).get() : undefined;
+  if (!item) return { ok: false, error: "Save the song to your library first." };
+  if (item.locFileId) return { ok: true, id: item.id };
+  const refusal = await youtubeMediaFetchRefusal();
+  if (refusal) return { ok: false, error: refusal };
+  try {
+    let storedId: string | null = null;
+    await mediaFetch({ url: `https://www.youtube.com/watch?v=${id}`, kind: "audio", purpose: "media.fetch", playlist: false, person_initiated: true, subtitles: false }, async (entries) => {
+      const entry = entries.find((candidate) => candidate.id === id && candidate.path);
+      if (!entry?.path) throw new Error("Home could not find the saved audio file. Try again.");
+      const mediaType = entry.ext === "webm" ? "audio/webm" : entry.ext === "opus" || entry.ext === "ogg" ? "audio/ogg" : entry.ext === "mp3" ? "audio/mpeg" : entry.ext === "wav" ? "audio/wav" : entry.ext === "m4a" || entry.ext === "mp4" ? "audio/mp4" : null;
+      if (!mediaType) throw new Error("Home could not identify the saved audio type. Try again.");
+      const file = await createFetchedFileFromPath(person, { mediaType, mediaSourceId: item.sourceId, note: "youtube-music:manual" }, entry.path);
+      if (!file.ok) throw new Error(file.error);
+      const old = itemFromRow(item);
+      const updated = MediaItem.parse({ ...old, location: { file_id: file.value.id }, media_type: file.value.media_type, size: file.value.size, hlc: nextHlc() });
+      db.update(mediaItems).set(itemToRow(updated)).where(eq(mediaItems.id, item.id)).run();
+      storedId = item.id;
+    }, `ytm-${person.id}-${id}`);
+    return storedId ? { ok: true, id: storedId } : { ok: false, error: "The audio copy was not saved. Try again." };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The audio copy could not be saved. Try again.";
+    return { ok: false, error: message, quiet: /slow down|quiet|rate limit|sign-in|service stopped|capacity/i.test(message) };
+  }
+}
+
+/** A station save is a single person-requested run, bounded to its first 25 allowed songs. */
+export async function saveYouTubeMusicStationOffline(person: PersonRow, seed: string, deviceId?: string): Promise<{ saved: number; error?: string; quiet?: boolean }> {
+  const station = db.select().from(mediaSources).where(and(eq(mediaSources.kind, "station"), eq(mediaSources.ownerPersonId, person.id), eq(mediaSources.provenance, "youtube-music-radio"), isNull(mediaSources.deletedAt))).all().some((row) => { try { return (JSON.parse(row.station ?? "{}") as { seed?: string }).seed === seed; } catch { return false; } });
+  if (!station || getHouseholdSettingValue("youtube.enabled") !== true || onSharedScreen(deviceId) || !mediaAppAllowed(person, "audio")) return { saved: 0, error: "That station is not available." };
+  let continuation: string | undefined;
+  let saved = 0;
+  const seen = new Set<string>();
+  for (let page = 0; page < 25; page++) {
+    let result: { items: Row[]; continuation?: string };
+    try { result = await youtubeMusicRadioPage(person, deviceId, seed, continuation); }
+    catch (error) { return { saved, error: error instanceof Error ? error.message : "The station could not be loaded.", quiet: /slow down|quiet|rate limit|sign-in|service stopped|capacity/i.test(String(error)) }; }
+    for (const candidate of result.items) {
+      const id = videoIdOf(candidate.id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const libraryId = saveYouTubeMusic(person, candidate.id);
+      if (!libraryId) continue;
+      const outcome = await saveYouTubeMusicOffline(person, candidate.id, deviceId);
+      if (!outcome.ok) return { saved, error: outcome.error, quiet: outcome.quiet };
+      saved++;
+      if (saved >= 25) return { saved };
+    }
+    continuation = result.continuation;
+    if (!continuation || !result.items.length) break;
+  }
+  return { saved };
 }

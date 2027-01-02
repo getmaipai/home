@@ -72,9 +72,9 @@ export interface PendingTrack {
 /** YouTube Music rows as queue songs. The address is the hub's gated stream route, so nothing is fetched until a song plays. */
 export function youtubeMusicTracks(rows: ReadonlyArray<Record<string, unknown>>): Track[] {
   return rows.flatMap((row) => {
-    const { id, title, artist, thumbnail } = row;
+    const { id, title, artist, thumbnail, media_url } = row;
     if (typeof id !== "string" || !id.startsWith("ytm:") || typeof title !== "string") return [];
-    return [{ key: id, mediaId: id, url: `/api/plugins/audio/youtube-music/stream/${encodeURIComponent(id.slice(4))}`, title, ...(typeof artist === "string" ? { subtitle: artist } : {}), artworkUrl: typeof thumbnail === "string" ? thumbnail : null, state: "done" as const, hasFile: true, mediaType: "audio/mp4" }];
+    return [{ key: id, mediaId: id, url: typeof media_url === "string" && media_url.startsWith("/api/media/items/") ? media_url : `/api/plugins/audio/youtube-music/stream/${encodeURIComponent(id.slice(4))}`, title, ...(typeof artist === "string" ? { subtitle: artist } : {}), artworkUrl: typeof thumbnail === "string" ? thumbnail : null, state: "done" as const, hasFile: true, mediaType: "audio/mp4" }];
   });
 }
 

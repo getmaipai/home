@@ -4,6 +4,39 @@
   "title": "Downloads",
   "body": [
     {
+      "type": "media_shelf",
+      "heading": "Saved from YouTube Music",
+      "bind": {
+        "source": "package",
+        "path": "songs",
+        "params": { "scope": "youtube-music-offline" }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{artist}",
+      "item_media_field": "thumbnail",
+      "item_meta_field": "duration",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "vertical",
+      "density": "compact",
+      "hide_when_empty": true,
+      "on_select": { "play": { "media_id": "{id}" } },
+      "row_actions": [
+        {
+          "icon": "trash",
+          "label": "Remove download",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/remove",
+              "args": { "id": "{id}" },
+              "success_label": "Download removed"
+            }
+          }
+        }
+      ]
+    },
+    {
       "type": "empty_state",
       "icon": "download",
       "text": "Songs saved for offline play will show up here.",

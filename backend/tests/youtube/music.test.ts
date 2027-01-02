@@ -1,5 +1,8 @@
 // M1: the Stack is faked with hand-written rows; no test contacts Google or YouTube.
 import { beforeEach, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { resetDb } from "../reset-db";
 import { __setStackClientForTests } from "@/lib/stackEngine";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -146,4 +149,89 @@ test("a saved station and a saved song are listed again after a restart, and rep
   const list = async (scope: string) => (await (await owner.post("/api/plugins/audio/data/songs", { scope })).json()) as unknown[];
   expect(await list("youtube-music-stations")).toHaveLength(1);
   expect(await list("youtube-music-saved")).toHaveLength(1);
+});
+
+test("offline save submits audio-only media.fetch, plays its stored file, lists it in Downloads and removes it", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: [rows[0]!] }) } as never);
+  await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  const fixture = join(tmpdir(), "maipai-youtube-music-audio-fixture.m4a");
+  writeFileSync(fixture, new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 77, 52, 65, 0, 1, 2, 3]));
+  let input: Record<string, unknown> | undefined;
+  __setStackClientForTests({ privacy: async () => ({ rows: [{ id: "youtube-read" }] }), submitJob: async (job: { kind: string; input: Record<string, unknown> }) => { expect(job.kind).toBe("media.fetch"); input = job.input; return { id: "audio-fetch", kind: "media.fetch", state: "done", result: { items: [{ id: "aaaaaaaaaaa", title: "Garden Song", path: fixture, ext: "m4a" }] } }; } } as never);
+  const saved = await owner.post("/api/plugins/audio/youtube-music/offline/aaaaaaaaaaa", {});
+  expect(saved.status, await saved.clone().text()).toBe(200);
+  expect(input).toMatchObject({ kind: "audio", person_initiated: true, playlist: false, subtitles: false, url: "https://www.youtube.com/watch?v=aaaaaaaaaaa" });
+  expect(input).not.toHaveProperty("cookies_path");
+  const { id } = await saved.json() as { id: string };
+  const content = await owner.request(`/api/media/items/${id}/content`);
+  expect(content.status).toBe(200);
+  expect(content.headers.get("content-type")).toContain("audio/mp4");
+  expect(new Uint8Array(await content.arrayBuffer())).toEqual(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 77, 52, 65, 0, 1, 2, 3]));
+  const downloads = await owner.post("/api/plugins/audio/data/songs", { scope: "youtube-music-offline" });
+  expect(await downloads.json()).toMatchObject([{ id: "ytm:aaaaaaaaaaa", video_id: "aaaaaaaaaaa", media_url: `/api/media/items/${id}/content` }]);
+  expect((await owner.post("/api/plugins/audio/youtube-music/remove", { id: "ytm:aaaaaaaaaaa" })).status).toBe(200);
+  expect((await owner.request(`/api/media/items/${id}/content`)).status).toBe(404);
+});
+
+test("a child cannot save explicit audio or read a saved adult copy", async () => {
+  const { owner, child } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: rows }) } as never);
+  await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  const saved = await owner.post("/api/plugins/audio/youtube-music/save", { id: "ytm:aaaaaaaaaaa" });
+  const { id } = await saved.json() as { id: string };
+  await child.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  expect((await child.post("/api/plugins/audio/youtube-music/offline/bbbbbbbbbbb", {})).status).toBe(404);
+  expect((await child.request(`/api/media/items/${id}/content`)).status).toBe(404);
+});
+
+test("a quiet media.fetch response stops the save and reports when to retry", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicSearch: async () => ({ items: [rows[0]!] }) } as never);
+  await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  const retryAt = "2027-01-01T12:00:00.000Z";
+  let calls = 0;
+  __setStackClientForTests({ privacy: async () => ({ rows: [{ id: "youtube-read" }] }), submitJob: async () => { calls++; return { id: "quiet-fetch", kind: "media.fetch", state: "failed", reason: "quiet", result: { code: "media_quiet_mode", quiet_until: retryAt } }; } } as never);
+  const response = await owner.post("/api/plugins/audio/youtube-music/offline/aaaaaaaaaaa", {});
+  expect(response.status).toBe(503);
+  expect((await response.json() as { error: string }).error).toContain(retryAt);
+  expect(calls).toBe(1);
+});
+
+test("a saved station stores its current songs serially", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({
+    youtubeMusicSearch: async () => ({ items: [rows[0]!] }),
+    youtubeMusicRadio: async () => ({ items: [
+      { id: "ccccccccccc", title: "First Station Song", artist: "Fixture Artist", explicit: false },
+      { id: "ddddddddddd", title: "Second Station Song", artist: "Fixture Artist", explicit: false },
+    ] }),
+  } as never);
+  await owner.post("/api/plugins/audio/youtube-music/search", { query: "garden" });
+  const station = await owner.post("/api/plugins/audio/youtube-music/save", { station: true, id: "ytm:aaaaaaaaaaa", name: "Garden radio" });
+  const { id: stationId } = await station.json() as { id: string };
+  const fixture = join(tmpdir(), "maipai-youtube-music-station-fixture.m4a");
+  writeFileSync(fixture, new Uint8Array([0, 1, 2, 3]));
+  const submitted: string[] = [];
+  let active = 0, maxActive = 0;
+  __setStackClientForTests({
+    privacy: async () => ({ rows: [{ id: "youtube-read" }] }),
+    youtubeMusicRadio: async () => ({ items: [
+      { id: "ccccccccccc", title: "First Station Song", artist: "Fixture Artist", explicit: false },
+      { id: "ddddddddddd", title: "Second Station Song", artist: "Fixture Artist", explicit: false },
+    ] }),
+    submitJob: async (job: { input: Record<string, unknown> }) => {
+      active++; maxActive = Math.max(maxActive, active);
+      const id = String(job.input.url).split("v=")[1]!;
+      submitted.push(id);
+      const result = { id: `station-${submitted.length}`, kind: "media.fetch", state: "done", result: { items: [{ id, title: "Station song", path: fixture, ext: "m4a" }] } };
+      active--;
+      return result;
+    },
+  } as never);
+  const saved = await owner.post(`/api/plugins/audio/youtube-music/offline/aaaaaaaaaaa`, { station: true, id: stationId });
+  expect(saved.status, await saved.clone().text()).toBe(200);
+  expect(submitted).toEqual(["ccccccccccc", "ddddddddddd"]);
+  expect(maxActive).toBe(1);
+  expect((await saved.json() as { saved: number }).saved).toBe(2);
 });

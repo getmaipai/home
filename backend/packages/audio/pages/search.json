@@ -510,6 +510,17 @@
           }
         },
         {
+          "icon": "download",
+          "label": "Save offline",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/offline/{video_id}",
+              "args": {},
+              "success_label": "Saved for offline playback"
+            }
+          }
+        },
+        {
           "icon": "trash",
           "label": "Remove from library",
           "action": {
@@ -548,6 +559,20 @@
         }
       },
       "row_actions": [
+        {
+          "icon": "download",
+          "label": "Save offline",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/youtube-music/offline/{seed}",
+              "args": {
+                "station": true,
+                "id": "{seed}"
+              },
+              "success_label": "Station songs saved for offline playback"
+            }
+          }
+        },
         {
           "icon": "trash",
           "label": "Remove station",

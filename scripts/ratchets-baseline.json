@@ -1,6 +1,6 @@
 {
   "counts": {
-    "routes": 1495,
+    "routes": 1496,
     "tables": 207,
     "settings": 423,
     "large_files_backend": 21,
@@ -230,6 +230,12 @@
       "from": 1494,
       "to": 1495,
       "reason": "one route to save a person's own YouTube viewing choices"
+    },
+    {
+      "count": "routes",
+      "from": 1495,
+      "to": 1496,
+      "reason": "one new route, the person-started offline save."
     }
   ]
 }
