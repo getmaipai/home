@@ -293,3 +293,21 @@ test("a shared station is listed for the person it is shared with, who cannot ch
   expect((await share(owner, { person_id: pippaId, off: true })).status).toBe(200);
   expect((await header()).visibility.mode).toBe("private");
 });
+
+test("a blocked song leaves the explore list and the saved station, cached reads too", async () => {
+  const { owner } = await household(); setHouseholdSettingValue("youtube.enabled", true);
+  __setStackClientForTests({ youtubeMusicExplore: async () => ({ genres: [], songs: [rows[0]!] }), youtubeMusicSearch: async () => ({ items: [rows[0]!] }) } as never);
+  const read = (scope: string) => owner.post("/api/plugins/audio/data/songs", { scope }).then((r) => r.json()) as Promise<unknown[]>;
+  await owner.post("/api/plugins/audio/youtube-music/search", { prompt: "gentle piano" });
+  expect(await read("youtube-music-explore-songs")).toHaveLength(1);
+  expect(await read("youtube-music-stations")).toHaveLength(1);
+  const person = await (await owner.get("/api/auth/me")).json() as { id?: string; person?: { id: string } };
+  const { db } = await import("@/db");
+  const { eq } = await import("drizzle-orm");
+  const { people } = await import("@/db/schema");
+  const row = db.select().from(people).where(eq(people.id, person.person?.id ?? person.id!)).get()!;
+  const { blockYouTubeMusic } = await import("@/lib/media/youtubeMusic");
+  expect(blockYouTubeMusic(row, { kind: "song", id: rows[0]!.id }, false)).toBe(true);
+  expect(await read("youtube-music-explore-songs")).toHaveLength(0);
+  expect(await read("youtube-music-stations")).toHaveLength(0);
+});
