@@ -433,7 +433,7 @@ export function FilesPage({ person }: { person: Roster }) {
           {wide && collapsed ? <SectionSidebarShowButton onClick={() => setCollapsed(false)} controls="library-sidebar" /> : null}
           <div className="min-w-0 flex-1">
             <PageHeading eyebrow={i18n._({ id: "Library", message: "Library" })}>{sectionOf(view.section).label}</PageHeading>
-            <p className="text-supporting text-muted-foreground" aria-live="polite">{headline}</p>
+            <p data-slot="library-headline" className="text-supporting text-muted-foreground" aria-live="polite">{headline || "\u00a0"}</p>
           </div>
           <input ref={fileInput} type="file" multiple hidden aria-label={i18n._({ id: "Choose files to add", message: "Choose files to add" })} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length > 0) addFiles(files); }} />
         </div>
