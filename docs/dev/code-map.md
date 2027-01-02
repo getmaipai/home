@@ -2063,7 +2063,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/typedSources.ts` | parseSearchKind, lookupTypedSource |
 | `backend/src/lib/retrieval/wayback.ts` | WAYBACK_FALLBACK_KEY, WAYBACK_AVAILABILITY_URL, WAYBACK_HOST, waybackAllowed, waybackCopy |
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
-| `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, FOLLOW_UP_MAX_WORDS, nameVariants, WAKE_GREETINGS, looseNameHeard |
+| `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, FOLLOW_UP_MAX_WORDS, nameVariants, WAKE_GREETINGS, softWordName |
 | `backend/src/lib/robotAddressedCue.ts` | ROBOT_CUES, REPLY_MOODS, REPLY_MOOD_CAPABILITY, replyMoodFor, robotMoodCue, GO_ON_CUE_CAPABILITY |
 | `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, WOKE_WINDOW_MS, CLIP_OFFER_HOLD_MS, makeAddressedGate, gateOutcome |
 | `backend/src/lib/robotAddressedJudge.ts` | ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, judgeAddressed |
