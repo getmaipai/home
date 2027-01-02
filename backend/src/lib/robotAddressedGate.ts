@@ -390,7 +390,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       } catch { dropPrefetch(); return undefined; }
     },
     snapshot: () => ({ recent: recent.map((r) => ({ ...r })), pending: pending ? { ...pending } : null, answeredDirectionRad, empty: labeler.snapshot().empty, wokeAt, lastReading: lastReading ? { ...lastReading } : null }),
-    woke(directionRad?: number): void { wokeAt = now(); labeler.woke(directionRad, wokeAt); floorFor(options.deviceId).wake(); },
+    woke(directionRad?: number): void { wokeAt = now(); labeler.woke(directionRad, wokeAt); floorFor(options.deviceId).robotWoke(); },
     wokePending,
     robotReplying(): void {
       if (!on()) return;

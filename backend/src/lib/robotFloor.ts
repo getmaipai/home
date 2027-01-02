@@ -37,6 +37,10 @@ export interface Floor {
    * run out since (the quiet or the two minute limit). A line that starts inside the floor is a floor line even if it ends after it. After the
    * quiet ran out, taking such a line opens the floor again under the same two minute limit. */
   takes(saidAgoMs?: number, nowMs?: number): boolean;
+  /** The robot itself heard its wake word (or felt a touch) just now: `wake()`, and the moment is kept for `sinceRobotWakeMs`. */
+  robotWoke(nowMs?: number): void;
+  /** How long ago the robot itself last reported a wake, in milliseconds, or null when it has not since the floor opened or the floor is closed. */
+  sinceRobotWakeMs(nowMs?: number): number | null;
   /** A line was set aside while the floor was open. This must stay 0; hub-diag shows it. */
   noteSetAside(reason: string): void;
   setAside(): number;
@@ -46,7 +50,7 @@ export interface Floor {
   subscribe(listener: (message: FloorMessage) => void): () => void;
 }
 
-interface State { ranOut: { at: number; wakeAt: number; reason: FloorCloseReason } | null; wakeAt: number | null; openUntil: number; answering: boolean; excused: boolean; setAside: number; timer: ReturnType<typeof setTimeout> | null; listeners: Set<(message: FloorMessage) => void> }
+interface State { robotWakeAt: number | null; ranOut: { at: number; wakeAt: number; reason: FloorCloseReason } | null; wakeAt: number | null; openUntil: number; answering: boolean; excused: boolean; setAside: number; timer: ReturnType<typeof setTimeout> | null; listeners: Set<(message: FloorMessage) => void> }
 
 const floors = new Map<string, Floor>();
 let clock: () => number = Date.now;
@@ -58,7 +62,7 @@ function secondsFor(deviceId: string): number {
 }
 
 function makeFloor(deviceId: string): Floor {
-  const state: State = { ranOut: null, wakeAt: null, openUntil: 0, answering: false, excused: false, setAside: 0, timer: null, listeners: new Set() };
+  const state: State = { robotWakeAt: null, ranOut: null, wakeAt: null, openUntil: 0, answering: false, excused: false, setAside: 0, timer: null, listeners: new Set() };
   const capAt = (): number => (state.wakeAt === null ? 0 : state.wakeAt + FLOOR_CAP_MS);
   const isOpen = (nowMs = clock()): boolean => state.wakeAt !== null && nowMs < capAt() && (state.answering || nowMs < state.openUntil);
   const tell = (message: FloorMessage): void => { for (const listener of state.listeners) { try { listener(message); } catch { /* a closed socket never stops the floor */ } } };
@@ -67,7 +71,7 @@ function makeFloor(deviceId: string): Floor {
     const was = state.wakeAt !== null;
     // Only a floor that ran out by itself can still take a line begun inside it; a dismissal or a sleep request ends it for good.
     state.ranOut = was && (reason === "quiet" || reason === "cap") ? { at: Math.min(clock(), reason === "cap" ? capAt() : Math.min(state.openUntil, capAt())), wakeAt: state.wakeAt!, reason } : null; // the moment it ran out, not the moment that was noticed
-    state.wakeAt = null; state.openUntil = 0; state.answering = false;
+    state.wakeAt = null; state.robotWakeAt = null; state.openUntil = 0; state.answering = false;
     if (state.timer) { clearTimeout(state.timer); state.timer = null; }
     if (was) tell({ type: "floor", open: false, reason });
   };
@@ -121,6 +125,8 @@ function makeFloor(deviceId: string): Floor {
       if (out.reason === "quiet" && nowMs < out.wakeAt + FLOOR_CAP_MS) { state.wakeAt = out.wakeAt; state.openUntil = nowMs + 1000; arm(nowMs); tell(openMessage(nowMs)); }
       return true;
     },
+    robotWoke(nowMs = clock()) { this.wake(nowMs); state.robotWakeAt = nowMs; },
+    sinceRobotWakeMs(nowMs = clock()) { return state.wakeAt === null || state.robotWakeAt === null ? null : Math.max(0, nowMs - state.robotWakeAt); },
     close: shut,
     isOpen,
     noteSetAside(reason: string) { state.setAside += 1; console.info(`[robot-floor] set_aside=1 reason=${reason} total=${state.setAside}`); },

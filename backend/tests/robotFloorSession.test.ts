@@ -97,6 +97,19 @@ test("inside the floor a line that held only a television's speech is set aside;
   expect((await r.say("and what is three plus three"))?.outcome).toBe("answered");
 }, 60_000);
 
+// Spoken replay, 2027-01-02 (678c4e8924): the line open when the wake came was a cut television sentence; it was answered over the request.
+test("a line that was being said when the wake came and ended right after it gets no answer; the request that follows does", async () => {
+  const r = start();
+  floorFor(r.device).robotWoke(); // the robot's detector heard the call in the middle of this line
+  const cut = "the new bridge will open too";
+  const slow = [[{ type: "speechStart" as const }], ...Array.from({ length: 50 }, () => []), [{ type: "speechEnd" as const }, { type: "final" as const, text: cut }]];
+  const call = await r.say(cut, { events: slow });
+  expect(`${call?.outcome}:${call?.reason}`).toBe("dropped-not-addressed:wake_only");
+  expect(floorFor(r.device).isOpen()).toBe(true);
+  expect(floorSetAsideTotal()).toBe(0);
+  expect((await r.say("what is two plus two"))?.outcome).toBe("answered");
+}, 60_000);
+
 test("a dismissal closes the floor, and the next line with no name is not answered", async () => {
   const r = start();
   expect((await r.say("Hey Rivet, turn on the fan"))?.outcome).toBe("answered");

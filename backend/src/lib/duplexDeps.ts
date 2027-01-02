@@ -205,6 +205,9 @@ export function partnerNameFor(actor: PersonRow, deviceName?: string): string {
 /** One voice engine for the whole hub, so one measured pace: see DuplexDeps.speechPace. */
 const speechPace: { factor: number | null } = { factor: null };
 
+/** A line begun before a wake and ended this soon after it is the call, not the request (a request said in the same breath ends later). */
+const CALL_LINE_MS = 1200;
+
 export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0], opts: { classify?: Parameters<typeof makeAmbientListener>[0]["classify"]; /** Test hook: the addressed judge. */ judge?: AddressedJudge; /** Test hook: the reply model's second look at an overheard line. */ decline?: OverheardDecline; /** Test hook for the Stack Look boundary. */ look?: RecognizeDeps["look"]; find?: RecognizeDeps["find"] } = {}): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
@@ -624,6 +627,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // Inside the floor every line is answered whoever said it, with one exception: a line that held only the speech of a television that
     // never stops, with no voice above it. Answering those turned one wake into two minutes of talk with the television, and the robot's own
     // answers kept it from hearing the person (spoken replay, 2027-01-02). It is set aside and does not renew the floor.
+    // A line that was already being said when the robot reported a wake, and ended within a moment of it, is the call itself ("Hey Rivet") and whatever
+    // sound came before it, never the request: the request is what the person says next. It gets no answer and the floor stays open
+    // (spoken replay, 2027-01-02: such a line was a cut television sentence, its answer played over the request).
+    const sinceWake = floor.sinceRobotWakeMs();
+    if (inFloor && sinceWake !== null && sinceWake < CALL_LINE_MS && typeof input.saidAgoMs === "number" && input.saidAgoMs > sinceWake) {
+      noteDecision(input.traceId, { verdict: "ignore", reason: "wake_only" });
+      return { action: "drop", reason: "wake_only" };
+    }
     if (inFloor && input.backgroundOnly === true) {
       noteDecision(input.traceId, { verdict: "ignore", reason: "floor_background" });
       return { action: "drop", reason: "floor_background" };
