@@ -4,18 +4,29 @@
   "title": "YouTube",
   "body": [
     {
-      "type": "prompt_bar",
-      "placement": "inline",
+      "type": "search",
+      "state": "typed",
       "label": "Search YouTube or paste a video link",
       "placeholder": "Search YouTube or paste a video link",
-      "prompt_state": "query",
-      "max_length": 300,
-      "submit_label": "Search",
+      "suggest": {
+        "bind": {
+          "source": "package",
+          "path": "channels",
+          "params": {
+            "scope": "youtube-suggest",
+            "query": "$state.typed"
+          }
+        },
+        "item_key_field": "key",
+        "item_label_field": "label",
+        "max": 8,
+        "min_chars": 2
+      },
       "submit": {
         "navigate": {
           "to": "/apps/video/youtube-home",
           "state": {
-            "query": "{query}"
+            "query": "{q}"
           }
         }
       }

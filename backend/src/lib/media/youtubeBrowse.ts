@@ -8,6 +8,7 @@ import { audienceBand, isAdultBand } from "@/lib/audience";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
+import { transcriptRowForItem } from "@/lib/transcripts/store";
 import { discoveryAllowed, readableItem } from "./access";
 import { queryItems, type DataParams } from "./appHost";
 import { percentOf, recentProgress } from "./progress";
@@ -17,7 +18,7 @@ import { sharedChannelRead, sharedSearchCall, youtubeSearchChannelData } from ".
 
 export const BROWSE_SCOPES = new Set([
   "youtube-search", "youtube-search-title", "youtube-channel-header", "youtube-channel-saved", "youtube-topics", "youtube-shorts", "youtube-shorts-feed", "youtube-links", "youtube-channel", "youtube-playlist",
-  "youtube-video", "youtube-comments", "youtube-comment-count", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
+  "youtube-video", "youtube-comments", "youtube-comment-count", "youtube-suggest", "youtube-moments", "youtube-popular", "youtube-trending", "youtube-continue", "youtube-subscriptions", "youtube-latest", "youtube-rail", "youtube-recommended", "youtube-saved",
 ]);
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -355,6 +356,74 @@ async function recommended(person: PersonRow, shared: boolean): Promise<BrowseRo
   return [];
 }
 
+// ---- the saved library when YouTube cannot be reached, and moments spoken in it ----
+
+const OFFLINE_LINE = "Saved videos only: YouTube cannot be reached";
+
+/** Saved YouTube videos this viewer may see, newest first, matching the words or a channel. */
+function savedMatches(person: PersonRow, shared: boolean, match: { query?: string; channelId?: string }): BrowseRow[] {
+  const words = (match.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return queryItems(person, "video").flatMap((item) => {
+    const external = item.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null } | null | undefined;
+    if (external?.extractor !== "youtube" || item.playable !== "original" || !VIDEO_ID.test(external.id ?? "")) return [];
+    if (match.channelId && external.channel_id !== match.channelId) return [];
+    const haystack = `${item.title} ${external.channel_name ?? ""}`.toLowerCase();
+    if (!words.every((word) => haystack.includes(word))) return [];
+    const video: WebVideo = { videoId: external.id!, channelId: external.channel_id ?? null, title: item.title, channelTitle: external.channel_name ?? null };
+    if (!filterWebVideos({ person, shared }, [video]).length || !personallyVisible(person, video)) return [];
+    return savedVideo(person, item.id)?.row ?? [];
+  }).slice(0, HOME_ROWS);
+}
+
+/** A list that could not be read becomes the saved videos that fit it, under one line saying why. */
+function orSaved(rows: BrowseRow[], person: PersonRow, shared: boolean, match: { query?: string; channelId?: string }): BrowseRow[] {
+  if (rows.length !== 1 || rows[0]!.type !== "notice") return rows;
+  const saved = savedMatches(person, shared, match);
+  return saved.length ? [...notice(OFFLINE_LINE), ...saved] : rows;
+}
+
+const SUGGEST_MIN = 2;
+const suggestions = new Map<string, string[]>();
+
+/** What YouTube suggests for the words typed so far. Adults only, and a word the person hid is not suggested. */
+async function suggest(person: PersonRow, query: string): Promise<Array<{ key: string; label: string }>> {
+  const typed = query.trim().toLowerCase().slice(0, 100);
+  if (minor(person) || typed.length < SUGGEST_MIN) return [];
+  const key = `${person.id}:${typed}`;
+  let found = suggestions.get(key);
+  if (!found) {
+    try {
+      const result = await getStackClient().youtubeSuggest?.({ query: typed, audience: "adult" });
+      found = (result?.suggestions ?? []).filter((value): value is string => typeof value === "string" && !!value);
+    } catch { return []; }
+    keep(suggestions, key, found);
+  }
+  return found.filter((label) => !hiddenFor(person, { videoId: "", channelId: null, title: label, channelTitle: null })).slice(0, 8).map((label) => ({ key: label, label }));
+}
+
+const clock = (seconds: number) => durationLabel(seconds) || "0:00";
+
+/** Where saved videos say these words: one row per spoken line, opening the video at that second. */
+function moments(person: PersonRow, shared: boolean, query: string): unknown[] {
+  const needle = query.trim().toLowerCase();
+  if (needle.length < SUGGEST_MIN || audienceBand(person) === "child") return [];
+  const found: unknown[] = [];
+  for (const item of queryItems(person, "video")) {
+    const external = item.external as { extractor?: string; id?: string; channel_id?: string | null; channel_name?: string | null } | null | undefined;
+    if (external?.extractor !== "youtube" || !VIDEO_ID.test(external.id ?? "")) continue;
+    const video: WebVideo = { videoId: external.id!, channelId: external.channel_id ?? null, title: item.title, channelTitle: external.channel_name ?? null };
+    if (!filterWebVideos({ person, shared }, [video]).length || !personallyVisible(person, video)) continue;
+    let lines: Array<{ start: number; text: string }>;
+    try { lines = transcriptRowForItem(person, item.id)?.segments ?? []; } catch { continue; }
+    for (const line of lines.filter((entry) => entry.text.toLowerCase().includes(needle)).slice(0, 3)) {
+      const t = Math.floor(line.start);
+      found.push({ id: `${external.id}:${t}`, video_id: external.id, t, title: item.title, meta: `${clock(t)} · ${line.text}`, thumbnail: thumbOf(external.id!) });
+      if (found.length >= HOME_ROWS) return found;
+    }
+  }
+  return found;
+}
+
 /** The rows of one browse scope. An off household switch, or a shared screen, gets nothing. */
 export async function youtubeBrowseRows(person: PersonRow, params: DataParams, deviceId?: string): Promise<unknown[]> {
   const scope = params.scope ?? "";
@@ -380,7 +449,10 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const safe = webVideoSearchMode({ person, shared });
     const rows = await readPage((more) => sharedSearchCall(person, `search:${filter}:${safe}:${query}:${more.continuation ?? ""}`, () => getStackClient().youtubeSearch?.({ query, filter, safe, audience: who, ...more })), `search:${filter}:${safe}:${query}`, params.after, person, shared);
     const group = ["video", "channel", "playlist"].includes(params.group ?? "") ? params.group : undefined;
-    return group ? rows.filter((row) => row.type === group) : rows;
+    const answer = scope === "youtube-search" && !params.after ? orSaved(rows, person, shared, { query }) : rows;
+    // Offline, the saved videos and the line over them stand in for the "Videos" group.
+    if (group === "video" && answer !== rows) return answer;
+    return group ? answer.filter((row) => row.type === group) : answer;
   }
   if (scope === "youtube-shorts-feed") {
     if (noShorts(person) || minor(person)) return [];
@@ -398,7 +470,8 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
     const tab = TABS.find((t) => t === params.filter) ?? "videos";
     if (!CHANNEL_ID.test(id) || (tab === "shorts" && (noShorts(person) || minor(person)))) return [];
     let header: StackRow | undefined;
-    const rows = await readPage((more) => sharedChannelRead(person, id, tab, more.continuation).then((page) => { header = page?.header; return page; }), `channel:${id}:${tab}`, params.after, person, shared);
+    const read = await readPage((more) => sharedChannelRead(person, id, tab, more.continuation).then((page) => { header = page?.header; return page; }), `channel:${id}:${tab}`, params.after, person, shared);
+    const rows = tab === "videos" && !params.after ? orSaved(read, person, shared, { channelId: id }) : read;
     // A channel's own list often leaves the channel off each row: its cards still carry the name and picture.
     if (tab !== "videos" && tab !== "shorts") return rows;
     const name = text(header?.title);
@@ -434,6 +507,8 @@ export async function youtubeBrowseRows(person: PersonRow, params: DataParams, d
       return scope === "youtube-comment-count" ? [] : notice(UNAVAILABLE);
     }
   }
+  if (scope === "youtube-suggest") return suggest(person, query);
+  if (scope === "youtube-moments") return moments(person, shared, query);
   if (scope === "youtube-continue") return continueWatching(person);
   if (scope === "youtube-subscriptions") return subscriptions(person);
   if (scope === "youtube-latest") return subscriptions(person, true);
