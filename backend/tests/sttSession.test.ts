@@ -794,6 +794,25 @@ describe("SttSession - RMS fallback VAD (no Silero model installed in tests)", (
     session.close();
   });
 
+  test("a shorter line limit ends an unbroken sound at that limit, and without it the line runs on", async () => {
+    for (const limit of [12, undefined]) {
+      scriptTranscript("ended at the limit");
+      const events: SttTestEvent[] = [];
+      const session = new SttSession(config({ silenceTimeoutS: 60, ...(limit ? { maxSpeechS: limit } : {}) }), (e) => events.push(e));
+      const frames = (13 * SAMPLE_RATE) / FRAME;
+      for (let i = 0; i < frames; i++) { session.pushPcm(loudFrame()); if (i % 100 === 99) await flush(); }
+      await flush();
+      await flush();
+      expect(events.some((e) => e.t === "final" && e.v === "ended at the limit")).toBe(limit !== undefined);
+      session.close();
+    }
+  });
+  test("the robot call asks for a 12 second line limit, with or without the end-of-turn model", async () => {
+    const { DUPLEX_STT_CONFIG, duplexSttConfig } = await import("@/lib/duplexSpeech");
+    expect(DUPLEX_STT_CONFIG.maxSpeechS).toBe(12);
+    expect(duplexSttConfig().maxSpeechS).toBe(12);
+  });
+
   test("the 30s force-flush fires on an unbroken loud tone that never dips into silence", async () => {
     scriptTranscript("force flushed");
     const events: SttTestEvent[] = [];

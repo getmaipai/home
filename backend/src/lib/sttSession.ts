@@ -33,6 +33,9 @@ export interface SttSessionConfig {
   /** Silence before the transcript at the first silent frame is marked as the edge of the pause. Defaults to EDGE_SILENCE_S. */
   edgeSilenceS?: number;
   endpointing?: { endpointer: Endpointer; holdS: number };
+  /** The longest one line may run before it is ended and sent on with the words so far. Defaults to MAX_SPEECH_SECONDS (30). The robot call
+   * asks for less: with a television talking the sound never dips into silence, so a person's request never ended. */
+  maxSpeechS?: number;
   /** Adjusts the end-of-speech timers to the person, read at the start of each utterance. */
   adapt?: WaitAdapter;
   /** Crisis checked unfinished marker for the speculative start path. */
@@ -350,7 +353,7 @@ export class SttSession {
       }
     }
 
-    if (this.speaking && this.speechLen >= MAX_SPEECH_SECONDS * this.cfg.sampleRate) {
+    if (this.speaking && this.speechLen >= Math.min(MAX_SPEECH_SECONDS, this.cfg.maxSpeechS ?? MAX_SPEECH_SECONDS) * this.cfg.sampleRate) {
       void this.finalize();
     }
   }

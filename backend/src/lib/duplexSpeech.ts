@@ -8,7 +8,11 @@ import { makeLeveler } from "@/lib/voiceLevel";
 const TARGET_SAMPLE_RATE = 16000;
 
 /** A person talking to a robot is waiting for it: a finished sentence ends the turn after 0.35 s of silence, not 0.5 (measured 2026-12-20). */
-export const DUPLEX_STT_CONFIG = { sampleRate: 16000, silenceTimeoutS: 0.75, partialIntervalS: 0.5, sentenceCommitS: 0.35, edgeSilenceS: 0.1 };
+/** A line to a robot is ended after 12 s at the latest. Seen on a robot on 2027-01-02: with a television on, "speech started" came and
+ * no end ever did, so a request after the wake word got no answer before the robot closed the session at 23 s. Lines that did end ran
+ * 0.6 to 9.5 s. This bounds the wait; it does not separate the person's voice from the television's. */
+export const DUPLEX_MAX_LINE_S = 12;
+export const DUPLEX_STT_CONFIG = { sampleRate: 16000, silenceTimeoutS: 0.75, partialIntervalS: 0.5, sentenceCommitS: 0.35, edgeSilenceS: 0.1, maxSpeechS: DUPLEX_MAX_LINE_S };
 
 type SttSend = (msg: any) => void;
 
