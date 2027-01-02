@@ -519,10 +519,8 @@ describe("createChatHistoryAdapter", () => {
     globalThis.fetch = mock((input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.endsWith("/api/conversations/conv-example123/turns?limit=50")) {
-        return Promise.resolve(new Response(JSON.stringify([makeRow("row-1", "a reply")]), { status: 200 }));
-      }
-      if (url.endsWith("/api/conversations/turns/row-1/feedback")) {
-        return Promise.resolve(new Response(JSON.stringify({ id: "rf-abc123", turn_id: "row-1", person_id: "person-abc123", verdict: "up", reason: null, source: "test", created_at: "2026-09-04T00:00:00.000Z", hlc: "1756944000000:0:abc123" }), { status: 200 }));
+        // UI-SPEED-02: the rating rides on the turn; a request per turn for it is now an unexpected fetch.
+        return Promise.resolve(new Response(JSON.stringify([{ ...makeRow("row-1", "a reply"), my_feedback: "up" }]), { status: 200 }));
       }
       throw new Error(`unexpected fetch: ${url}`);
     }) as unknown as typeof fetch;

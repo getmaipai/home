@@ -323,13 +323,14 @@ export function createChatHistoryAdapter(
       // CHAT-18: the newest page of turns plus whatever older pages the person already scrolled back through.
       const window = id ? await loadChatWindow(id) : undefined;
       const rows = window?.rows ?? ([] as ConversationTurnWithMemoryIds[]);
-      // Ratings are read for the newest page every time (they can change); an older turn's rating is read once and remembered.
+      // UI-SPEED-02: each turn carries the person's own rating (`my_feedback`), so the messages show as soon as the page of turns lands.
+      // This used to ask the hub once per turn (fifty requests) and held the whole thread until all had answered. A rating the person
+      // gave since an older page was read is remembered in the window and wins over that page's older copy.
       const ratingsRead = id && window
-        ? await Promise.all(rows.map(async (row) => {
+        ? rows.map((row) => {
             if (!window.newestIds.has(row.id) && window.feedback.has(row.id)) return [row.id, window.feedback.get(row.id) ?? null] as const;
-            const value = await api.conversationFeedback(row.id).catch(() => null);
-            return [row.id, value ? (value.verdict === "up" ? "positive" as const : "negative" as const) : null] as const;
-          }))
+            return [row.id, row.my_feedback === "up" ? "positive" as const : row.my_feedback === "down" ? "negative" as const : null] as const;
+          })
         : [];
       if (id && window) storeFeedback(id, new Map(ratingsRead), window.newestIds);
       const feedbackByTurn = new Map(ratingsRead.flatMap(([turnId, verdict]) => (verdict ? [[turnId, verdict] as const] : [])));
